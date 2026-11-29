@@ -32,16 +32,20 @@ __all__ = [
     "check_ram",
     "check_render",
     "check_torch",
+    "clip",
 ]
 
 SYNC: Final = "uv sync --all-packages --all-groups"
 MIN_PYTHON: Final = (3, 12)
 TESTED_PYTHON: Final = ((3, 12), (3, 13))
 GOOD_CPUS: Final = 4
-GOOD_RAM_GB: Final = 8.0
-GOOD_DISK_GB: Final = 10.0
-MIN_DISK_GB: Final = 2.0
+# Memory and disk are measured in GiB. A machine sold as "8 GB" reports about 7.6 GiB (firmware and the GPU
+# reserve some), so the comfortable threshold sits below 8.
+GOOD_RAM_GIB: Final = 7.0
+GOOD_DISK_GIB: Final = 10.0
+MIN_DISK_GIB: Final = 2.0
 MUJOCO_MAJOR: Final = 4
+MAX_ERROR_CHARS: Final = 100
 GL_PACKAGES: Final = "sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6"
 
 
@@ -64,6 +68,7 @@ class CheckResult(BaseModel):
         required: Whether a failure of this check makes `benchtop doctor` exit with an error.
         summary: What was found, in one line.
         fix: The next command to run or step to take; `None` when nothing needs doing.
+        detail: The full error message when `summary` quotes a shortened one; `None` otherwise.
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -74,6 +79,7 @@ class CheckResult(BaseModel):
     required: bool
     summary: str
     fix: str | None = None
+    detail: str | None = None
 
 
 class DoctorReport(BaseModel):
@@ -123,9 +129,29 @@ def _pass(check: str, title: str, summary: str, *, required: bool) -> CheckResul
 
 
 def _problem(
-    check: str, title: str, status: Status, summary: str, fix: str, *, required: bool
+    check: str,
+    title: str,
+    status: Status,
+    summary: str,
+    fix: str,
+    *,
+    required: bool,
+    detail: str | None = None,
 ) -> CheckResult:
-    return CheckResult(id=check, title=title, status=status, required=required, summary=summary, fix=fix)
+    return CheckResult(
+        id=check, title=title, status=status, required=required, summary=summary, fix=fix, detail=detail
+    )
+
+
+def clip(text: str, limit: int = MAX_ERROR_CHARS) -> str:
+    """Shorten an error message for the table, ending with an ellipsis when it was cut."""
+    text = " ".join(text.split())
+    return text if len(text) <= limit else text[: limit - 1].rstrip() + "\N{HORIZONTAL ELLIPSIS}"
+
+
+def _detail(text: str | None) -> str | None:
+    """The full message, kept only when the summary shows a shortened one."""
+    return text if text is not None and clip(text) != text else None
 
 
 def check_python(version: tuple[int, int, int]) -> CheckResult:
@@ -196,45 +222,54 @@ def check_cpu(count: int | None) -> CheckResult:
     return _pass("cpu", "CPU", f"{count} logical CPUs", required=False)
 
 
-def check_ram(total_gb: float) -> CheckResult:
-    """8 GB of memory or more is comfortable; less works with care."""
-    if total_gb < GOOD_RAM_GB:
+def check_ram(total_gib: float) -> CheckResult:
+    """An 8 GB machine (about 7.6 GiB usable) or more is comfortable; less works with care."""
+    if total_gib < GOOD_RAM_GIB:
         return _problem(
             "ram",
             "Memory",
             Status.WARN,
-            f"{total_gb:.1f} GB; less than the recommended 8 GB",
+            f"{total_gib:.1f} GiB; less than a typical 8 GB machine",
             "close other applications while training, or train in a Colab or Kaggle notebook",
             required=False,
         )
-    return _pass("ram", "Memory", f"{total_gb:.1f} GB", required=False)
+    return _pass("ram", "Memory", f"{total_gib:.1f} GiB", required=False)
 
 
-def check_disk(free_gb: float) -> CheckResult:
+def check_disk(free_gib: float | None) -> CheckResult:
     """Datasets, checkpoints and videos need free disk space where the command runs.
 
     The folder itself is not named: learners paste this output into issues, and paths often hold a user name.
     """
     where = "free in the current folder"
-    if free_gb < MIN_DISK_GB:
-        return _problem(
-            "disk",
-            "Disk space",
-            Status.FAIL,
-            f"{free_gb:.1f} GB {where}; datasets and checkpoints will not fit",
-            "free at least 10 GB (clear old runs with: rm -r outputs/, or run: uv cache clean)",
-            required=True,
-        )
-    if free_gb < GOOD_DISK_GB:
+    if free_gib is None:
         return _problem(
             "disk",
             "Disk space",
             Status.WARN,
-            f"{free_gb:.1f} GB {where}; less than the recommended 10 GB",
+            "could not measure free space (the current folder may have been deleted)",
+            "cd into your project folder, then run: benchtop doctor",
+            required=True,
+        )
+    if free_gib < MIN_DISK_GIB:
+        return _problem(
+            "disk",
+            "Disk space",
+            Status.FAIL,
+            f"{free_gib:.1f} GiB {where}; datasets and checkpoints will not fit",
+            "free at least 10 GiB (clear old runs with: rm -r outputs/, or run: uv cache clean)",
+            required=True,
+        )
+    if free_gib < GOOD_DISK_GIB:
+        return _problem(
+            "disk",
+            "Disk space",
+            Status.WARN,
+            f"{free_gib:.1f} GiB {where}; less than the recommended 10 GiB",
             "free some space before recording datasets or training",
             required=True,
         )
-    return _pass("disk", "Disk space", f"{free_gb:.1f} GB {where}", required=True)
+    return _pass("disk", "Disk space", f"{free_gib:.1f} GiB {where}", required=True)
 
 
 def check_mujoco(version: str | None, error: str | None = None) -> CheckResult:
@@ -249,18 +284,20 @@ def check_mujoco(version: str | None, error: str | None = None) -> CheckResult:
             "mujoco",
             "MuJoCo",
             Status.FAIL,
-            f"not installed ({error or 'package not found'})",
+            f"not installed ({clip(error or 'package not found')})",
             SYNC,
             required=True,
+            detail=_detail(error),
         )
     if error is not None:
         return _problem(
             "mujoco",
             "MuJoCo",
             Status.FAIL,
-            f"{version} is installed but cannot be imported ({error})",
+            f"{version} is installed but cannot be imported ({clip(error)})",
             f"{SYNC} --reinstall-package mujoco",
             required=True,
+            detail=_detail(error),
         )
     if version.split(".")[0] != str(MUJOCO_MAJOR):
         return _problem(
@@ -283,20 +320,31 @@ def check_render(
     if outcome.ok:
         rendered = f"{active}; 64\u00d764 test scene rendered"  # U+00D7, the multiplication sign
         return _pass("mujoco-render", title, rendered, required=True)
-    summary = f"{active} failed ({outcome.detail})"
-    if working_fallback is not None:
+    summary = f"{active} failed ({clip(outcome.detail)})"
+    if "PYOPENGL_PLATFORM" in outcome.detail:
+        fix = "unset PYOPENGL_PLATFORM   (it conflicts with MUJOCO_GL; MuJoCo sets it itself)"
+    elif working_fallback is not None:
         fix = f"export MUJOCO_GL={working_fallback}   (this backend works on this machine)"
     elif system == "Linux":
         fix = f"{GL_PACKAGES} && export MUJOCO_GL=egl"
+    elif system == "Darwin" and backend:
+        fix = "unset MUJOCO_GL   (macOS uses its own OpenGL)"
     elif system == "Darwin":
-        fix = f"unset MUJOCO_GL   (macOS uses its own OpenGL), then: {SYNC}"
+        fix = f"{SYNC}, then run: benchtop doctor   (macOS rendering needs no extra packages)"
     else:
         fix = "update the graphics driver, or use WSL 2 with: export MUJOCO_GL=egl"
-    return _problem("mujoco-render", title, Status.FAIL, summary, fix, required=True)
+    return _problem(
+        "mujoco-render", title, Status.FAIL, summary, fix, required=True, detail=_detail(outcome.detail)
+    )
 
 
-def check_lerobot(found: LeRobotVersion) -> CheckResult:
-    """LeRobot must be installed and inside the supported range."""
+def check_lerobot(found: LeRobotVersion, import_error: str | None = None) -> CheckResult:
+    """LeRobot must be installed, inside the supported range, and import.
+
+    Args:
+        found: The installed version and the supported range.
+        import_error: Why `lerobot.datasets` could not be imported, if it could not.
+    """
     if found.installed is None:
         return _problem("lerobot", "LeRobot", Status.FAIL, "not installed", SYNC, required=True)
     if not found.supported:
@@ -307,6 +355,16 @@ def check_lerobot(found: LeRobotVersion) -> CheckResult:
             f"{found.installed}; Benchtop Lab supports lerobot{found.required}",
             SYNC,
             required=True,
+        )
+    if import_error is not None:
+        return _problem(
+            "lerobot",
+            "LeRobot",
+            Status.FAIL,
+            f"{found.installed} is installed but cannot be imported ({clip(import_error)})",
+            f"{SYNC} --reinstall-package lerobot",
+            required=True,
+            detail=_detail(import_error),
         )
     return _pass("lerobot", "LeRobot", f"{found.installed} (supported: {found.required})", required=True)
 
@@ -333,9 +391,10 @@ def check_torch(info: TorchInfo | None, error: str | None = None) -> CheckResult
             "torch",
             "PyTorch",
             Status.FAIL,
-            f"cannot be imported ({error or 'not installed'})",
+            f"cannot be imported ({clip(error or 'not installed')})",
             f"{SYNC} --extra cpu",
             required=True,
+            detail=_detail(error),
         )
     if info.cuda_available:
         device = f"CUDA ({info.cuda_device or 'GPU'})"

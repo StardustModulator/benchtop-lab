@@ -25,6 +25,7 @@ from benchtop_lab.doctor.checks import (
     check_ram,
     check_render,
     check_torch,
+    clip,
 )
 
 CPU_TORCH = TorchInfo(
@@ -107,11 +108,14 @@ def test_cpu_count_unknown_warns() -> None:
     assert_problem(check_cpu(None), Status.WARN)
 
 
-@pytest.mark.parametrize(("ram", "status"), [(8.0, Status.PASS), (31.3, Status.PASS), (7.9, Status.WARN)])
-def test_ram_threshold_is_8_gb(ram: float, status: Status) -> None:
+@pytest.mark.parametrize(
+    ("ram", "status"), [(7.6, Status.PASS), (7.0, Status.PASS), (31.3, Status.PASS), (6.9, Status.WARN)]
+)
+def test_an_8_gb_machine_has_enough_memory(ram: float, status: Status) -> None:
+    """A machine sold as 8 GB reports about 7.6 GiB; it must not be told it has too little."""
     result = check_ram(ram)
     assert result.status is status
-    assert f"{ram:.1f} GB" in result.summary
+    assert f"{ram:.1f} GiB" in result.summary
     assert not result.required
 
 
@@ -297,3 +301,60 @@ def test_hub_login_absent_is_skipped_not_failed(login: HubLogin | None) -> None:
     assert not result.required
     assert result.fix is not None
     assert "hf auth login" in result.fix
+
+
+# --- review follow-ups: imports, long errors, GL environment
+
+
+def test_lerobot_that_cannot_be_imported_fails_with_reinstall() -> None:
+    found = LeRobotVersion(installed="0.7.0", required=">=0.7,<0.8", supported=True)
+    result = check_lerobot(found, "ImportError: libavformat.so.61: cannot open shared object file")
+    assert_problem(result, Status.FAIL)
+    assert result.summary.startswith("0.7.0 is installed but cannot be imported (ImportError: libavformat")
+    assert result.fix == f"{SYNC} --reinstall-package lerobot"
+    assert result.required
+
+
+def test_long_errors_are_clipped_in_the_summary_and_kept_in_detail() -> None:
+    error = "GLError: " + "x" * 300
+    result = check_render("egl", RenderOutcome(ok=False, detail=error), None, "Linux")
+    assert len(result.summary) < 160
+    assert result.summary.endswith("\N{HORIZONTAL ELLIPSIS})")
+    assert result.detail == error
+
+
+def test_short_errors_have_no_separate_detail() -> None:
+    result = check_render("egl", RenderOutcome(ok=False, detail="GLError: no context"), None, "Linux")
+    assert result.detail is None
+    assert "(GLError: no context)" in result.summary
+
+
+@pytest.mark.parametrize(("text", "expected"), [("a  b\n c", "a b c"), ("x" * 100, "x" * 100)])
+def test_clip_keeps_short_text_on_one_line(text: str, expected: str) -> None:
+    assert clip(text) == expected
+
+
+def test_clip_cuts_long_text_to_the_limit() -> None:
+    assert clip("word " * 50, limit=20) == "word word word word\N{HORIZONTAL ELLIPSIS}"
+
+
+def test_a_conflicting_pyopengl_platform_is_named_as_the_cause() -> None:
+    detail = (
+        "ImportError: Cannot use EGL rendering platform. The PYOPENGL_PLATFORM environment variable is set"
+    )
+    result = check_render("egl", RenderOutcome(ok=False, detail=detail), "osmesa", "Linux")
+    assert result.fix is not None
+    assert result.fix.startswith("unset PYOPENGL_PLATFORM")
+
+
+def test_macos_failure_with_mujoco_gl_unset_does_not_say_unset_it() -> None:
+    result = check_render(None, RenderOutcome(ok=False, detail="no image"), None, "Darwin")
+    assert result.fix is not None
+    assert "unset MUJOCO_GL" not in result.fix
+    assert result.fix.startswith(SYNC)
+
+
+def test_disk_that_cannot_be_measured_warns() -> None:
+    result = check_disk(None)
+    assert_problem(result, Status.WARN)
+    assert result.required

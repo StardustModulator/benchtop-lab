@@ -36,6 +36,7 @@ CHECK_ORDER = (
     "hf-login",
 )
 RENDERED = RenderOutcome(ok=True, detail="rendered")
+TIMED_OUT = RenderOutcome(ok=False, detail="no image after 60 s")
 ProbeFactory = Callable[..., Probes]  # the `healthy` fixture from conftest.py
 
 
@@ -50,10 +51,16 @@ def raises(error: BaseException) -> Callable[..., Any]:
     return probe
 
 
-def renders_with(working: set[str | None], calls: list[str | None]) -> Callable[[str | None], RenderOutcome]:
-    """A render probe that succeeds only for the given backends and records every backend it was asked for."""
+def renders_with(
+    working: set[str | None], calls: list[str | None]
+) -> Callable[[str | None, bool], RenderOutcome]:
+    """A render probe that succeeds only for the given backends and records every backend it was asked for.
 
-    def render(backend: str | None) -> RenderOutcome:
+    Only the first attempt (the learner's own setting) runs in the unmodified environment.
+    """
+
+    def render(backend: str | None, fallback: bool) -> RenderOutcome:
+        assert fallback == bool(calls)
         calls.append(backend)
         if backend in working:
             return RENDERED
@@ -99,7 +106,7 @@ def test_fingerprint_is_collected_for_the_probed_folder_and_environment(healthy:
     ("overrides", "check"),
     [
         ({"python_version": lambda: (3, 11, 9)}, "python"),
-        ({"disk_free_gb": lambda _path: 0.5}, "disk"),
+        ({"disk_free_gib": lambda _path: 0.5}, "disk"),
         (
             {"lerobot": lambda: LeRobotVersion(installed=None, required=">=0.7,<0.8", supported=False)},
             "lerobot",
@@ -111,7 +118,10 @@ def test_fingerprint_is_collected_for_the_probed_folder_and_environment(healthy:
         ({"torch": raises(ImportError("No module named 'torch'"))}, "torch"),
         ({"torch": raises(OSError("libtorch_cpu.so: cannot open shared object file"))}, "torch"),
         ({"torch": raises(RuntimeError("CUDA driver initialization failed"))}, "torch"),
-        ({"render": lambda _backend: RenderOutcome(ok=False, detail="no image after 60 s")}, "mujoco-render"),
+        (
+            {"render": lambda _backend, _fallback: RenderOutcome(ok=False, detail="no image after 60 s")},
+            "mujoco-render",
+        ),
     ],
 )
 def test_a_required_failure_makes_the_machine_not_ready(
@@ -133,13 +143,13 @@ def test_a_required_failure_makes_the_machine_not_ready(
         ({"system": lambda: "Windows"}, "os", Status.WARN),
         ({"cpu_count": lambda: 2}, "cpu", Status.WARN),
         ({"cpu_count": lambda: None}, "cpu", Status.WARN),
-        ({"ram_gb": lambda: 3.5}, "ram", Status.WARN),
+        ({"ram_gib": lambda: 3.5}, "ram", Status.WARN),
         ({"which": lambda _name: None}, "ffmpeg", Status.WARN),
         ({"hub_login": lambda: HubLogin(logged_in=False)}, "hf-login", Status.SKIP),
         ({"hub_login": raises(ImportError("No module named 'huggingface_hub'"))}, "hf-login", Status.SKIP),
         ({"hub_login": raises(OSError("token file unreadable"))}, "hf-login", Status.SKIP),
         ({"python_version": lambda: (3, 14, 0)}, "python", Status.WARN),
-        ({"disk_free_gb": lambda _path: 5.0}, "disk", Status.WARN),
+        ({"disk_free_gib": lambda _path: 5.0}, "disk", Status.WARN),
         ({"mujoco_version": lambda: "3.3.2"}, "mujoco", Status.WARN),
     ],
 )
@@ -155,11 +165,11 @@ def test_warnings_and_optional_checks_never_change_the_exit_code(
 def test_disk_space_is_measured_in_the_probed_folder(healthy: ProbeFactory) -> None:
     asked: list[Path] = []
 
-    def disk_free_gb(path: Path) -> float:
+    def disk_free_gib(path: Path) -> float:
         asked.append(path)
         return 50.0
 
-    run_checks(healthy(disk_free_gb=disk_free_gb, cwd=Path("/data")))
+    run_checks(healthy(disk_free_gib=disk_free_gib, cwd=Path("/data")))
     assert asked == [Path("/data")]
 
 
@@ -187,7 +197,7 @@ def test_mujoco_that_cannot_be_imported_is_a_mujoco_failure_not_a_render_failure
     healthy: ProbeFactory,
 ) -> None:
     broken = RenderOutcome(ok=False, detail="ImportError: libmujoco.so.4: cannot open", stage="import")
-    report = run_checks(healthy(render=lambda _backend: broken))
+    report = run_checks(healthy(render=lambda _backend, _fallback: broken))
     results = by_id(report)
     assert results["mujoco"].status is Status.FAIL
     assert results["mujoco"].fix == f"{SYNC} --reinstall-package mujoco"
@@ -203,7 +213,7 @@ def test_an_invalid_mujoco_gl_value_is_a_render_failure_with_a_working_backend(h
         stage="import",
     )
 
-    def render(backend: str | None) -> RenderOutcome:
+    def render(backend: str | None, _fallback: bool) -> RenderOutcome:
         return invalid if backend == "egll" else RENDERED
 
     report = run_checks(healthy(env={"MUJOCO_GL": "egll"}, render=render))
@@ -253,7 +263,7 @@ def test_no_linux_backends_are_tried_elsewhere(healthy: ProbeFactory, system: st
 
 def fake_run(stdout: str, returncode: int, seen: list[dict[str, str]]) -> Callable[..., Any]:
     def run(command: list[str], *, env: dict[str, str], **_kwargs: object) -> Any:
-        assert command == [sys.executable, "-m", "benchtop_lab.doctor.render_probe"]
+        assert command == [sys.executable, "-P", "-m", "benchtop_lab.doctor.render_probe"]
         seen.append(env)
         return subprocess.CompletedProcess(command, returncode, stdout=stdout, stderr="")
 
@@ -414,3 +424,57 @@ def test_run_checks_on_this_machine() -> None:
     assert results["python"].status is Status.PASS
     assert results["lerobot"].status is Status.PASS
     assert results["mujoco"].status is Status.PASS
+
+
+# --- review follow-ups: LeRobot import, disk, GL environment, cwd
+
+
+def test_lerobot_that_does_not_import_makes_the_machine_not_ready(healthy: ProbeFactory) -> None:
+    report = run_checks(healthy(lerobot_import=lambda: "ImportError: No module named 'av'"))
+    lerobot = by_id(report)["lerobot"]
+    assert lerobot.status is Status.FAIL
+    assert "No module named 'av'" in lerobot.summary
+    assert report.exit_code == 1
+
+
+def test_lerobot_import_is_not_tried_for_an_unsupported_version(healthy: ProbeFactory) -> None:
+    unsupported = LeRobotVersion(installed="0.6.0", required=">=0.7,<0.8", supported=False)
+    report = run_checks(
+        healthy(lerobot=lambda: unsupported, lerobot_import=raises(AssertionError("imported")))
+    )
+    assert by_id(report)["lerobot"].summary.startswith("0.6.0; Benchtop Lab supports")
+
+
+def test_disk_space_that_cannot_be_measured_is_a_warning(healthy: ProbeFactory) -> None:
+    report = run_checks(healthy(disk_free_gib=raises(FileNotFoundError("No such file or directory"))))
+    assert by_id(report)["disk"].status is Status.WARN
+    assert report.ok
+
+
+def test_fallback_attempts_drop_pyopengl_platform(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[dict[str, str]] = []
+    monkeypatch.setattr(subprocess, "run", fake_run('{"ok": true}', 0, seen))
+    env = {"PYOPENGL_PLATFORM": "osmesa"}
+    render_in_subprocess("egl", env=env)
+    render_in_subprocess("egl", env=env, clean=True)
+    assert seen[0]["PYOPENGL_PLATFORM"] == "osmesa"
+    assert "PYOPENGL_PLATFORM" not in seen[1]
+
+
+def test_default_render_probe_cleans_only_fallbacks(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[str | None, bool]] = []
+
+    def record(backend: str | None, env: object = None, *, clean: bool = False) -> RenderOutcome:
+        calls.append((backend, clean))
+        return RENDERED
+
+    monkeypatch.setattr(runner, "render_in_subprocess", record)
+    probes = Probes()
+    probes.render(None, False)
+    probes.render("egl", True)
+    assert calls == [(None, False), ("egl", True)]
+
+
+def test_a_deleted_current_folder_does_not_crash_the_probes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(Path, "cwd", raises(FileNotFoundError("No such file or directory")))
+    assert Probes().cwd == Path()

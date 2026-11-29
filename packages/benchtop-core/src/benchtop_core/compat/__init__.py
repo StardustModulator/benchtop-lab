@@ -18,7 +18,7 @@ from benchtop_core.compat._datasets import (
     open_dataset,
 )
 from benchtop_core.compat._policies import LoadedPolicy, load_policy
-from benchtop_core.compat._runtime import HubLogin, TorchInfo, hub_login, torch_info
+from benchtop_core.compat._runtime import HubLogin, TorchInfo, hub_login, lerobot_import_error, torch_info
 from benchtop_core.compat._version import (
     SUPPORTED_LEROBOT,
     LeRobotVersion,
@@ -38,6 +38,7 @@ __all__ = [
     "LoadedPolicy",
     "TorchInfo",
     "hub_login",
+    "lerobot_import_error",
     "lerobot_version",
     "load_policy",
     "open_dataset",

@@ -3,6 +3,7 @@
 """`torch_info()`, `hub_login()` and the `load_policy()` stub."""
 
 import dataclasses
+import importlib
 import warnings
 from importlib import metadata
 
@@ -93,3 +94,32 @@ def test_benchtop_error_carries_what_cause_and_fix() -> None:
     error = BenchtopError("It broke.", cause="a loose cable.", fix="run: benchtop doctor")
     assert (error.what, error.cause, error.fix) == ("It broke.", "a loose cable.", "run: benchtop doctor")
     assert str(error) == "It broke. Likely cause: a loose cable. Next step: run: benchtop doctor"
+
+
+def test_lerobot_import_works_here() -> None:
+    assert compat.lerobot_import_error() is None
+
+
+@pytest.mark.parametrize(
+    ("error", "expected"),
+    [
+        (
+            ImportError("libavcodec.so.61: cannot open shared object file\nmore"),
+            "ImportError: libavcodec.so.61:",
+        ),
+        (OSError(""), "OSError"),
+        (RuntimeError("torch is broken"), "RuntimeError: torch is broken"),
+    ],
+)
+def test_lerobot_import_failure_is_reported_on_one_line(
+    monkeypatch: pytest.MonkeyPatch, error: Exception, expected: str
+) -> None:
+    def fail(name: str) -> object:
+        assert name == "lerobot.datasets"
+        raise error
+
+    monkeypatch.setattr(importlib, "import_module", fail)
+    message = compat.lerobot_import_error()
+    assert message is not None
+    assert message.startswith(expected)
+    assert "\n" not in message
