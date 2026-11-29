@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Final
 
 import mujoco
+import numpy as np
 
 from benchtop_sim.scene import (
     WRIST_CAMERA,
@@ -67,6 +68,9 @@ def build_spec(scene: SceneSpec) -> mujoco.MjSpec:
     Args:
         scene: The scene description.
 
+    Returns:
+        A fresh spec; every call builds a new one, so callers may edit it freely.
+
     Raises:
         ValueError: If the robot model cannot be read or lacks its wrist camera, or a name in the scene is
             already used by the robot model.
@@ -92,6 +96,9 @@ def build_model(scene: SceneSpec) -> mujoco.MjModel:
     Args:
         scene: The scene description.
 
+    Returns:
+        The compiled model, with the arm's six joints first in `qpos` and `ctrl`.
+
     Raises:
         ValueError: If MuJoCo rejects the scene, most often because an object, camera or light reuses a
             name that the robot model already defines.
@@ -107,11 +114,17 @@ def _explain_mujoco_errors() -> Iterator[None]:
     try:
         yield
     except ValueError as error:
-        raise ValueError(
-            f"MuJoCo could not build the scene: {error}. The usual cause is an object, camera or light "
-            "whose name is already used by the robot model or the scene (for example 'gripper', 'base', "
-            "'table' or 'floor'); rename it."
-        ) from error
+        if "repeated name" in str(error):
+            hint = (
+                "An object, camera or light has a name that is already used by the robot model or the "
+                "scene (for example 'gripper', 'base', 'table' or 'floor'); rename it."
+            )
+        else:
+            hint = (
+                "Check the values in the SceneSpec and, if you set `RobotSpec.model_path`, that the model "
+                "compiles on its own with `python -m mujoco.viewer --mjcf <path>`."
+            )
+        raise ValueError(f"MuJoCo could not build the scene: {error}. {hint}") from error
 
 
 def _load_arm(scene: SceneSpec) -> mujoco.MjSpec:
@@ -136,18 +149,32 @@ def _load_arm(scene: SceneSpec) -> mujoco.MjSpec:
 
 
 def _mount_arm(spec: mujoco.MjSpec, robot: RobotSpec) -> None:
-    """Move the arm's root body to the mount pose and mark that pose with a site."""
+    """Place the arm's root body at the mount pose and mark that pose with a site.
+
+    The mount pose is composed with the root body's own pose, so a model whose base is offset or turned
+    inside its file keeps that offset relative to the mount.
+    """
     yaw = math.radians(robot.mount_yaw_deg)
-    quat = (math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2))
+    quat = np.array([math.cos(yaw / 2), 0.0, 0.0, math.sin(yaw / 2)])
     roots = [body for body in spec.worldbody.bodies if body.parent == spec.worldbody]
     if len(roots) != 1:
         raise ValueError(
             f"The robot model must have exactly one root body under the world, found {len(roots)}. "
             "Use the vendored SO-101 model (leave `RobotSpec.model_path` unset)."
         )
-    # Upstream's root body sits at the world origin with no rotation, so the mount pose replaces it.
-    roots[0].pos = robot.mount_pos
-    roots[0].quat = quat
+    root = roots[0]
+    if root.alt.type != mujoco.mjtOrientation.mjORIENTATION_QUAT:
+        orientation = root.alt.type.name.removeprefix("mjORIENTATION_").lower()
+        raise ValueError(
+            f"The robot model's root body {root.name!r} sets its orientation with '{orientation}'; the "
+            "scene builder needs it as `quat` (or no orientation). Convert it in the model file."
+        )
+    root_pos = np.zeros(3)
+    mujoco.mju_rotVecQuat(root_pos, np.asarray(root.pos, dtype=float), quat)
+    root_quat = np.zeros(4)
+    mujoco.mju_mulQuat(root_quat, quat, np.asarray(root.quat, dtype=float))
+    root.pos = root_pos + np.asarray(robot.mount_pos, dtype=float)
+    root.quat = root_quat
     spec.worldbody.add_site(name=MOUNT_SITE, pos=robot.mount_pos, quat=quat, group=5)
 
 

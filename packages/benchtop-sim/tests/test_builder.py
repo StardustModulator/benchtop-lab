@@ -59,7 +59,8 @@ def contact_pairs(model: Any, data: Any) -> set[frozenset[str]]:
 # --- structure ---------------------------------------------------------------------------------------------
 
 
-def test_default_scene_compiles_without_warnings() -> None:
+def test_default_scene_compiles_without_python_warnings() -> None:
+    # MuJoCo has no API for compiler warnings; this catches deprecations from the Python bindings.
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         model = SceneSpec().build()
@@ -387,6 +388,43 @@ def test_object_name_that_is_already_taken_is_explained(name: str) -> None:
     clash = ObjectSpec(name, "box", (0.01, 0.01, 0.01), pos=(0.25, 0.0, 0.01))
     with pytest.raises(ValueError, match=rf"could not build the scene.*'{name}'.*already used.*rename"):
         SceneSpec(objects=(clash,)).build()
+
+
+def test_other_compile_errors_do_not_blame_names(tmp_path: Path) -> None:
+    path = tmp_path / "arm.xml"
+    path.write_text(
+        '<mujoco><worldbody><body name="base"><geom size="0.01" material="nope"/>'
+        '<camera name="wrist_cam"/></body></worldbody></mujoco>'
+    )
+    with pytest.raises(ValueError, match=r"could not build the scene.*material 'nope'") as raised:
+        build_model(SceneSpec(robot=RobotSpec(model_path=path)))
+    assert "rename" not in str(raised.value)
+    assert "compiles on its own" in str(raised.value)
+
+
+def test_mount_pose_composes_with_an_offset_root_body(tmp_path: Path) -> None:
+    path = tmp_path / "offset_arm.xml"
+    path.write_text(
+        '<mujoco><worldbody><body name="base" pos="0.1 0 0.05" quat="0.7071068 0 0 0.7071068">'
+        '<geom size="0.01"/><camera name="wrist_cam"/><site name="tip" pos="0.1 0 0"/></body>'
+        "</worldbody></mujoco>"
+    )
+    model = SceneSpec(robot=RobotSpec(model_path=path, mount_pos=(0.0, 0.5, 0.0), mount_yaw_deg=90.0)).build()
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    # The file's own offset (0.1 m along x, then a quarter turn) is kept relative to the turned mount.
+    np.testing.assert_allclose(data.body("base").xpos, (0.0, 0.6, 0.05), atol=1e-7)
+    np.testing.assert_allclose(data.site("tip").xpos, (-0.1, 0.6, 0.05), atol=1e-7)
+
+
+def test_root_body_with_euler_orientation_is_rejected(tmp_path: Path) -> None:
+    path = tmp_path / "euler_arm.xml"
+    path.write_text(
+        '<mujoco><worldbody><body name="base" euler="0 0 90"><geom size="0.01"/>'
+        '<camera name="wrist_cam"/></body></worldbody></mujoco>'
+    )
+    with pytest.raises(ValueError, match=r"root body 'base' sets its orientation with 'euler'.*quat"):
+        build_model(SceneSpec(robot=RobotSpec(model_path=path)))
 
 
 def test_missing_robot_model_is_explained(tmp_path: Path) -> None:

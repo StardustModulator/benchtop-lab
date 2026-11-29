@@ -248,6 +248,9 @@ class ObjectSpec:
     collide: bool = True
 
     def __post_init__(self) -> None:
+        # Store sequences as tuples so a spec built from lists stays immutable and hashable.
+        for name in ("size", "pos", "quat", "rgba", "friction"):
+            object.__setattr__(self, name, tuple(getattr(self, name)))
         owner = f"ObjectSpec {self.name!r}"
         _check_name("ObjectSpec", self.name)
         if self.shape not in _SIZE_FIELDS:
@@ -333,6 +336,10 @@ class SceneSpec:
             )
         _check_unique("object", [obj.name for obj in self.objects])
         _check_unique("light", [light.name for light in self.lights])
+
+    def __hash__(self) -> int:
+        # The generated hash would fail on the read-only `cameras` mapping; hash its items instead.
+        return hash((self.robot, self.table, self.objects, tuple(self.cameras.items()), self.lights))
 
     @property
     def camera_names(self) -> tuple[str, ...]:
