@@ -13,7 +13,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | Sessions done | 2 / 70 (+ 0 contingency used of ~7) |
 | Percent complete | 2.9% |
 | Estimated sessions remaining | 68 |
-| Estimated nights remaining | ~11 (68 sessions ÷ ~6 per night on the 23:00–07:00 IST schedule; range 8–14 incl. contingency) |
+| Estimated build time remaining | ~14 five-hour usage windows (68 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3–4 days (~4.8 windows a day; ~14 windows ≈ 70% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
 | Last green `main` commit | S02 merge, PR #2 (see session log) |
 
 ## Milestones

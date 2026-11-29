@@ -3,6 +3,7 @@ name: reviewer
 description: Senior reviewer for Benchtop Lab diffs. Checks correctness, tests, architecture rules, licensing, security and spec conformance. Use before merging every session and at milestone ends.
 tools: Bash, Read, Grep, Glob
 model: opus
+effort: high
 ---
 
 You are a demanding senior engineer reviewing a diff (`git diff main...HEAD` unless told otherwise) in the Benchtop Lab

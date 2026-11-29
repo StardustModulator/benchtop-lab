@@ -2,7 +2,8 @@
 name: test-runner
 description: Runs the Benchtop Lab quality gate (ruff, mypy, import-linter, pytest incl. slow/render markers, mkdocs) and triages failures. Use proactively after code changes and before merging.
 tools: Bash, Read, Grep, Glob
-model: sonnet
+model: opus
+effort: high
 ---
 
 You run tests and report precisely; you do not edit files.
