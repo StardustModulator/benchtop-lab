@@ -858,6 +858,30 @@
       "title": "ReflectionCriterion",
       "type": "object"
     },
+    "StageCount": {
+      "additionalProperties": false,
+      "description": "One row of a stage funnel.",
+      "properties": {
+        "stage": {
+          "description": "A task stage, e.g. `grasp`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Stage",
+          "type": "string"
+        },
+        "entered": {
+          "description": "Episodes whose furthest stage is this one or a later one.",
+          "minimum": 0,
+          "title": "Entered",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "stage",
+        "entered"
+      ],
+      "title": "StageCount",
+      "type": "object"
+    },
     "SuiteResult": {
       "additionalProperties": false,
       "description": "One policy's episodes on one suite, with their summary.",
@@ -948,18 +972,12 @@
           "type": "number"
         },
         "stage_funnel": {
-          "description": "Stage → number of episodes that entered it, in task stage order (empty when the task reports no stages). Every episode's `stage_reached` must be one of these stages.",
-          "patternProperties": {
-            "^[a-z][a-z0-9_]{0,63}$": {
-              "minimum": 0,
-              "type": "integer"
-            }
-          },
-          "propertyNames": {
-            "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters)."
+          "description": "Every task stage in order, with how many episodes entered it. Required whenever an episode reached a stage; each `stage_reached` must be listed, and a success reaches the last one.",
+          "items": {
+            "$ref": "#/$defs/StageCount"
           },
           "title": "Stage Funnel",
-          "type": "object"
+          "type": "array"
         },
         "taxonomy_counts": {
           "additionalProperties": {
@@ -1082,8 +1100,7 @@
       "type": "string"
     },
     "official": {
-      "default": true,
-      "description": "`False` for practice runs (e.g. `--episodes` overrides); only official runs earn a grade.",
+      "description": "Whether this is an official run. `False` for practice runs (e.g. `--episodes` overrides): their grade is what the run would earn and is reported as practice, never as the official grade.",
       "title": "Official",
       "type": "boolean"
     },
@@ -1123,6 +1140,7 @@
     "task_versions",
     "exam_salt",
     "seed_list_sha256",
+    "official",
     "fingerprint",
     "policies",
     "grade"

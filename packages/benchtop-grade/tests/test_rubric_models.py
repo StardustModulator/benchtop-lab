@@ -19,6 +19,7 @@ from benchtop_grade.models import (
     CheckCriterion,
     ComparisonArtifact,
     FailureCategory,
+    FileArtifact,
     ImageArtifact,
     MetricCriterion,
     PerturbationFamily,
@@ -428,6 +429,54 @@ def test_every_reference_problem_is_reported_at_once() -> None:
     doc["grades"]["merit"][0]["artifact"] = "plot"
     doc["suites"][1]["id"] = "nominal"
     what = _problems(doc)
-    assert "unknown suite `nomnal`" in what
-    assert "unknown artifact `plot`" in what
-    assert "suites lists nominal more than once" in what
+    assert "(3 problems)" in what
+    assert "grades.pass[0].suite: unknown suite `nomnal`" in what
+    assert "grades.merit[0].artifact: unknown artifact `plot`" in what
+    assert "suites: suites lists nominal more than once" in what
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("outputs/a\x00.png", "control character"),
+        ("outputs/a\n.png", "control character"),
+        (" outputs/a.png", "starts or ends with a space"),
+        ("outputs/a.png ", "starts or ends with a space"),
+    ],
+)
+def test_artifact_paths_refuse_hidden_characters(path: str, expected: str) -> None:
+    doc = p3_rubric()
+    doc["artifacts"][0]["path"] = path
+    assert expected in _problems(doc)
+
+
+@pytest.mark.parametrize("path", [".", "./", "outputs/"])
+def test_artifact_paths_must_name_something(path: str) -> None:
+    doc = p3_rubric()
+    doc["artifacts"].append({"id": "notes", "kind": "file", "path": path})
+    assert "must name a file or folder" in _problems(doc)
+
+
+def test_dotted_relative_path_is_fine() -> None:
+    doc = p3_rubric()
+    doc["artifacts"].append({"id": "notes", "kind": "file", "path": "./outputs/notes.md"})
+    notes = _validate(doc).artifacts[-1]
+    assert isinstance(notes, FileArtifact)
+    assert notes.path == "./outputs/notes.md"
+
+
+def test_instruction_groups_need_the_sort_task() -> None:
+    doc = p3_rubric()
+    doc["grades"]["pass"] = [
+        {"suite": "nominal", "metric": "success_lb95", "group_by": "instruction", "aggregate": "min"}
+        | {"op": ">=", "value": 0.4}
+    ]
+    assert "grades.pass[0].group_by: `group_by: instruction` needs task sort" in _problems(doc)
+
+
+def test_language_input_needs_a_sort_suite() -> None:
+    doc = p3_rubric()
+    doc["policy_inputs"] = ["state", "language"]
+    assert "policy_inputs: `language` is only given to policies on the `sort` task" in _problems(doc)
+    doc["suites"].append({"id": "sorting", "task": "sort"})
+    assert "language" in _validate(doc).policy_inputs

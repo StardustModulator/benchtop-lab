@@ -9,8 +9,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from jsonschema import Draft202012Validator
 
+from benchtop_grade.documents import load_rubric
 from benchtop_grade.examples import example_results, example_rubric
 from benchtop_grade.schemas import DOCUMENTS, SCHEMA_BASE_URL, json_schema, main, render_schema, stale_schemas
 
@@ -128,3 +130,24 @@ class TestCommandLine:
         main([str(tmp_path)])
         (tmp_path / "results.schema.json").write_text("{}\n", encoding="utf-8")
         assert stale_schemas(tmp_path) == [tmp_path / "results.schema.json"]
+
+
+def test_default_folder_is_refused_outside_the_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main([]) == 2
+    assert "Run this from the repository root" in capsys.readouterr().err
+    assert not (tmp_path / "docs").exists()
+
+
+def test_rubric_example_on_the_docs_page_is_valid(tmp_path: Path) -> None:
+    """The abridged rubric on docs/reference/schemas/index.md must load as shown."""
+    page = (PUBLISHED / "index.md").read_text(encoding="utf-8")
+    start = page.index('```yaml title="projects/p3_first_policy/rubric.yaml (abridged)"')
+    block = page[page.index("\n", start) + 1 : page.index("```", start + 3)]
+    path = tmp_path / "rubric.yaml"
+    path.write_text(block, encoding="utf-8")
+    rubric = load_rubric(path)
+    assert rubric.project == "p3_first_policy"
+    _validator("rubric").validate(yaml.safe_load(block))

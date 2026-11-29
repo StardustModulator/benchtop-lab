@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Vocabulary shared by rubrics and results: identifiers, tasks, splits, perturbations, failure categories."""
 
+import re
 from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated, Final, Literal
 
@@ -14,8 +15,12 @@ __all__ = [
     "FAILURE_CATEGORIES",
     "PERTURBATION_FAMILIES",
     "TASK_NAMES",
+    "TOLERANCE",
+    "Count",
     "FailureCategory",
+    "Fraction",
     "Identifier",
+    "NonNegative",
     "PerturbationFamily",
     "PerturbationSpec",
     "PolicyName",
@@ -42,6 +47,13 @@ PolicyName = Annotated[
     Field(description="Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`."),
 ]
 """A policy's name in a rubric or a result, e.g. `act_state` or `mlp-bc`."""
+
+TOLERANCE: Final = 1e-9
+"""Slack for comparing floats computed from the same counts (e.g. `rate == successes / n`)."""
+
+Fraction = Annotated[float, Field(ge=0.0, le=1.0)]
+NonNegative = Annotated[float, Field(ge=0.0)]
+Count = Annotated[int, Field(ge=0)]
 
 DEFAULT_POLICY: Final = "policy"
 """Name of the policy when a rubric grades a single, unnamed one."""
@@ -121,15 +133,28 @@ FAILURE_CATEGORIES: Final[tuple[FailureCategory, ...]] = (
 )
 
 
+_CONTROL_CHARACTERS: Final = re.compile(r"[\x00-\x1f\x7f]")
+
+
 def _check_relative_path(value: str) -> str:
     if not value.strip():
         msg = "path is empty"
         raise ValueError(msg)
+    if value != value.strip():
+        msg = f"path {value!r} starts or ends with a space"
+        raise ValueError(msg)
+    if _CONTROL_CHARACTERS.search(value):
+        msg = f"path {value!r} contains a control character"
+        raise ValueError(msg)
     if "\\" in value or PureWindowsPath(value).drive or PurePosixPath(value).is_absolute():
         msg = f"path {value!r} must be relative and use `/` (e.g. `outputs/scaling.png`)"
         raise ValueError(msg)
-    if ".." in PurePosixPath(value).parts:
+    parts = PurePosixPath(value).parts
+    if ".." in parts:
         msg = f"path {value!r} must stay inside the project folder (no `..`)"
+        raise ValueError(msg)
+    if not parts or value.endswith("/"):
+        msg = f"path {value!r} must name a file or folder, not `.` or a trailing `/`"
         raise ValueError(msg)
     return value
 

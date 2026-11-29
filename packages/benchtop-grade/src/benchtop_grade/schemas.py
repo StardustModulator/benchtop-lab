@@ -112,7 +112,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         argv: Command-line arguments (defaults to `sys.argv[1:]`).
 
     Returns:
-        The exit code: 0 on success, 1 when `--check` finds stale files.
+        The exit code: 0 on success, 1 when `--check` finds stale files, 2 when run outside the repository
+        root without an output folder.
     """
     parser = argparse.ArgumentParser(
         prog="python -m benchtop_grade.schemas", description="Write or check the grader's JSON Schemas."
@@ -120,6 +121,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("out_dir", nargs="?", type=Path, default=_DEFAULT_DIR, help="default: %(default)s")
     parser.add_argument("--check", action="store_true", help="only check that the files are up to date")
     args = parser.parse_args(argv)
+    if args.out_dir == _DEFAULT_DIR and not Path("docs").is_dir():
+        print(
+            f"No docs/ folder here, so {_DEFAULT_DIR} would be created in the wrong place. "
+            "Run this from the repository root, or pass the output folder.",
+            file=sys.stderr,
+        )
+        return 2
     if args.check:
         stale = stale_schemas(args.out_dir)
         for path in stale:

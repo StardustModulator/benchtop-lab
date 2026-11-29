@@ -25,6 +25,7 @@ from benchtop_grade.models import (
     ReflectionCriterion,
     Results,
     Rubric,
+    StageCount,
     SuiteResult,
     achieved_level,
 )
@@ -150,7 +151,9 @@ def _suite(suite_id: str, seeds: range, successes: int, perturbation: Perturbati
         rate=successes / n,
         lb95=lb95,
         ub95=ub95,
-        stage_funnel={stage: sum(r >= i for r in reached) for i, stage in enumerate(_STAGES)},
+        stage_funnel=[
+            StageCount(stage=stage, entered=sum(r >= i for r in reached)) for i, stage in enumerate(_STAGES)
+        ],
         taxonomy_counts=dict(Counter(e.failure_category for e in episodes if e.failure_category is not None)),
         episodes=episodes,
     )
@@ -210,6 +213,7 @@ def example_results() -> Results:
     ]
     return Results(
         project="p3_first_policy",
+        official=True,
         rubric_sha256=_SHA_RUBRIC,
         created_at_utc=datetime(2026, 11, 29, 16, 30, tzinfo=UTC),
         benchtop_version="0.1.0",
