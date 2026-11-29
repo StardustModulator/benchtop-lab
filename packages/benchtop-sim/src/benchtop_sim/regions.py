@@ -108,15 +108,12 @@ class Sector:
 
     def covers(self, other: Sector) -> bool:
         """Whether `other` lies entirely inside this sector (same origin, every range nested)."""
-        return (
-            self.origin == other.origin
-            and all(
-                mine[0] <= theirs[0] and theirs[1] <= mine[1]
-                for mine, theirs in (
-                    (self.radius, other.radius),
-                    (self.yaw_deg, other.yaw_deg),
-                    (self.height, other.height),
-                )
+        return self.origin == other.origin and all(
+            mine[0] <= theirs[0] and theirs[1] <= mine[1]
+            for mine, theirs in (
+                (self.radius, other.radius),
+                (self.yaw_deg, other.yaw_deg),
+                (self.height, other.height),
             )
         )
 
@@ -161,7 +158,9 @@ class Workspace:
                 f"outer={self.outer!r}, in_distribution={self.in_distribution!r}."
             )
         if self.outer == self.in_distribution:
-            raise ValueError("Workspace: `outer` equals `in_distribution`, so the extrapolation ring is empty.")
+            raise ValueError(
+                "Workspace: `outer` equals `in_distribution`, so the extrapolation ring is empty."
+            )
 
     def region_of(self, point: npt.ArrayLike) -> Region | None:
         """Which region a point is in, or `None` outside both."""
