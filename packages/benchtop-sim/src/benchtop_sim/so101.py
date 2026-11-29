@@ -6,6 +6,10 @@ Everything here follows LeRobot's `so_follower` robot with `use_degrees=True` an
 `lerobot/so101-tabletop-mujoco` Space: six joints in a fixed order, arm joints in degrees with zero at
 mid-range ("new calibration"), and the gripper as an opening from 0 (closed) to 100 (open).
 
+In simulation one LeRobot degree is one degree of the MJCF joint angle, so zero is the model's zero pose. That
+is the mid-range of every arm joint except `wrist_roll`, whose range (-157.2 to +162.8 degrees) is about 2.8
+degrees off centre.
+
 The limits are the actuator control ranges of the vendored MuJoCo Menagerie model
 (`assets/robotstudio_so101/so101.xml`); a test compiles the model and fails if this table drifts from it.
 """
@@ -16,7 +20,11 @@ import math
 from dataclasses import dataclass
 from importlib.resources import as_file, files
 from pathlib import Path
-from typing import Final
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final, Literal
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 __all__ = [
     "ARM_JOINTS",
@@ -52,15 +60,18 @@ GRIPPER_JOINT: Final[str] = JOINTS[5]
 JOINT_NAMES: Final[tuple[str, ...]] = tuple(f"{joint}.pos" for joint in JOINTS)
 """State and action feature names as LeRobot spells them: `<joint>.pos`."""
 
-LEROBOT_SIM: Final[dict[str, object]] = {
-    "fps": 30,
-    "control_mode": "position",
-    "semantics": "so101-joint-degrees-v1",
-    "state_names": list(JOINT_NAMES),
-    "action_names": list(JOINT_NAMES),
-    "robot_type": "so_follower",
-}
-"""How LeRobot describes this simulated robot (the official Space's key set)."""
+LEROBOT_SIM: Final[Mapping[str, object]] = MappingProxyType(
+    {
+        "fps": 30,
+        "control_mode": "position",
+        "semantics": "so101-joint-degrees-v1",
+        "state_names": JOINT_NAMES,
+        "action_names": JOINT_NAMES,
+        "robot_type": "so_follower",
+    }
+)
+"""How LeRobot describes this simulated robot (the official Space's key set). Read-only; copy it with
+`dict(LEROBOT_SIM)` before changing anything."""
 
 HOME: Final[tuple[float, ...]] = (0.0, -60.0, 60.0, 35.0, 0.0, 30.0)
 """A folded pose above the table with the gripper part open, in LeRobot units (same as the official Space)."""
@@ -83,7 +94,7 @@ class JointLimit:
     name: str
     ctrl_min: float
     ctrl_max: float
-    unit: str
+    unit: Literal["deg", "percent"]
 
     @property
     def lerobot_min(self) -> float:
@@ -113,6 +124,9 @@ def joint_limit(name: str) -> JointLimit:
     Args:
         name: A joint name from `JOINTS`, with or without the `.pos` suffix.
 
+    Returns:
+        The joint's row of `JOINT_LIMITS`.
+
     Raises:
         KeyError: If the name is not an SO-101 joint.
     """
@@ -125,6 +139,9 @@ def joint_limit(name: str) -> JointLimit:
 
 def so101_model_path() -> Path:
     """Return the path of the vendored Menagerie `so101.xml` (its meshes sit in `assets/` next to it).
+
+    Returns:
+        Absolute path of `so101.xml` inside the installed package.
 
     Raises:
         FileNotFoundError: If the model is missing, which means the install is incomplete.

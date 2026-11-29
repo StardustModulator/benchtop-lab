@@ -55,6 +55,14 @@ def test_equal_specs_compare_equal() -> None:
     assert SceneSpec(objects=(cube(),)) != SceneSpec(objects=(cube("other"),))
 
 
+def test_specs_hash_by_value_so_they_can_key_a_cache() -> None:
+    from_lists = ObjectSpec("cube", "box", [0.015, 0.015, 0.015], pos=[0.25, 0.0, 0.015])  # type: ignore[arg-type]
+    assert from_lists == cube()
+    assert hash(from_lists) == hash(cube())
+    assert hash(SceneSpec(objects=(cube(),))) == hash(SceneSpec(objects=[from_lists]))  # type: ignore[arg-type]
+    assert len({SceneSpec(), SceneSpec(), SceneSpec(objects=(cube(),))}) == 2
+
+
 def test_extra_cameras_keep_insertion_order_before_wrist() -> None:
     front = CameraSpec(pos=(0.7, 0.0, 0.4), lookat=(0.2, 0.0, 0.0))
     top = CameraSpec(pos=(0.2, 0.0, 0.9), lookat=(0.2, 0.0, 0.0), up=(1.0, 0.0, 0.0))

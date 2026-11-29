@@ -48,8 +48,8 @@ def test_joint_names_and_order_match_lerobot(arm: Any) -> None:
 
 
 def test_feature_names_and_lerobot_sim_contract() -> None:
-    expected_names = [f"{motor}.pos" for motor in LEROBOT_MOTORS]
-    assert list(JOINT_NAMES) == expected_names
+    expected_names = tuple(f"{motor}.pos" for motor in LEROBOT_MOTORS)
+    assert expected_names == JOINT_NAMES
     assert {
         "fps": 30,
         "control_mode": "position",
@@ -57,7 +57,7 @@ def test_feature_names_and_lerobot_sim_contract() -> None:
         "state_names": expected_names,
         "action_names": expected_names,
         "robot_type": "so_follower",
-    } == so101.LEROBOT_SIM
+    } == dict(so101.LEROBOT_SIM)
     assert tuple(LEROBOT_MOTORS[:5]) == so101.ARM_JOINTS
     assert so101.GRIPPER_JOINT == "gripper"
     assert so101.NUM_JOINTS == 6
@@ -83,7 +83,16 @@ def test_joint_limits_in_lerobot_units() -> None:
     assert [limit.unit for limit in JOINT_LIMITS] == ["deg"] * 5 + ["percent"]
     for limit in JOINT_LIMITS[:5]:
         assert limit.lerobot_min == pytest.approx(math.degrees(limit.ctrl_min))
-        assert limit.lerobot_min < 0 < limit.lerobot_max  # zero is inside the range ("mid-range zero")
+        mid_range = (limit.lerobot_min + limit.lerobot_max) / 2
+        # Zero is the mid-range of each arm joint; wrist_roll's upstream range is 2.8 degrees off centre.
+        assert abs(mid_range) < 3.0, limit.name
+
+
+def test_lerobot_sim_is_read_only() -> None:
+    with pytest.raises(TypeError):
+        so101.LEROBOT_SIM["fps"] = 1  # type: ignore[index]
+    assert so101.LEROBOT_SIM["fps"] == 30
+    assert isinstance(so101.LEROBOT_SIM["state_names"], tuple)
 
 
 def test_joint_limit_rejects_unknown_joint_and_lists_valid_ones() -> None:
