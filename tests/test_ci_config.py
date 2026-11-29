@@ -53,7 +53,7 @@ def ids(paths: list[Path]) -> list[str]:
 
 
 def test_the_expected_workflows_exist() -> None:
-    assert {p.name for p in WORKFLOWS} >= {"ci.yml", "nightly.yml"}
+    assert {p.name for p in WORKFLOWS} >= {"ci.yml", "docs.yml", "nightly.yml"}
     assert ACTIONS, "the shared setup action is missing"
 
 
@@ -106,7 +106,13 @@ def test_workflow_token_is_read_only_by_default(path: Path) -> None:
     for job_id, job in workflow["jobs"].items():
         extra = job.get("permissions", {})
         assert isinstance(extra, dict), f"{job_id}: spell permissions out, never `write-all`"
-        assert "write" not in extra.values(), f"{job_id}: no job in this repository needs a write token yet"
+        allowed = WRITE_SCOPES.get((path.name, job_id), {})
+        writes = {scope: level for scope, level in extra.items() if level == "write"}
+        assert writes == allowed, f"{job_id}: write scopes {writes}, allowed {allowed}"
+
+
+# The only write scopes in the repository: publishing the docs site to GitHub Pages from main.
+WRITE_SCOPES = {("docs.yml", "deploy"): {"pages": "write", "id-token": "write"}}
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=ids(WORKFLOWS))
@@ -332,6 +338,70 @@ class TestNightlyWorkflow:
 
     def test_scheduled_runs_stay_in_the_main_repository(self, nightly: dict[Any, Any]) -> None:
         assert f"github.repository == '{REPO}'" in nightly["jobs"]["platform"]["if"]
+
+
+class TestDocsWorkflow:
+    MAIN_PUSH_AND_ENABLED = (
+        "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PAGES_ENABLED == 'true'"
+    )
+
+    @pytest.fixture
+    def docs(self) -> dict[Any, Any]:
+        return load(GITHUB / "workflows" / "docs.yml")
+
+    def test_builds_on_pull_requests_and_pushes_to_main(self, docs: dict[Any, Any]) -> None:
+        events = triggers(docs)
+        # No path filter: docstrings in packages/ feed the API reference.
+        assert events["pull_request"] is None
+        assert events["push"] == {"branches": ["main"]}
+
+    def test_build_runs_the_strict_build_and_the_site_check(self, docs: dict[Any, Any]) -> None:
+        runs = [step.get("run", "") for step in docs["jobs"]["build"]["steps"]]
+        assert "make docs" in runs
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        recipe = makefile.split("\ndocs:", 1)[1].split("\n\n", 1)[0]
+        assert "mkdocs build --strict" in recipe
+        assert "tools/check_site.py site" in recipe
+
+    def test_only_main_deploys_and_only_once_pages_is_enabled(self, docs: dict[Any, Any]) -> None:
+        deploy = docs["jobs"]["deploy"]
+        assert deploy["if"] == self.MAIN_PUSH_AND_ENABLED
+        assert deploy["needs"] == "build"
+        assert deploy["environment"]["name"] == "github-pages"
+        steps = docs["jobs"]["build"]["steps"]
+        upload = next(step for step in steps if "upload-pages-artifact" in step.get("uses", ""))
+        assert upload["if"] == self.MAIN_PUSH_AND_ENABLED
+        assert upload["with"]["path"] == "site"
+
+    def test_deployments_are_never_cancelled_half_way(self, docs: dict[Any, Any]) -> None:
+        assert docs["jobs"]["deploy"]["concurrency"]["cancel-in-progress"] is False
+
+    def test_site_dir_matches_the_mkdocs_config(self) -> None:
+        assert re.search(r"^site_dir: site$", (ROOT / "mkdocs.yml").read_text(encoding="utf-8"), re.MULTILINE)
+
+
+class TestLinkCheck:
+    @pytest.fixture
+    def links(self) -> dict[Any, Any]:
+        job: dict[Any, Any] = load(GITHUB / "workflows" / "nightly.yml")["jobs"]["links"]
+        return job
+
+    def test_runs_nightly_with_a_checksum_verified_lychee(self, links: dict[Any, Any]) -> None:
+        assert re.fullmatch(r"\d+\.\d+\.\d+", links["env"]["LYCHEE_VERSION"])
+        assert re.fullmatch(r"[0-9a-f]{64}", links["env"]["LYCHEE_SHA256"])
+        install = links["steps"][1]["run"]
+        assert "sha256sum --check --strict" in install
+        assert f"github.repository == '{REPO}'" in links["if"]
+
+    def test_checks_the_markdown_sources_with_the_repository_config(self, links: dict[Any, Any]) -> None:
+        command = links["steps"][-1]["run"]
+        assert "--config lychee.toml" in command
+        assert "'docs/**/*.md'" in command
+        assert (ROOT / "lychee.toml").is_file()
+
+    def test_config_changes_are_proven_on_their_pull_request(self) -> None:
+        paths = triggers(load(GITHUB / "workflows" / "nightly.yml"))["pull_request"]["paths"]
+        assert "lychee.toml" in paths
 
 
 class TestDependabot:
