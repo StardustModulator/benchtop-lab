@@ -85,10 +85,17 @@ The grader writes one results file per run. It records the environment fingerpri
 package versions, commit), the SHA-256 of the rubric and of the seed lists, every episode of every suite for every
 graded policy, the comparisons between policies, and the grade with one result per criterion.
 
-Summary numbers must agree with the episodes they summarise: a suite's `successes`, `rate`, stage funnel and
-failure-category counts are recomputed from its episodes when the file loads, a comparison's rates must match the
-two suite results and both policies must have run the same seeds, and the grade must be the one its criterion
-results earn. A truncated or hand-edited file is refused instead of producing a misleading report card.
+Summary numbers must agree with what they summarise. When the file loads:
+
+- a suite's `successes`, `rate`, stage funnel and failure-category counts are recomputed from its episodes, and
+  its interval must contain the rate;
+- a comparison's rates must match the two suite results, and both policies must have run the same seeds;
+- a criterion result's `met` must agree with its observed value and threshold, and the grade must be the one the
+  criterion results earn.
+
+A truncated file, or an edit to any of these numbers, is refused instead of producing a misleading report card.
+The interval bounds themselves are not yet recomputed from the counts; that check arrives with the statistics
+module.
 
 ## Versions and migrations
 

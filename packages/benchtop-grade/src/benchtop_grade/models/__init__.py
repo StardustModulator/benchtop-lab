@@ -36,19 +36,17 @@ from benchtop_grade.models.criteria import (
     MetricCriterion,
     ReflectionCriterion,
     SuiteMetric,
+    compare,
 )
+from benchtop_grade.models.grade import AchievedLevel, Comparison, CriterionResult, Grade, achieved_level
 from benchtop_grade.models.results import (
-    AchievedLevel,
-    Comparison,
-    CriterionResult,
     EpisodeMetrics,
     EpisodeRecord,
-    Grade,
     PolicyKind,
     PolicyRecord,
     Results,
+    StageCount,
     SuiteResult,
-    achieved_level,
 )
 from benchtop_grade.models.rubric import (
     ArtifactSpec,
@@ -109,10 +107,12 @@ __all__ = [
     "Rubric",
     "Sha256",
     "Split",
+    "StageCount",
     "Suite",
     "SuiteMetric",
     "SuiteResult",
     "TaskName",
     "VideoArtifact",
     "achieved_level",
+    "compare",
 ]

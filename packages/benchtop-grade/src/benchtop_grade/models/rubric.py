@@ -14,7 +14,7 @@ from typing import Annotated, Final, Literal, Self
 
 from pydantic import ConfigDict, Discriminator, Field, StringConstraints, Tag, model_validator
 
-from benchtop_core.schema import StrictModel, VersionedModel
+from benchtop_core.schema import Location, StrictModel, VersionedModel, raise_problems
 from benchtop_grade.models._common import (
     DEFAULT_POLICY,
     Identifier,
@@ -299,20 +299,36 @@ class Rubric(VersionedModel):
     def _check_references(self) -> Self:
         problems = self._duplicate_problems()
         problems += [
-            f"suite `{suite.id}` has no task: set `task` on the suite or at the top of the rubric"
-            for suite in self.suites
+            (
+                ("suites", i, "task"),
+                f"suite `{suite.id}` has no task: set `task` here or at the top of the rubric",
+            )
+            for i, suite in enumerate(self.suites)
             if suite.task is None and self.task is None
         ]
-        for level, criterion in self.grades.by_level():
-            problems += [f"grades.{level}: {problem}" for problem in self._criterion_problems(criterion)]
-        for artifact in self.artifacts:
+        if "language" in self.policy_inputs and "sort" not in {
+            suite.task or self.task for suite in self.suites
+        }:
+            problems.append((("policy_inputs",), "`language` is only given to policies on the `sort` task"))
+        levels = (
+            ("pass", self.grades.pass_),
+            ("merit", self.grades.merit),
+            ("distinction", self.grades.distinction),
+        )
+        for level, criteria in levels:
+            for i, criterion in enumerate(criteria):
+                problems += [
+                    (("grades", level, i, *loc), msg) for loc, msg in self._criterion_problems(criterion)
+                ]
+        for i, artifact in enumerate(self.artifacts):
             if isinstance(artifact, ComparisonArtifact):
-                problems += [f"artifact `{artifact.id}`: {p}" for p in self._comparison_problems(artifact)]
-        if problems:
-            raise ValueError("; ".join(problems))
+                problems += [
+                    (("artifacts", i, *loc), msg) for loc, msg in self._comparison_problems(artifact)
+                ]
+        raise_problems(problems)
         return self
 
-    def _duplicate_problems(self) -> list[str]:
+    def _duplicate_problems(self) -> list[tuple[Location, str]]:
         groups: tuple[tuple[str, Iterable[str]], ...] = (
             ("policies", self.policies),
             ("policy_inputs", self.policy_inputs),
@@ -322,12 +338,12 @@ class Rubric(VersionedModel):
             ("checks", (check.id for check in self.checks)),
         )
         return [
-            f"{name} lists {', '.join(dupes)} more than once"
+            ((name,), f"{name} lists {', '.join(dupes)} more than once")
             for name, ids in groups
             if (dupes := _duplicates(ids))
         ]
 
-    def _criterion_problems(self, criterion: Criterion) -> list[str]:
+    def _criterion_problems(self, criterion: Criterion) -> list[tuple[Location, str]]:
         if isinstance(criterion, MetricCriterion):
             return self._metric_problems(criterion)
         if isinstance(criterion, ArtifactCriterion):
@@ -339,28 +355,27 @@ class Rubric(VersionedModel):
         else:
             known = {check.id for check in self.checks}
             ref, kind = criterion.check, "check"
-        return [] if ref in known else [f"unknown {kind} `{ref}` (known: {_known(known)})"]
+        return [] if ref in known else [((kind,), f"unknown {kind} `{ref}` (known: {_known(known)})")]
 
-    def _metric_problems(self, criterion: MetricCriterion) -> list[str]:
-        problems = self._policy_problems([criterion.policy] if criterion.policy else [])
+    def _metric_problems(self, criterion: MetricCriterion) -> list[tuple[Location, str]]:
+        named = [criterion.policy] if criterion.policy else []
+        problems: list[tuple[Location, str]] = [(("policy",), msg) for msg in self._policy_problems(named)]
         suites = {suite.id: suite for suite in self.suites}
-        for suite_id in criterion.suite_ids:
+        for index, suite_id in enumerate(criterion.suite_ids):
+            loc: Location = ("suite",) if criterion.suite is not None else ("suites", index)
             suite = suites.get(suite_id)
             if suite is None:
-                problems.append(f"unknown suite `{suite_id}` (known: {_known(suites)})")
+                problems.append((loc, f"unknown suite `{suite_id}` (known: {_known(suites)})"))
                 continue
             task = suite.task or self.task
             allowed = METRIC_TASKS.get(criterion.metric)
             if task is not None and allowed is not None and task not in allowed:
-                problems.append(
-                    f"`{criterion.metric}` does not apply to suite `{suite_id}` (task `{task}`); "
-                    f"it is defined for {_known(allowed)}"
-                )
+                message = f"`{criterion.metric}` does not apply to suite `{suite_id}` (task `{task}`)"
+                problems.append((("metric",), f"{message}; it is defined for {_known(allowed)}"))
             grouped = GROUP_TASKS.get(criterion.group_by or "")
             if task is not None and grouped is not None and task not in grouped:
-                problems.append(
-                    f"`group_by: {criterion.group_by}` needs task {_known(grouped)}, not `{task}`"
-                )
+                message = f"`group_by: {criterion.group_by}` needs task {_known(grouped)}, not `{task}`"
+                problems.append((("group_by",), message))
         return problems
 
     def _policy_problems(self, names: Iterable[str]) -> list[str]:
@@ -372,12 +387,14 @@ class Rubric(VersionedModel):
                 problems.append(f"unknown policy `{name}` (known: {_known(self.policies)})")
         return problems
 
-    def _comparison_problems(self, artifact: ComparisonArtifact) -> list[str]:
-        problems = self._policy_problems(artifact.policies)
+    def _comparison_problems(self, artifact: ComparisonArtifact) -> list[tuple[Location, str]]:
+        problems: list[tuple[Location, str]] = [
+            (("policies",), msg) for msg in self._policy_problems(artifact.policies)
+        ]
         known = {suite.id for suite in self.suites}
         problems += [
-            f"unknown suite `{suite_id}` (known: {_known(known)})"
-            for suite_id in artifact.suites
+            (("suites", i), f"unknown suite `{suite_id}` (known: {_known(known)})")
+            for i, suite_id in enumerate(artifact.suites)
             if suite_id not in known
         ]
         return problems

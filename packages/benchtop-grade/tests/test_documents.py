@@ -4,6 +4,7 @@
 
 import hashlib
 import json
+import stat
 from pathlib import Path
 
 import pytest
@@ -100,6 +101,10 @@ class TestLoadRubric:
         assert str(tmp_path / "rubric.yaml") in excinfo.value.what
         assert "rubric.schema.json" in excinfo.value.fix
 
+    def test_unhashable_key_is_a_yaml_error(self, tmp_path: Path) -> None:
+        with pytest.raises(BenchtopError, match="unhashable key"):
+            load_rubric(_write(tmp_path, "? [a, b]\n: 1\n"))
+
     def test_unsafe_tags_are_refused(self, tmp_path: Path) -> None:
         text = RUBRIC_YAML + "extra: !!python/object/apply:os.system ['echo hacked']\n"
         with pytest.raises(BenchtopError, match="is not valid YAML"):
@@ -126,6 +131,14 @@ class TestResultsFiles:
         assert text.endswith("}\n")
         assert text.startswith('{\n  "schema_version": 1,\n  "project": "p3_first_policy",')
         assert dump_results(example_results()) == text
+
+    def test_written_file_is_readable_like_a_normal_file(self, tmp_path: Path) -> None:
+        """Regression: mkstemp's owner-only mode would hide results from CI artifacts and instructors."""
+        reference = tmp_path / "plain.txt"
+        reference.write_text("x", encoding="utf-8")
+        path = tmp_path / "results.json"
+        write_results(example_results(), path)
+        assert stat.S_IMODE(path.stat().st_mode) == stat.S_IMODE(reference.stat().st_mode)
 
     def test_overwrites_an_existing_file(self, tmp_path: Path) -> None:
         path = tmp_path / "results.json"

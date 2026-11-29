@@ -27,6 +27,7 @@ __all__ = [
     "MetricCriterion",
     "ReflectionCriterion",
     "SuiteMetric",
+    "compare",
 ]
 
 Comparator = Literal[">=", ">", "<=", "<"]
@@ -60,7 +61,38 @@ METRIC_TASKS: Final[Mapping[str, frozenset[str]]] = {
     "drop_rate": frozenset({"pick_lift", "pick_place", "sort", "stack", "obstacle_place"}),
     "route_share": frozenset({"obstacle_place"}),
 }
-GROUP_TASKS: Final[Mapping[str, frozenset[str]]] = {"route": frozenset({"obstacle_place"})}
+GROUP_TASKS: Final[Mapping[str, frozenset[str]]] = {
+    "route": frozenset({"obstacle_place"}),
+    "instruction": frozenset({"sort"}),
+}
+"""Tasks each `group_by` applies to: only `obstacle_place` has routes, only `sort` varies its instruction."""
+
+
+def compare(observed: float, op: str, threshold: float) -> bool:
+    """Return whether `observed op threshold` holds, e.g. `compare(0.64, ">=", 0.60)` is `True`.
+
+    Args:
+        observed: The measured value.
+        op: One of `>=`, `>`, `<=`, `<`.
+        threshold: The criterion's value.
+
+    Returns:
+        The comparison's result.
+
+    Raises:
+        ValueError: `op` is not a known comparator.
+    """
+    match op:
+        case ">=":
+            return observed >= threshold
+        case ">":
+            return observed > threshold
+        case "<=":
+            return observed <= threshold
+        case "<":
+            return observed < threshold
+    msg = f"unknown comparator {op!r}; expected >=, >, <= or <"
+    raise ValueError(msg)
 
 
 class MetricCriterion(StrictModel):

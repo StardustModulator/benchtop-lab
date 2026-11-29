@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """`results.json` models: summaries match their episodes, comparisons their suites, grades their criteria."""
 
+import json
 from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, timezone
@@ -15,6 +16,8 @@ from pydantic import ValidationError
 from benchtop_core.fingerprint import EnvironmentFingerprint
 from benchtop_grade.models import (
     ArtifactCriterion,
+    CheckCriterion,
+    Criterion,
     CriterionResult,
     EpisodeMetrics,
     EpisodeRecord,
@@ -22,6 +25,7 @@ from benchtop_grade.models import (
     GradeLevel,
     MetricCriterion,
     PolicyRecord,
+    ReflectionCriterion,
     Results,
     SuiteResult,
     achieved_level,
@@ -71,7 +75,9 @@ def summary(episodes: list[EpisodeRecord], suite_id: str = "nominal", **override
         "rate": rate,
         "lb95": max(0.0, rate - 0.2),
         "ub95": min(1.0, rate + 0.2),
-        "stage_funnel": {stage: sum(r >= i for r in reached) for i, stage in enumerate(STAGES)},
+        "stage_funnel": [
+            {"stage": stage, "entered": sum(r >= i for r in reached)} for i, stage in enumerate(STAGES)
+        ],
         "taxonomy_counts": dict(Counter(e.failure_category for e in episodes if e.failure_category)),
         "episodes": episodes,
     }
@@ -99,9 +105,7 @@ PASS_CRITERION = MetricCriterion(suite="nominal", metric="success_lb95", op=">="
 
 
 def grade(*met: tuple[GradeLevel, bool]) -> Grade:
-    criteria = [
-        CriterionResult(level=level, criterion=PASS_CRITERION, met=ok, observed=0.5) for level, ok in met
-    ]
+    criteria = [CriterionResult(level=level, criterion=PASS_CRITERION, met=ok) for level, ok in met]
     return Grade(level=achieved_level(criteria), criteria=criteria)
 
 
@@ -115,6 +119,7 @@ def results(**overrides: Any) -> Results:
         "task_versions": {"pick_place": 1},
         "exam_salt": "p3_first_policy",
         "seed_list_sha256": SHA,
+        "official": True,
         "fingerprint": FINGERPRINT,
         "policies": [policy()],
         "grade": grade(("pass", True)),
@@ -145,7 +150,13 @@ class TestValidResults:
     def test_summary_matches_episodes(self) -> None:
         suite = suite_result()
         assert (suite.n, suite.successes) == (10, 6)
-        assert suite.stage_funnel == {"reach": 10, "grasp": 10, "transport": 6, "place": 6, "release": 6}
+        assert [(row.stage, row.entered) for row in suite.stage_funnel] == [
+            ("reach", 10),
+            ("grasp", 10),
+            ("transport", 6),
+            ("place", 6),
+            ("release", 6),
+        ]
         assert suite.taxonomy_counts == {"missed_grasp": 4}
         assert suite.seeds == frozenset(range(10))
 
@@ -173,13 +184,32 @@ class TestValidResults:
         counts = {"missed_grasp": 2, "jitter": 0}
         assert SuiteResult.model_validate(summary(episodes, taxonomy_counts=counts)).taxonomy_counts == counts
 
-    def test_unclassified_failures_and_empty_funnel(self) -> None:
-        episodes = [episode(0, success=False, failure_category=None, stage=None), episode(1, success=True)]
-        suite = SuiteResult.model_validate(summary(episodes, stage_funnel={}, taxonomy_counts={}))
-        assert suite.successes == 1
+    def test_unclassified_failures_are_allowed(self) -> None:
+        episodes = [episode(0, success=False, failure_category=None), episode(1, success=True)]
+        suite = SuiteResult.model_validate(summary(episodes, taxonomy_counts={}))
+        assert suite.taxonomy_counts == {}
+
+    def test_empty_funnel_when_no_episode_reached_a_stage(self) -> None:
+        episodes = [
+            EpisodeRecord(seed=seed, success=False, stage_reached=None, steps=450) for seed in range(3)
+        ]
+        suite = SuiteResult.model_validate(summary(episodes, stage_funnel=[]))
+        assert suite.stage_funnel == []
+
+    def test_funnel_order_comes_from_the_list_not_from_key_order(self) -> None:
+        """Regression: a JSON tool that sorts object keys must not make a valid file invalid."""
+        suite = suite_result()
+        resorted = SuiteResult.model_validate(
+            json.loads(json.dumps(suite.model_dump(mode="json"), sort_keys=True))
+        )
+        assert resorted == suite
 
     def test_practice_run(self) -> None:
         assert results(official=False).official is False
+
+
+def _funnel(*entered: int) -> list[dict[str, Any]]:
+    return [{"stage": stage, "entered": count} for stage, count in zip(STAGES, entered, strict=False)]
 
 
 class TestInvalidSuiteResult:
@@ -192,11 +222,17 @@ class TestInvalidSuiteResult:
             ({"lb95": 0.7, "ub95": 0.9}, "does not contain the rate 0.6"),
             ({"taxonomy_counts": {"missed_grasp": 3}}, "taxonomy_counts"),
             ({"taxonomy_counts": {"missed_grasp": 4, "jitter": 1}}, "taxonomy_counts"),
+            ({"stage_funnel": _funnel(10, 9, 6, 6, 6)}, "stage_funnel does not match the episodes"),
+            ({"stage_funnel": _funnel(10, 10)}, "not in stage_funnel"),
+            ({"stage_funnel": []}, "stage_funnel is empty but episodes reached stages"),
             (
-                {"stage_funnel": {"reach": 10, "grasp": 9, "transport": 6, "place": 6, "release": 6}},
-                "stage_funnel",
+                {"stage_funnel": [*_funnel(10, 10, 6, 6, 6), {"stage": "reach", "entered": 10}]},
+                "more than once",
             ),
-            ({"stage_funnel": {"reach": 10, "grasp": 10}}, "not in stage_funnel"),
+            (
+                {"stage_funnel": [*_funnel(10, 10, 6, 6, 6), {"stage": "celebrate", "entered": 0}]},
+                "last stage",
+            ),
             ({"n": 0}, "greater than or equal to 1"),
             ({"rate": 1.5}, "less than or equal to 1"),
             ({"task": "pour"}, "Input should be"),
@@ -276,7 +312,17 @@ class TestInvalidResults:
         with pytest.raises(ValidationError, match="newer Benchtop Lab"):
             Results.model_validate(data)
 
-    @pytest.mark.parametrize("ref", ["/home/learner/ckpt", "~/ckpt", "C:\\Users\\me\\ckpt", "D:/ckpt"])
+    @pytest.mark.parametrize(
+        "ref",
+        [
+            "/home/learner/ckpt",
+            "~/ckpt",
+            "C:\\Users\\me\\ckpt",
+            "D:/ckpt",
+            "\\\\server\\share",
+            "file:///ckpt",
+        ],
+    )
     def test_absolute_policy_refs_are_refused(self, ref: str) -> None:
         with pytest.raises(ValidationError, match="is an absolute path"):
             policy(ref=ref)
@@ -316,8 +362,19 @@ class TestInvalidResults:
                 comparisons=[comparison(rate_b=rate_b, diff=0.6 - rate_b, diff_lb95=-0.9, diff_ub95=0.9)],
             )
 
+    def test_reversed_pair_counts_as_the_same_comparison(self) -> None:
+        reverse = comparison(policy_a="mlp_bc", policy_b="act_state", rate_a=0.6, rate_b=0.6)
+        with pytest.raises(ValidationError, match="compared twice"):
+            results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), reverse])
+
+    def test_official_must_be_stated(self) -> None:
+        data = results().model_dump(mode="json")
+        del data["official"]
+        with pytest.raises(ValidationError, match="official"):
+            Results.model_validate(data)
+
     def test_repeated_comparison_is_refused(self) -> None:
-        with pytest.raises(ValidationError, match="same suite and pair of policies more than once"):
+        with pytest.raises(ValidationError, match=r"comparisons\[1\]: the same suite and pair of policies"):
             results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), comparison()])
 
 
@@ -346,6 +403,37 @@ class TestGradeLevels:
             ValidationError, match="grade level is `pass` but the criterion results earn `fail`"
         ):
             Grade(level="pass", criteria=criteria)
+
+    @pytest.mark.parametrize(
+        ("criterion", "observed", "met"),
+        [
+            (PASS_CRITERION, 0.5, False),
+            (PASS_CRITERION, 0.3, True),
+            (CheckCriterion(check="fk_error_mm", op="<", value=1.0), 0.4, False),
+            (ReflectionCriterion(reflection="why", min_words=150), 149, True),
+        ],
+    )
+    def test_met_must_agree_with_the_observed_value(
+        self, criterion: Criterion, observed: float, met: bool
+    ) -> None:
+        with pytest.raises(ValidationError, match="but the observed value says"):
+            CriterionResult(level="pass", criterion=criterion, met=met, observed=observed)
+
+    @pytest.mark.parametrize(
+        ("criterion", "observed", "met"),
+        [
+            (PASS_CRITERION, 0.4, True),
+            (PASS_CRITERION, 0.39, False),
+            (CheckCriterion(check="fk_error_mm", op="<", value=1.0), 0.4, True),
+            (ReflectionCriterion(reflection="why", min_words=150), 150, True),
+            (ArtifactCriterion(artifact="plot"), 0.0, True),
+            (PASS_CRITERION, None, True),
+        ],
+    )
+    def test_consistent_criterion_results(
+        self, criterion: Criterion, observed: float | None, met: bool
+    ) -> None:
+        assert CriterionResult(level="pass", criterion=criterion, met=met, observed=observed).met is met
 
     def test_criterion_results_keep_the_criterion_kind(self) -> None:
         run = results(grade=grade(("pass", True)))

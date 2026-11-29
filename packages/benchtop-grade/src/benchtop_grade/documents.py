@@ -169,8 +169,14 @@ def dump_results(results: BaseModel) -> str:
     return results.model_dump_json(indent=2) + "\n"
 
 
+def _current_umask() -> int:
+    mask = os.umask(0o022)
+    os.umask(mask)
+    return mask
+
+
 def write_results(results: Results, path: Path) -> None:
-    """Write a `results.json` atomically (a temporary file in the same folder, then a rename).
+    """Write a `results.json` atomically: a synced temporary file in the same folder, then a rename.
 
     Args:
         results: The results to write.
@@ -185,6 +191,10 @@ def write_results(results: Results, path: Path) -> None:
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(dump_results(results))
+                handle.flush()
+                os.fsync(handle.fileno())
+            # mkstemp creates the file readable by its owner only; give it the mode a normal write would.
+            Path(temporary).chmod(0o666 & ~_current_umask())
             Path(temporary).replace(path)
         except BaseException:
             Path(temporary).unlink(missing_ok=True)

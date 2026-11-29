@@ -8,17 +8,20 @@ from collections.abc import Mapping
 from typing import Any, ClassVar, Literal
 
 import pytest
-from pydantic import ValidationError
+from pydantic import ValidationError, model_validator
 
 from benchtop_core.errors import BenchtopError
 from benchtop_core.fingerprint import EnvironmentFingerprint
 from benchtop_core.schema import (
+    Location,
     Migration,
     StrictModel,
     VersionedModel,
+    count_problems,
     docstring_attributes,
     format_validation_error,
     parse_document,
+    raise_problems,
     schema_version_of,
 )
 
@@ -285,3 +288,63 @@ class TestDocstringAttributes:
         schema = _Described.model_json_schema()
         assert schema["description"] == "A described record."
         assert schema["properties"]["rate"]["description"] == "Fraction of successes."
+
+
+def _broken_v1_to_v2(doc: dict[str, Any]) -> dict[str, Any]:
+    doc["label"] = doc.pop("name")  # KeyError when an old file lacks `name`
+    return doc
+
+
+class _Fragile(VersionedModel):
+    schema_migrations: ClassVar[Mapping[int, Migration]] = {1: _broken_v1_to_v2}
+
+    schema_version: Literal[2] = 2
+    label: str
+
+
+class _Linked(StrictModel):
+    first: str
+    second: str
+
+    @model_validator(mode="after")
+    def _check(self) -> "_Linked":
+        problems: list[tuple[Location, str]] = []
+        if self.first == "bad":
+            problems.append((("first",), "first is bad"))
+        if self.second == "bad":
+            problems.append((("second",), "second is bad"))
+        raise_problems(problems)
+        return self
+
+
+class _Holder(VersionedModel):
+    schema_version: Literal[1] = 1
+    items: list[_Linked]
+
+
+class TestProblemsAndMigrationFailures:
+    def test_failing_migration_is_a_validation_error_not_a_crash(self) -> None:
+        with pytest.raises(BenchtopError) as excinfo:
+            parse_document(_Fragile, {"schema_version": 1}, source="old.json", fix="regenerate it.")
+        assert "could not upgrade this document from schema_version 1 to 2: KeyError" in excinfo.value.what
+
+    def test_cross_field_problems_are_listed_at_their_own_locations(self) -> None:
+        data = {
+            "schema_version": 1,
+            "items": [{"first": "ok", "second": "ok"}, {"first": "bad", "second": "bad"}],
+        }
+        with pytest.raises(BenchtopError) as excinfo:
+            parse_document(_Holder, data, source="doc.yaml", fix="edit it.")
+        what = excinfo.value.what
+        assert "(2 problems)" in what
+        assert "items[1].first: first is bad" in what
+        assert "items[1].second: second is bad" in what
+
+    def test_no_problems_raises_nothing(self) -> None:
+        assert _Linked(first="ok", second="ok").first == "ok"
+
+    def test_plain_pydantic_message_still_names_every_problem(self) -> None:
+        with pytest.raises(ValidationError) as excinfo:
+            _Linked(first="bad", second="bad")
+        assert count_problems(excinfo.value) == 2
+        assert "first: first is bad; second: second is bad" in str(excinfo.value)

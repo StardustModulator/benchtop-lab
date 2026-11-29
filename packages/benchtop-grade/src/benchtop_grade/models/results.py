@@ -10,17 +10,20 @@ episodes they summarise, so a hand-edited or truncated file does not validate.
 """
 
 from collections import Counter
-from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Annotated, Final, Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import AfterValidator, AwareDatetime, Field, JsonValue, StringConstraints, model_validator
 
 from benchtop_core.fingerprint import EnvironmentFingerprint
-from benchtop_core.schema import StrictModel, VersionedModel
+from benchtop_core.schema import Location, StrictModel, VersionedModel, raise_problems
 from benchtop_grade.models._common import (
+    TOLERANCE,
+    Count,
     FailureCategory,
+    Fraction,
     Identifier,
+    NonNegative,
     PerturbationSpec,
     PolicyName,
     ProjectId,
@@ -30,35 +33,22 @@ from benchtop_grade.models._common import (
     Split,
     TaskName,
 )
-from benchtop_grade.models.criteria import Criterion, GradeLevel
+from benchtop_grade.models.grade import Comparison, Grade
 
 __all__ = [
-    "AchievedLevel",
-    "Comparison",
-    "CriterionResult",
     "EpisodeMetrics",
     "EpisodeRecord",
-    "Grade",
     "PolicyKind",
     "PolicyRecord",
     "Results",
+    "StageCount",
     "SuiteResult",
-    "achieved_level",
 ]
 
-_TOLERANCE: Final = 1e-9
-"""Slack for comparing floats that were computed from the same counts (e.g. `rate == successes / n`)."""
-
-Fraction = Annotated[float, Field(ge=0.0, le=1.0)]
-NonNegative = Annotated[float, Field(ge=0.0)]
-Count = Annotated[int, Field(ge=0)]
 Version = Annotated[str, StringConstraints(pattern=r"^[0-9][0-9A-Za-z.+!_-]{0,63}$")]
 
 PolicyKind = Literal["lerobot_checkpoint", "callable", "expert", "replay"]
 """How a policy was loaded: a LeRobot checkpoint, a `module:object` callable, an expert or a replay."""
-
-AchievedLevel = Literal["fail", "pass", "merit", "distinction"]
-"""The grade earned; `fail` means the Pass criteria were not all met."""
 
 
 class EpisodeMetrics(StrictModel):
@@ -125,6 +115,18 @@ class EpisodeRecord(StrictModel):
         return self
 
 
+class StageCount(StrictModel):
+    """One row of a stage funnel.
+
+    Attributes:
+        stage: A task stage, e.g. `grasp`.
+        entered: Episodes whose furthest stage is this one or a later one.
+    """
+
+    stage: Identifier
+    entered: Count
+
+
 class SuiteResult(StrictModel):
     """One policy's episodes on one suite, with their summary.
 
@@ -139,8 +141,8 @@ class SuiteResult(StrictModel):
         rate: Success rate, `successes / n`.
         lb95: Lower bound of the 95% Wilson interval of the success rate.
         ub95: Upper bound of the 95% Wilson interval.
-        stage_funnel: Stage → number of episodes that entered it, in task stage order (empty when the task
-            reports no stages). Every episode's `stage_reached` must be one of these stages.
+        stage_funnel: Every task stage in order, with how many episodes entered it. Required whenever an
+            episode reached a stage; each `stage_reached` must be listed, and a success reaches the last one.
         taxonomy_counts: Failure category → number of failed episodes in it (zero counts may be left out).
         episodes: Every episode, one per seed.
     """
@@ -155,7 +157,7 @@ class SuiteResult(StrictModel):
     rate: Fraction
     lb95: Fraction
     ub95: Fraction
-    stage_funnel: dict[Identifier, Count] = Field(default_factory=dict)
+    stage_funnel: list[StageCount] = Field(default_factory=list)
     taxonomy_counts: dict[FailureCategory, Count] = Field(default_factory=dict)
     episodes: list[EpisodeRecord]
 
@@ -174,9 +176,9 @@ class SuiteResult(StrictModel):
         counted = sum(episode.success for episode in self.episodes)
         if self.successes != counted:
             problems.append(f"successes is {self.successes} but {counted} episodes succeeded")
-        if abs(self.rate - self.successes / self.n) > _TOLERANCE:
+        if abs(self.rate - self.successes / self.n) > TOLERANCE:
             problems.append(f"rate is {self.rate} but successes / n is {self.successes / self.n}")
-        if not self.lb95 - _TOLERANCE <= self.rate <= self.ub95 + _TOLERANCE:
+        if not self.lb95 - TOLERANCE <= self.rate <= self.ub95 + TOLERANCE:
             problems.append(f"the interval [{self.lb95}, {self.ub95}] does not contain the rate {self.rate}")
         categories = Counter(e.failure_category for e in self.episodes if e.failure_category is not None)
         if {k: v for k, v in self.taxonomy_counts.items() if v} != dict(categories):
@@ -189,17 +191,22 @@ class SuiteResult(StrictModel):
         return self
 
     def _funnel_problems(self) -> list[str]:
-        if not self.stage_funnel:
-            return []
-        order = list(self.stage_funnel)
-        unknown = sorted({e.stage_reached for e in self.episodes if e.stage_reached is not None} - set(order))
-        if unknown:
+        order = [entry.stage for entry in self.stage_funnel]
+        reached = [e.stage_reached for e in self.episodes if e.stage_reached is not None]
+        if len(set(order)) != len(order):
+            return [f"stage_funnel lists a stage more than once: {order}"]
+        if not order:
+            return ["stage_funnel is empty but episodes reached stages"] if reached else []
+        if unknown := sorted(set(reached) - set(order)):
             return [f"episodes reached stages {unknown} that are not in stage_funnel {order}"]
+        if any(e.success and e.stage_reached != order[-1] for e in self.episodes):
+            return [f"a successful episode did not reach the last stage `{order[-1]}`"]
         index = {stage: i for i, stage in enumerate(order)}
-        furthest = [index[e.stage_reached] for e in self.episodes if e.stage_reached is not None]
-        expected = {stage: sum(reached >= i for reached in furthest) for i, stage in enumerate(order)}
-        if expected != self.stage_funnel:
-            return [f"stage_funnel {self.stage_funnel} does not match the episodes {expected}"]
+        furthest = [index[stage] for stage in reached]
+        expected = [sum(i <= f for f in furthest) for i in range(len(order))]
+        if expected != [entry.entered for entry in self.stage_funnel]:
+            listed = ", ".join(f"{stage} {count}" for stage, count in zip(order, expected, strict=True))
+            return [f"stage_funnel does not match the episodes, which give {listed}"]
         return []
 
 
@@ -225,7 +232,7 @@ class PolicyRecord(StrictModel):
 
     @model_validator(mode="after")
     def _check_suites(self) -> Self:
-        if self.ref.startswith(("/", "~")) or (
+        if self.ref.startswith(("/", "~", "\\", "file:")) or (
             len(self.ref) > 1 and self.ref[1] == ":" and self.ref[0].isalpha()
         ):
             msg = (
@@ -241,105 +248,6 @@ class PolicyRecord(StrictModel):
     def suite(self, suite_id: str) -> SuiteResult | None:
         """Return this policy's result on a suite, or `None` if the suite was not run."""
         return next((suite for suite in self.suites if suite.suite_id == suite_id), None)
-
-
-class Comparison(StrictModel):
-    """The difference in success rate between two policies on the same suite and seeds (PLAN §7.5).
-
-    Attributes:
-        suite_id: The suite both policies ran.
-        policy_a: First policy.
-        policy_b: Second policy.
-        rate_a: Success rate of `policy_a`.
-        rate_b: Success rate of `policy_b`.
-        diff: `rate_a - rate_b`.
-        diff_lb95: Lower bound of the 95% Newcombe interval of the difference.
-        diff_ub95: Upper bound of that interval. The policies differ only if it excludes zero.
-    """
-
-    suite_id: Identifier
-    policy_a: PolicyName
-    policy_b: PolicyName
-    rate_a: Fraction
-    rate_b: Fraction
-    diff: Annotated[float, Field(ge=-1.0, le=1.0)]
-    diff_lb95: Annotated[float, Field(ge=-1.0, le=1.0)]
-    diff_ub95: Annotated[float, Field(ge=-1.0, le=1.0)]
-
-    @model_validator(mode="after")
-    def _check_values(self) -> Self:
-        if self.policy_a == self.policy_b:
-            msg = f"comparison on `{self.suite_id}` compares `{self.policy_a}` with itself"
-            raise ValueError(msg)
-        if abs(self.diff - (self.rate_a - self.rate_b)) > _TOLERANCE:
-            msg = f"comparison on `{self.suite_id}`: diff {self.diff} is not rate_a - rate_b"
-            raise ValueError(msg)
-        if not self.diff_lb95 - _TOLERANCE <= self.diff <= self.diff_ub95 + _TOLERANCE:
-            msg = (
-                f"comparison on `{self.suite_id}`: [{self.diff_lb95}, {self.diff_ub95}] does not contain diff"
-            )
-            raise ValueError(msg)
-        return self
-
-
-class CriterionResult(StrictModel):
-    """Whether one rubric criterion was met.
-
-    Attributes:
-        level: The grade level the criterion belongs to.
-        criterion: The criterion, as written in the rubric.
-        met: Whether it was met.
-        observed: The measured value (metric, check value or word count), if any.
-        detail: One plain-language sentence for the report, e.g. "lower bound 0.64 ≥ 0.60 on 100 episodes".
-    """
-
-    level: GradeLevel
-    criterion: Criterion
-    met: bool
-    observed: float | None = None
-    detail: Annotated[str, StringConstraints(max_length=1000)] = ""
-
-
-def achieved_level(criteria: Iterable[CriterionResult]) -> AchievedLevel:
-    """Return the highest grade whose criteria, and every lower level's, are all met.
-
-    Levels are cumulative (PLAN §7.2): Merit requires Pass and Distinction requires Merit. A level with no
-    criteria cannot be earned.
-
-    Args:
-        criteria: The criterion results of a run.
-
-    Returns:
-        `fail`, `pass`, `merit` or `distinction`.
-    """
-    results = list(criteria)
-    achieved: AchievedLevel = "fail"
-    for level in ("pass", "merit", "distinction"):
-        at_level = [result for result in results if result.level == level]
-        if not at_level or not all(result.met for result in at_level):
-            break
-        achieved = level
-    return achieved
-
-
-class Grade(StrictModel):
-    """The grade of a run and the criterion results it was derived from.
-
-    Attributes:
-        level: The grade earned; always `achieved_level(criteria)`.
-        criteria: One result per rubric criterion, Pass first.
-    """
-
-    level: AchievedLevel
-    criteria: list[CriterionResult]
-
-    @model_validator(mode="after")
-    def _check_level(self) -> Self:
-        expected = achieved_level(self.criteria)
-        if self.level != expected:
-            msg = f"grade level is `{self.level}` but the criterion results earn `{expected}`"
-            raise ValueError(msg)
-        return self
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -359,7 +267,8 @@ class Results(VersionedModel):
         task_versions: Task → `task_version` it ran at; a newer task version makes the result stale.
         exam_salt: Salt the exam seeds were derived from.
         seed_list_sha256: SHA-256 of the seed lists, so `--verify` can tell the same seeds were used.
-        official: `False` for practice runs (e.g. `--episodes` overrides); only official runs earn a grade.
+        official: Whether this is an official run. `False` for practice runs (e.g. `--episodes` overrides):
+            their grade is what the run would earn and is reported as practice, never as the official grade.
         fingerprint: Machine and software the run used.
         policies: Each graded policy and its suite results, the rubric's primary policy first.
         comparisons: Differences between pairs of policies.
@@ -375,7 +284,7 @@ class Results(VersionedModel):
     task_versions: dict[TaskName, Annotated[int, Field(ge=1)]]
     exam_salt: Annotated[str, StringConstraints(min_length=1, max_length=200)]
     seed_list_sha256: Sha256
-    official: bool = True
+    official: bool
     fingerprint: EnvironmentFingerprint
     policies: Annotated[list[PolicyRecord], Field(min_length=1)]
     comparisons: list[Comparison] = Field(default_factory=list)
@@ -387,21 +296,21 @@ class Results(VersionedModel):
 
     @model_validator(mode="after")
     def _check_consistency(self) -> Self:
-        problems = []
+        problems: list[tuple[Location, str]] = []
         ids = [policy.id for policy in self.policies]
         if len(set(ids)) != len(ids):
-            problems.append(f"policies lists a policy more than once: {ids}")
+            problems.append((("policies",), f"policies lists a policy more than once: {ids}"))
         used = {suite.task for policy in self.policies for suite in policy.suites}
         if missing := sorted(used - set(self.task_versions)):
-            problems.append(f"task_versions has no version for {', '.join(missing)}")
-        keys = [(c.suite_id, c.policy_a, c.policy_b) for c in self.comparisons]
-        if len(set(keys)) != len(keys):
-            problems.append("comparisons lists the same suite and pair of policies more than once")
-        problems += [
-            problem for comparison in self.comparisons for problem in self._comparison_problems(comparison)
-        ]
-        if problems:
-            raise ValueError("; ".join(problems))
+            problems.append((("task_versions",), f"task_versions has no version for {', '.join(missing)}"))
+        seen: set[tuple[str, frozenset[str]]] = set()
+        for i, comparison in enumerate(self.comparisons):
+            key = (comparison.suite_id, frozenset((comparison.policy_a, comparison.policy_b)))
+            if key in seen:
+                problems.append((("comparisons", i), "the same suite and pair of policies is compared twice"))
+            seen.add(key)
+            problems += [(("comparisons", i), problem) for problem in self._comparison_problems(comparison)]
+        raise_problems(problems)
         return self
 
     def _comparison_problems(self, comparison: Comparison) -> list[str]:
@@ -415,7 +324,7 @@ class Results(VersionedModel):
             suite = policy.suite(comparison.suite_id) if policy else None
             if suite is None:
                 return [f"{where}: policy `{name}` has no result on that suite"]
-            if abs(suite.rate - rate) > _TOLERANCE:
+            if abs(suite.rate - rate) > TOLERANCE:
                 return [f"{where}: rate of `{name}` is {rate} but its suite result says {suite.rate}"]
             sides.append(suite)
         if sides[0].seeds != sides[1].seeds:

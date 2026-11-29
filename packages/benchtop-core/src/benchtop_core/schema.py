@@ -38,12 +38,15 @@ from pydantic_core import PydanticCustomError
 from benchtop_core.errors import BenchtopError
 
 __all__ = [
+    "Location",
     "Migration",
     "StrictModel",
     "VersionedModel",
+    "count_problems",
     "docstring_attributes",
     "format_validation_error",
     "parse_document",
+    "raise_problems",
     "schema_version_of",
 ]
 
@@ -193,7 +196,14 @@ class VersionedModel(StrictModel):
             )
         document = copy.deepcopy(dict(data))
         while version < current:
-            document = cls.schema_migrations[version](document)
+            try:
+                document = cls.schema_migrations[version](document)
+            except (KeyError, TypeError, ValueError, AttributeError, IndexError) as error:
+                raise PydanticCustomError(
+                    "schema_migration_failed",
+                    "could not upgrade this document from schema_version {version} to {next}: {error}",
+                    {"version": version, "next": version + 1, "error": f"{type(error).__name__}: {error}"},
+                ) from error
             version += 1
             document["schema_version"] = version
         return document
@@ -235,6 +245,54 @@ def _location(loc: tuple[int | str, ...]) -> str:
     return text or "(top level)"
 
 
+Location = tuple[int | str, ...]
+"""Where a problem is: keys and list indices from the validated model, as in `("grades", "pass", 0)`."""
+
+
+def raise_problems(problems: list[tuple[Location, str]]) -> None:
+    """Raise every cross-field problem a model validator found at once, each at its own location.
+
+    Call it at the end of a `model_validator(mode="after")`; it does nothing when `problems` is empty.
+    [format_validation_error][benchtop_core.schema.format_validation_error] lists each problem on its own
+    line, located relative to the model (`grades.pass[0].suite: unknown suite ...`).
+
+    Args:
+        problems: `(location, message)` pairs, locations relative to the model being validated.
+
+    Raises:
+        PydanticCustomError: Of type `document_problems`, carrying the problems in its context.
+    """
+    if problems:
+        summary = "; ".join(f"{_location(loc)}: {message}" for loc, message in problems)
+        raise PydanticCustomError(
+            "document_problems", "{summary}", {"summary": summary, "problems": [list(p) for p in problems]}
+        )
+
+
+def _problems(error: ValidationError) -> list[tuple[Location, str]]:
+    expanded: list[tuple[Location, str]] = []
+    for problem in error.errors(include_url=False):
+        loc, message, kind = tuple(problem["loc"]), problem["msg"], problem["type"]
+        if kind == "document_problems":
+            expanded += [
+                (loc + tuple(inner), text) for inner, text in problem.get("ctx", {}).get("problems", [])
+            ]
+            continue
+        if kind == "extra_forbidden":
+            message = "unknown field (check the spelling against the schema)"
+        elif kind == "missing":
+            message = "required field is missing"
+        elif kind == "value_error":
+            message = message.removeprefix("Value error, ")
+        expanded.append((loc, message))
+    return expanded
+
+
+def count_problems(error: ValidationError) -> int:
+    """Return how many separate problems a validation error holds, counting cross-field ones one by one."""
+    return len(_problems(error))
+
+
 def format_validation_error(error: ValidationError, *, limit: int = _MAX_LISTED_ERRORS) -> list[str]:
     """Turn a Pydantic validation error into one readable line per problem.
 
@@ -245,17 +303,8 @@ def format_validation_error(error: ValidationError, *, limit: int = _MAX_LISTED_
     Returns:
         Lines such as `grades.pass[0].suite: unknown suite 'nomnal' (known: nominal, mass)`.
     """
-    lines: list[str] = []
-    problems = error.errors(include_url=False)
-    for problem in problems[:limit]:
-        message = problem["msg"]
-        if problem["type"] == "extra_forbidden":
-            message = "unknown field (check the spelling against the schema)"
-        elif problem["type"] == "missing":
-            message = "required field is missing"
-        elif problem["type"] == "value_error":
-            message = message.removeprefix("Value error, ")
-        lines.append(f"{_location(problem['loc'])}: {message}")
+    problems = _problems(error)
+    lines = [f"{_location(loc)}: {message}" for loc, message in problems[:limit]]
     if len(problems) > limit:
         lines.append(f"... and {len(problems) - limit} more")
     return lines
@@ -266,7 +315,9 @@ def parse_document[M: VersionedModel](model: type[M], data: object, *, source: s
 
     Unlike `model.model_validate`, the document must state its `schema_version` (Python callers may omit it
     and get the current version), and failures raise one [BenchtopError][benchtop_core.errors.BenchtopError]
-    that lists each problem with its location.
+    that lists each problem with its location. Only the top-level document must state its version: a nested
+    versioned record without `schema_version` (such as the fingerprint inside a results file) is read as the
+    current version, although the published JSON Schema asks writers to include it.
 
     Args:
         model: The versioned model to validate against.
@@ -298,7 +349,7 @@ def parse_document[M: VersionedModel](model: type[M], data: object, *, source: s
         return model.model_validate(data)
     except ValidationError as error:
         problems = format_validation_error(error)
-        count = error.error_count()
+        count = count_problems(error)
         listed = "\n".join(f"  - {line}" for line in problems)
         noun = "problem" if count == 1 else "problems"
         raise BenchtopError(
