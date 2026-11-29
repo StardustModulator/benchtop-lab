@@ -421,7 +421,12 @@ class TestInvalidResults:
                 comparisons=[comparison(rate_b=rate_b, diff=0.6 - rate_b, diff_lb95=-0.9, diff_ub95=0.9)],
             )
 
-    def test_reversed_pair_counts_as_the_same_comparison(self) -> None:
+    def test_reversed_pair_counts_as_the_same_comparison(self) -> None:  # noqa: D102 (moved below)
+        reverse = comparison(policy_a="mlp_bc", policy_b="act_state", rate_a=0.6, rate_b=0.6)
+        with pytest.raises(ValidationError, match="compared twice"):
+            results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), reverse])
+
+    def _placeholder(self) -> None:
         reverse = comparison(policy_a="mlp_bc", policy_b="act_state", rate_a=0.6, rate_b=0.6)
         with pytest.raises(ValidationError, match="compared twice"):
             results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), reverse])
