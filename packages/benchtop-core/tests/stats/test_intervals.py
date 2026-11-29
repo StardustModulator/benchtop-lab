@@ -162,3 +162,28 @@ def test_invalid_confidence_is_rejected(confidence: object) -> None:
 def test_invalid_confidence_is_rejected_even_without_trials() -> None:
     with pytest.raises(StatsInputError):
         wilson_interval(0, 0, 1.5)
+
+
+def test_as_dict_is_json_ready() -> None:
+    assert wilson_interval(0, 0).as_dict() == {"low": None, "high": None, "confidence": 0.95}
+    shown = wilson_interval(9, 10).as_dict()
+    assert shown["low"] == pytest.approx(0.596, abs=1e-3)
+    assert shown["high"] == pytest.approx(0.982, abs=1e-3)
+
+
+def test_confidence_too_close_to_one_is_rejected_cleanly() -> None:
+    with pytest.raises(StatsInputError, match="confidence"):
+        z_value(math.nextafter(1.0, 0.0))
+
+
+def test_numpy_float_confidence_is_accepted() -> None:
+    interval = wilson_interval(7, 10, np.float32(0.9))  # type: ignore[arg-type]
+    assert interval.confidence == pytest.approx(0.9)
+    assert type(interval.confidence) is float
+
+
+def test_corrupted_huge_counts_are_rejected_with_advice() -> None:
+    with pytest.raises(StatsInputError, match="more than the statistics support"):
+        wilson_interval(1, 10**16)
+    with pytest.raises(StatsInputError):
+        newcombe_interval(1, 2, 10**400, 10**400)
