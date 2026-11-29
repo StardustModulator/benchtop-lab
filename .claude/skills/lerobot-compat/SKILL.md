@@ -37,7 +37,7 @@ Each fact has a contract test in `packages/benchtop-core/tests/compat/test_lerob
 - W&B was replaced by Trackio (`--trackio.*`). Remote inference: `lerobot[remote]`, `lerobot-policy-server`.
 - Datasets: LeRobotDataset `codebase_version` v3.0; `add_frame(frame)` needs a `task` per frame; call `finalize()`.
   They need the `lerobot[dataset]` extra (datasets, pandas, pyarrow, av, torchcodec). A dataset opened with
-  `LeRobotDataset(repo_id, root=...)` is read-only; items are CHW tensors (`return_uint8=True` keeps uint8).
+  `LeRobotDataset(repo_id, root=...)` is read-only; items are CHW tensors: `return_uint8=True` keeps decoded **video** frames uint8, but `image` features come back float in [0, 1] (`open_dataset()` converts both to HWC uint8).
   An existing local folder without `meta/info.json` makes LeRobot fall back to the Hub: check the folder first.
 - LeRobot and MuJoCo ship no `py.typed`; mypy treats them as untyped (override in the root `pyproject.toml`).
 - SO-101 device types are `so101_follower` (robot) and `so101_leader` (teleoperator).

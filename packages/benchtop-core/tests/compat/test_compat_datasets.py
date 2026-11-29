@@ -142,6 +142,42 @@ def test_frame_with_images_is_hwc_uint8(view: compat.DatasetView) -> None:
     assert frame["task"] == TASKS[0]
 
 
+@pytest.fixture(scope="module")
+def image_view(tmp_path_factory: pytest.TempPathFactory, offline: None) -> compat.DatasetView:
+    """One episode whose camera is stored as `image` (PNG frames), not `video`."""
+    from lerobot.datasets import LeRobotDataset
+
+    root = tmp_path_factory.mktemp("datasets") / "tiny-images"
+    features = {
+        "observation.state": {"dtype": "float32", "shape": (6,), "names": list(JOINT_NAMES)},
+        CAMERA: {"dtype": "image", "shape": (SIDE, SIDE, 3), "names": ["height", "width", "channels"]},
+    }
+    dataset = LeRobotDataset.create("local/tiny-images", fps=30, features=features, root=root)
+    for step in range(3):
+        image = np.full((SIDE, SIDE, 3), 200, np.uint8)
+        image[0, 0] = (step, 0, 255)  # exact values survive the lossless PNG round trip
+        dataset.add_frame({"observation.state": _state(0, step), CAMERA: image, "task": TASKS[0]})
+    dataset.save_episode()
+    dataset.finalize()
+    return compat.open_dataset(root)
+
+
+def test_image_features_come_back_as_hwc_uint8(image_view: compat.DatasetView) -> None:
+    assert image_view.camera_keys == (CAMERA,)
+    image = image_view.frame(2, images=True)[CAMERA]
+    assert isinstance(image, np.ndarray)
+    assert image.shape == (SIDE, SIDE, 3)
+    assert image.dtype == np.uint8
+    assert image[1, 1].tolist() == [200, 200, 200]
+    assert image[0, 0].tolist() == [2, 0, 255]
+
+
+def test_image_features_are_left_out_without_images(image_view: compat.DatasetView) -> None:
+    frame = image_view.frame(1)
+    assert CAMERA not in frame
+    assert np.array_equal(frame["observation.state"], _state(0, 1))
+
+
 def test_episode_frames(view: compat.DatasetView) -> None:
     frames = list(view.episode_frames(1))
     assert len(frames) == 6

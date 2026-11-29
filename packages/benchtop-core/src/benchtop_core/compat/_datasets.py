@@ -155,7 +155,8 @@ class DatasetView:
 
         Args:
             index: Dataset index in `range(len(view))`.
-            images: Also decode the camera frames (slower). Images come back as HWC `uint8`.
+            images: Also decode the camera frames (slower). Images come back as HWC `uint8`, for
+                `video` and `image` features alike; without it, camera features are left out.
 
         Returns:
             Feature name → NumPy array, and the task instruction under `task`.
@@ -169,13 +170,12 @@ class DatasetView:
         item = reader[index] if images else reader.get_raw_item(index)
         frame: Frame = {}
         for key, value in item.items():
-            if isinstance(value, str):
-                frame[key] = value
+            spec = self.features.get(key)
+            if spec is not None and spec.is_camera:
+                if images:  # `image` columns are in the raw item too; leave them out unless asked for
+                    frame[key] = _hwc_uint8(value, spec.shape)
                 continue
-            array = np.asarray(value)
-            if key in self.features and self.features[key].is_camera:
-                array = np.ascontiguousarray(np.moveaxis(array, 0, -1))  # LeRobot yields CHW; we use HWC
-            frame[key] = array
+            frame[key] = value if isinstance(value, str) else np.asarray(value)
         if "task" not in frame and "task_index" in frame:
             frame["task"] = self.tasks[int(np.asarray(frame["task_index"]).item())]
         return frame
@@ -293,6 +293,21 @@ def _translated_errors(source: str) -> Iterator[None]:
 def _first_line(exc: BaseException) -> str:
     text = str(exc).strip()
     return text.splitlines()[0] if text else type(exc).__name__
+
+
+def _hwc_uint8(value: object, shape: tuple[int, ...]) -> npt.NDArray[np.uint8]:
+    """Convert a camera frame from LeRobot (CHW; float in [0, 1] for `image` features) to HWC `uint8`.
+
+    Args:
+        value: The frame as LeRobot returns it (tensor, array or PIL image).
+        shape: The feature's declared `(height, width, channels)`.
+    """
+    array = np.asarray(value)
+    if array.ndim == len(shape) and array.shape != tuple(shape) and array.shape[1:] == tuple(shape[:2]):
+        array = np.moveaxis(array, 0, -1)  # CHW -> HWC
+    if np.issubdtype(array.dtype, np.floating):
+        array = np.clip(np.rint(array * 255.0), 0, 255)
+    return np.ascontiguousarray(array, dtype=np.uint8)
 
 
 def _read_only(array: npt.NDArray[Any]) -> npt.NDArray[Any]:
