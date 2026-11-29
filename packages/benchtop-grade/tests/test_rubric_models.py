@@ -27,6 +27,7 @@ from benchtop_grade.models import (
     ReflectionCriterion,
     Rubric,
     TaskName,
+    compare,
 )
 
 Doc = dict[str, Any]
@@ -480,3 +481,23 @@ def test_language_input_needs_a_sort_suite() -> None:
     assert "policy_inputs: `language` is only given to policies on the `sort` task" in _problems(doc)
     doc["suites"].append({"id": "sorting", "task": "sort"})
     assert "language" in _validate(doc).policy_inputs
+
+
+@pytest.mark.parametrize(
+    ("observed", "op", "threshold", "expected"),
+    [
+        (0.6, ">=", 0.6, True),
+        (0.6, ">", 0.6, False),
+        (0.61, ">", 0.6, True),
+        (0.6, "<=", 0.6, True),
+        (0.6, "<", 0.6, False),
+        (0.59, "<", 0.6, True),
+    ],
+)
+def test_compare(observed: float, op: str, threshold: float, expected: bool) -> None:
+    assert compare(observed, op, threshold) is expected
+
+
+def test_compare_refuses_unknown_operators() -> None:
+    with pytest.raises(ValueError, match="unknown comparator '=='"):
+        compare(1.0, "==", 1.0)
