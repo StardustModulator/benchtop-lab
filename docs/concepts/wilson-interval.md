@@ -46,10 +46,10 @@ The same 70% point estimate, measured on more and more episodes:
 
 | Successes | Episodes | Point estimate | 95% Wilson interval | Lower bound |
 | ---: | ---: | ---: | ---: | ---: |
-| 7 | 10 | 0.70 | [0.40, 0.89]{ .interval } | 0.40 |
-| 35 | 50 | 0.70 | [0.56, 0.81]{ .interval } | 0.56 |
-| 70 | 100 | 0.70 | [0.60, 0.78]{ .interval } | 0.60 |
-| 140 | 200 | 0.70 | [0.63, 0.76]{ .interval } | 0.63 |
+| 7 | 10 | 0.70 | <span class="interval">[0.40, 0.89]</span> | 0.40 |
+| 35 | 50 | 0.70 | <span class="interval">[0.56, 0.81]</span> | 0.56 |
+| 70 | 100 | 0.70 | <span class="interval">[0.60, 0.78]</span> | 0.60 |
+| 140 | 200 | 0.70 | <span class="interval">[0.63, 0.76]</span> | 0.63 |
 
 Seven out of ten is consistent with a policy that fails more often than it succeeds. To claim "at least 60%"
 with this method you need about 100 episodes at a 70% observed rate.
@@ -71,9 +71,9 @@ exactly the situations robot evaluation produces: few episodes and success rates
 
 | Result | Wald interval | Wilson interval |
 | --- | ---: | ---: |
-| 10 of 10 | [1.00, 1.00]{ .interval } | [0.72, 1.00]{ .interval } |
-| 0 of 10 | [0.00, 0.00]{ .interval } | [0.00, 0.28]{ .interval } |
-| 7 of 10 | [0.42, 0.98]{ .interval } | [0.40, 0.89]{ .interval } |
+| 10 of 10 | <span class="interval">[1.00, 1.00]</span> | <span class="interval">[0.72, 1.00]</span> |
+| 0 of 10 | <span class="interval">[0.00, 0.00]</span> | <span class="interval">[0.00, 0.28]</span> |
+| 7 of 10 | <span class="interval">[0.42, 0.98]</span> | <span class="interval">[0.40, 0.89]</span> |
 
 Ten successes out of ten do not prove a policy never fails, yet the Wald interval has zero width there. The
 Wilson interval stays inside 0 to 1 and keeps a sensible width at the extremes.
@@ -84,6 +84,54 @@ Wilson interval stays inside 0 to 1 and keeps a sensible width at the extremes.
 - Grade thresholds are compared with the **lower bound**, so more evaluation episodes can only help a policy
   that deserves the grade ([ADR-006](../DECISIONS.md#adr-006-thresholds-use-the-wilson-95-lower-bound-and-are-calibrated-from-measurements)).
 - LeRobot's own evaluation reports the same interval, so numbers from the two tools are comparable.
+
+## Planning an evaluation
+
+Because grades use the lower bound, two planning questions come up before every evaluation: how many successes
+does a criterion need, and how many episodes would give a useful answer?
+
+!!! question "Predict"
+
+    A policy succeeds in 12 of 20 episodes (60%) and the criterion asks for a lower bound of at least 40%.
+    Does it pass? If not, how many episodes at the same rate would it take?
+
+Run it with the statistics module that the grader uses (`uv run python`, then type the lines after `>>>`; long output lines are
+wrapped here to fit the page):
+
+```pycon
+>>> from benchtop_core.stats import describe_threshold, episodes_for_width, min_successes
+>>> min_successes(20, 0.40)
+13
+>>> result = describe_threshold(12, 20, threshold=0.40)
+>>> print(result.headline)
+Does not meet the criterion yet: the lower bound of the 95% interval is 38%,
+below the required 40%.
+>>> for sentence in result.details:
+...     print(sentence)
+The criterion uses the lower bound rather than the observed rate (60%), so a
+lucky run of a few episodes cannot pass.
+With 20 episodes, a lower bound of at least 40% needs at least 13 successes.
+If the rate held at 60%, about 24 episodes in total would lift the lower bound
+to 40%; new episodes vary, so plan for more.
+>>> episodes_for_width(0.70, 0.10)
+320
+```
+
+??? example "Explain: why 13, why 24 and why 320"
+
+    `min_successes` is exact: with 20 episodes the Wilson lower bound is $0.387$ for 12 successes and $0.433$
+    for 13, so 13 is the fewest that clears $0.40$.
+
+    `episodes_to_clear` (used for the last sentence) and `episodes_for_width` are *planning estimates*. They
+    assume the observed rate stays exactly the same as more episodes are run. A fresh sample will wander around
+    the true rate, so a policy that really succeeds 60% of the time has only about an even chance of clearing
+    the bar after 24 episodes. Treat the answer as the least you should plan for.
+
+    The interval narrows roughly as $1/\sqrt{n}$, so halving its width takes about four times as many
+    episodes: at a 70% rate, a 10-point-wide interval needs 320 episodes.
+
+The numbers on this page are checked by the test suite against the module, and the module is checked against
+LeRobot's `wilson_interval` and against the published values in Newcombe (1998).
 
 ## Limits to keep in mind
 

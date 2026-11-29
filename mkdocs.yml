@@ -187,6 +187,7 @@ nav:
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
+      - Comparing two policies: concepts/comparing-policies.md
   - Guides:
       - guides/index.md
   - Reference:
