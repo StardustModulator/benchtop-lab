@@ -309,6 +309,64 @@ class TestRecomputedWilsonBounds:
         assert suite.successes == successes
 
 
+SIX_MINUS_FIVE = newcombe_interval(6, 10, 5, 10)
+
+
+class TestRecomputedNewcombeBounds:
+    """A comparison's bounds must be the Newcombe interval of both suites' counts (6/10 minus 5/10 here)."""
+
+    @staticmethod
+    def compare(diff_lb95: float, diff_ub95: float, **overrides: Any) -> Results:
+        other = policy("mlp_bc", suites=[suite_result(fail_every=2)])
+        fields = {"rate_b": 0.5, "diff": 0.6 - 0.5, "diff_lb95": diff_lb95, "diff_ub95": diff_ub95}
+        return results(policies=[policy(), other], comparisons=[comparison(**fields | overrides)])
+
+    @pytest.mark.parametrize(
+        ("lb", "ub"),
+        [
+            (SIX_MINUS_FIVE.low, SIX_MINUS_FIVE.high),
+            (round(SIX_MINUS_FIVE.low, 4), round(SIX_MINUS_FIVE.high, 4)),
+            (math.floor(SIX_MINUS_FIVE.low * 1e4) / 1e4, math.ceil(SIX_MINUS_FIVE.high * 1e4) / 1e4),
+        ],
+        ids=["exact", "nearest-4dp", "outward-4dp"],
+    )
+    def test_exact_and_four_decimal_bounds_are_accepted(self, lb: float, ub: float) -> None:
+        assert self.compare(lb, ub).comparisons[0].diff_lb95 == lb
+
+    @pytest.mark.parametrize(
+        ("lb", "ub"),
+        [
+            (SIX_MINUS_FIVE.low - 0.001, SIX_MINUS_FIVE.high),
+            (SIX_MINUS_FIVE.low, SIX_MINUS_FIVE.high + 0.0002),
+            (-SIX_MINUS_FIVE.high, -SIX_MINUS_FIVE.low),
+            (newcombe_interval(6, 10, 5, 10, 0.9).low, newcombe_interval(6, 10, 5, 10, 0.9).high),
+            (0.1 - 1.96 * math.sqrt(0.6 * 0.4 / 10 + 0.5 * 0.5 / 10), 0.1 + 1.96 * math.sqrt(0.049)),
+        ],
+        ids=["edited-lower", "edited-upper", "b-minus-a", "90-percent", "wald"],
+    )
+    def test_other_bounds_are_refused_with_the_right_ones(self, lb: float, ub: float) -> None:
+        expected = (
+            rf"comparisons\[0\]: comparison on `nominal`: diff_lb95, diff_ub95 are .* but the 95% Newcombe "
+            rf"interval of 6/10 minus 5/10 is \[{SIX_MINUS_FIVE.low:.4f}, {SIX_MINUS_FIVE.high:.4f}\]; "
+            "recompute it with benchtop_core.stats.newcombe_interval"
+        )
+        with pytest.raises(ValidationError, match=expected):
+            self.compare(lb, ub)
+
+    def test_reversed_comparison_takes_the_reversed_interval(self) -> None:
+        reverse = newcombe_interval(5, 10, 6, 10)
+        compared = self.compare(
+            reverse.low,
+            reverse.high,
+            policy_a="mlp_bc",
+            policy_b="act_state",
+            rate_a=0.5,
+            rate_b=0.6,
+            diff=-0.1,
+        )
+        assert compared.comparisons[0].diff_ub95 == pytest.approx(-SIX_MINUS_FIVE.low)
+
+
 class TestInvalidEpisode:
     def test_success_cannot_have_a_failure_category(self) -> None:
         with pytest.raises(ValidationError, match="succeeded but has failure category"):
@@ -422,11 +480,6 @@ class TestInvalidResults:
             )
 
     def test_reversed_pair_counts_as_the_same_comparison(self) -> None:
-        reverse = comparison(policy_a="mlp_bc", policy_b="act_state", rate_a=0.6, rate_b=0.6)
-        with pytest.raises(ValidationError, match="compared twice"):
-            results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), reverse])
-
-    def _placeholder(self) -> None:
         reverse = comparison(policy_a="mlp_bc", policy_b="act_state", rate_a=0.6, rate_b=0.6)
         with pytest.raises(ValidationError, match="compared twice"):
             results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), reverse])
