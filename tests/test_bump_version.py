@@ -176,3 +176,29 @@ def test_main_bumps_and_reports_errors(tmp_path: Path, capsys: pytest.CaptureFix
 def test_main_explains_its_usage(argv: list[str], tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert bump_version.main(argv, make_workspace(tmp_path)) == 2
     assert "usage:" in capsys.readouterr().out
+
+
+def test_extras_and_markers_are_read_and_kept(tmp_path: Path) -> None:
+    root = make_workspace(tmp_path, pin="[cpu]==0.1.0.dev0; sys_platform != 'win32'")
+    assert bump_version.check(root) == []
+    bump_version.bump(root, "0.2.0")
+    lab = (root / "packages/benchtop-lab/pyproject.toml").read_text(encoding="utf-8")
+    assert "\"benchtop-core[cpu]==0.2.0; sys_platform != 'win32'\"," in lab
+    assert bump_version.check(root) == []
+
+
+def test_a_pin_behind_an_extra_is_still_checked(tmp_path: Path) -> None:
+    problems = bump_version.check(make_workspace(tmp_path, pin="[cpu]>=0.1"))
+    assert len(problems) == 1
+    assert "<not pinned: >=0.1>" in problems[0]
+
+
+def test_a_longer_package_name_is_not_mistaken_for_a_sibling(tmp_path: Path) -> None:
+    root = make_workspace(tmp_path)
+    lab = root / "packages/benchtop-lab/pyproject.toml"
+    lab.write_text(
+        lab.read_text(encoding="utf-8").replace('"rich>=13.9"', '"benchtop-core-extras>=1"'), "utf-8"
+    )
+    assert bump_version.check(root) == []
+    bump_version.bump(root, "0.2.0")
+    assert '"benchtop-core-extras>=1"' in lab.read_text(encoding="utf-8")

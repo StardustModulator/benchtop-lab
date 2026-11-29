@@ -34,8 +34,9 @@
     document.querySelectorAll(".md-typeset__scrollwrap").forEach(function (wrapper) {
       toggle(wrapper, { tabindex: "0", role: "region", "aria-label": label(wrapper) });
     });
-    document.querySelectorAll(".md-typeset pre > code").forEach(function (code) {
-      toggle(code, { tabindex: "0" });
+    // Code, display maths, diagrams and long tab bars scroll inside their own box on narrow screens.
+    document.querySelectorAll(".md-typeset :is(pre > code, .katex-display, .mermaid, .tabbed-labels)").forEach(function (box) {
+      toggle(box, { tabindex: "0" });
     });
   }
 
@@ -45,4 +46,8 @@
     pending = window.requestAnimationFrame(update);
   });
   document$.subscribe(update);
+  // Web fonts can arrive after the first pass and change which blocks overflow.
+  if (document.fonts) {
+    document.fonts.ready.then(update);
+  }
 })();

@@ -38,6 +38,8 @@ RELATIVE_WOFF2 = re.compile(
     r"""url\(\s*['"]?(?![a-z][a-z0-9+.-]*:|/)(?P<path>[^'")\s]+\.woff2)['"]?\s*\)""", re.I
 )
 FETCH_TIMEOUT_S = 30
+MAX_FONT_BYTES = 2_000_000
+WOFF2_MAGIC = b"wOF2"
 HELP_WIDTH = 88
 # Plain text at a fixed width, whatever terminal or CI system runs the build.
 HELP_ENV = {"NO_COLOR": "1", "FORCE_COLOR": "0", "TERM": "dumb", "COLUMNS": str(HELP_WIDTH)}
@@ -100,12 +102,18 @@ def download(url: str, target: Path) -> None:
         raise RuntimeError(f"refusing to fetch {url}: only https:// sources are allowed")
     try:
         with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_S) as response:  # noqa: S310 (https checked above)
-            data = response.read()
+            final = str(response.geturl())
+            data = response.read(MAX_FONT_BYTES + 1)
     except OSError as error:
         message = (
             f"could not download {url} ({error}); check the network and rerun `uv run mkdocs build --strict`"
         )
         raise RuntimeError(message) from error
+    # Never cache or ship an error page, a redirect to plain HTTP or something that is not a WOFF2 font.
+    if not final.startswith("https://"):
+        raise RuntimeError(f"{url} redirected to {final}; only https:// sources are allowed")
+    if len(data) > MAX_FONT_BYTES or not data.startswith(WOFF2_MAGIC):
+        raise RuntimeError(f"{url} did not return a WOFF2 font (got {len(data)} bytes); check the URL")
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
 

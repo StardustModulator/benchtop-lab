@@ -62,7 +62,32 @@ def packages(root: Path) -> list[Package]:
 
 def _pin_pattern(names: list[str]) -> re.Pattern[str]:
     alternatives = "|".join(re.escape(name) for name in sorted(names, key=len, reverse=True))
-    return re.compile(rf'"(?P<name>{alternatives})(?P<spec>[^"]*)"')
+    # The name must end where a requirement's extras, specifier, marker or the string itself begins.
+    return re.compile(rf'"(?P<requirement>(?P<name>{alternatives})(?:[\[\s=<>!~;@][^"]*)?)"')
+
+
+def _parts(requirement: str) -> tuple[str, str, str, str]:
+    """Split `name[extras] spec ; marker` into its four parts, keeping the marker text exactly as written."""
+    body, _, marker = requirement.partition(";")
+    match = re.fullmatch(r"\s*(?P<name>[A-Za-z0-9._-]+)\s*(?P<extras>\[[^\]]*\])?\s*(?P<spec>.*?)\s*", body)
+    if match is None:
+        raise SystemExit(f"cannot read the requirement {requirement!r}; write it as name[extras]==version")
+    return match["name"], match["extras"] or "", match["spec"], marker.strip()
+
+
+def _pinned_version(requirement: str) -> str:
+    """Return X for a requirement pinned to exactly `==X` (extras and markers allowed), else a description."""
+    spec = _parts(requirement)[2]
+    version = spec.removeprefix("==").strip()
+    if spec.startswith("==") and version and not re.search(r"[,<>=!~*\s]", version):
+        return version
+    return f"<not pinned: {spec or 'any'}>"
+
+
+def _repin(requirement: str, version: str) -> str:
+    """Rewrite a requirement to `==version`, keeping its extras and environment marker as written."""
+    name, extras, _, marker = _parts(requirement)
+    return f"{name}{extras}=={version}" + (f"; {marker}" if marker else "")
 
 
 def spots(root: Path) -> list[Spot]:
@@ -83,8 +108,7 @@ def spots(root: Path) -> list[Spot]:
         )
         deps = DEPENDENCIES.search(package.pyproject.read_text(encoding="utf-8"))
         for dep in pin.finditer(deps["body"] if deps else ""):
-            spec = dep["spec"].strip()
-            value = spec.removeprefix("==") if spec.startswith("==") else f"<not pinned: {spec or 'any'}>"
+            value = _pinned_version(dep["requirement"])
             found.append(Spot(package.pyproject, f"{package.name} pin of {dep['name']}", value))
     return found
 
@@ -142,7 +166,7 @@ def bump(root: Path, new: str) -> list[Path]:
         text = package.pyproject.read_text(encoding="utf-8")
         deps = DEPENDENCIES.search(text)
         if deps:
-            body = pin.sub(lambda m: f'"{m["name"]}=={new}"', deps["body"])
+            body = pin.sub(lambda m: f'"{_repin(m["requirement"], new)}"', deps["body"])
             text = text[: deps.start("body")] + body + text[deps.end("body") :]
         edits[package.pyproject] = text
     changed = [path for path, text in edits.items() if path.read_text(encoding="utf-8") != text]

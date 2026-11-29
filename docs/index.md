@@ -29,9 +29,9 @@ to start.
 
 !!! info "Status: under construction"
 
-    The project is being built in the open, milestone by milestone. Today the repository installs, the
-    `benchtop` command runs, and this site exists. The simulator, the grader and the lessons arrive in later
-    milestones. [Progress](PROGRESS.md) records what is done, and nothing on this site describes a feature as
+    The project is being built in the open, milestone by milestone. Today the repository installs,
+    `benchtop doctor` checks your machine, the SO-101 model loads in MuJoCo, and this site exists. The simulated
+    tasks, the grader and the lessons arrive in later milestones. [Progress](PROGRESS.md) records what is done, and nothing on this site describes a feature as
     available before it is.
 
 ## Why it exists

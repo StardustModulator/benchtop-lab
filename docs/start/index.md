@@ -24,15 +24,18 @@ You need Python and basic PyTorch. You do not need a robot, a GPU or earlier rob
 
 ## What works today
 
-The project is in its first milestone (M0, foundations). This table is the honest state of each piece.
+The foundations (milestone M0) are done and the simulation core (M1) is being built. This table is the honest
+state of each piece.
 
 | Piece | State | Arrives in |
 | --- | --- | --- |
 | Repository, packaging, quality gate and continuous integration | Available | M0 |
 | `benchtop` command line (`--version`, `--help`) | Available | M0 |
+| LeRobot compatibility layer | Available | M0 |
 | This documentation site | Available | M0 |
-| `benchtop doctor` (checks your machine) | Planned | M0 |
-| SO-101 simulation and the first task | Planned | M1 |
+| `benchtop doctor` (checks your machine) | Available | M0 |
+| SO-101 model and scene builder (MuJoCo) | Available | M1 |
+| Simulated environment and the first task | Planned | M1 |
 | Full task suite | Planned | M2 |
 | Scripted experts, teleoperation, demonstration data | Planned | M3 |
 | Grader and report cards | Planned | M4 |

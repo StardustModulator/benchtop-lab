@@ -51,7 +51,8 @@ html {
 
   --md-typeset-color: var(--color-text);
   --md-typeset-a-color: var(--color-link);
-  --md-typeset-mark-color: color-mix(in srgb, var(--color-warning) 28%, transparent);
+  /* 20%: links and text inside ==marks== keep 4.5:1 (tests/test_docs_design_tokens.py). */
+  --md-typeset-mark-color: color-mix(in srgb, var(--color-warning) 20%, var(--color-bg));
   --md-typeset-del-color: color-mix(in srgb, var(--color-danger) var(--tint-strength), transparent);
   --md-typeset-ins-color: color-mix(in srgb, var(--color-success) var(--tint-strength), transparent);
   --md-typeset-kbd-color: var(--color-surface-raised);
@@ -65,7 +66,8 @@ html {
   --md-code-bg-color--light: var(--color-surface);
   --md-code-bg-color--lighter: var(--color-surface);
   --md-code-hl-color: var(--color-accent);
-  --md-code-hl-color--light: color-mix(in srgb, var(--color-accent) var(--tint-strength), transparent);
+  /* Opaque and light: every code-token colour keeps 4.5:1 on a highlighted line (tested). */
+  --md-code-hl-color--light: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-raised));
   /* Muted, not subtle: comments must keep 4.5:1 on the tinted background of highlighted lines too. */
   --md-code-hl-comment-color: var(--color-text-muted);
   --md-code-hl-keyword-color: var(--color-accent);
@@ -114,6 +116,8 @@ html {
  * 3. Page chrome: header, tabs, sidebars, search, footer. Borders before shadows.
  * ------------------------------------------------------------------------------------------------------- */
 body {
+  /* Only Source Serif 4 ships italics; never let the browser slant Inter or JetBrains Mono (skill §1). */
+  font-synthesis-style: none;
   font-feature-settings: "kern", "calt";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -401,7 +405,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 .md-typeset .headerlink {
-  color: var(--color-border-strong);
+  color: var(--color-text-subtle);
 }
 
 .md-typeset .headerlink:is(:hover, :focus-visible),
@@ -589,8 +593,8 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
-/* assets/javascripts/a11y.js makes wide tables and code focusable, so a keyboard can scroll them too. */
-.md-typeset :is(.md-typeset__scrollwrap, pre > code):focus-visible {
+/* assets/javascripts/a11y.js makes wide tables, code, maths and diagrams focusable for keyboard scrolling. */
+.md-typeset :is(.md-typeset__scrollwrap, pre > code, .katex-display, .mermaid, .tabbed-labels):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -992,5 +996,12 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   .md-content__button,
   .md-top {
     display: none;
+  }
+
+  .md-typeset a[href^="http"]::after {
+    color: var(--color-text-muted);
+    content: " (" attr(href) ")";
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
   }
 }
