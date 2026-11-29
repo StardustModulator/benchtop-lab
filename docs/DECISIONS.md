@@ -89,3 +89,13 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   must still pass the permissive/weak-copyleft allowlist.
 - Consequences: `reuse lint` runs from `.pre-commit-config.yaml` and `make reuse` (S02 adds it to CI the same way).
   Using the tool does not change the licence of our code, as with git (GPL-2.0) on the same machines.
+
+## ADR-011 · `BenchtopEnv.task` is the task name; the `Task` object is `task_def`
+- Status: Accepted — 2026-11-29 (S06)
+- Context: ARCHITECTURE §3 drew `BenchtopEnv.task: Task`. LeRobot 0.7 reads `env.task` from every sub-env
+  (`lerobot.sim.local_vector_env._ENV_ATTRS`, `lerobot_eval` falls back to `env.call("task")` as the policy's task
+  string, and its own integrations set `self.task` to the task name). A `Task` object there would reach language
+  policies as a non-string.
+- Decision: `env.task` is the task's `name` (`"reach"`), `env.task_description` the episode's instruction, and the
+  `Task` object is `env.task_def`. ARCHITECTURE §3's diagram is updated to match.
+- Consequences: Experts, the grader and perturbations use `env.task_def` for stages and checks. Nothing else changes.

@@ -112,7 +112,9 @@ classDiagram
         +failure_flags: set~str~
     }
     class BenchtopEnv {
-        +task: Task
+        +task: str
+        +task_def: Task
+        +task_description: str
         +perturbation: Perturbation | None
         +reset(seed) obs, info
         +step(action) obs, reward, terminated, truncated, info
