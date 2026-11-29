@@ -176,6 +176,9 @@ Template for each entry (newest first):
     checks them.
   - Adding a package: give it `__version__` and pin siblings with `==<version>`; `tests/test_bump_version.py`
     expects 10 sibling pins today.
+  - GitHub answers Actions runners with 503 for this repository's own `blob/main` pages, so lychee skips those
+    links. `tests/test_docs_site.py` checks them offline against the checkout instead; the first CI run of the
+    lychee job on PR #7 found this.
   - New docs pages must be in the nav (a test enforces it), must have exactly one `# Title`, and must link to files
     outside `docs/` with absolute GitHub URLs.
   - The CLI reference page documents `benchtop doctor` (from S03) automatically; the hook walks every visible

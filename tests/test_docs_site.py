@@ -547,3 +547,28 @@ def test_wide_maths_and_diagrams_are_keyboard_scrollable_too() -> None:
     assert ".mermaid" in script
     assert ".tabbed-labels" in script
     assert "document.fonts.ready.then(update)" in script
+
+
+OWN_FILE_LINK = re.compile(
+    r"https://github\.com/StardustModulator/benchtop-lab/(?:blob|tree)/main/([^)\s\"'#>`]+)"
+)
+MARKDOWN_SOURCES = sorted(
+    [
+        *ROOT.glob("*.md"),
+        *DOCS.rglob("*.md"),
+        *ROOT.glob("packages/*/README.md"),
+        *ROOT.glob(".github/**/*.md"),
+    ]
+)
+
+
+@pytest.mark.parametrize("path", MARKDOWN_SOURCES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_links_to_this_repository_point_at_files_that_exist(path: Path) -> None:
+    # lychee skips these (GitHub rate-limits runners on its own pages), so they are checked here, offline.
+    for target in OWN_FILE_LINK.findall(path.read_text(encoding="utf-8")):
+        assert (ROOT / target.rstrip("/.,")).exists(), f"{path.relative_to(ROOT)} links to missing {target}"
+
+
+def test_own_file_links_are_found_in_markdown_and_angle_brackets() -> None:
+    text = f"see [CLAUDE.md]({REPO_URL}/blob/main/CLAUDE.md#rules) and <{REPO_URL}/tree/main/packages/>."
+    assert OWN_FILE_LINK.findall(text) == ["CLAUDE.md", "packages/"]
