@@ -44,7 +44,10 @@ Action = npt.NDArray[np.float32]
 
 ENV_METRICS: Final[tuple[str, ...]] = ("success", "stage_reached", "time_to_success")
 """Metrics the environment adds to every task's: `success` (0 or 1), `stage_reached` (number of stages
-reached, 0 to `len(stages)`) and `time_to_success` (seconds; reported only on the success step)."""
+reached, 0 to `len(stages)`) and `time_to_success` (seconds). `time_to_success` is reported on the step that
+ends the episode: the time of success, or the time limit when the episode is truncated (a right-censored
+value). LeRobot reads a metric that was never reported as 0, so this keeps failed episodes from looking
+instantly successful; always condition on `success` before averaging it."""
 
 _FREE_QPOS: Final[int] = 7  # position (3) + quaternion (4) of a free joint
 
@@ -98,12 +101,23 @@ class EnvConfig:
             )
         for name in ("joint_noise", "camera_jitter_m"):
             value = getattr(self, name)
-            if not (isinstance(value, int | float) and np.isfinite(value) and value >= 0):
+            if isinstance(value, bool) or not (
+                isinstance(value, int | float | np.integer | np.floating)
+                and np.isfinite(value)
+                and value >= 0
+            ):
                 raise ValueError(f"EnvConfig: `{name}` must be a finite number >= 0, got {value!r}.")
+        # Store NumPy scalars as Python numbers, so the config compares, hashes and prints plainly.
+        object.__setattr__(self, "image_size", tuple(int(v) for v in self.image_size))
+        object.__setattr__(self, "fps", int(self.fps))
+        if self.episode_length is not None:
+            object.__setattr__(self, "episode_length", int(self.episode_length))
+        object.__setattr__(self, "joint_noise", float(self.joint_noise))
+        object.__setattr__(self, "camera_jitter_m", float(self.camera_jitter_m))
 
 
 def _is_int(value: object) -> TypeGuard[int]:
-    return isinstance(value, int) and not isinstance(value, bool)
+    return isinstance(value, int | np.integer) and not isinstance(value, bool)
 
 
 class BenchtopEnv(gym.Env[Observation, Action]):
@@ -124,6 +138,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         LEROBOT_SIM: LeRobot's sim-robot description of the action and state (see `so101.LEROBOT_SIM`).
 
     Raises:
+        TypeError: If `task` is not a `Task`.
         ValueError: If the task or the configuration is inconsistent, e.g. an unknown camera.
     """
 
@@ -292,7 +307,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         terminated = bool(status.success)
         truncated = not terminated and self._elapsed_steps >= self._max_episode_steps
         self._done = terminated or truncated
-        info = self._info(success=terminated, metrics=metrics)
+        info = self._info(success=terminated, metrics=metrics, ended=self._done)
         return self._observation(), float(terminated), terminated, truncated, info
 
     def render(self, camera: str | None = None) -> npt.NDArray[np.uint8] | None:
@@ -379,6 +394,9 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         return obs
 
     def _record_stage(self, status: TaskStatus) -> None:
+        if status.success:  # success reaches the last stage, whatever stage the task reported
+            self._stage_index = len(self.task_def.stages) - 1
+            return
         if status.stage is None:
             return
         try:
@@ -389,24 +407,22 @@ class BenchtopEnv(gym.Env[Observation, Action]):
                 f"stages {self.task_def.stages}."
             ) from None
         self._stage_index = max(self._stage_index, index)
-        if status.success:
-            self._stage_index = len(self.task_def.stages) - 1
 
-    def _info(self, *, success: bool, metrics: dict[str, float]) -> dict[str, Any]:
+    def _info(self, *, success: bool, metrics: dict[str, float], ended: bool = False) -> dict[str, Any]:
         clash = sorted(set(metrics) & set(ENV_METRICS))
         if clash:
             raise ValueError(f"Task {self.task!r}: metrics() must not report the environment's own {clash}.")
         values = {name: float(value) for name, value in metrics.items()}
         values["success"] = float(success)
         values["stage_reached"] = float(self._stage_index + 1)
-        if success:
+        if ended:
             values["time_to_success"] = self._elapsed_steps / self.fps
         return {"is_success": success, "stage": self.stage, "metrics": values}
 
 
 def _check_task(task: Task) -> None:
     if not isinstance(task, Task):
-        raise ValueError(f"BenchtopEnv needs a benchtop_sim Task, got {type(task).__name__}.")
+        raise TypeError(f"BenchtopEnv needs a benchtop_sim Task, got {type(task).__name__}.")
     name = getattr(task, "name", None)
     stages = getattr(task, "stages", None)
     length = getattr(task, "episode_length", None)

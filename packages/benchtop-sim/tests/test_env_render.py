@@ -129,6 +129,8 @@ def test_async_vector_env_renders_in_worker_processes(context: str) -> None:
             _assert_same_rows(obs, expected)
     finally:
         vector.close()
+        for env in reference:
+            env.close()
 
 
 def _assert_same_rows(batch: dict[str, Any], rows: list[dict[str, Any]]) -> None:

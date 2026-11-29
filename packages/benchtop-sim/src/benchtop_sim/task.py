@@ -9,11 +9,13 @@ episode length and the Gymnasium API. Concrete tasks (`reach`, `push`, ...) subc
 The order of calls in one episode is:
 
 1. `sample_init(rng)` with the episode's `objects` stream, then the environment applies the returned
-   `InitState` (adding initial joint noise from its own `joints` stream).
-2. `instruction(rng)` with the `language` stream; the result becomes `env.task_description`.
-3. `begin_episode(model, data)` once the initial state is in place, to clear per-episode bookkeeping
+   `InitState` (adding initial joint noise from its own `joints` stream) and runs `mujoco.mj_forward`.
+2. `begin_episode(model, data)` once the initial state is in place, to clear per-episode bookkeeping
    such as hold counters.
-4. After every control step: `evaluate(model, data)`, then `metrics(model, data)`.
+3. `instruction(rng)` with the `language` stream; the result becomes `env.task_description`. It may
+   read what `sample_init` or `begin_episode` chose (e.g. which cube to name).
+4. After every control step: `evaluate(model, data)`, then `metrics(model, data)`. Per-episode metrics
+   (PLAN §6.5, e.g. path length) are accumulated by the task across these calls.
 """
 
 from __future__ import annotations

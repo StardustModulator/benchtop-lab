@@ -8,6 +8,7 @@ and the full `check_env` are covered by `test_env_render.py`.
 
 from __future__ import annotations
 
+import pickle
 from typing import TYPE_CHECKING, Any, ClassVar
 
 import gymnasium as gym
@@ -203,7 +204,11 @@ def test_without_success_the_episode_is_truncated_at_the_step_limit() -> None:
         assert truncated == (step == 5)
         assert reward == 0.0
         assert info["is_success"] is False
-        assert "time_to_success" not in info["metrics"]
+        if step < 5:
+            assert "time_to_success" not in info["metrics"]
+    # On truncation the time limit is reported (right-censored), so LeRobot's zero-fill cannot show 0 s.
+    assert info["metrics"]["time_to_success"] == pytest.approx(5 / 30)
+    assert info["metrics"]["success"] == 0.0
     assert env.elapsed_steps == 5
 
 
@@ -360,6 +365,8 @@ def test_camera_jitter_is_bounded_and_restored_every_reset() -> None:
 @pytest.mark.filterwarnings("ignore:.*recommend using a symmetric and normalized space")
 @pytest.mark.filterwarnings("ignore:.*Box observation space (minimum|maximum) value is")
 def test_gymnasium_check_env_passes_state_only() -> None:
+    # Unregistered (no spec), so Gymnasium skips its observation-equality asserts here; the render test
+    # runs the checker on a registered env, and the determinism tests below compare bits directly.
     check_env(make(EnvConfig(cameras=(), environment_state=True)), skip_render_check=True)
 
 
@@ -510,7 +517,7 @@ def test_env_checks_the_task_class_attributes(attribute: str, value: object, mat
 
 
 def test_env_needs_a_task_object() -> None:
-    with pytest.raises(ValueError, match="needs a benchtop_sim Task"):
+    with pytest.raises(TypeError, match="needs a benchtop_sim Task"):
         BenchtopEnv("probe")  # type: ignore[arg-type]
 
 
@@ -591,3 +598,97 @@ def test_a_missing_gl_context_says_how_to_fix_it(monkeypatch: pytest.MonkeyPatch
     env = make(EnvConfig(cameras=("front",)))
     with pytest.raises(RuntimeError, match=r"MUJOCO_GL=glfw.*MUJOCO_GL=egl.*benchtop doctor"):
         env.reset(seed=0)
+
+
+# ---------------------------------------------------------------- regressions and integration details
+
+
+class _Recorder(_Static):
+    """Succeeds on the first step without naming a stage, and records the order of its hooks."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls: list[str] = []
+
+    def sample_init(self, rng: np.random.Generator) -> InitState:
+        self.calls.append("sample_init")
+        return super().sample_init(rng)
+
+    def begin_episode(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
+        self.calls.append("begin_episode")
+
+    def instruction(self, rng: np.random.Generator) -> str:
+        self.calls.append("instruction")
+        return "Look."
+
+    def evaluate(self, model: mujoco.MjModel, data: mujoco.MjData) -> TaskStatus:
+        self.calls.append("evaluate")
+        return TaskStatus(success=True)
+
+    def metrics(self, model: mujoco.MjModel, data: mujoco.MjData) -> Mapping[str, float]:
+        self.calls.append("metrics")
+        return {}
+
+
+def test_success_without_a_stage_still_reaches_the_last_stage() -> None:
+    # Regression (S06 review): TaskStatus(success=True) with stage=None used to report stage "".
+    env = make(task=_Recorder())
+    env.reset(seed=0)
+    _, _, terminated, _, info = env.step(STAY)
+    assert terminated
+    assert info["stage"] == _Static.stages[-1]
+    assert info["metrics"]["stage_reached"] == len(_Static.stages)
+
+
+def test_task_hooks_are_called_in_the_documented_order() -> None:
+    task = _Recorder()
+    env = make(task=task)
+    task.calls.clear()  # construction asks for a default instruction
+    env.reset(seed=0)
+    env.step(STAY)
+    assert task.calls == ["sample_init", "begin_episode", "instruction", "evaluate", "metrics"]
+
+
+def test_sync_vector_env_aggregates_stage_and_metrics() -> None:
+    # Gymnasium's vector envs (and LeRobot's eval on top of them) stack every info key per sub-env.
+    vector = gym.vector.SyncVectorEnv([make, make])
+    try:
+        vector.reset(seed=[0, 1])
+        _, _, _, _, info = vector.step(np.stack([OPEN, STAY]))
+        assert info["stage"].dtype == object
+        assert info["is_success"].shape == (2,)
+        assert info["metrics"]["success"].shape == (2,)
+        for _ in range(10):
+            _, _, terminated, _, info = vector.step(np.stack([OPEN, STAY]))
+            if terminated[0]:
+                break
+        assert terminated[0]
+        assert not terminated[1]
+        assert info["metrics"]["_time_to_success"].tolist() == [True, False]
+        assert info["stage"][0] == "held"
+    finally:
+        vector.close()
+
+
+def test_numpy_scalars_are_accepted_and_stored_as_python_numbers() -> None:
+    numpy_values: dict[str, Any] = {
+        "image_size": (np.int64(64), np.int32(48)),
+        "fps": np.int64(30),
+        "episode_length": np.int16(9),
+    }
+    config = EnvConfig(cameras=(), **numpy_values)
+    assert config.image_size == (64, 48)
+    assert type(config.fps) is int
+    assert type(config.episode_length) is int
+    assert make(config)._max_episode_steps == 9
+    with pytest.raises(ValueError, match="joint_noise"):
+        EnvConfig(joint_noise=True)
+
+
+def test_an_env_pickles_after_rendering_and_renders_again(fake_renderer: type[_FakeRenderer]) -> None:
+    env = make(EnvConfig(cameras=("front",)))
+    obs, _ = env.reset(seed=0)
+    clone = pickle.loads(pickle.dumps(env))  # noqa: S301 (our own object)
+    assert not clone._renderer.is_open
+    again, _ = clone.reset(seed=0)
+    np.testing.assert_array_equal(again["pixels"]["front"], obs["pixels"]["front"])

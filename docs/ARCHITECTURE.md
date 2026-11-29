@@ -103,8 +103,9 @@ classDiagram
         +scene_spec() SceneSpec
         +sample_init(rng, region) InitState
         +stages: list~Stage~
-        +evaluate(state) TaskStatus
-        +metrics(trace) dict
+        +begin_episode(model, data)
+        +evaluate(model, data) TaskStatus
+        +metrics(model, data) dict
     }
     class TaskStatus {
         +success: bool
@@ -148,10 +149,12 @@ classDiagram
 
 - **Scene builder.** MJCF is assembled with `mujoco.MjSpec` from the vendored Menagerie SO-101 plus task objects,
   cameras (`front`, `wrist`) and lights. No string templating of XML.
-- **Physics.** `implicitfast` integrator (Menagerie default); timestep chosen so that `substeps = round(1/(fps·dt))`.
+- **Physics.** `implicitfast` integrator (Menagerie default); `substeps = max(1, round(1/(fps·dt)))`, then
+  `dt = 1/(fps·substeps)` so a control step lasts exactly `1/fps` (ADR-012).
 - **Control.** Actions are degrees (gripper 0–100) converted to actuator radians/ctrl by one tested function shared
   with the experts, matching the official Space's mapping.
-- **Rendering.** Lazy `mujoco.Renderer` created on first `reset()` (EGL-safe in worker processes). Image size is a
+- **Rendering.** Lazy `mujoco.Renderer`: the OpenGL context is created on the first rendered frame (the first
+  `reset()` when cameras are observed), never in `__init__`, so envs are EGL-safe in worker processes. Image size is a
   constructor option; CPU projects default to 128×128.
 - **Determinism.** All randomness flows from `np.random.Generator(PCG64(seed))`, split per concern (objects, camera,
   joints, perturbation) with `SeedSequence.spawn`, so adding a perturbation does not change object placement.

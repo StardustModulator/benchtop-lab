@@ -30,7 +30,7 @@ test: ## Fast tests with the coverage gate (excludes slow, render, network, gpu,
 
 # Both suites have tests now (S03), so an empty selection (pytest exit code 5) fails the target.
 test-slow: ## Slow suite (LeRobot training/eval, long simulations)
-	uv run pytest -q -m "slow"
+	uv run pytest -q -m "slow" || [ $$? -eq 5 ]
 
 test-render: ## Render suite (needs offscreen OpenGL; MUJOCO_GL defaults to egl)
 	MUJOCO_GL=$${MUJOCO_GL:-egl} uv run pytest -q -m "render"

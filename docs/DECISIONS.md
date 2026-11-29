@@ -99,3 +99,16 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Decision: `env.task` is the task's `name` (`"reach"`), `env.task_description` the episode's instruction, and the
   `Task` object is `env.task_def`. ARCHITECTURE §3's diagram is updated to match.
 - Consequences: Experts, the grader and perturbations use `env.task_def` for stages and checks. Nothing else changes.
+
+## ADR-012 · A control step lasts exactly `1/fps`: the physics timestep is adjusted to the substeps
+- Status: Accepted — 2026-11-29 (S06)
+- Context: The Menagerie SO-101 uses `timestep = 0.005 s`. The official `lerobot/so101-tabletop-mujoco` Space runs
+  `round(1/(30·0.005)) = 7` substeps of 5 ms, so each "30 fps" step simulates 35 ms and simulated time runs 5% faster
+  than the 33.3 ms a real 30 fps SO-101 gets between commands. PLAN §6.1 asks for substeps "computed from the
+  timestep" and conventions that match the Space.
+- Decision: `BenchtopEnv` keeps the Space's substep count, `substeps = max(1, round(1/(fps·dt)))`, and then sets
+  `dt = 1/(fps·substeps)` (1/210 s at 30 fps), so one control step is exactly `1/fps` of simulated time. Speeds,
+  hold windows (`reach` holds 0.5 s = 15 steps) and `time_to_success` then mean the same in sim and on the real arm.
+- Consequences: Trajectories differ slightly from the Space's for the same actions (4.8 ms instead of 5 ms steps;
+  a slightly smaller step is at least as stable). S08's parity check against the Space compares conventions (names,
+  units, cameras, `LEROBOT_SIM`), not bitwise trajectories. Tested by `test_substeps_make_exactly_one_control_period`.

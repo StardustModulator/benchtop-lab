@@ -42,7 +42,7 @@ from benchtop_sim.testing import ProbeTask
 env = BenchtopEnv(ProbeTask(), EnvConfig(cameras=("front", "wrist"), image_size=(128, 128)))
 obs, info = env.reset(seed=0)  # obs: pixels {front, wrist} (HWC uint8), agent_pos float32[6]
 obs, reward, terminated, truncated, info = env.step(np.array([0, -60, 60, 35, 0, 100], np.float32))
-info  # {"is_success": False, "stage": "...", "metrics": {"success": 0.0, "stage_reached": ..., ...}}
+info  # {"is_success": False, "stage": "", "metrics": {"gripper_opening": 37.1, "success": 0.0, "stage_reached": 0.0}}
 env.close()
 ```
 
@@ -50,7 +50,7 @@ env.close()
 | --- | --- |
 | Action | `Box(6,)` `float32`: absolute joint targets in LeRobot units (degrees; gripper 0 to 100), clipped to the joint limits |
 | Observation | `pixels` (one `(H, W, 3)` `uint8` image per configured camera), `agent_pos` (`float32[6]`), optional `environment_state` (`float32[7·k]`, pose of each movable object) |
-| Timing | 30 control steps per second; `substeps = round(1 / (fps · dt))` physics steps with `dt` adjusted so they last exactly `1 / fps` (7 × 1/210 s at 30 fps) |
+| Timing | 30 control steps per second; `substeps = round(1 / (fps · dt))` physics steps with `dt` adjusted so they last exactly `1 / fps` (7 × 1/210 s at 30 fps; ADR-012) |
 | Episode end | `terminated` on the first step the task's success condition holds; `truncated` at `_max_episode_steps` |
 | `info` | `is_success`, `stage` (furthest stage, `""` before the first) and `metrics` (`{name: float}`) on every reset and step |
 | LeRobot attributes | `task` (task name), `task_description` (episode instruction), `_max_episode_steps`, `LEROBOT_SIM`, `metadata["render_fps"]` |
