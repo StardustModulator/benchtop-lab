@@ -8,19 +8,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M0 Foundations (S03, S04 in parallel lanes) and M1 Sim core |
-| Next session | **S06 · `BenchtopEnv` base and determinism** (S03 and S04 run in parallel lanes) |
-| Sessions done | 3 / 70 (S01, S02, S05; + 0 contingency used of ~7) |
-| Percent complete | 4.3% |
-| Estimated sessions remaining | 67 |
-| Estimated build time remaining | ~13–14 five-hour usage windows (67 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3–4 days (~4.8 windows a day; ~14 windows ≈ 70% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S05 merge, PR #4, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M0 Foundations (S04 left) and M1 Sim core |
+| Next session | **S04 · Docs site skeleton and release plumbing** and **S06 · `BenchtopEnv` base and determinism** (parallel lanes) |
+| Sessions done | 4 / 70 (S01, S02, S03, S05; + 0 contingency used of ~7) |
+| Percent complete | 5.7% |
+| Estimated sessions remaining | 66 |
+| Estimated build time remaining | ~13 five-hour usage windows (66 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S03 merge, PR #3, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
-| M0 Foundations | S01–S04 | 2/4 | in progress |
+| M0 Foundations | S01–S04 | 3/4 | in progress |
 | M1 Sim core | S05–S09 | 1/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
@@ -50,8 +50,6 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - S04 `tools/bump_version.py`: pin inter-package dependencies as `==<shared version>` so PyPI installs keep the
   six packages in lockstep (today they depend on each other unpinned; the workspace keeps them aligned locally).
 - README still carries the "Status: planning" badge and note; refresh it when the docs site lands (S04).
-- Remove the `|| [ $$? -eq 5 ]` guard from `make test-slow` once `slow` tests exist (S03 or S06), so an
-  accidentally empty suite fails again (S05 removed the `test-render` guard).
 - Freeze pre-commit hook revisions to commit SHAs (`pre-commit autoupdate --freeze`) so local hooks match the
   SHA-pinning rule used for workflows; it also bumps versions, so do it as its own small change.
 - Nightly: add an issue-on-failure or badge check once there is something long-running to watch (S09 onwards).
@@ -74,6 +72,56 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S03 · Compat layer v0 and `benchtop doctor` — DONE
+- Date (IST): first run 2026-11-23, cut off by the usage limit at 21:51; resumed 2026-11-29 17:08–18:24 (paused
+  by the runner) and 18:25–19:45.
+- Branch / PR: `session/S03-compat-doctor` → PR (see below), landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop-core` pins `lerobot[dataset]==0.7.*` (the monorepo's one LeRobot pin, PLAN §2) plus `numpy`,
+    `packaging`, `psutil`, `pydantic`; the `cpu`/`cu` extras pin `torch>=2.14,<2.16` and a matching
+    `torchvision` from the same PyTorch index. `benchtop-sim` depends on `mujoco>=4.0,<5`.
+  - `benchtop_core.compat`: `lerobot_version()` / `require_supported_lerobot()` (range `>=0.7,<0.8`, never imports
+    lerobot), `open_dataset()` returning a read-only `DatasetView` (info, features, episodes, tasks, stats, frames
+    as HWC uint8, local path or Hub id, actionable `BenchtopError`s), `torch_info()`, `hub_login()` (presence
+    only, never the token) and a `load_policy()` stub with the `LoadedPolicy` protocol.
+  - `tests/compat/test_lerobot_contract.py`: one contract test per LeRobot fact in the `lerobot-compat` skill and
+    PLAN §2 (module paths, CLI tools, env contract through `make_env`, EnvHub loader flags and trust refusal,
+    `LEROBOT_SIM` keys, `PolicyOutput` and its converter, dataset v3 writer, Wilson helper, trackio). The skill was
+    corrected where 0.7.0 disagreed (`use_amp` still exists, `PolicyOutput` keys, Wilson bound at zero).
+  - `benchtop_core.fingerprint.EnvironmentFingerprint` / `collect_fingerprint()`: OS, Python, CPU, RAM, torch
+    device, GPU, `MUJOCO_GL`, package versions, git commit; no user name, host name or home path.
+  - `benchtop doctor` (`benchtop_lab.doctor`): Python, OS, CPU, RAM, disk, MuJoCo, offscreen render of a 64×64
+    test scene in a child process for the active `MUJOCO_GL` (on Linux it also tries `egl` then `osmesa` and
+    names the one that works), LeRobot range, PyTorch device (CPU/CUDA/MPS), ffmpeg, optional Hugging Face login.
+    Table with glyph + word per status, a "How to fix" list (one copyable command per warning or failure), a
+    one-line verdict, `--json` (the `DoctorReport` model with the fingerprint). Exit 1 only when a required check
+    fails. The render probe reports the stage it failed in, so a broken MuJoCo install gets "reinstall mujoco"
+    and an invalid `MUJOCO_GL` gets the working backend. Pure checks in `checks.py`, probes in `runner.py`.
+  - CI: `UV_NO_SYNC=1` in `ci.yml`/`nightly.yml` so `uv run` keeps the CPU torch wheels; the lint job now syncs
+    them too. Makefile `test-slow`/`test-render` no longer accept an empty suite (S02 follow-up).
+- Dependencies added (all permissive): `lerobot` 0.7.0 (Apache-2.0), `torchvision` (BSD-3-Clause), `psutil`
+  (BSD-3-Clause), `packaging` (Apache-2.0/BSD-2-Clause), `numpy` (BSD-3-Clause), `pydantic` (MIT), `mujoco`
+  (Apache-2.0); dev: `types-psutil` (Apache-2.0). Transitive through `lerobot[dataset]`: `torchcodec` (BSD-3-Clause;
+  bundled libs dav1d/libavif/libjpeg-turbo/libpng/libwebp/zlib are permissive, libnvjpeg is NVIDIA's CUDA EULA,
+  same as PyPI torch's CUDA wheels; CI uses the CPU wheels). License scan of the locked environment: no GPL/AGPL.
+- Tests: 344/344 passed, coverage 97.0%; render 2/2 (`MUJOCO_GL=egl`); slow 1/1; network 1/1 (opens
+  `lerobot/pusht` metadata, run locally); ruff, ruff format, mypy --strict, lint-imports (4/4 kept) clean.
+- Acceptance: `benchtop doctor` prints a pass/warn/fail table with a fix per problem; the exit code reflects
+  required checks only (`test_doctor_cli.py`, `test_doctor_runner.py`).
+- Next: S04 Docs site skeleton and release plumbing.
+- Blockers: none new. D7 and D8 still wait on the owner.
+- Notes for next session:
+  - `lint-imports` warns "No matches for ignored import benchtop_core.policies -> ..." until the policies plugin
+    exists (ADR-007), and for `benchtop_core.compat -> lerobot/torch` because the imports live in submodules
+    (matched by the `.**` lines). Expected; `unmatched_ignore_imports_alerting = "warn"`.
+  - Rich ignores an explicit `Console(width=...)` when `TERM=dumb` (this build machine); use `COLUMNS` to test
+    narrow output.
+  - Doctor docstrings and `DoctorReport`/`EnvironmentFingerprint` are public API: S04's mkdocstrings pages should
+    include `benchtop_core.compat`, `benchtop_core.fingerprint` and `benchtop_lab.doctor`.
+  - `open_dataset()` on a Hub id downloads metadata when the view is created and the data files lazily on the
+    first frame read (videos only when `images=True`); the dataset doctor (S31+) builds on this view.
+- Usage: stopped early due to usage limit? yes on the first run (resumed); no on this run.
 
 ### S05 · SO-101 model and scene builder — DONE
 - Date (IST): 2026-11-23 18:41–20:57 and 2026-11-29 17:08–17:35 (cut off, runner WIP checkpoints), resumed
