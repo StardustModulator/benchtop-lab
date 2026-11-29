@@ -57,12 +57,25 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   otherwise the PR stays open as a draft with the blocker recorded. The headless runner commits and pushes
   work-in-progress on the session branch when a run is cut off, and the next run resumes that branch.
 
-## ADR-009 · Docs toolchain decided in S04
-- Status: Proposed — 2026-11-23
-- Context: Material for MkDocs entered maintenance mode in Nov 2025 (critical fixes until May 2027); its authors build
-  Zensical as the successor, compatible with `mkdocs.yml`.
-- Decision: In S04, adopt Zensical if it supports mermaid, admonitions, tabs and API docs (mkdocstrings or equivalent)
-  for our needs; otherwise pin Material 9.x and add a migration task before May 2027.
+## ADR-009 · Docs toolchain: Material for MkDocs 9.x now, Zensical before May 2027
+- Status: Accepted — 2026-11-29 (S04); proposed 2026-11-23
+- Context: Material for MkDocs entered maintenance mode in Nov 2025 (critical fixes until 5 May 2027); its authors build
+  Zensical as the successor, compatible with `mkdocs.yml`. S04 built the same site with both on 2026-11-29:
+  - Material 9.8.2 on MkDocs 1.6.1 with mkdocstrings-python 2.0.11: `mkdocs build --strict` passes; the API pages,
+    mermaid, admonitions, tabs and KaTeX render; the `hooks:` entry generates the command-line reference from the
+    installed CLI; the privacy plugin self-hosts exactly the two libraries we use (KaTeX, Mermaid; 3.8 MB).
+  - Zensical 0.1.4 (MIT, "Beta"): builds the same `mkdocs.yml` and renders the mkdocstrings pages, but ignores
+    MkDocs `hooks:` (the CLI reference page shows its placeholder) and its privacy plugin downloads 7.8 MB of
+    assets for features we do not use, including video-player and ad-network SDKs, into the site.
+- Decision: Pin Material for MkDocs 9.x on MkDocs 1.x (`mkdocs>=1.6.1,<2`, `mkdocs-material>=9.7.5,<10`, both upper
+  bounds deliberate: MkDocs 2.0 does not load Material) with mkdocstrings for the API reference. Re-evaluate Zensical
+  when it leaves beta, and migrate before Material's end of life: the migration is a tracked follow-up that must land
+  by April 2027. Keep the site portable meanwhile: configuration only in `mkdocs.yml`, styling only through CSS
+  custom properties (`docs/assets/stylesheets/tokens.css`), one small template override, and build-time logic in
+  one hook file (`tools/docs_hooks.py`) that can become a generated page.
+- Consequences: The docs toolchain lives in its own `docs` dependency group. Every build prints Material's
+  end-of-life notice; that is expected until the migration. `tools/check_site.py` checks the built site for runtime
+  requests to other hosts, whichever generator produced it, so the migration cannot regress ADR-001.
 
 ## ADR-010 · Copyleft developer tools run only as isolated external CLIs
 - Status: Accepted — 2026-11-23 (S01)

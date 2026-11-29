@@ -26,8 +26,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "benchtop-core",
-    "benchtop-sim",
+    "benchtop-core==0.1.0.dev0",
+    "benchtop-sim==0.1.0.dev0",
 ]
 
 [project.urls]

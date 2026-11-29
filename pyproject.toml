@@ -70,7 +70,7 @@ explicit = true
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-src = ["packages/*/src", "packages/*/tests", "tests"]
+src = ["packages/*/src", "packages/*/tests", "tests", "tools"]
 extend-exclude = ["envhub"]
 
 [tool.ruff.lint]
@@ -106,7 +106,7 @@ python_version = "3.12"
 strict = true
 # Test directories have no __init__.py, so every test file name must be unique across the repo
 # (enforced by tests/test_repo_tooling.py), otherwise mypy reports "Duplicate module named ...".
-files = ["packages/*/src", "packages/*/tests", "tests"]
+files = ["packages/*/src", "packages/*/tests", "tests", "tools"]
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 pretty = true
@@ -122,6 +122,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 minversion = "8.3"
 testpaths = ["packages", "tests"]
+# Repository scripts in tools/ are imported by their module name in tests/ (e.g. `import check_site`).
+pythonpath = ["tools"]
 addopts = [
     "--import-mode=importlib",
     "--strict-markers",

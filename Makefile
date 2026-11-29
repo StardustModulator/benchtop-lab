@@ -44,7 +44,7 @@ hooks: ## File hygiene and workflow lint (pre-commit hooks not covered by lint, 
 reuse: ## REUSE licensing check (isolated external tool, ADR-010)
 	uvx --from 'reuse[charset-normalizer]==6.3.0' reuse lint
 
-docs: ## Build the docs site strictly (available from S04)
+docs: ## Build the docs site strictly and check it for external requests and missing landmarks
 	@if [ -f mkdocs.yml ]; then uv run mkdocs build --strict; \
 	else echo "No mkdocs.yml yet: the docs site arrives in session S04."; fi
 
