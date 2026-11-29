@@ -5,7 +5,9 @@
 - `wilson_interval`: 95% Wilson score interval for a success count, the same method `lerobot-eval` reports.
 - `newcombe_interval`: interval for the difference of two success rates, for policy comparisons.
 - `min_successes` and the `episodes_*` helpers: how many successes or episodes a question needs.
-- `describe_success`, `describe_threshold` and `describe_difference`: plain-language explanations.
+- `wilson_bounds` and `newcombe_bounds`: the same intervals for a rate rather than a count, for planning.
+- `describe_success`, `describe_threshold` and `describe_difference`: plain-language explanations, each with a
+  machine-readable `Verdict`.
 
 Standard library only, with no global state, so every package (and a learner's notebook) can use it.
 
@@ -18,6 +20,7 @@ Example:
 from benchtop_core.stats.interpret import (
     DEFAULT_TARGET_WIDTH,
     Interpretation,
+    Verdict,
     describe_difference,
     describe_success,
     describe_threshold,
@@ -28,7 +31,9 @@ from benchtop_core.stats.intervals import (
     DEFAULT_CONFIDENCE,
     Interval,
     StatsInputError,
+    newcombe_bounds,
     newcombe_interval,
+    wilson_bounds,
     wilson_interval,
     z_value,
 )
@@ -47,6 +52,7 @@ __all__ = [
     "Interpretation",
     "Interval",
     "StatsInputError",
+    "Verdict",
     "describe_difference",
     "describe_success",
     "describe_threshold",
@@ -56,7 +62,9 @@ __all__ = [
     "format_percent",
     "format_points",
     "min_successes",
+    "newcombe_bounds",
     "newcombe_interval",
+    "wilson_bounds",
     "wilson_interval",
     "z_value",
 ]

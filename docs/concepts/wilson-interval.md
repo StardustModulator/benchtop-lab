@@ -109,7 +109,7 @@ below the required 40%.
 >>> for sentence in result.details:
 ...     print(sentence)
 The criterion uses the lower bound rather than the observed rate (60%), so a
-lucky run of a few episodes cannot pass.
+lucky streak cannot pass.
 With 20 episodes, a lower bound of at least 40% needs at least 13 successes.
 If the rate held at 60%, about 24 episodes in total would lift the lower bound
 to 40%; new episodes vary, so plan for more.
