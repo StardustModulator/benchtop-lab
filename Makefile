@@ -28,7 +28,7 @@ type: ## Strict type check
 test: ## Fast tests with the coverage gate (excludes slow, render, network, gpu, hardware)
 	uv run pytest -q --cov --cov-fail-under=85
 
-# pytest exits with 5 when a marker selects no tests (true until the sim lands); that is not a failure here.
+# Both suites have tests now (S03), so an empty selection (pytest exit code 5) fails the target.
 test-slow: ## Slow suite (LeRobot training/eval, long simulations)
 	uv run pytest -q -m "slow"
 
