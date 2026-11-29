@@ -6,19 +6,23 @@ The acceptance criteria (MILESTONES.md S03): a clear pass/warn/fail table with a
 code that reflects the required checks only.
 """
 
+import io
 import json
 import re
 from collections.abc import Callable
 from typing import Any
 
 import pytest
+from rich.console import Console
 from typer.testing import CliRunner
 
 from benchtop_core.compat import HubLogin, hub_login
 from benchtop_lab import doctor
 from benchtop_lab.cli import app
+from benchtop_lab.console import make_console
+from benchtop_lab.doctor import report as report_module
 from benchtop_lab.doctor.checks import DoctorReport, RenderOutcome, Status
-from benchtop_lab.doctor.report import verdict
+from benchtop_lab.doctor.report import print_report, verdict
 from benchtop_lab.doctor.runner import Probes, run_checks
 
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -216,3 +220,61 @@ def test_verdict_counts_optional_failures_separately(healthy: ProbeFactory) -> N
         for result in report.results
     )
     assert verdict(report.model_copy(update={"results": results})) == "Ready: 10 passed, 1 optional failed."
+
+
+# --- narrow terminals and streams that cannot encode Unicode
+
+
+def ascii_console() -> tuple[io.BytesIO, Console]:
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="ascii", write_through=True)
+    return raw, make_console(file=stream, env={})
+
+
+def test_ascii_stream_gets_ascii_glyphs_and_does_not_crash(healthy: ProbeFactory) -> None:
+    raw, console = ascii_console()
+    report = run_checks(healthy(render=failed_render, ram_gib=lambda: 4.0))
+    print_report(report, console)
+    out = raw.getvalue().decode("ascii")
+    assert "x fail" in out
+    assert "! warn" in out
+    assert "+ pass" in out
+    assert "64x64" not in out  # the failing render has no size; the passing text is checked below
+    assert "x Not ready: 1 required check failed." in out
+
+
+def test_ascii_stream_transliterates_the_render_summary(healthy: ProbeFactory) -> None:
+    raw, console = ascii_console()
+    print_report(run_checks(healthy()), console)
+    assert "64x64 test" in raw.getvalue().decode("ascii")
+
+
+def test_ascii_stdout_gets_escaped_json(use_report: UseReport, monkeypatch: pytest.MonkeyPatch) -> None:
+    report = use_report()
+    monkeypatch.setattr(report_module, "is_unicode", lambda _console: False)
+    code, out = doctor_output("--json")
+    assert code == 0
+    assert out.isascii()
+    assert "\\u00d7" in out
+    assert DoctorReport.model_validate_json(out) == report
+
+
+def test_narrow_terminal_gets_one_block_per_check(
+    use_report: UseReport, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    report = use_report(render=failed_render)
+    monkeypatch.setenv("COLUMNS", "40")
+    _, out = doctor_output()
+    assert "Result" not in out  # no table header
+    for result in report.results:
+        assert result.title in out
+    assert "✕ fail  Offscreen rendering" in out
+    blocks = out.split("How to fix")[0]  # fixes and the verdict stay unwrapped so commands copy cleanly
+    assert max(len(line.rstrip()) for line in blocks.splitlines()) <= 40
+
+
+def test_wide_terminal_gets_the_table(use_report: UseReport, monkeypatch: pytest.MonkeyPatch) -> None:
+    use_report()
+    monkeypatch.setenv("COLUMNS", "100")
+    _, out = doctor_output()
+    assert "Result" in out

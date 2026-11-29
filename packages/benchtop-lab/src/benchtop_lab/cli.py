@@ -6,6 +6,7 @@ This module owns the application object, the global options and the thin command
 their implementation when they run, so `benchtop --help` stays fast (PLAN §11).
 """
 
+import json
 import os
 from typing import Annotated
 
@@ -63,15 +64,19 @@ def doctor(
     PyTorch); warnings and optional checks never change the exit status.
     """
     from benchtop_lab.doctor import print_report, run_checks  # noqa: PLC0415  (lazy: keeps --help fast)
+    from benchtop_lab.doctor.report import is_unicode  # noqa: PLC0415
 
     console = make_console()
-    if json_output or not console.is_terminal or console.no_color:
+    unicode = is_unicode(console)
+    if json_output or not console.is_terminal or console.no_color or not unicode:
         report = run_checks()
     else:
-        with console.status("Checking this machine…"):
+        with console.status("Checking this machine\N{HORIZONTAL ELLIPSIS}"):
             report = run_checks()
     if json_output:
-        typer.echo(report.model_dump_json(indent=2))
+        text = report.model_dump_json(indent=2)
+        # A stream that cannot encode Unicode gets JSON's ASCII escapes: still valid JSON, and the same data.
+        typer.echo(text if unicode else json.dumps(json.loads(text), indent=2, ensure_ascii=True))
     else:
         print_report(report, console)
     raise typer.Exit(report.exit_code)
