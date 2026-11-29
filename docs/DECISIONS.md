@@ -113,7 +113,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   a slightly smaller step is at least as stable). S08's parity check against the Space compares conventions (names,
   units, cameras, `LEROBOT_SIM`), not bitwise trajectories. Tested by `test_substeps_make_exactly_one_control_period`.
 
-## ADR-012 · Grader data model v1: strict versioned documents, checked on load
+## ADR-013 · Grader data model v1: strict versioned documents, checked on load
 - Status: Accepted — 2026-11-29 (S23)
 - Context: ARCHITECTURE §5 sketches `rubric.yaml` and `results.json` and asks for Pydantic v2 models, published
   JSON Schemas and explicit migrations. The sketch leaves open how criteria name what they measure, how several
