@@ -3,30 +3,36 @@
 """The checks behind `benchtop doctor`.
 
 Each `check_*` function is pure: it turns a measured fact into a `CheckResult` with a one-line finding and,
-when something is wrong, the command that fixes it. The facts come from a `Probes` object, so tests replace
-the machine with fakes and `run_checks` contains no branching of its own.
+when something is wrong, the command that fixes it. Measuring the facts is `benchtop_lab.doctor.runner`'s job.
 """
 
-import json
-import os
-import platform
-import shutil
-import subprocess
-import sys
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
-from importlib import metadata
-from pathlib import Path
 from typing import Final, Literal
 
-import psutil
 from pydantic import BaseModel, ConfigDict
 
-from benchtop_core.compat import HubLogin, LeRobotVersion, TorchInfo, hub_login, lerobot_version, torch_info
-from benchtop_core.fingerprint import EnvironmentFingerprint, collect_fingerprint
+from benchtop_core.compat import HubLogin, LeRobotVersion, TorchInfo
+from benchtop_core.fingerprint import EnvironmentFingerprint
 
-__all__ = ["CheckResult", "DoctorReport", "Probes", "RenderOutcome", "Status", "run_checks"]
+__all__ = [
+    "SYNC",
+    "CheckResult",
+    "DoctorReport",
+    "RenderOutcome",
+    "Status",
+    "check_cpu",
+    "check_disk",
+    "check_ffmpeg",
+    "check_hub_login",
+    "check_lerobot",
+    "check_mujoco",
+    "check_os",
+    "check_python",
+    "check_ram",
+    "check_render",
+    "check_torch",
+]
 
 SYNC: Final = "uv sync --all-packages --all-groups"
 MIN_PYTHON: Final = (3, 12)
@@ -36,8 +42,6 @@ GOOD_RAM_GB: Final = 8.0
 GOOD_DISK_GB: Final = 10.0
 MIN_DISK_GB: Final = 2.0
 MUJOCO_MAJOR: Final = 4
-FALLBACK_BACKENDS: Final = ("egl", "osmesa")
-RENDER_TIMEOUT_S: Final = 60.0
 GL_PACKAGES: Final = "sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6"
 
 
@@ -106,10 +110,12 @@ class RenderOutcome:
     Attributes:
         ok: A non-blank 64 by 64 RGB image was produced.
         detail: The first line of the error, or a description of the image.
+        stage: Where a failure happened: `import` (MuJoCo could not be imported) or `render`.
     """
 
     ok: bool
     detail: str
+    stage: Literal["import", "render"] = "render"
 
 
 def _pass(check: str, title: str, summary: str, *, required: bool) -> CheckResult:
@@ -120,11 +126,6 @@ def _problem(
     check: str, title: str, status: Status, summary: str, fix: str, *, required: bool
 ) -> CheckResult:
     return CheckResult(id=check, title=title, status=status, required=required, summary=summary, fix=fix)
-
-
-def _first_line(error: BaseException) -> str:
-    text = str(error).strip()
-    return text.splitlines()[0] if text else type(error).__name__
 
 
 def check_python(version: tuple[int, int, int]) -> CheckResult:
@@ -237,14 +238,28 @@ def check_disk(free_gb: float) -> CheckResult:
 
 
 def check_mujoco(version: str | None, error: str | None = None) -> CheckResult:
-    """MuJoCo must import and be a 4.x release."""
+    """MuJoCo must be installed, import, and be a 4.x release.
+
+    Args:
+        version: The installed version from the package metadata, or `None` when MuJoCo is not installed.
+        error: Why MuJoCo could not be imported, if it could not.
+    """
     if version is None:
         return _problem(
             "mujoco",
             "MuJoCo",
             Status.FAIL,
-            f"cannot be imported ({error or 'not installed'})",
+            f"not installed ({error or 'package not found'})",
             SYNC,
+            required=True,
+        )
+    if error is not None:
+        return _problem(
+            "mujoco",
+            "MuJoCo",
+            Status.FAIL,
+            f"{version} is installed but cannot be imported ({error})",
+            f"{SYNC} --reinstall-package mujoco",
             required=True,
         )
     if version.split(".")[0] != str(MUJOCO_MAJOR):
@@ -263,12 +278,12 @@ def check_render(
     backend: str | None, outcome: RenderOutcome, working_fallback: str | None, system: str
 ) -> CheckResult:
     """A 64 by 64 test scene must render offscreen with the active `MUJOCO_GL` backend."""
-    active = backend or "default"
+    active = f"MUJOCO_GL={backend}" if backend else "MUJOCO_GL unset (platform default)"
     title = "Offscreen rendering"
     if outcome.ok:
-        rendered = f"MUJOCO_GL={active}; 64\u00d764 test scene rendered"  # U+00D7, the multiplication sign
+        rendered = f"{active}; 64\u00d764 test scene rendered"  # U+00D7, the multiplication sign
         return _pass("mujoco-render", title, rendered, required=True)
-    summary = f"MUJOCO_GL={active} failed ({outcome.detail})"
+    summary = f"{active} failed ({outcome.detail})"
     if working_fallback is not None:
         fix = f"export MUJOCO_GL={working_fallback}   (this backend works on this machine)"
     elif system == "Linux":
@@ -344,157 +359,3 @@ def check_hub_login(login: HubLogin | None) -> CheckResult:
         summary="not logged in; optional, public datasets and models need no account",
         fix="only for private or gated repositories: hf auth login",
     )
-
-
-def _python_version() -> tuple[int, int, int]:
-    return (sys.version_info.major, sys.version_info.minor, sys.version_info.micro)
-
-
-def _ram_gb() -> float:
-    return float(psutil.virtual_memory().total) / 2**30
-
-
-def _disk_free_gb(path: Path) -> float:
-    return shutil.disk_usage(path).free / 2**30
-
-
-def _mujoco_version() -> str:
-    return metadata.version("mujoco")
-
-
-def render_in_subprocess(backend: str | None, env: Mapping[str, str] | None = None) -> RenderOutcome:
-    """Render the test scene in a child process with the given `MUJOCO_GL` backend.
-
-    Args:
-        backend: Value for `MUJOCO_GL`; `None` leaves MuJoCo's platform default.
-        env: Base environment. Defaults to `os.environ`.
-
-    Returns:
-        Whether a non-blank image was rendered, and the first line of the error otherwise.
-    """
-    child_env = dict(os.environ if env is None else env)
-    child_env.pop("MUJOCO_GL", None)
-    if backend:
-        child_env["MUJOCO_GL"] = backend
-    command = [sys.executable, "-m", "benchtop_lab.doctor.render_probe"]
-    try:
-        done = subprocess.run(
-            command, env=child_env, capture_output=True, text=True, check=False, timeout=RENDER_TIMEOUT_S
-        )
-    except subprocess.TimeoutExpired:
-        return RenderOutcome(ok=False, detail=f"no image after {RENDER_TIMEOUT_S:.0f} s")
-    except OSError as error:
-        return RenderOutcome(ok=False, detail=_first_line(error))
-    lines = done.stdout.strip().splitlines()
-    try:
-        result = json.loads(lines[-1]) if lines else None
-    except json.JSONDecodeError:
-        result = None
-    if not isinstance(result, dict):
-        return RenderOutcome(ok=False, detail=f"the renderer stopped with exit code {done.returncode}")
-    if result.get("ok") is True and done.returncode == 0:
-        return RenderOutcome(ok=True, detail="rendered")
-    if "error" in result:
-        return RenderOutcome(ok=False, detail=str(result["error"]))
-    return RenderOutcome(ok=False, detail="the image was blank or had the wrong shape")
-
-
-@dataclass(frozen=True, slots=True)
-class Probes:
-    """Where the checks get their facts. Tests replace individual probes with fakes.
-
-    Attributes:
-        env: The environment (`MUJOCO_GL` is read from it).
-        cwd: The folder whose disk space and git commit are reported.
-        python_version: Returns the running Python version.
-        system: Returns the OS name (`Linux`, `Darwin`, `Windows`).
-        release: Returns the OS release.
-        machine: Returns the CPU architecture.
-        cpu_count: Returns the logical CPU count, or `None`.
-        ram_gb: Returns installed memory in GiB.
-        disk_free_gb: Returns free space in GiB for a folder.
-        mujoco_version: Returns the installed MuJoCo version; raises if it is missing.
-        render: Renders the test scene with a `MUJOCO_GL` backend.
-        lerobot: Returns the installed LeRobot version and range.
-        which: Finds an executable on `PATH`.
-        torch: Returns PyTorch facts; raises if PyTorch cannot be imported.
-        hub_login: Returns the Hugging Face login state; raises if `huggingface_hub` is missing.
-        fingerprint: Collects the environment fingerprint.
-    """
-
-    env: Mapping[str, str] = field(default_factory=lambda: os.environ)
-    cwd: Path = field(default_factory=Path.cwd)
-    python_version: Callable[[], tuple[int, int, int]] = _python_version
-    system: Callable[[], str] = platform.system
-    release: Callable[[], str] = platform.release
-    machine: Callable[[], str] = platform.machine
-    cpu_count: Callable[[], int | None] = os.cpu_count
-    ram_gb: Callable[[], float] = _ram_gb
-    disk_free_gb: Callable[[Path], float] = _disk_free_gb
-    mujoco_version: Callable[[], str] = _mujoco_version
-    render: Callable[[str | None], RenderOutcome] = render_in_subprocess
-    lerobot: Callable[[], LeRobotVersion] = lerobot_version
-    which: Callable[[str], str | None] = shutil.which
-    torch: Callable[[], TorchInfo] = torch_info
-    hub_login: Callable[[], HubLogin] = hub_login
-    fingerprint: Callable[[], EnvironmentFingerprint] = collect_fingerprint
-
-
-def _mujoco_and_render(probes: Probes, system: str) -> tuple[CheckResult, CheckResult]:
-    try:
-        version = probes.mujoco_version()
-    except (ImportError, metadata.PackageNotFoundError, OSError) as error:
-        missing = check_mujoco(None, _first_line(error))
-        skipped = CheckResult(
-            id="mujoco-render",
-            title="Offscreen rendering",
-            status=Status.FAIL,
-            required=True,
-            summary="not tried because MuJoCo is missing",
-            fix=SYNC,
-        )
-        return missing, skipped
-    backend = probes.env.get("MUJOCO_GL") or None
-    outcome = probes.render(backend)
-    fallback: str | None = None
-    if not outcome.ok and system == "Linux":
-        candidates = (name for name in FALLBACK_BACKENDS if name != backend)
-        fallback = next((name for name in candidates if probes.render(name).ok), None)
-    return check_mujoco(version), check_render(backend, outcome, fallback, system)
-
-
-def run_checks(probes: Probes | None = None) -> DoctorReport:
-    """Run every check and collect the report.
-
-    Args:
-        probes: Where to read the machine's facts from. Defaults to the real machine.
-
-    Returns:
-        The report, with one result per check in display order. `ok` is `False` when a required check failed.
-    """
-    probes = probes or Probes()
-    system = probes.system()
-    mujoco_result, render_result = _mujoco_and_render(probes, system)
-    try:
-        torch_result = check_torch(probes.torch())
-    except (ImportError, OSError, RuntimeError) as error:
-        torch_result = check_torch(None, _first_line(error))
-    try:
-        login: HubLogin | None = probes.hub_login()
-    except (ImportError, OSError):
-        login = None
-    results = (
-        check_python(probes.python_version()),
-        check_os(system, probes.release(), probes.machine()),
-        check_cpu(probes.cpu_count()),
-        check_ram(probes.ram_gb()),
-        check_disk(probes.disk_free_gb(probes.cwd)),
-        mujoco_result,
-        render_result,
-        check_lerobot(probes.lerobot()),
-        torch_result,
-        check_ffmpeg(probes.which("ffmpeg"), system),
-        check_hub_login(login),
-    )
-    ok = not any(result.required and result.status is Status.FAIL for result in results)
-    return DoctorReport(ok=ok, results=results, fingerprint=probes.fingerprint())
