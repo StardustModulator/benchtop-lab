@@ -4,24 +4,29 @@
 # Install once with `uv run pre-commit install`. Run everything with `uv run pre-commit run --all-files`.
 minimum_pre_commit_version: "4.0.0"
 default_install_hook_types: [pre-commit]
-# Licence texts and vendored upstream assets are kept byte-for-byte as published; never let a fixer touch them
-# (this also exempts the SO-101 meshes, up to 2.7 MB each, from the 1 MB large-file guard).
-exclude: ^(LICENSE|LICENSE-CONTENT|LICENSES/.*|packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/(?!UPSTREAM\.md$).*)$
+# Licence texts are kept byte-for-byte as published; never let any hook touch them.
+exclude: ^(LICENSE|LICENSE-CONTENT|LICENSES/.*)$
 repos:
+  # Vendored upstream assets are also kept byte-for-byte, so the fixers and the 1 MB large-file guard skip them
+  # (the SO-101 meshes are up to 2.7 MB each); reuse and gitleaks still scan them.
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
+        exclude: &vendored ^packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/(?!UPSTREAM\.md$)
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
+        exclude: *vendored
       - id: check-added-large-files
         args: [--maxkb=1024]
+        exclude: *vendored
       - id: check-merge-conflict
       - id: check-toml
       - id: check-yaml
       - id: check-json
       - id: mixed-line-ending
         args: [--fix=lf]
+        exclude: *vendored
 
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.17.6
