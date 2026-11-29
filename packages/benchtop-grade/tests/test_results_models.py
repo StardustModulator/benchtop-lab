@@ -3,6 +3,7 @@
 """`results.json` models: summaries match their episodes, comparisons their suites, grades their criteria."""
 
 import json
+import math
 from collections import Counter
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, timezone
