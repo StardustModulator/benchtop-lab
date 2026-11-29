@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # Nightly platform matrix (PLAN §12): the fast and slow suites on Linux and macOS (arm64), Python 3.12 and 3.13.
-# Skeleton for now; later sessions add the full golden runs, the end-to-end integration test, link checks,
-# throughput benchmarks and the LeRobot upstream canary here.
+# Also checks every external link in the Markdown sources (lychee). Later sessions add the full golden runs, the
+# end-to-end integration test, throughput benchmarks and the LeRobot upstream canary here.
 name: Nightly
 
 on:
@@ -15,6 +15,7 @@ on:
     paths:
       - .github/workflows/nightly.yml
       - .github/actions/setup/**
+      - lychee.toml
 
 permissions:
   contents: read
@@ -53,3 +54,28 @@ jobs:
         run: make test
       - name: Tests marked slow
         run: make test-slow
+
+  links:
+    name: Link check (lychee)
+    if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LYCHEE_VERSION: "0.24.2"
+      LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install lychee (checksum verified)
+        run: |
+          archive="lychee-x86_64-unknown-linux-gnu.tar.gz"
+          curl --fail --silent --show-error --location --retry 3 --output "$RUNNER_TEMP/$archive" \
+            "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/$archive"
+          echo "${LYCHEE_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+      # Internal links are checked by `mkdocs build --strict` on every pull request; this catches link rot.
+      - name: Check every link in the Markdown sources
+        run: |
+          "$RUNNER_TEMP/lychee-x86_64-unknown-linux-gnu/lychee" --config lychee.toml --no-progress \
+            './*.md' 'docs/**/*.md' 'packages/*/README.md' '.github/**/*.md'

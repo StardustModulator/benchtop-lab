@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# lychee link checker (nightly `links` job). Internal links between pages are already checked by
+# `mkdocs build --strict` on every pull request; this job catches external links that rot.
+# Run it locally with: lychee --config lychee.toml './*.md' 'docs/**/*.md' 'packages/*/README.md' '.github/**/*.md'
+
+max_concurrency = 8
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+# 429 means "slow down", not "gone"; the link was reachable.
+accept = ["200..=299", "429"]
+exclude_path = ['(^|/)\.venv/', '(^|/)site/', '(^|/)\.cache/']
+exclude = [
+  # Local servers in examples (mkdocs serve).
+  '^https?://(127\.0\.0\.1|localhost)([:/]|$)',
+  # The docs site goes live once GitHub Pages is enabled (PROGRESS.md, D9); remove this line then.
+  '^https://stardustmodulator\.github\.io/benchtop-lab',
+  # Seeed's blog answers automated clients with 403 Forbidden, so no link checker can verify it.
+  '^https://www\.seeedstudio\.com/blog/',
+]
