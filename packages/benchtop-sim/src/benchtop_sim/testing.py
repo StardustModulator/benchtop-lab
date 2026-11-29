@@ -32,7 +32,14 @@ if TYPE_CHECKING:
 
     from benchtop_sim.regions import Region
 
-__all__ = ["PROBE_CUBE", "JointSpaceOracle", "ProbeTask", "make_probe_env", "make_reach_env", "rollout_digests"]
+__all__ = [
+    "PROBE_CUBE",
+    "JointSpaceOracle",
+    "ProbeTask",
+    "make_probe_env",
+    "make_reach_env",
+    "rollout_digests",
+]
 
 PROBE_CUBE: Final[ObjectSpec] = ObjectSpec(
     "probe_cube", "box", (0.015, 0.015, 0.015), pos=(0.25, 0.0, 0.015), rgba=(0.0, 0.45, 0.70, 1.0)

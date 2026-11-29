@@ -727,7 +727,9 @@ def test_tasks_place_mocap_objects_and_environment_state_reports_them() -> None:
     env = make(EnvConfig(cameras=(), environment_state=True), task=task)
     obs, _ = env.reset(seed=0)
     assert obs["environment_state"].shape == (14,)
-    np.testing.assert_allclose(obs["environment_state"][:7], [0.21, -0.05, 0.12, 0.0, 1.0, 0.0, 0.0], atol=1e-6)
+    np.testing.assert_allclose(
+        obs["environment_state"][:7], [0.21, -0.05, 0.12, 0.0, 1.0, 0.0, 0.0], atol=1e-6
+    )
     np.testing.assert_allclose(obs["environment_state"][7:10], PROBE_CUBE.pos, atol=1e-6)
     # Physics never moves a mocap body: it stays put while the cube settles under gravity.
     for _ in range(5):
