@@ -594,7 +594,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 /* assets/javascripts/a11y.js makes wide tables, code, maths and diagrams focusable for keyboard scrolling. */
-.md-typeset :is(.md-typeset__scrollwrap, pre > code, .katex-display, .mermaid, .tabbed-labels):focus-visible {
+.md-typeset :is(.md-typeset__scrollwrap, pre > code, div.arithmatex, .katex-display, .mermaid, .tabbed-labels):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
