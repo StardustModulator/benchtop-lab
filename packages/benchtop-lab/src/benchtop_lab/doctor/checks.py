@@ -392,7 +392,7 @@ def check_torch(info: TorchInfo | None, error: str | None = None) -> CheckResult
             "PyTorch",
             Status.FAIL,
             f"cannot be imported ({clip(error or 'not installed')})",
-            f"{SYNC} --extra cpu",
+            f"{SYNC} --reinstall-package torch",
             required=True,
             detail=_detail(error),
         )

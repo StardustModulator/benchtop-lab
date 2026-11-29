@@ -47,6 +47,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Default torch flavour (S04, needs an ADR).** `uv sync --all-packages --all-groups` (CLAUDE.md gate, `make
+  setup`) installs PyPI's CUDA torch on Linux (several GB) because LeRobot depends on torch without an extra;
+  `--extra cpu` is undone by the next plain `uv run` (CI avoids this with `UV_NO_SYNC=1`). Options: make the
+  CPU index the default source for torch/torchvision on Linux and Windows and keep `cu` as the opt-in, or
+  document `uv run --extra cpu` / `UV_NO_SYNC`. PLAN §11 asks for small laptop installs, so the first option is
+  likely right; decide it with the install docs in S04 and update CLAUDE.md, the Makefile and the doctor's fixes.
+
 - S04 `tools/bump_version.py`: pin inter-package dependencies as `==<shared version>` so PyPI installs keep the
   six packages in lockstep (today they depend on each other unpinned; the workspace keeps them aligned locally).
 - README still carries the "Status: planning" badge and note; refresh it when the docs site lands (S04).
@@ -95,20 +102,31 @@ Template for each entry (newest first):
     test scene in a child process for the active `MUJOCO_GL` (on Linux it also tries `egl` then `osmesa` and
     names the one that works), LeRobot range, PyTorch device (CPU/CUDA/MPS), ffmpeg, optional Hugging Face login.
     Table with glyph + word per status, a "How to fix" list (one copyable command per warning or failure), a
-    one-line verdict, `--json` (the `DoctorReport` model with the fingerprint). Exit 1 only when a required check
-    fails. The render probe reports the stage it failed in, so a broken MuJoCo install gets "reinstall mujoco"
-    and an invalid `MUJOCO_GL` gets the working backend. Pure checks in `checks.py`, probes in `runner.py`.
+    one-line verdict, `--json` (the `DoctorReport` model with the fingerprint; long errors are clipped in the
+    table and kept whole in `detail`). Exit 1 only when a required check fails. MuJoCo and LeRobot are actually
+    imported (MuJoCo in the `python -P` render child, so the stage of a failure picks the fix; LeRobot through
+    `compat.lerobot_import_error()`). Below 60 columns the table becomes one block per check; streams that cannot
+    encode Unicode get ASCII glyphs and escaped JSON. Pure checks in `checks.py`, probes in `runner.py`.
+  - `open_dataset()` returns HWC uint8 for `image` as well as `video` camera features and leaves cameras out
+    unless `images=True` (found in review; LeRobot's `return_uint8` only covers decoded video).
   - CI: `UV_NO_SYNC=1` in `ci.yml`/`nightly.yml` so `uv run` keeps the CPU torch wheels; the lint job now syncs
     them too. Makefile `test-slow`/`test-render` no longer accept an empty suite (S02 follow-up).
 - Dependencies added (all permissive): `lerobot` 0.7.0 (Apache-2.0), `torchvision` (BSD-3-Clause), `psutil`
   (BSD-3-Clause), `packaging` (Apache-2.0/BSD-2-Clause), `numpy` (BSD-3-Clause), `pydantic` (MIT), `mujoco`
   (Apache-2.0); dev: `types-psutil` (Apache-2.0). Transitive through `lerobot[dataset]`: `torchcodec` (BSD-3-Clause;
   bundled libs dav1d/libavif/libjpeg-turbo/libpng/libwebp/zlib are permissive, libnvjpeg is NVIDIA's CUDA EULA,
-  same as PyPI torch's CUDA wheels; CI uses the CPU wheels). License scan of the locked environment: no GPL/AGPL.
+  same as PyPI torch's CUDA wheels). Without the `cpu` extra, PyPI torch on Linux also pulls NVIDIA's
+  proprietary-EULA wheels (`nvidia-*`, `cuda-toolkit`, `cuda-bindings`): redistributable runtime libraries,
+  not vendored and not used by CI (CPU wheels). License scan of the locked environment: no GPL/AGPL.
 - Tests: 344/344 passed, coverage 97.0%; render 2/2 (`MUJOCO_GL=egl`); slow 1/1; network 1/1 (opens
   `lerobot/pusht` metadata, run locally); ruff, ruff format, mypy --strict, lint-imports (4/4 kept) clean.
 - Acceptance: `benchtop doctor` prints a pass/warn/fail table with a fix per problem; the exit code reflects
   required checks only (`test_doctor_cli.py`, `test_doctor_runner.py`).
+- Reviewer: CHANGES REQUIRED on the one pass (2 Must fix: image-dtype frames were float32; LeRobot was never
+  imported. 6 Should fix: RAM threshold vs GiB, CUDA torch by default, `python -P`, `PYOPENGL_PLATFORM`, long
+  errors, non-UTF-8 crash). All fixed with regression tests except the default torch flavour, which is a design
+  decision recorded in "Ideas and follow-ups" for S04. Nits fixed except the double `torch_info()` probe
+  (cheap: torch is already imported).
 - Next: S04 Docs site skeleton and release plumbing.
 - Blockers: none new. D7 and D8 still wait on the owner.
 - Notes for next session:
