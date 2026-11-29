@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Render a 64 by 64 MuJoCo test scene offscreen and print what came out as one line of JSON.
 
-`benchtop doctor` runs this module in a child process (`python -m benchtop_lab.doctor.render_probe`): a missing
-or broken OpenGL backend can abort the interpreter instead of raising, and `MUJOCO_GL` is read once at import.
+`benchtop doctor` runs this module in a child process (`python -m benchtop_lab.doctor.render_probe`): a
+missing or broken OpenGL backend can abort the interpreter instead of raising, and `MUJOCO_GL` is read once
+at import.
 """
 
 import json

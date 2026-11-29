@@ -25,7 +25,7 @@ class LeRobotVersion:
 
     Attributes:
         installed: The installed version string, or `None` if LeRobot is not installed.
-        required: The supported range as a version specifier, e.g. `<0.8,>=0.7`.
+        required: The supported range as a version specifier, lower bound first, e.g. `>=0.7,<0.8`.
         supported: Whether the installed version is inside the range.
     """
 
@@ -42,7 +42,9 @@ def lerobot_version() -> LeRobotVersion:
     Returns:
         The installed version (or `None`), the supported range and whether they match.
     """
-    required = str(SUPPORTED_LEROBOT)
+    # Lower bound first (`>=0.7,<0.8`); `str(SpecifierSet)` sorts the clauses alphabetically.
+    clauses = sorted((str(spec) for spec in SUPPORTED_LEROBOT), key=lambda spec: not spec.startswith(">"))
+    required = ",".join(clauses)
     try:
         installed = metadata.version("lerobot")
     except metadata.PackageNotFoundError:

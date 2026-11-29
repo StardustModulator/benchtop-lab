@@ -29,7 +29,7 @@ def test_reports_the_installed_version_as_supported() -> None:
     found = compat.lerobot_version()
     assert found.installed == metadata.version("lerobot")
     assert found.supported
-    assert found.required == str(compat.SUPPORTED_LEROBOT)
+    assert found.required == ">=0.7,<0.8"
     assert compat.require_supported_lerobot() == found
 
 

@@ -3,6 +3,7 @@
 """`torch_info()`, `hub_login()` and the `load_policy()` stub."""
 
 import dataclasses
+import warnings
 from importlib import metadata
 
 import huggingface_hub
@@ -36,6 +37,21 @@ def test_default_device_prefers_cuda_then_mps(
     info = compat.torch_info()
     assert (info.device, info.cuda_available, info.mps_available) == (device, cuda, mps)
     assert info.cuda_device == ("Test GPU 0" if cuda else None)
+
+
+def test_mps_probe_warning_on_virtual_macs_does_not_escape(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression: macOS CI runners warn while probing MPS; `filterwarnings = error` made that a failure."""
+
+    def warning_probe() -> bool:
+        warnings.warn("Skipping device Apple Paravirtual device (no Metal 2.0)", UserWarning, stacklevel=1)
+        return False
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.backends.mps, "is_available", warning_probe)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        info = compat.torch_info()
+    assert (info.mps_available, info.device) == (False, "cpu")
 
 
 def test_hub_login_reports_presence_and_never_carries_the_token(monkeypatch: pytest.MonkeyPatch) -> None:
