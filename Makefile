@@ -30,7 +30,7 @@ test: ## Fast tests with the coverage gate (excludes slow, render, network, gpu,
 
 # pytest exits with 5 when a marker selects no tests (true until the sim lands); that is not a failure here.
 test-slow: ## Slow suite (LeRobot training/eval, long simulations)
-	uv run pytest -q -m "slow" || [ $$? -eq 5 ]
+	uv run pytest -q -m "slow"
 
 test-render: ## Render suite (needs offscreen OpenGL; MUJOCO_GL defaults to egl)
 	MUJOCO_GL=$${MUJOCO_GL:-egl} uv run pytest -q -m "render"
