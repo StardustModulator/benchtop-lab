@@ -372,6 +372,5 @@ def _bound_mismatch(
         return None
     low, high = stored
     return (
-        f"{names[0]}, {names[1]} are [{low}, {high}] but {what} is "
-        f"[{expected.low:.4f}, {expected.high:.4f}]"
+        f"{names[0]}, {names[1]} are [{low}, {high}] but {what} is [{expected.low:.4f}, {expected.high:.4f}]"
     )
