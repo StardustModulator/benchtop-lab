@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from benchtop_sim.so101 import JOINT_LIMITS
@@ -20,19 +20,25 @@ in_range_lerobot = st.tuples(
 in_range_ctrl = st.tuples(
     *(st.floats(limit.ctrl_min, limit.ctrl_max, allow_nan=False) for limit in JOINT_LIMITS)
 )
+# Derandomized: the same examples every run, so CI cannot fail on a draw a local run never saw.
+deterministic = settings(derandomize=True, max_examples=300, deadline=None)
+
 any_finite = st.lists(st.floats(-1e6, 1e6, allow_nan=False), min_size=6, max_size=6)
 
 
+@deterministic
 @given(in_range_lerobot)
 def test_lerobot_to_ctrl_and_back_round_trips(values: tuple[float, ...]) -> None:
     np.testing.assert_allclose(ctrl_to_lerobot(lerobot_to_ctrl(values)), values, rtol=0, atol=1e-9)
 
 
+@deterministic
 @given(in_range_ctrl)
 def test_ctrl_to_lerobot_and_back_round_trips(ctrl: tuple[float, ...]) -> None:
     np.testing.assert_allclose(lerobot_to_ctrl(ctrl_to_lerobot(ctrl)), ctrl, rtol=0, atol=1e-12)
 
 
+@deterministic
 @given(any_finite)
 def test_targets_are_always_within_actuator_limits(values: list[float]) -> None:
     ctrl = lerobot_to_ctrl(values)
@@ -40,16 +46,43 @@ def test_targets_are_always_within_actuator_limits(values: list[float]) -> None:
     assert np.all(ctrl <= CTRL_MAX)
 
 
+@deterministic
 @given(any_finite)
 def test_clipping_equals_clipping_in_lerobot_units_first(values: list[float]) -> None:
     clipped_first = np.clip(values, LEROBOT_MIN, LEROBOT_MAX)
     np.testing.assert_allclose(lerobot_to_ctrl(values), lerobot_to_ctrl(clipped_first), rtol=0, atol=1e-12)
 
 
+@deterministic
 @given(in_range_lerobot, in_range_lerobot)
 def test_conversion_is_monotonic_per_joint(a: tuple[float, ...], b: tuple[float, ...]) -> None:
     lower, upper = np.minimum(a, b), np.maximum(a, b)
     assert np.all(lerobot_to_ctrl(lower) <= lerobot_to_ctrl(upper))
+
+
+# Golden vectors worked out by hand from the official Space's `env.py` (`_World.to_ctrl`, revision c21b5b5,
+# see UPSTREAM.md): arm = radians(deg); gripper = lo + pct / 100 * (hi - lo) with the actuator ctrlrange
+# lo = -0.17453, hi = 1.74533; then clip to ctrlrange. Literal numbers, so the code is not checked against
+# itself.
+GOLDEN = [
+    # HOME: the Space's reset pose, gripper 30% open.
+    ((0.0, -60.0, 60.0, 35.0, 0.0, 30.0), (0.0, -1.0471975512, 1.0471975512, 0.6108652382, 0.0, 0.401428)),
+    (
+        (90.0, 45.0, -90.0, -30.0, 120.0, 0.0),
+        (1.5707963268, 0.7853981634, -1.5707963268, -0.5235987756, 2.0943951024, -0.17453),
+    ),
+    ((0.0, 0.0, 0.0, 0.0, 0.0, 100.0), (0.0, 0.0, 0.0, 0.0, 0.0, 1.74533)),
+    # Beyond the limits: clipped to ctrlrange (110 deg pan, 100 deg lift, 96.83 deg elbow, gripper 0-100).
+    ((200.0, -120.0, 100.0, -95.0, 170.0, 150.0), (1.91986, -1.74533, 1.69, -1.65806, 2.84121, 1.74533)),
+    ((0.0, 0.0, 0.0, 0.0, -170.0, -10.0), (0.0, 0.0, 0.0, 0.0, -2.74385, -0.17453)),
+]
+
+
+@pytest.mark.parametrize(("lerobot", "ctrl"), GOLDEN)
+def test_matches_the_official_space_golden_vectors(
+    lerobot: tuple[float, ...], ctrl: tuple[float, ...]
+) -> None:
+    np.testing.assert_allclose(lerobot_to_ctrl(lerobot), ctrl, rtol=0, atol=1e-9)
 
 
 def test_arm_joints_are_degrees_to_radians() -> None:

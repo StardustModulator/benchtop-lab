@@ -35,7 +35,15 @@ file and `SHA256SUMS`.
   (a 1 MB preview image, so the image link in upstream's README is dead in this copy).
 
 The official LeRobot Space `lerobot/so101-tabletop-mujoco` bundles the same model at Menagerie commit
-`0059d4335f8156206f63a35662313385f7ad6d74`.
+`0059d4335f8156206f63a35662313385f7ad6d74`. Every actuator `ctrlrange` and joint `range` in `so101.xml` is
+identical at that commit and at ours (checked 2026-11-29), so the unit conversion and limits agree with the
+Space.
+
+`benchtop_sim.units` and `benchtop_sim.so101.HOME` follow the Space's `env.py` at revision
+`c21b5b560893004a818954466319cba26d579402` (checked 2026-11-29): `_World.to_ctrl` converts arm degrees to
+radians, maps the gripper's 0 to 100 linearly onto its actuator `ctrlrange` and clips to `ctrlrange`;
+`_World.joint_state` is the unclipped inverse; `HOME = (0.0, -60.0, 60.0, 35.0, 0.0, 30.0)`. The golden vectors
+in `packages/benchtop-sim/tests/test_units.py` are worked out by hand from that code.
 
 ## Integrity
 
