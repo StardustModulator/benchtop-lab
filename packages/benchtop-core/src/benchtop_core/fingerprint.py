@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Final, Literal
 
 import psutil
-from pydantic import BaseModel, ConfigDict
+
+from benchtop_core.schema import VersionedModel
 
 __all__ = ["FINGERPRINT_PACKAGES", "EnvironmentFingerprint", "collect_fingerprint", "git_commit"]
 
@@ -39,7 +40,7 @@ FINGERPRINT_PACKAGES: Final = (
 _GIT_TIMEOUT_S: Final = 5.0
 
 
-class EnvironmentFingerprint(BaseModel):
+class EnvironmentFingerprint(VersionedModel):
     """Machine and software facts recorded with every result.
 
     Attributes:
@@ -58,8 +59,6 @@ class EnvironmentFingerprint(BaseModel):
         packages: Package name → installed version; packages that are not installed are left out.
         git_commit: Commit of the repository the command ran in, or `None` outside a git checkout.
     """
-
-    model_config = ConfigDict(frozen=True, extra="forbid")
 
     schema_version: Literal[1] = 1
     os: str
