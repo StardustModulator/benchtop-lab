@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Human-readable output of `benchtop doctor`: a status table, the fixes, and a one-line verdict.
 
-Status is never colour-only (ui-excellence skill): every row carries a glyph and a word, so the output reads the
-same with `NO_COLOR`, in a pipe and on light or dark terminals.
+Status is never colour-only (ui-excellence skill): every row carries a glyph and a word, so the output reads
+the same with `NO_COLOR`, in a pipe and on light or dark terminals.
 """
 
 from collections.abc import Mapping
@@ -51,7 +51,10 @@ def verdict(report: DoctorReport) -> str:
     """
     if not report.ok:
         failed = sum(result.required and result.status is Status.FAIL for result in report.results)
-        return f"Not ready: {_plural(failed, 'required check')} failed. Apply the fixes above, then run: benchtop doctor"
+        return (
+            f"Not ready: {_plural(failed, 'required check')} failed. "
+            "Apply the fixes above, then run: benchtop doctor"
+        )
     parts = [f"{report.count(Status.PASS)} passed"]
     if report.count(Status.WARN):
         parts.append(_plural(report.count(Status.WARN), "warning"))

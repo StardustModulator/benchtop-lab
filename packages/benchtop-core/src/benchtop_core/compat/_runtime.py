@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Facts about the installed PyTorch and the Hugging Face login, for `benchtop doctor` and the fingerprint."""
 
+import warnings
 from dataclasses import dataclass
 
 __all__ = ["HubLogin", "TorchInfo", "hub_login", "torch_info"]
@@ -38,7 +39,11 @@ def torch_info() -> TorchInfo:
     import torch  # noqa: PLC0415  (lazy: importing torch takes over a second)
 
     cuda = bool(torch.cuda.is_available())
-    mps = bool(torch.backends.mps.is_available())
+    with warnings.catch_warnings():
+        # On virtual Macs (CI runners, VMs) torch warns "Skipping device ... does not support Metal 2.0" while
+        # probing; the answer (`False`) is what we report, so the warning is noise for the caller.
+        warnings.simplefilter("ignore", UserWarning)
+        mps = bool(torch.backends.mps.is_available())
     return TorchInfo(
         version=str(torch.__version__),
         cuda_available=cuda,

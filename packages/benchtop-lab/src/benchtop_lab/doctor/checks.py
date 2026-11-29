@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """The checks behind `benchtop doctor`.
 
-Each `check_*` function is pure: it turns a measured fact into a `CheckResult` with a one-line finding and, when
-something is wrong, the command that fixes it. The facts come from a `Probes` object, so tests replace the
-machine with fakes and `run_checks` contains no branching of its own.
+Each `check_*` function is pure: it turns a measured fact into a `CheckResult` with a one-line finding and,
+when something is wrong, the command that fixes it. The facts come from a `Probes` object, so tests replace
+the machine with fakes and `run_checks` contains no branching of its own.
 """
 
 import json
@@ -266,7 +266,7 @@ def check_render(
     active = backend or "default"
     title = "Offscreen rendering"
     if outcome.ok:
-        return _pass("mujoco-render", title, f"MUJOCO_GL={active}; 64×64 test scene rendered", required=True)
+        return _pass("mujoco-render", title, f"MUJOCO_GL={active}; 64x64 test scene rendered", required=True)
     summary = f"MUJOCO_GL={active} failed ({outcome.detail})"
     if working_fallback is not None:
         fix = f"export MUJOCO_GL={working_fallback}   (this backend works on this machine)"
