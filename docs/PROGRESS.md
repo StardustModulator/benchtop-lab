@@ -48,10 +48,6 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
-- **S24: recompute interval bounds on load.** `SuiteResult.lb95/ub95` and `Comparison.diff_lb95/ub95` are only
-  checked to contain their estimate (S23). Once `benchtop_core` has the Wilson and Newcombe functions, make the
-  models recompute them from the counts (within rounding) so an edited bound is refused, and update the
-  "File formats" docs page and ADR-013, which say this check is pending.
 - **S25: resume needs its own record.** `Results` requires a grade and `n == len(episodes)`, and `EpisodeRecord`
   does not carry its policy or suite. Checkpoint partial runs as a separate versioned record (policy, suite,
   episode), not by loosening `Results`.
@@ -131,6 +127,11 @@ Template for each entry (newest first):
     "Planning an evaluation" section on the Wilson page; `benchtop_core.stats` in the API reference; the
     ARCHITECTURE table names the module. Every `pycon` example on both pages and every docstring example runs
     in the test suite.
+  - Completed ADR-013's deferred check (ADR-014): loading `results.json` now recomputes every suite's Wilson
+    bounds and every comparison's Newcombe bounds from the counts and refuses a stored bound more than 1e-4 away
+    (four-decimal rounding, nearest or outward, still loads; Wald or 90% bounds do not), naming the expected
+    bounds and the function to recompute them with. A corrupted `n` is reported, not crashed on. The "File
+    formats" page and the generated JSON Schema descriptions say so.
   - Fixed on the way (S04 docs): `[0.40, 0.89]{ .interval }` in table cells rendered the braces literally
     (attr_list needs an inline element); tables now use `<span class="interval">`, the writing guide says so,
     and a test rejects attribute lists on plain table text. axe-core found the wrapper of an overflowing

@@ -149,3 +149,20 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   report is drawn, with every problem listed. New metrics or criterion kinds are schema changes: bump
   `schema_version` and add a migration when existing files could break. S24 (statistics), S25 (runner), S27
   (taxonomy) and S28 (grading) produce these models; the consistency checks are their contract.
+
+## ADR-014 · `results.json` interval bounds are recomputed on load (completes ADR-013)
+- Status: Accepted — 2026-11-30 (S24)
+- Context: ADR-013 left the Wilson and Newcombe bounds in `results.json` checked only to contain their
+  estimate, because the statistics module did not exist yet. With `benchtop_core.stats` (S24) an edited or
+  miscomputed bound can be caught like every other summary number. Bounds are often written rounded to four
+  decimals (report tables, hand-written examples), sometimes outward (a lower bound rounded down).
+- Decision: loading a `SuiteResult` recomputes `wilson_interval(successes, n)` and loading `Results`
+  recomputes each comparison's `newcombe_interval(a.successes, a.n, b.successes, b.n)` (policy A minus
+  policy B, from the two suite results). Stored bounds must be within `BOUND_TOLERANCE = 1e-4` of the
+  recomputed ones; otherwise the file is refused with the stored and the expected bounds and the function to
+  recompute them with. Other methods (Wald) or confidence levels than 95% are refused, as the field names
+  promise. The schema shape is unchanged, so `schema_version` stays 1: no results files exist outside the
+  repository yet, and every committed example already carries Wilson/Newcombe bounds.
+- Consequences: producers (S25 runner, S28 grading) must take bounds from `benchtop_core.stats`, never compute
+  them separately. A future change of interval method or confidence level is a schema change (new version and
+  migration), not a silent edit.
