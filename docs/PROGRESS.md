@@ -8,19 +8,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M0 Foundations (S04 left) and M1 Sim core |
-| Next session | **S04 · Docs site skeleton and release plumbing** and **S06 · `BenchtopEnv` base and determinism** (parallel lanes) |
-| Sessions done | 4 / 70 (S01, S02, S03, S05; + 0 contingency used of ~7) |
-| Percent complete | 5.7% |
-| Estimated sessions remaining | 66 |
-| Estimated build time remaining | ~13 five-hour usage windows (66 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S03 merge, PR #3, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M1 Sim core (M0 Foundations complete) |
+| Next session | **S06 · `BenchtopEnv` base and determinism** (may already be running in a parallel lane), then **S07 · `reach` task, seed splits, performance** |
+| Sessions done | 5 / 70 (S01–S05; + 0 contingency used of ~7) |
+| Percent complete | 7.1% |
+| Estimated sessions remaining | 65 |
+| Estimated build time remaining | ~13 five-hour usage windows (65 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S04 merge, PR #7, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
-| M0 Foundations | S01–S04 | 3/4 | in progress |
+| M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 1/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
@@ -36,8 +36,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 | ID | Item | Needed by |
 | --- | --- | --- |
-| D1 | Confirm the name "Benchtop Lab" (renaming later is cheap until S04, costly after) | S04 |
+| D1 | Confirm the name "Benchtop Lab". S04 proceeded with it: the docs site, logo and URLs now carry the name, so a rename now touches the site too (still a search-and-replace, before any publishing) | before publishing |
 | D7 | Allow branch protection on `main` (no force-push, require the **CI passed** check) and drop the unused `delete_repo` scope from the build machine's GitHub login. **Still pending after S02**: not applied without approval; the exact command is in the S02 log entry | now |
+| D9 | Enable GitHub Pages for the docs site (publishes it at https://stardustmodulator.github.io/benchtop-lab/): Settings → Pages → Source "GitHub Actions", then `gh variable set PAGES_ENABLED --body true --repo StardustModulator/benchtop-lab`. Until then `docs.yml` builds and checks the site on every PR and push but skips the deploy job. Not done by S04: publishing needs the owner's approval | when the owner wants the site public |
 | D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form | S41 |
 | D2 | Free Kaggle account for GPU reference runs (optional) | S40 |
 | D3 | Hugging Face account/org for EnvHub Spaces, datasets, checkpoints (optional) | S36 |
@@ -47,16 +48,21 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
-- **Default torch flavour (S04, needs an ADR).** `uv sync --all-packages --all-groups` (CLAUDE.md gate, `make
+- **Default torch flavour (needs an ADR).** `uv sync --all-packages --all-groups` (CLAUDE.md gate, `make
   setup`) installs PyPI's CUDA torch on Linux (several GB) because LeRobot depends on torch without an extra;
   `--extra cpu` is undone by the next plain `uv run` (CI avoids this with `UV_NO_SYNC=1`). Options: make the
   CPU index the default source for torch/torchvision on Linux and Windows and keep `cu` as the opt-in, or
   document `uv run --extra cpu` / `UV_NO_SYNC`. PLAN §11 asks for small laptop installs, so the first option is
-  likely right; decide it with the install docs in S04 and update CLAUDE.md, the Makefile and the doctor's fixes.
+  likely right; decide it with the install docs and update CLAUDE.md, the Makefile and the doctor's fixes.
+  **Not done in S04**: it reached `main` while S04 was finishing and is outside S04's tasks; give it its own small
+  session (ADR + install docs) before M3, when torch-heavy training starts.
 
-- S04 `tools/bump_version.py`: pin inter-package dependencies as `==<shared version>` so PyPI installs keep the
-  six packages in lockstep (today they depend on each other unpinned; the workspace keeps them aligned locally).
-- README still carries the "Status: planning" badge and note; refresh it when the docs site lands (S04).
+- **Zensical migration, due by April 2027** (ADR-009): Material for MkDocs reaches end of life on 5 May 2027.
+  Re-evaluate Zensical when it leaves beta (0.1.4 ignored `hooks:` and its privacy plugin pulled ad-network SDKs
+  into the site); `tools/check_site.py` and `tests/test_docs_site.py` are the acceptance checks for the move.
+- Automate the docs accessibility check in CI (Playwright + axe-core over every page at 320/1280 px, both themes).
+  S04 ran it by hand with zero violations; it needs a browser in CI and a pinned axe-core, so it is its own change.
+- Branch protection (D7): also require the **Docs build (strict)** check from `docs.yml`, not only **CI passed**.
 - Freeze pre-commit hook revisions to commit SHAs (`pre-commit autoupdate --freeze`) so local hooks match the
   SHA-pinning rule used for workflows; it also bumps versions, so do it as its own small change.
 - Nightly: add an issue-on-failure or badge check once there is something long-running to watch (S09 onwards).
@@ -79,6 +85,74 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S04 · Docs site skeleton and release plumbing — DONE
+- Date (IST): 2026-11-29 18:25–22:10 (resumed the branch after an earlier run stopped at the five-hour usage limit)
+- Branch / PR: `session/S04-docs-site-release-plumbing` → PR #7, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - Docs site, Material for MkDocs 9.x (ADR-009 **accepted**: Material now, Zensical before May 2027). Material and
+    Zensical 0.1.4 both built this exact site. Zensical ignored `hooks:` and its privacy plugin pulled 7.8 MB,
+    including ad-network SDKs, into the site.
+  - `mkdocs.yml`: system/light/dark palettes, search, Mermaid, admonitions, tabs, code copy, edit on GitHub,
+    CC BY 4.0 + Apache-2.0 footer, KaTeX, `smarty`.
+  - Nav: Start here / Projects / Concepts / Guides / Reference (CLI generated from the app at build time; one
+    mkdocstrings page per package) / Contributing / Project. The Project section serves the planning docs from
+    their existing paths.
+  - Design tokens from the ui-excellence skill. Inter, Source Serif 4 and JetBrains Mono are self-hosted (OFL-1.1;
+    NOTICE, REUSE.toml, `LICENSES/OFL-1.1.txt`).
+  - `tools/check_site.py` (run by `make docs`) fails on:
+    - any runtime request to another host;
+    - a missing `@font-face` source;
+    - a missing landmark.
+  - `overrides/partials/source.html` drops Material's GitHub widget, which called api.github.com on every page.
+    A post-build hook in `tools/docs_hooks.py` self-hosts KaTeX's fonts (cached in `.cache/`).
+  - Rendered 9 pages at 320/375/768/1280 px in both themes with headless Chrome and axe-core (WCAG 2.0/2.1/2.2
+    A+AA rules): **0 violations, no horizontal scroll**, after fixing:
+    - an unnamed progress bar;
+    - tables and code that a keyboard could not scroll (`a11y.js`);
+    - low comment contrast on highlighted lines;
+    - the logo invisible in dark mode;
+    - Material's callout border colours;
+    - an overflowing source summary.
+  - `tools/bump_version.py`: one shared version in the root, every `__version__` and every sibling pin. The packages
+    now pin each other with `==`. `--check` reports drift; a new version must be higher than the current one.
+  - `cliff.toml` (git-cliff) → `CHANGELOG.md`, which is shown on the site.
+  - `.github/workflows/docs.yml`: a strict build plus `check_site` on every PR and push to main. The Pages deploy
+    job is the only job with write scopes (`pages`, `id-token`) and runs only once the owner sets
+    `PAGES_ENABLED` (D9).
+  - Nightly `links` job: lychee 0.24.2, SHA-256-verified release binary, `lychee.toml` (every exclusion explained).
+  - README: status "under construction", Docs badge, how to preview the site.
+- Dependencies added: `docs` group, all permissive:
+  - `mkdocs` (BSD-2-Clause)
+  - `mkdocs-material` (MIT)
+  - `mkdocstrings` (ISC)
+  - `mkdocstrings-python` (ISC)
+- Dependencies added: dev group:
+  - `git-cliff` (MIT OR Apache-2.0)
+  - `packaging` (Apache-2.0 OR BSD-2-Clause)
+- Fonts are OFL-1.1, allowed for vendored font files only (ui-excellence skill).
+- Tests: 363/363 passed, coverage 98.6%; slow 0/0, render 0/0 (none exist yet); ruff, ruff format, mypy --strict
+  (now also covers `tools/`), lint-imports 4/4, `mkdocs build --strict`, `check_site` (28 pages),
+  `bump_version.py --check`, and all pre-commit hooks (reuse, actionlint, gitleaks) green.
+- Reviewer: see below.
+- Next: S06 `BenchtopEnv` base and determinism, then S07 (M0 is complete; S03 and S05 landed in parallel lanes).
+- Blockers: none. D9 is new: the owner enables Pages when the site should go public. D1 is reworded: the name is
+  now on the site.
+- Notes for next session:
+  - `make docs` is the docs gate: a strict build plus `tools/check_site.py site`. The first build downloads KaTeX,
+    Mermaid and KaTeX's fonts into `.cache/`; after that it works offline. Every build prints Material's
+    end-of-life banner; that is expected (ADR-009).
+  - Repository scripts live in `tools/`. Tests import them by module name (`pythonpath = ["tools"]`) and mypy
+    checks them.
+  - Adding a package: give it `__version__` and pin siblings with `==<version>`; `tests/test_bump_version.py`
+    expects 10 sibling pins today.
+  - New docs pages must be in the nav (a test enforces it), must have exactly one `# Title`, and must link to files
+    outside `docs/` with absolute GitHub URLs.
+  - The CLI reference page documents `benchtop doctor` (from S03) automatically; the hook walks every visible
+    subcommand, so new commands need no docs change beyond their help text.
+  - Material builds the Mermaid URL from `site_url`, so diagrams render only on the deployed site (or by mapping
+    that origin to a local server, as the S04 screenshot script did). `mkdocs serve` shows the diagram source.
+- Usage: stopped early due to usage limit? no
 
 ### S03 · Compat layer v0 and `benchtop doctor` — DONE
 - Date (IST): first run 2026-11-23, cut off by the usage limit at 21:51; resumed 2026-11-29 17:08–18:24 (paused
