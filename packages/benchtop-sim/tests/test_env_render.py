@@ -8,7 +8,9 @@ frames per second for two cameras on llvmpipe), so episodes here are short.
 
 from __future__ import annotations
 
+import functools
 import multiprocessing as mp
+from concurrent.futures import ProcessPoolExecutor
 from typing import TYPE_CHECKING, Any
 
 import gymnasium as gym
@@ -18,7 +20,7 @@ from gymnasium.utils.env_checker import check_env
 
 from benchtop_sim.env import BenchtopEnv, EnvConfig
 from benchtop_sim.so101 import HOME
-from benchtop_sim.testing import ProbeTask
+from benchtop_sim.testing import make_probe_env, rollout_digests
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -31,18 +33,13 @@ CONFIG = EnvConfig(image_size=SIZE, environment_state=True)
 ACTIONS = np.array([[*HOME[:5], 100.0], [10.0, -40.0, 40.0, 20.0, 30.0, 50.0], list(HOME)], dtype=np.float32)
 
 
-def make_probe(**kwargs: Any) -> BenchtopEnv:
-    """Module-level factory, so worker processes can import it."""
-    return BenchtopEnv(ProbeTask(), CONFIG, **kwargs)
+# Worker processes import their factory by name, and test modules are not importable under pytest's
+# importlib mode, so the factory lives in `benchtop_sim.testing`.
+make_probe = functools.partial(make_probe_env, CONFIG)
 
 
-def rollout_pixels(env: gym.Env[Any, Any], seed: int) -> list[bytes]:
-    obs, _ = env.reset(seed=seed)
-    frames = [obs["pixels"]["front"].tobytes() + obs["pixels"]["wrist"].tobytes()]
-    for action in ACTIONS:
-        obs, *_ = env.step(action)
-        frames.append(obs["pixels"]["front"].tobytes() + obs["pixels"]["wrist"].tobytes())
-    return frames
+def rollout_pixels(env: BenchtopEnv, seed: int) -> list[str]:
+    return rollout_digests(env, seed, list(ACTIONS))
 
 
 def _is_open(env: BenchtopEnv) -> bool:
@@ -106,7 +103,7 @@ def test_render_returns_the_observed_frame() -> None:
 
 
 def test_state_only_env_can_still_render_on_request() -> None:
-    env = BenchtopEnv(ProbeTask(), EnvConfig(cameras=(), image_size=SIZE), render_mode="rgb_array")
+    env = make_probe_env(EnvConfig(cameras=(), image_size=SIZE), render_mode="rgb_array")
     env.reset(seed=0)
     assert not _is_open(env)
     frame = env.render()
@@ -120,36 +117,34 @@ def test_state_only_env_can_still_render_on_request() -> None:
 @pytest.mark.parametrize("context", ["spawn", "forkserver"])
 def test_async_vector_env_renders_in_worker_processes(context: str) -> None:
     # The way LeRobot's async evaluation runs envs: one worker process per env, created from a factory.
-    reference = [rollout_pixels(make_probe(), seed=seed) for seed in (7, 8)]
+    reference = [make_probe() for _ in range(2)]
     vector = gym.vector.AsyncVectorEnv([make_probe, make_probe], context=context)
     try:
         obs, _ = vector.reset(seed=[7, 8])
-        frames: list[list[bytes]] = [[], []]
-        for i in range(2):
-            frames[i].append(obs["pixels"]["front"][i].tobytes() + obs["pixels"]["wrist"][i].tobytes())
+        expected = [env.reset(seed=seed)[0] for env, seed in zip(reference, (7, 8), strict=True)]
+        _assert_same_rows(obs, expected)
         for action in ACTIONS:
             obs, *_ = vector.step(np.stack([action, action]))
-            for i in range(2):
-                frames[i].append(obs["pixels"]["front"][i].tobytes() + obs["pixels"]["wrist"][i].tobytes())
+            expected = [env.step(action)[0] for env in reference]
+            _assert_same_rows(obs, expected)
     finally:
         vector.close()
-    assert frames == reference
 
 
-def _child(env: BenchtopEnv, queue: mp.Queue[list[bytes]]) -> None:  # pragma: no cover (runs in a child)
-    queue.put(rollout_pixels(env, seed=3))
+def _assert_same_rows(batch: dict[str, Any], rows: list[dict[str, Any]]) -> None:
+    for i, row in enumerate(rows):
+        for camera, image in row["pixels"].items():
+            assert batch["pixels"][camera][i].tobytes() == image.tobytes()
+        assert batch["agent_pos"][i].tobytes() == row["agent_pos"].tobytes()
+        assert batch["environment_state"][i].tobytes() == row["environment_state"].tobytes()
 
 
-def test_env_built_before_fork_renders_in_the_child() -> None:
-    # Construction must not create a GL context: an env made in the parent is used after fork.
+def test_env_built_in_the_parent_renders_in_a_child_process() -> None:
+    # Construction creates no GL context, so a constructed env can be sent (pickled) to a worker and
+    # render there. (Forking a process that already holds GL contexts is unsafe, hence "spawn".)
     env = make_probe()
-    assert not env._renderer.is_open
-    context = mp.get_context("fork")
-    queue: mp.Queue[list[bytes]] = context.Queue()
-    child = context.Process(target=_child, args=(env, queue))
-    child.start()
-    frames = queue.get(timeout=120)
-    child.join(timeout=30)
-    assert child.exitcode == 0
-    assert frames == rollout_pixels(make_probe(), seed=3)
+    assert not _is_open(env)
+    with ProcessPoolExecutor(max_workers=1, mp_context=mp.get_context("spawn")) as pool:
+        digests = pool.submit(rollout_digests, env, 3, list(ACTIONS)).result(timeout=300)
+    assert digests == rollout_pixels(make_probe(), seed=3)
     env.close()

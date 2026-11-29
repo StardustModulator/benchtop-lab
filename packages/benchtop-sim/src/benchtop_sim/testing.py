@@ -10,21 +10,24 @@ termination, truncation, stages, hold windows and metrics without a real task.
 
 from __future__ import annotations
 
+import hashlib
 from typing import TYPE_CHECKING, ClassVar, Final
 
 import numpy as np
 
+from benchtop_sim.env import BenchtopEnv, EnvConfig, RenderMode
 from benchtop_sim.scene import ObjectSpec, SceneSpec
 from benchtop_sim.so101 import NUM_JOINTS
 from benchtop_sim.task import InitState, ObjectPose, Task, TaskStatus
 from benchtop_sim.units import ctrl_to_lerobot
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Mapping, Sequence
 
     import mujoco
+    import numpy.typing as npt
 
-__all__ = ["PROBE_CUBE", "ProbeTask"]
+__all__ = ["PROBE_CUBE", "ProbeTask", "make_probe_env", "rollout_digests"]
 
 PROBE_CUBE: Final[ObjectSpec] = ObjectSpec(
     "probe_cube", "box", (0.015, 0.015, 0.015), pos=(0.25, 0.0, 0.015), rgba=(0.0, 0.45, 0.70, 1.0)
@@ -100,3 +103,49 @@ class ProbeTask(Task):
     @staticmethod
     def _gripper(data: mujoco.MjData) -> float:
         return float(ctrl_to_lerobot(data.qpos[:NUM_JOINTS])[NUM_JOINTS - 1])
+
+
+def make_probe_env(config: EnvConfig | None = None, render_mode: RenderMode | None = None) -> BenchtopEnv:
+    """Build a `BenchtopEnv` running `ProbeTask`.
+
+    A module-level factory, so worker processes (`AsyncVectorEnv`, `spawn`) can import it by name.
+    """
+    return BenchtopEnv(ProbeTask(), config, render_mode=render_mode)
+
+
+def rollout_digests(env: BenchtopEnv, seed: int, actions: Sequence[npt.ArrayLike]) -> list[str]:
+    """Run one episode with fixed actions and return a SHA-256 digest of each observation.
+
+    The digests cover every observation array bit for bit, so two runs are identical exactly when their
+    digests are. The episode stops early if it terminates or is truncated.
+
+    Args:
+        env: The environment (it is reset with `seed`).
+        seed: Episode seed.
+        actions: Actions to apply in order.
+
+    Returns:
+        One hex digest per observation: the reset observation, then one per step.
+    """
+    obs, _ = env.reset(seed=seed)
+    digests = [_digest(obs)]
+    for action in actions:
+        obs, _, terminated, truncated, _ = env.step(action)
+        digests.append(_digest(obs))
+        if terminated or truncated:
+            break
+    return digests
+
+
+def _digest(obs: Mapping[str, object]) -> str:
+    sha = hashlib.sha256()
+    for key in sorted(obs):
+        value = obs[key]
+        if isinstance(value, dict):
+            for name in sorted(value):
+                sha.update(f"{key}/{name}".encode())
+                sha.update(np.ascontiguousarray(value[name]).tobytes())
+        else:
+            sha.update(key.encode())
+            sha.update(np.ascontiguousarray(value).tobytes())
+    return sha.hexdigest()

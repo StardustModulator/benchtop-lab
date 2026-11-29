@@ -8,7 +8,7 @@ and the full `check_env` are covered by `test_env_render.py`.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import gymnasium as gym
 import mujoco
@@ -512,3 +512,82 @@ def test_env_checks_the_task_class_attributes(attribute: str, value: object, mat
 def test_env_needs_a_task_object() -> None:
     with pytest.raises(ValueError, match="needs a benchtop_sim Task"):
         BenchtopEnv("probe")  # type: ignore[arg-type]
+
+
+# ---------------------------------------------------------------- pixels through a fake renderer (no OpenGL)
+
+
+class _FakeRenderer:
+    """Stands in for `mujoco.Renderer`: each image encodes the camera and the simulation time."""
+
+    instances: ClassVar[list[_FakeRenderer]] = []
+
+    def __init__(self, model: mujoco.MjModel, height: int, width: int) -> None:
+        self.model, self.height, self.width = model, height, width
+        self.camera = ""
+        self.time = 0.0
+        self.closed = False
+        _FakeRenderer.instances.append(self)
+
+    def update_scene(self, data: mujoco.MjData, camera: str) -> None:
+        self.camera, self.time = camera, float(data.time)
+
+    def render(self) -> np.ndarray:
+        value = (sum(map(ord, self.camera)) + round(self.time * 30)) % 256
+        return np.full((self.height, self.width, 3), value, dtype=np.uint8)
+
+    def close(self) -> None:
+        self.closed = True
+
+
+@pytest.fixture
+def fake_renderer(monkeypatch: pytest.MonkeyPatch) -> type[_FakeRenderer]:
+    _FakeRenderer.instances = []
+    monkeypatch.setattr(mujoco, "Renderer", _FakeRenderer)
+    return _FakeRenderer
+
+
+def test_the_renderer_is_created_once_on_the_first_observation(fake_renderer: type[_FakeRenderer]) -> None:
+    env = make(EnvConfig(image_size=(24, 32)))
+    assert fake_renderer.instances == []  # constructing the env creates no GL context
+    obs, _ = env.reset(seed=0)
+    assert len(fake_renderer.instances) == 1
+    assert (fake_renderer.instances[0].height, fake_renderer.instances[0].width) == (24, 32)
+    assert set(obs["pixels"]) == {"front", "wrist"}
+    assert obs["pixels"]["front"].shape == (24, 32, 3)
+    assert obs["pixels"]["front"][0, 0, 0] != obs["pixels"]["wrist"][0, 0, 0]
+    assert env.observation_space.contains(obs)
+    next_obs, *_ = env.step(STAY)
+    assert len(fake_renderer.instances) == 1
+    assert not np.array_equal(next_obs["pixels"]["front"], obs["pixels"]["front"])  # a new frame per step
+    env.close()
+    assert fake_renderer.instances[0].closed
+
+
+def test_only_the_configured_cameras_are_rendered(fake_renderer: type[_FakeRenderer]) -> None:
+    env = make(EnvConfig(cameras=("wrist",)))
+    obs, _ = env.reset(seed=0)
+    assert set(obs["pixels"]) == {"wrist"}
+    assert fake_renderer.instances[0].camera == "wrist"
+
+
+def test_render_defaults_to_the_first_observed_camera(fake_renderer: type[_FakeRenderer]) -> None:
+    env = make(EnvConfig(cameras=("wrist", "front")), render_mode="rgb_array")
+    obs, _ = env.reset(seed=0)
+    np.testing.assert_array_equal(env.render(), obs["pixels"]["wrist"])
+    np.testing.assert_array_equal(env.render("front"), obs["pixels"]["front"])
+    state_only = make(render_mode="rgb_array")
+    state_only.reset(seed=0)
+    state_only.render()
+    assert fake_renderer.instances[-1].camera == "front"
+
+
+def test_a_missing_gl_context_says_how_to_fix_it(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_gl(*args: object, **kwargs: object) -> None:
+        raise mujoco.FatalError("gladLoadGL error")
+
+    monkeypatch.setattr(mujoco, "Renderer", no_gl)
+    monkeypatch.setenv("MUJOCO_GL", "glfw")
+    env = make(EnvConfig(cameras=("front",)))
+    with pytest.raises(RuntimeError, match=r"MUJOCO_GL=glfw.*MUJOCO_GL=egl.*benchtop doctor"):
+        env.reset(seed=0)
