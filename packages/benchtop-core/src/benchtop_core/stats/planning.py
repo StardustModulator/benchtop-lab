@@ -9,13 +9,11 @@ they test changes monotonically with the number of episodes (the property tests 
 """
 
 import bisect
-import math
 from collections.abc import Callable
 
+from benchtop_core.stats._validation import check_counts, check_fraction, check_whole
 from benchtop_core.stats.intervals import (
     DEFAULT_CONFIDENCE,
-    StatsInputError,
-    _check_counts,
     newcombe_bounds,
     wilson_bounds,
     wilson_interval,
@@ -53,9 +51,13 @@ def min_successes(trials: int, threshold: float, confidence: float = DEFAULT_CON
     Raises:
         StatsInputError: If `trials` is negative or not a whole number, or `threshold` or `confidence` is
             invalid.
+
+    Example:
+        >>> min_successes(20, 0.40)
+        13
     """
-    _, trials = _check_counts(0, trials)
-    _check_fraction(threshold, "threshold")
+    _, trials = check_counts(0, trials)
+    threshold = check_fraction(threshold, "threshold")
     z_value(confidence)
     if trials == 0 or wilson_interval(trials, trials, confidence).low < threshold:
         return None
@@ -87,8 +89,9 @@ def episodes_for_width(
     Raises:
         StatsInputError: If an argument is outside its range.
     """
-    _check_fraction(rate, "rate")
-    _check_fraction(width, "width", allow_zero=False)
+    rate = check_fraction(rate, "rate")
+    width = check_fraction(width, "width", allow_zero=False)
+    max_episodes = check_whole(max_episodes, "max_episodes", minimum=1)
     z = z_value(confidence)
 
     def narrow_enough(trials: int) -> bool:
@@ -121,8 +124,9 @@ def episodes_to_clear(
     Raises:
         StatsInputError: If an argument is outside its range.
     """
-    _check_fraction(rate, "rate")
-    _check_fraction(threshold, "threshold")
+    rate = check_fraction(rate, "rate")
+    threshold = check_fraction(threshold, "threshold")
+    max_episodes = check_whole(max_episodes, "max_episodes", minimum=1)
     z = z_value(confidence)
     if threshold == 0.0:
         return 1
@@ -155,8 +159,9 @@ def episodes_to_separate(
     Raises:
         StatsInputError: If an argument is outside its range.
     """
-    _check_fraction(rate_a, "rate_a")
-    _check_fraction(rate_b, "rate_b")
+    rate_a = check_fraction(rate_a, "rate_a")
+    rate_b = check_fraction(rate_b, "rate_b")
+    max_episodes = check_whole(max_episodes, "max_episodes", minimum=1)
     z = z_value(confidence)
     if rate_a == rate_b:
         return None
@@ -168,33 +173,11 @@ def episodes_to_separate(
     return _first_episode_count(resolved, max_episodes)
 
 
-def _first_episode_count(reached: Callable[[int], bool], max_episodes: object) -> int | None:
+def _first_episode_count(reached: Callable[[int], bool], max_episodes: int) -> int | None:
     """Smallest `n` in [1, max_episodes] with `reached(n)`, for a predicate that stays true once it holds."""
-    if isinstance(max_episodes, bool) or not isinstance(max_episodes, int) or max_episodes < 1:
-        raise StatsInputError(
-            f"max_episodes={max_episodes!r} is not a positive whole number.",
-            cause="the search limit was given as zero, a negative number or a fraction.",
-            fix="pass a positive integer such as max_episodes=100_000, or leave the default.",
-        )
     low, high = 1, 1
     while not reached(high):
         if high >= max_episodes:
             return None
         low, high = high + 1, min(2 * high, max_episodes)
     return bisect.bisect_left(range(low, high + 1), True, key=reached) + low
-
-
-def _check_fraction(value: object, name: str, *, allow_zero: bool = True) -> None:
-    valid = (
-        not isinstance(value, bool)
-        and isinstance(value, int | float)
-        and math.isfinite(value)
-        and (0.0 <= value <= 1.0 if allow_zero else 0.0 < value <= 1.0)
-    )
-    if not valid:
-        interval = "[0, 1]" if allow_zero else "(0, 1]"
-        raise StatsInputError(
-            f"{name}={value!r} is not a fraction in {interval}.",
-            cause="the value was given as a percentage (40 instead of 0.40) or is not a number.",
-            fix=f"pass {name} as a fraction, for example {name}=0.40 for 40%.",
-        )

@@ -4,9 +4,11 @@
 
 import math
 import re
+from decimal import Decimal
 
+import numpy as np
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from benchtop_core.stats import (
@@ -21,6 +23,9 @@ from benchtop_core.stats import (
     wilson_interval,
 )
 
+# Fixed examples and no deadline, so CI cannot flake and a failure reproduces (as in benchtop-sim's tests).
+DETERMINISTIC = settings(derandomize=True, deadline=None, max_examples=300)
+COUNTS = st.integers(min_value=1, max_value=300).flatmap(lambda n: st.tuples(st.integers(0, n), st.just(n)))
 MINUS = "\N{MINUS SIGN}"
 NBSP = "\N{NO-BREAK SPACE}"
 
@@ -71,8 +76,8 @@ def test_threshold_met_on_the_plan_example() -> None:
         "Meets the criterion: the lower bound of the 95% interval is 43%, at or above the required 40%."
     )
     assert result.details == (
-        "The criterion uses the lower bound rather than the observed rate (65%), so a lucky run of a few"
-        " episodes cannot pass.",
+        "The criterion uses the lower bound rather than the observed rate (65%), so a lucky streak cannot"
+        " pass.",
         "With 20 episodes, a lower bound of at least 40% needs at least 13 successes.",
     )
 
@@ -110,19 +115,67 @@ def test_threshold_precision_follows_the_threshold() -> None:
     assert "is 49.0%, at or above the required 42.5%" in result.headline
 
 
-@given(
-    st.integers(min_value=1, max_value=300).flatmap(lambda n: st.tuples(st.integers(0, n), st.just(n))),
-    st.sampled_from([0.1, 0.25, 0.4, 0.425, 0.5, 0.6, 0.7, 0.75, 0.8, 0.9, 0.95, 0.333, 0.6667]),
-)
-def test_shown_lower_bound_never_contradicts_the_verdict(pair: tuple[int, int], threshold: float) -> None:
-    successes, trials = pair
+def _percents(text: str) -> list[Decimal]:
+    return [Decimal(value) for value in re.findall(r"(\d+(?:\.\d+)?)%", text)]
+
+
+def _assert_threshold_text_is_consistent(successes: int, trials: int, threshold: float) -> None:
     result = describe_threshold(successes, trials, threshold)
-    shown_low, shown_required = (
-        float(value) for value in re.findall(r"(\d+(?:\.\d+)?)%", result.headline)[1:3]
-    )
     passed = wilson_interval(successes, trials).low >= threshold
+    assert result.verdict == ("meets" if passed else "below")
     assert result.headline.startswith("Meets") is passed
-    assert (shown_low >= shown_required) is passed
+    _, shown_low, shown_required = _percents(result.headline)
+    assert (shown_low >= shown_required) is passed, result.headline
+    rate = successes / trials
+    (shown_rate,) = _percents(result.details[0])
+    for sentence in result.details[1:]:
+        if sentence.startswith("If the rate held at"):
+            held, target = _percents(sentence)
+            assert held == shown_rate
+            assert held > target, sentence
+        if sentence.startswith("The observed rate is itself"):
+            (target,) = _percents(sentence)
+            assert (shown_rate < target) if rate < threshold else (shown_rate == target), sentence
+
+
+@DETERMINISTIC
+@given(COUNTS, st.floats(min_value=0.0, max_value=1.0))
+def test_shown_numbers_never_contradict_the_verdict(pair: tuple[int, int], threshold: float) -> None:
+    _assert_threshold_text_is_consistent(*pair, threshold)
+
+
+@DETERMINISTIC
+@given(COUNTS, st.sampled_from([-1e-3, -1e-7, -1e-12, 0.0, 1e-12, 1e-7, 1e-3]), st.sampled_from([-1, 0, 1]))
+def test_thresholds_right_at_the_lower_bound_stay_consistent(
+    pair: tuple[int, int], offset: float, ulps: int
+) -> None:
+    # Regression (S24 review): a threshold 3e-7 below a real lower bound read "40.3831% ... at or above the
+    # required 40.3832%". Thresholds a hair either side of the bound are the hardest case for rounding.
+    threshold = wilson_interval(*pair).low + offset
+    for _ in range(abs(ulps)):
+        threshold = math.nextafter(threshold, math.copysign(math.inf, ulps))
+    _assert_threshold_text_is_consistent(*pair, min(1.0, max(0.0, threshold)))
+
+
+def test_reviewer_counterexample_now_reads_consistently() -> None:
+    threshold = wilson_interval(50, 100).low - 3e-7
+    result = describe_threshold(50, 100, threshold)
+    assert result.verdict == "meets"
+    assert "is 40.3831%, at or above the required 40.3831%" in result.headline
+
+
+def test_rate_gets_the_precision_it_needs_beside_the_threshold() -> None:
+    # 667 of 2,000 is 33.35%: shown as 33% next to a 33.3% threshold it would look below it.
+    result = describe_threshold(667, 2000, 0.333)
+    assert "observed rate (33.4%)" in result.details[0]
+    assert "If the rate held at 33.4%" in result.details[-1]
+    assert "to 33.3%" in result.details[-1]
+
+
+def test_threshold_zero_does_not_mention_zero_successes() -> None:
+    result = describe_threshold(5, 20, 0.0)
+    assert result.verdict == "meets"
+    assert "0 successes" not in str(result)
 
 
 def test_difference_resolved_names_the_better_policy() -> None:
@@ -161,20 +214,27 @@ def test_difference_needs_episodes_on_both_sides() -> None:
     assert describe_difference(3, 4, 0, 0).headline.startswith("B has no finished episodes")
 
 
-@pytest.mark.parametrize("labels", [("", "B"), ("A", "  "), ("ACT", "ACT")])
-def test_difference_rejects_labels_that_cannot_tell_policies_apart(labels: tuple[str, str]) -> None:
-    with pytest.raises(StatsInputError, match="labels"):
-        describe_difference(1, 2, 1, 2, labels=labels)
-
-
-@given(
-    st.integers(min_value=1, max_value=200).flatmap(lambda n: st.tuples(st.integers(0, n), st.just(n))),
-    st.integers(min_value=1, max_value=200).flatmap(lambda n: st.tuples(st.integers(0, n), st.just(n))),
+@pytest.mark.parametrize(
+    "labels", [("", "B"), ("A", "  "), ("ACT", "ACT"), ("A",), ("A", "B", "C"), ("A", 2), "AB"]
 )
+def test_difference_rejects_labels_that_cannot_tell_policies_apart(labels: object) -> None:
+    with pytest.raises(StatsInputError, match="labels"):
+        describe_difference(1, 2, 1, 2, labels=labels)  # type: ignore[arg-type]
+
+
+@DETERMINISTIC
+@given(COUNTS, COUNTS)
 def test_difference_verdict_matches_the_interval(a: tuple[int, int], b: tuple[int, int]) -> None:
     result = describe_difference(*a, *b)
     interval = newcombe_interval(*a, *b)
     assert ("higher success rate" in result.headline) is interval.excludes_zero()
+    expected = "unresolved"
+    if interval.excludes_zero():
+        expected = "first_higher" if interval.low > 0 else "second_higher"
+    assert result.verdict == expected
+    rate_a, rate_b = _percents(result.details[0])
+    assert (rate_a > rate_b) is (a[0] / a[1] > b[0] / b[1])
+    assert (rate_a == rate_b) is (a[0] / a[1] == b[0] / b[1])
     if interval.excludes_zero():
         shown = re.search(r"interval (\S+) to (\S+)\)", result.headline)
         assert shown is not None
@@ -205,8 +265,38 @@ def test_format_points_keeps_the_sign_of_tiny_differences() -> None:
 
 
 def test_interpretation_reads_as_one_paragraph() -> None:
-    assert str(Interpretation("Headline.", ("One.", "Two."))) == "Headline. One. Two."
-    assert str(Interpretation("Only.")) == "Only."
+    assert str(Interpretation("estimate", "Headline.", ("One.", "Two."))) == "Headline. One. Two."
+    assert str(Interpretation("no_data", "Only.")) == "Only."
+
+
+def test_verdicts() -> None:
+    assert describe_success(17, 20).verdict == "estimate"
+    assert describe_success(0, 0).verdict == "no_data"
+    assert describe_threshold(13, 20, 0.4).verdict == "meets"
+    assert describe_threshold(12, 20, 0.4).verdict == "below"
+    assert describe_threshold(0, 0, 0.4).verdict == "no_data"
+    assert describe_difference(56, 70, 48, 80).verdict == "first_higher"
+    assert describe_difference(48, 80, 56, 70).verdict == "second_higher"
+    assert describe_difference(9, 10, 8, 10).verdict == "unresolved"
+    assert describe_difference(0, 0, 8, 10).verdict == "no_data"
+
+
+def test_width_near_the_target_gets_a_decimal() -> None:
+    # 175 of 350 spans 10.4 points: "spans 10 ... would narrow it to 10" would contradict itself.
+    text = str(describe_success(175, 350)).replace(NBSP, " ")
+    assert "spans 10.4 percentage points" in text
+    assert "would narrow it to 10 percentage points" in text
+
+
+def test_nearly_equal_rates_are_shown_apart() -> None:
+    result = describe_difference(502, 1000, 499, 1000)
+    assert "(50.2%)" in result.details[0]
+    assert "(49.9%)" in result.details[0]
+
+
+def test_numpy_inputs_are_accepted() -> None:
+    assert describe_threshold(np.int64(13), np.int64(20), np.float32(0.4)).verdict == "meets"  # type: ignore[arg-type]
+    assert "95% confidence" in str(describe_success(17, 20, confidence=np.float64(0.95)))
 
 
 def test_invalid_inputs_are_rejected() -> None:

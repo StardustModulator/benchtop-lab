@@ -7,32 +7,24 @@ happened to be drawn), not the variation between training runs of the same recip
 """
 
 import math
-import operator
 from dataclasses import dataclass
 from statistics import NormalDist
-from typing import SupportsIndex
 
-from benchtop_core.errors import BenchtopError
+from benchtop_core.stats._validation import StatsInputError, check_confidence, check_counts
 
 __all__ = [
     "DEFAULT_CONFIDENCE",
     "Interval",
     "StatsInputError",
+    "newcombe_bounds",
     "newcombe_interval",
+    "wilson_bounds",
     "wilson_interval",
     "z_value",
 ]
 
 DEFAULT_CONFIDENCE = 0.95
 """Coverage used everywhere unless a criterion says otherwise (PLAN §7.2)."""
-
-
-class StatsInputError(BenchtopError, ValueError):
-    """Counts, rates or settings that no statistic can be computed from.
-
-    It is a `ValueError`, so callers that already catch `ValueError` (which LeRobot's helpers raise) keep
-    working.
-    """
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +59,14 @@ class Interval:
         """Whether zero lies strictly outside the interval: the test for a real difference of two rates."""
         return self.low > 0.0 or self.high < 0.0
 
+    def as_dict(self) -> dict[str, float | None]:
+        """The interval as JSON-ready values; undefined bounds become `None` (JSON `null`), not `nan`."""
+        return {
+            "low": self.low if self.defined else None,
+            "high": self.high if self.defined else None,
+            "confidence": self.confidence,
+        }
+
 
 def z_value(confidence: float = DEFAULT_CONFIDENCE) -> float:
     """Two-sided standard normal quantile for a coverage, e.g. 1.959964 for 0.95.
@@ -80,8 +80,7 @@ def z_value(confidence: float = DEFAULT_CONFIDENCE) -> float:
     Raises:
         StatsInputError: If `confidence` is not a number strictly between 0 and 1.
     """
-    _check_confidence(confidence)
-    return NormalDist().inv_cdf(0.5 + confidence / 2.0)
+    return NormalDist().inv_cdf(0.5 + check_confidence(confidence) / 2.0)
 
 
 def wilson_interval(successes: int, trials: int, confidence: float = DEFAULT_CONFIDENCE) -> Interval:
@@ -110,7 +109,8 @@ def wilson_interval(successes: int, trials: int, confidence: float = DEFAULT_CON
         >>> round(interval.low, 3), round(interval.high, 3)
         (0.596, 0.982)
     """
-    successes, trials = _check_counts(successes, trials)
+    successes, trials = check_counts(successes, trials)
+    confidence = check_confidence(confidence)
     z = z_value(confidence)
     if trials == 0:
         return Interval(math.nan, math.nan, confidence)
@@ -151,8 +151,9 @@ def newcombe_interval(
         >>> round(interval.low, 4), round(interval.high, 4)
         (0.0524, 0.3339)
     """
-    successes_a, trials_a = _check_counts(successes_a, trials_a, label="policy A")
-    successes_b, trials_b = _check_counts(successes_b, trials_b, label="policy B")
+    successes_a, trials_a = check_counts(successes_a, trials_a, label="policy A")
+    successes_b, trials_b = check_counts(successes_b, trials_b, label="policy B")
+    confidence = check_confidence(confidence)
     z = z_value(confidence)
     if trials_a == 0 or trials_b == 0:
         return Interval(math.nan, math.nan, confidence)
@@ -185,36 +186,3 @@ def newcombe_bounds(
     low = difference - math.hypot(rate_a - low_a, high_b - rate_b)
     high = difference + math.hypot(high_a - rate_a, rate_b - low_b)
     return max(-1.0, low), min(1.0, high)
-
-
-def _check_confidence(confidence: object) -> None:
-    if isinstance(confidence, bool) or not isinstance(confidence, int | float) or not 0.0 < confidence < 1.0:
-        raise StatsInputError(
-            f"A confidence of {confidence!r} is not a coverage between 0 and 1.",
-            cause="the value was given as a percentage (95) or as text instead of a fraction.",
-            fix="pass a fraction strictly between 0 and 1, for example confidence=0.95.",
-        )
-
-
-def _check_counts(successes: object, trials: object, *, label: str = "the run") -> tuple[int, int]:
-    whole = tuple(_whole_number(value) for value in (successes, trials))
-    if whole[0] is None or whole[1] is None:
-        raise StatsInputError(
-            f"The counts for {label} ({successes!r} successes, {trials!r} trials) are not whole numbers.",
-            cause="a success rate or a list of episodes was passed where counts are expected.",
-            fix="pass the number of successful episodes and the number of evaluated episodes as integers.",
-        )
-    n_success, n_trials = whole[0], whole[1]
-    if n_trials < 0 or n_success < 0 or n_success > n_trials:
-        raise StatsInputError(
-            f"{n_success} successes out of {n_trials} trials is impossible for {label}.",
-            cause="the counts were swapped, are negative, or include episodes from another run.",
-            fix="recount from the per-episode records: successes lie between 0 and the number of trials.",
-        )
-    return n_success, n_trials
-
-
-def _whole_number(value: object) -> int | None:
-    if isinstance(value, bool) or not isinstance(value, SupportsIndex):
-        return None
-    return operator.index(value)

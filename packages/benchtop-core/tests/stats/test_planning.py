@@ -4,6 +4,7 @@
 
 import math
 
+import numpy as np
 import pytest
 
 from benchtop_core.stats import (
@@ -12,11 +13,12 @@ from benchtop_core.stats import (
     episodes_to_clear,
     episodes_to_separate,
     min_successes,
+    newcombe_bounds,
     newcombe_interval,
+    wilson_bounds,
     wilson_interval,
     z_value,
 )
-from benchtop_core.stats.intervals import newcombe_bounds, wilson_bounds
 
 
 def test_plan_example_13_successes_of_20_for_a_lower_bound_of_040() -> None:
@@ -146,3 +148,15 @@ def test_bad_trials_and_confidence_are_rejected() -> None:
         min_successes(20, 0.4, confidence=95)
     with pytest.raises(StatsInputError):
         episodes_to_clear(0.7, 0.6, confidence=0.0)
+
+
+def test_max_episodes_is_checked_even_when_the_answer_is_immediate() -> None:
+    with pytest.raises(StatsInputError, match="max_episodes"):
+        episodes_to_clear(0.3, 0.4, max_episodes=0)
+    with pytest.raises(StatsInputError, match="max_episodes"):
+        episodes_to_separate(0.5, 0.5, max_episodes=-1)
+
+
+def test_numpy_scalars_are_accepted() -> None:
+    assert episodes_for_width(np.float32(0.7), 0.10, max_episodes=np.int64(1000)) == 320  # type: ignore[arg-type]
+    assert min_successes(np.int64(20), np.float64(0.40)) == 13  # type: ignore[arg-type]
