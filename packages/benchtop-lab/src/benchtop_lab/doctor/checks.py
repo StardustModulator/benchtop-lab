@@ -266,7 +266,8 @@ def check_render(
     active = backend or "default"
     title = "Offscreen rendering"
     if outcome.ok:
-        return _pass("mujoco-render", title, f"MUJOCO_GL={active}; 64x64 test scene rendered", required=True)
+        rendered = f"MUJOCO_GL={active}; 64\u00d764 test scene rendered"  # U+00D7, the multiplication sign
+        return _pass("mujoco-render", title, rendered, required=True)
     summary = f"MUJOCO_GL={active} failed ({outcome.detail})"
     if working_fallback is not None:
         fix = f"export MUJOCO_GL={working_fallback}   (this backend works on this machine)"
