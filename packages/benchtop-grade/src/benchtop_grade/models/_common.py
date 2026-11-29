@@ -15,6 +15,7 @@ __all__ = [
     "FAILURE_CATEGORIES",
     "PERTURBATION_FAMILIES",
     "TASK_NAMES",
+    "BOUND_TOLERANCE",
     "TOLERANCE",
     "Count",
     "FailureCategory",
@@ -50,6 +51,12 @@ PolicyName = Annotated[
 
 TOLERANCE: Final = 1e-9
 """Slack for comparing floats computed from the same counts (e.g. `rate == successes / n`)."""
+
+BOUND_TOLERANCE: Final = 1e-4
+"""Slack for a stored interval bound against the one recomputed from the counts.
+
+Bounds may be stored rounded to four decimals, in either direction (a report may round a lower bound down).
+"""
 
 Fraction = Annotated[float, Field(ge=0.0, le=1.0)]
 NonNegative = Annotated[float, Field(ge=0.0)]
