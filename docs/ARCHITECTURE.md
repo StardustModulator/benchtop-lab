@@ -71,7 +71,7 @@ flowchart TD
 
 | Package | Owns | Must not |
 | --- | --- | --- |
-| `benchtop_core` | `compat` (the only module that imports `lerobot`, besides the `policies` plugin subpackage, ADR-007), shared Pydantic base models, `schema_version` helpers, logging, paths, environment fingerprint | contain task or grading logic |
+| `benchtop_core` | `compat` (the only module that imports `lerobot`, besides the `policies` plugin subpackage, ADR-007), shared Pydantic base models, success-rate statistics (`benchtop_core.stats`: Wilson, Newcombe, episodes needed), `schema_version` helpers, logging, paths, environment fingerprint | contain task or grading logic |
 | `benchtop_sim` | MJCF assets, scene builder, `BenchtopEnv`, tasks, success checks, randomization, perturbations, experts, IK, EnvHub export | import `lerobot`, `torch` or any other `benchtop_*` package |
 | `benchtop_grade` | Rubric models, suite runner, policy adapters, statistics, taxonomy, results schema, report rendering | import hardware drivers |
 | `benchtop_data` | Dataset doctor checks and reports | write to datasets (read-only) |

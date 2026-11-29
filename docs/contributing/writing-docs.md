@@ -100,12 +100,14 @@ print(rng.uniform(-1.0, 1.0, size=3))
 
 ### Tables
 
-Right-align numeric columns (`---:`) and show uncertainty next to the estimate with the `interval` class.
+Right-align numeric columns (`---:`) and show uncertainty next to the estimate with the `interval` class,
+written as `<span class="interval">[0.60, 0.78]</span>`. Markdown's `{ .interval }` attribute syntax needs an
+inline element to attach to, so on plain text in a table cell it would show up literally.
 
 | Policy | Episodes | Success | 95% interval |
 | --- | ---: | ---: | ---: |
-| Example A (illustrative) | 100 | 0.70 | [0.60, 0.78]{ .interval } |
-| Example B (illustrative) | 100 | 0.82 | [0.73, 0.88]{ .interval } |
+| Example A (illustrative) | 100 | 0.70 | <span class="interval">[0.60, 0.78]</span> |
+| Example B (illustrative) | 100 | 0.82 | <span class="interval">[0.73, 0.88]</span> |
 
 ### Diagrams
 
