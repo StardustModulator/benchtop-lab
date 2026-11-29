@@ -544,6 +544,7 @@ def test_print_uses_the_light_palette_whatever_the_screen_theme() -> None:
 def test_wide_maths_and_diagrams_are_keyboard_scrollable_too() -> None:
     script = (DOCS / "assets/javascripts/a11y.js").read_text(encoding="utf-8")
     assert ".katex-display" in script
+    assert "div.arithmatex" in script, "the arithmatex wrapper scrolls too (axe, S24)"
     assert ".mermaid" in script
     assert ".tabbed-labels" in script
     assert "document.fonts.ready.then(update)" in script

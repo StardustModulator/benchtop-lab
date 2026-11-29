@@ -35,7 +35,7 @@
       toggle(wrapper, { tabindex: "0", role: "region", "aria-label": label(wrapper) });
     });
     // Code, display maths, diagrams and long tab bars scroll inside their own box on narrow screens.
-    document.querySelectorAll(".md-typeset :is(pre > code, .katex-display, .mermaid, .tabbed-labels)").forEach(function (box) {
+    document.querySelectorAll(".md-typeset :is(pre > code, div.arithmatex, .katex-display, .mermaid, .tabbed-labels)").forEach(function (box) {
       toggle(box, { tabindex: "0" });
     });
   }
