@@ -41,8 +41,10 @@ and $[l_A, u_A]$ and $[l_B, u_B]$ for their Wilson intervals. Newcombe's hybrid 
 1998 comparison of eleven methods) combines the two Wilson intervals:
 
 $$
-\left[\; d - \sqrt{(\hat{p}_A - l_A)^2 + (u_B - \hat{p}_B)^2}\,,\;\;
-d + \sqrt{(u_A - \hat{p}_A)^2 + (\hat{p}_B - l_B)^2} \;\right]
+\begin{aligned}
+\text{lower} &= d - \sqrt{(\hat{p}_A - l_A)^2 + (u_B - \hat{p}_B)^2} \\
+\text{upper} &= d + \sqrt{(u_A - \hat{p}_A)^2 + (\hat{p}_B - l_B)^2}
+\end{aligned}
 $$
 
 Each square root adds the distance from a rate to the end of its own interval that pulls the difference
