@@ -13,6 +13,9 @@ timeout = 30
 accept = ["200..=299", "429"]
 exclude_path = ['(^|/)\.venv/', '(^|/)site/', '(^|/)\.cache/']
 exclude = [
+  # Links to files in this repository on main. GitHub answers runners with 503 for these pages, so they are
+  # checked offline against the checkout instead (tests/test_docs_site.py).
+  '^https://github\.com/StardustModulator/benchtop-lab/(blob|tree)/main/',
   # Local servers in examples (mkdocs serve).
   '^https?://(127\.0\.0\.1|localhost)([:/]|$)',
   # The docs site goes live once GitHub Pages is enabled (PROGRESS.md, D9); remove this line then.
