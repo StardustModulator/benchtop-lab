@@ -9,14 +9,16 @@ No robot required to start. 100% open source. Nothing is paid, ever.
 
 [![CI](https://github.com/StardustModulator/benchtop-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/StardustModulator/benchtop-lab/actions/workflows/ci.yml?query=branch%3Amain)
 [![Nightly](https://github.com/StardustModulator/benchtop-lab/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/StardustModulator/benchtop-lab/actions/workflows/nightly.yml?query=branch%3Amain)
+[![Docs](https://github.com/StardustModulator/benchtop-lab/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/StardustModulator/benchtop-lab/actions/workflows/docs.yml?query=branch%3Amain)
 [![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
 [![Content: CC BY 4.0](https://img.shields.io/badge/content-CC%20BY%204.0-lightgrey.svg)](LICENSE-CONTENT)
-![Status: planning](https://img.shields.io/badge/status-planning-orange.svg)
+![Status: under construction](https://img.shields.io/badge/status-under%20construction-orange.svg)
 
 </div>
 
-> **Status (23 Nov 2026): planning.** This repository currently holds the full specification and build plan.
-> Code lands milestone by milestone; follow [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what is next.
+> **Status (29 Nov 2026): under construction.** The workspace installs, the `benchtop` command runs and the docs
+> site builds (`uv run mkdocs serve`, then open http://127.0.0.1:8000). The simulator, grader and lessons land
+> milestone by milestone; follow [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what is next.
 
 ---
 

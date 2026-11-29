@@ -489,7 +489,7 @@ def test_pull_request_template_has_a_checklist() -> None:
 
 def test_readme_shows_ci_badges_for_main() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    for workflow in ("ci.yml", "nightly.yml"):
+    for workflow in ("ci.yml", "docs.yml", "nightly.yml"):
         assert f"https://github.com/{REPO}/actions/workflows/{workflow}/badge.svg?branch=main" in readme
 
 
