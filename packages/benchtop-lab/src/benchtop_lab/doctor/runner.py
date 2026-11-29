@@ -68,6 +68,10 @@ def _mujoco_version() -> str:
     return metadata.version("mujoco")
 
 
+def _fingerprint(cwd: Path, env: Mapping[str, str]) -> EnvironmentFingerprint:
+    return collect_fingerprint(cwd=cwd, env=env)
+
+
 def render_in_subprocess(backend: str | None, env: Mapping[str, str] | None = None) -> RenderOutcome:
     """Render the test scene in a child process with the given `MUJOCO_GL` backend.
 
@@ -127,7 +131,7 @@ class Probes:
         which: Finds an executable on `PATH`.
         torch: Returns PyTorch facts; raises if PyTorch cannot be imported.
         hub_login: Returns the Hugging Face login state; raises if `huggingface_hub` is missing.
-        fingerprint: Collects the environment fingerprint.
+        fingerprint: Collects the environment fingerprint for a folder and an environment.
     """
 
     env: Mapping[str, str] = field(default_factory=lambda: os.environ)
@@ -145,7 +149,7 @@ class Probes:
     which: Callable[[str], str | None] = shutil.which
     torch: Callable[[], TorchInfo] = torch_info
     hub_login: Callable[[], HubLogin] = hub_login
-    fingerprint: Callable[[], EnvironmentFingerprint] = collect_fingerprint
+    fingerprint: Callable[[Path, Mapping[str, str]], EnvironmentFingerprint] = _fingerprint
 
 
 def _not_rendered(reason: str, fix: str) -> CheckResult:
@@ -215,4 +219,4 @@ def run_checks(probes: Probes | None = None) -> DoctorReport:
         check_hub_login(login),
     )
     ok = not any(result.required and result.status is Status.FAIL for result in results)
-    return DoctorReport(ok=ok, results=results, fingerprint=probes.fingerprint())
+    return DoctorReport(ok=ok, results=results, fingerprint=probes.fingerprint(probes.cwd, probes.env))
