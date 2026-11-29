@@ -9,6 +9,7 @@ import subprocess
 import sys
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 
 from benchtop_sim.env import EnvConfig
@@ -19,7 +20,7 @@ from benchtop_sim.units import LEROBOT_MAX, LEROBOT_MIN
 STATE = EnvConfig(cameras=(), environment_state=True, episode_length=300)
 
 
-def _random_actions(steps: int, seed: int = 99) -> list[np.ndarray]:
+def _random_actions(steps: int, seed: int = 99) -> list[npt.NDArray[np.float32]]:
     rng = np.random.default_rng(seed)
     return [a.astype(np.float32) for a in rng.uniform(LEROBOT_MIN, LEROBOT_MAX, size=(steps, 6))]
 
@@ -49,6 +50,7 @@ def test_digests_stop_when_the_episode_ends() -> None:
 _CHILD = """
 import json, sys
 import numpy as np
+import numpy.typing as npt
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.testing import make_probe_env, rollout_digests
 from benchtop_sim.units import LEROBOT_MAX, LEROBOT_MIN
