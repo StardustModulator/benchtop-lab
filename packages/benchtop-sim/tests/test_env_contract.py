@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 import gymnasium as gym
 import mujoco
 import numpy as np
+import numpy.typing as npt
 import pytest
 from gymnasium.utils.env_checker import check_env
 
@@ -94,7 +95,7 @@ def test_environment_state_is_the_sampled_cube_pose() -> None:
 
 
 def _objects_stream(seed: int) -> np.random.Generator:
-    from benchtop_sim.rng import RngStreams  # noqa: PLC0415
+    from benchtop_sim.rng import RngStreams
 
     return RngStreams.from_seed(seed).objects
 
@@ -270,7 +271,7 @@ def test_reset_rejects_options_and_bad_seeds() -> None:
 # ---------------------------------------------------------------- determinism (state only)
 
 
-def _rollout(env: BenchtopEnv, seed: int, steps: int = 20) -> list[np.ndarray]:
+def _rollout(env: BenchtopEnv, seed: int, steps: int = 20) -> list[npt.NDArray[np.float32]]:
     obs, _ = env.reset(seed=seed)
     trace = [np.concatenate([obs["agent_pos"], obs["environment_state"]])]
     actions = np.random.default_rng(1234).uniform(LEROBOT_MIN, LEROBOT_MAX, size=(steps, 6))
@@ -539,7 +540,7 @@ class _FakeRenderer:
     def update_scene(self, data: mujoco.MjData, camera: str) -> None:
         self.camera, self.time = camera, float(data.time)
 
-    def render(self) -> np.ndarray:
+    def render(self) -> npt.NDArray[np.uint8]:
         value = (sum(map(ord, self.camera)) + round(self.time * 30)) % 256
         return np.full((self.height, self.width, 3), value, dtype=np.uint8)
 

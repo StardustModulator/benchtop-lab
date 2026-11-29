@@ -9,19 +9,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M1 Sim core (M0 Foundations complete) |
-| Next session | **S06 · `BenchtopEnv` base and determinism** (may already be running in a parallel lane), then **S07 · `reach` task, seed splits, performance** |
-| Sessions done | 5 / 70 (S01–S05; + 0 contingency used of ~7) |
-| Percent complete | 7.1% |
-| Estimated sessions remaining | 65 |
-| Estimated build time remaining | ~13 five-hour usage windows (65 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S04 merge, PR #7, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S07 · `reach` task, seed splits, performance** (S06 done) |
+| Sessions done | 6 / 70 (S01–S06; + 0 contingency used of ~7) |
+| Percent complete | 8.6% |
+| Estimated sessions remaining | 64 |
+| Estimated build time remaining | ~13 five-hour usage windows (64 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S06 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
-| M1 Sim core | S05–S09 | 1/5 | in progress |
+| M1 Sim core | S05–S09 | 2/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
 | M4 Grader | S23–S30 | 0/8 | not started |
@@ -69,6 +69,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - Freeze pre-commit hook revisions to commit SHAs (`pre-commit autoupdate --freeze`) so local hooks match the
   SHA-pinning rule used for workflows; it also bumps versions, so do it as its own small change.
 - Nightly: add an issue-on-failure or badge check once there is something long-running to watch (S09 onwards).
+- Physics divergence guard (S06 review): MuJoCo silently resets `data` on `mjWARN_BADQACC`; check
+  `data.warning` after `mj_step` in `BenchtopEnv.step` and truncate with a failure flag and a clear message.
+- `env.py` is ~430 lines; when S07 adds code, move `_check_task` to `task.py` and `_movable_objects` to `builder.py`.
 - If a second `conftest.py` is ever needed, switch mypy to `explicit_package_bases` (test file names must be unique
   today; enforced by `tests/test_repo_tooling.py`).
 
@@ -88,6 +91,60 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S06 · `BenchtopEnv` base and determinism — DONE
+- Date (IST): 2026-11-29 19:34–22:30
+- Branch / PR: `session/S06-benchtop-env` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_sim.env.BenchtopEnv(gym.Env)` + frozen `EnvConfig` (cameras, `image_size` (H, W), `fps` 30,
+    `episode_length`, `environment_state`, `joint_noise` ±3, `camera_jitter_m` ±1 cm). Observation `pixels`
+    (dict of HWC `uint8`, only the configured cameras; `cameras=()` is state-only), `agent_pos` `float32[6]`,
+    optional `environment_state` (`float32[7·k]` free-joint poses). Action `Box(6,)` `float32` with the
+    LeRobot-unit joint limits, applied through `lerobot_to_ctrl` (clipped; NaN/wrong shape raise).
+  - LeRobot attributes: `task` (name), `task_description` (per-episode instruction from the `language`
+    stream), `_max_episode_steps`, `LEROBOT_SIM`, `metadata["render_fps"]`. `info` on every reset/step:
+    `is_success`, `stage` (furthest, `""` before the first; success always reaches the last stage) and
+    `metrics` (`{name: float}`: `success`, `stage_reached`, `time_to_success` on the final step, plus the
+    task's). Success ⇒ `terminated`; step limit ⇒ `truncated`; stepping a finished episode raises.
+  - Physics: `substeps = max(1, round(1/(fps·dt)))`, `dt = 1/(fps·substeps)` → 7 × 1/210 s at 30 fps
+    (**ADR-012**). Lazy `CameraRenderer` (`benchtop_sim.render`): GL context on the first frame, pickles
+    without it, actionable error naming `MUJOCO_GL` when no context can be made. `close()` idempotent.
+  - `benchtop_sim.rng.RngStreams`: `objects`, `joints`, `camera`, `perturbation`, `language` generators from
+    `SeedSequence(seed).spawn` (append-only order, golden values tested). `reset(seed=s)` is bitwise
+    repeatable; unseeded resets continue the seeded sequence and record `env.episode_seed`.
+  - `benchtop_sim.task`: minimal `Task` ABC (`scene_spec`, `instruction`, `sample_init`, `begin_episode`,
+    `evaluate`, `metrics`), `InitState`, `ObjectPose`, `TaskStatus`. **ADR-011**: `env.task` is the task name
+    (LeRobot reads it as a string); the `Task` object is `env.task_def`. ARCHITECTURE §3 updated.
+  - `benchtop_sim.testing` (not stable API): `ProbeTask` (open the gripper and hold), `make_probe_env`,
+    `rollout_digests` (SHA-256 per observation).
+  - Tests: contract (spaces, dtypes, keys, info, errors), Gymnasium `check_env` (state-only in the fast suite;
+    full, with a registered spec and render modes, in the render suite), substep/timestep, bitwise
+    determinism across instances, resets and a fresh interpreter (`slow`), pixels bitwise, `AsyncVectorEnv`
+    workers (`spawn`, `forkserver`) and an env built in the parent rendering in a spawned child, a
+    `SyncVectorEnv` info-aggregation test, hook-order and review regressions.
+- New dependency (benchtop-sim): `gymnasium>=1.4,<2` (1.4.0, MIT; pulls `cloudpickle` BSD-3-Clause,
+  `farama-notifications` MIT; `typing-extensions` PSF-2.0 was already locked). The lock also re-resolved an
+  unrelated `cuda-toolkit` marker.
+- Tests: 367/367 fast before the rebase (coverage 99.27%), render 17/17 (EGL), slow 1/1 in S06's own suite;
+  after rebasing onto S03/S04 see the PR's CI. `ruff`, `ruff format`, `mypy --strict`, `lint-imports`,
+  15 pre-commit hooks and `mkdocs build --strict` clean. Reviewer: 2 Must fix (stage on success without a
+  stage, this entry), 6 Should fix, 11 nits; all fixed except nit 4 (quaternion tolerance kept at 1e-6 to match
+  `ObjectSpec`), nit 9 and nit 11 (both moved to Ideas).
+- Next: S07 `reach` task, seed splits, performance.
+- Blockers: none.
+- Notes for next session:
+  - Build `reach` on `benchtop_sim.task.Task`; add `region` to `sample_init` there (ARCHITECTURE shows
+    `sample_init(rng, region)`; S06 left it out). `evaluate` is called exactly once per step after physics, so
+    hold counters belong in the task and are cleared in `begin_episode`. Call order:
+    sample_init → apply → `mj_forward` → begin_episode → instruction; then evaluate → metrics per step.
+  - Per-episode PLAN §6.5 metrics (`path_length_m`, `joint_jerk`, ...) are accumulated by the task across
+    `metrics()` calls; the env owns only `success`, `stage_reached` and `time_to_success`.
+  - Rendering cost on this box (llvmpipe EGL, 8 cores): ~6 fps for one 128×128 `front` frame. Shadows (2048
+    shadow map) and 4× MSAA (`offsamples`) dominate: without both it is ~29 fps. S07's benchmark should
+    measure and decide (`model.vis.quality`, `mjRND_SHADOW`) and record it in DECISIONS.md.
+  - Never fork a process that already holds a GL context (it hangs); worker tests use `spawn`/`forkserver`,
+    and worker factories must live in importable modules (pytest's importlib mode cannot pickle test modules).
+- Usage: stopped early due to usage limit? no.
 
 ### S04 · Docs site skeleton and release plumbing — DONE
 - Date (IST): 2026-11-29 18:25–22:10 (resumed the branch after an earlier run stopped at the five-hour usage limit)
