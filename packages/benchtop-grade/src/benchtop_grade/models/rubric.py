@@ -80,6 +80,15 @@ class Suite(StrictModel):
 
 
 class _Artifact(StrictModel):
+    """Fields every artifact has.
+
+    Attributes:
+        id: Name used by criteria and in the report.
+        kind: What sort of artifact it is; decides the other fields.
+        description: What the artifact shows, in one sentence for the report.
+        path: Where the learner saves it, relative to the project folder.
+    """
+
     id: Identifier
     description: Text | None = None
 

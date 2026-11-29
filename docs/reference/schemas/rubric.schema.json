@@ -1,0 +1,879 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json",
+  "$comment": "Generated from benchtop_grade.models.Rubric (schema_version 1). Do not edit: run `uv run python -m benchtop_grade.schemas`.",
+  "$defs": {
+    "ArtifactCriterion": {
+      "additionalProperties": false,
+      "description": "Requires an artifact the learner produces, e.g. `{artifact: scaling_plot}`.",
+      "properties": {
+        "artifact": {
+          "description": "Id of an entry in the rubric's `artifacts`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Artifact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact"
+      ],
+      "title": "ArtifactCriterion",
+      "type": "object"
+    },
+    "Check": {
+      "additionalProperties": false,
+      "description": "A project-specific measurement, such as forward-kinematics error or a quiz score.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "description": "What is measured, in one sentence, shown in the report.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Unit of the value, e.g. `mm` or `%`, if any.",
+          "title": "Unit"
+        }
+      },
+      "required": [
+        "id",
+        "description"
+      ],
+      "title": "Check",
+      "type": "object"
+    },
+    "CheckCriterion": {
+      "additionalProperties": false,
+      "description": "A threshold on a project-specific check, e.g. `{check: fk_error_mm, op: \"<\", value: 1.0}`.",
+      "properties": {
+        "check": {
+          "description": "Id of an entry in the rubric's `checks`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Check",
+          "type": "string"
+        },
+        "op": {
+          "description": "How the check's value must compare to `value`.",
+          "enum": [
+            ">=",
+            ">",
+            "<=",
+            "<"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "description": "The threshold, in the check's unit.",
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "check",
+        "op",
+        "value"
+      ],
+      "title": "CheckCriterion",
+      "type": "object"
+    },
+    "ComparisonArtifact": {
+      "additionalProperties": false,
+      "description": "A comparison of two named policies on the same suites and seeds (PLAN §7.5).",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the artifact shows, in one sentence for the report.",
+          "title": "Description"
+        },
+        "kind": {
+          "const": "comparison",
+          "description": "What sort of artifact it is; decides the other fields.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "policies": {
+          "description": "The two policies, both listed in the rubric's `policies`.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "description": "Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "description": "Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            }
+          ],
+          "title": "Policies",
+          "type": "array"
+        },
+        "suites": {
+          "description": "Suites to compare them on.",
+          "items": {
+            "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Suites",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "policies",
+        "suites"
+      ],
+      "title": "ComparisonArtifact",
+      "type": "object"
+    },
+    "DatasetArtifact": {
+      "additionalProperties": false,
+      "description": "A LeRobot dataset folder, checked by the dataset doctor.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the artifact shows, in one sentence for the report.",
+          "title": "Description"
+        },
+        "kind": {
+          "const": "dataset",
+          "description": "What sort of artifact it is; decides the other fields.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the learner saves it, relative to the project folder. Path relative to the project or run folder, with `/` separators and no `..`.",
+          "maxLength": 255,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path"
+      ],
+      "title": "DatasetArtifact",
+      "type": "object"
+    },
+    "FileArtifact": {
+      "additionalProperties": false,
+      "description": "Any other file, e.g. a notebook or a written analysis.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the artifact shows, in one sentence for the report.",
+          "title": "Description"
+        },
+        "kind": {
+          "const": "file",
+          "description": "What sort of artifact it is; decides the other fields.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the learner saves it, relative to the project folder. Path relative to the project or run folder, with `/` separators and no `..`.",
+          "maxLength": 255,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path"
+      ],
+      "title": "FileArtifact",
+      "type": "object"
+    },
+    "GradeCriteria": {
+      "additionalProperties": false,
+      "description": "Criteria per grade level. Levels are cumulative: Merit requires Pass, Distinction requires Merit.",
+      "properties": {
+        "pass": {
+          "description": "Criteria for Pass, written `pass:` in the file (at least one).",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/MetricCriterion"
+              },
+              {
+                "$ref": "#/$defs/ArtifactCriterion"
+              },
+              {
+                "$ref": "#/$defs/ReflectionCriterion"
+              },
+              {
+                "$ref": "#/$defs/CheckCriterion"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Pass",
+          "type": "array"
+        },
+        "merit": {
+          "description": "Additional criteria for Merit.",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/MetricCriterion"
+              },
+              {
+                "$ref": "#/$defs/ArtifactCriterion"
+              },
+              {
+                "$ref": "#/$defs/ReflectionCriterion"
+              },
+              {
+                "$ref": "#/$defs/CheckCriterion"
+              }
+            ]
+          },
+          "title": "Merit",
+          "type": "array"
+        },
+        "distinction": {
+          "description": "Additional criteria for Distinction; needs Merit criteria too.",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/MetricCriterion"
+              },
+              {
+                "$ref": "#/$defs/ArtifactCriterion"
+              },
+              {
+                "$ref": "#/$defs/ReflectionCriterion"
+              },
+              {
+                "$ref": "#/$defs/CheckCriterion"
+              }
+            ]
+          },
+          "title": "Distinction",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pass"
+      ],
+      "title": "GradeCriteria",
+      "type": "object"
+    },
+    "ImageArtifact": {
+      "additionalProperties": false,
+      "description": "An image file (PNG, JPEG, SVG or WebP), e.g. a scaling plot.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the artifact shows, in one sentence for the report.",
+          "title": "Description"
+        },
+        "kind": {
+          "const": "image",
+          "description": "What sort of artifact it is; decides the other fields.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the learner saves it, relative to the project folder. Path relative to the project or run folder, with `/` separators and no `..`.",
+          "maxLength": 255,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path"
+      ],
+      "title": "ImageArtifact",
+      "type": "object"
+    },
+    "MetricCriterion": {
+      "additionalProperties": false,
+      "description": "A threshold on a suite metric, e.g. `{suite: nominal, metric: success_lb95, op: \">=\", value: 0.60}`.",
+      "properties": {
+        "suite": {
+          "anyOf": [
+            {
+              "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The suite to measure. Give exactly one of `suite` and `suites`.",
+          "title": "Suite"
+        },
+        "suites": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Several suites, combined with `aggregate` (e.g. the mean lower bound across three suites).",
+          "title": "Suites"
+        },
+        "metric": {
+          "description": "What to measure (see `SuiteMetric`).",
+          "enum": [
+            "success_lb95",
+            "success_rate",
+            "success_ub95",
+            "wrong_object_rate",
+            "collision_rate",
+            "drop_rate",
+            "route_share"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "op": {
+          "description": "How the measured value must compare to `value`.",
+          "enum": [
+            ">=",
+            ">",
+            "<=",
+            "<"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "description": "The threshold, a fraction in [0, 1].",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        },
+        "aggregate": {
+          "anyOf": [
+            {
+              "enum": [
+                "mean",
+                "min",
+                "max"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How to combine several suites or groups into one number: `mean`, `min` or `max`.",
+          "title": "Aggregate"
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "instruction",
+                "route"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measure the metric per instruction or per route, then combine the groups with `aggregate` (`min` means \"every group must meet the threshold\").",
+          "title": "Group By"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "description": "Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which named policy is measured; defaults to the rubric's first policy.",
+          "title": "Policy"
+        }
+      },
+      "required": [
+        "metric",
+        "op",
+        "value"
+      ],
+      "title": "MetricCriterion",
+      "type": "object"
+    },
+    "PerturbationSpec": {
+      "additionalProperties": false,
+      "description": "One perturbation applied to every episode of a suite.",
+      "properties": {
+        "family": {
+          "description": "Which perturbation family.",
+          "enum": [
+            "lighting",
+            "camera_pose",
+            "distractors",
+            "textures",
+            "object_mass",
+            "friction",
+            "action_noise",
+            "latency"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "severity": {
+          "description": "1 (mild) to 3 (strong).",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Severity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "family",
+        "severity"
+      ],
+      "title": "PerturbationSpec",
+      "type": "object"
+    },
+    "Reflection": {
+      "additionalProperties": false,
+      "description": "A question the learner answers in writing.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "prompt": {
+          "description": "The question, shown in the report next to the answer.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "prompt"
+      ],
+      "title": "Reflection",
+      "type": "object"
+    },
+    "ReflectionCriterion": {
+      "additionalProperties": false,
+      "description": "Requires a written answer, e.g. `{reflection: scaling_explanation, min_words: 150}`.",
+      "properties": {
+        "reflection": {
+          "description": "Id of an entry in the rubric's `reflections`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Reflection",
+          "type": "string"
+        },
+        "min_words": {
+          "default": 1,
+          "description": "Fewest words the answer must have.",
+          "maximum": 5000,
+          "minimum": 1,
+          "title": "Min Words",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reflection"
+      ],
+      "title": "ReflectionCriterion",
+      "type": "object"
+    },
+    "Suite": {
+      "additionalProperties": false,
+      "description": "A set of episodes graded together: a task, a seed split, an optional perturbation and a count.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria and in the report, e.g. `nominal` or `mass`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "task": {
+          "anyOf": [
+            {
+              "enum": [
+                "reach",
+                "push",
+                "pick_lift",
+                "pick_place",
+                "sort",
+                "stack",
+                "obstacle_place"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The task; defaults to the rubric's `task`.",
+          "title": "Task"
+        },
+        "split": {
+          "default": "exam",
+          "description": "Seed split; grading uses `exam`.",
+          "enum": [
+            "train",
+            "val",
+            "exam"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "episodes": {
+          "default": 100,
+          "description": "Number of episodes (default 100 for CPU projects; PLAN §7.2, provisional).",
+          "maximum": 10000,
+          "minimum": 1,
+          "title": "Episodes",
+          "type": "integer"
+        },
+        "perturbation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerturbationSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Perturbation applied to every episode, if any."
+        },
+        "region": {
+          "default": "in_distribution",
+          "description": "Workspace region the objects are placed in.",
+          "enum": [
+            "in_distribution",
+            "extrapolation"
+          ],
+          "title": "Region",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Suite",
+      "type": "object"
+    },
+    "VideoArtifact": {
+      "additionalProperties": false,
+      "description": "A video file (MP4, WebM or GIF), e.g. evidence of a real-arm run.",
+      "properties": {
+        "id": {
+          "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "maxLength": 2000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the artifact shows, in one sentence for the report.",
+          "title": "Description"
+        },
+        "kind": {
+          "const": "video",
+          "description": "What sort of artifact it is; decides the other fields.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "path": {
+          "description": "Where the learner saves it, relative to the project folder. Path relative to the project or run folder, with `/` separators and no `..`.",
+          "maxLength": 255,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "path"
+      ],
+      "title": "VideoArtifact",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A project's `rubric.yaml`: suites to run, criteria per grade level, and what the criteria refer to.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of the rubric format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "project": {
+      "description": "Project folder name, e.g. `p3_first_policy`. Project folder name under `projects/`, e.g. `p3_first_policy`.",
+      "pattern": "^p[0-9]+_[a-z][a-z0-9_]{0,63}$",
+      "title": "Project",
+      "type": "string"
+    },
+    "title": {
+      "description": "Project title shown in the report.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "task": {
+      "anyOf": [
+        {
+          "enum": [
+            "reach",
+            "push",
+            "pick_lift",
+            "pick_place",
+            "sort",
+            "stack",
+            "obstacle_place"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Default task for suites that do not name one.",
+      "title": "Task"
+    },
+    "policies": {
+      "description": "Names of the policies this project grades together (`--policy NAME=PATH`), primary first. Empty means one unnamed policy, called `policy`.",
+      "items": {
+        "description": "Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+        "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+        "type": "string"
+      },
+      "title": "Policies",
+      "type": "array"
+    },
+    "policy_inputs": {
+      "description": "What the graded policy may observe.",
+      "items": {
+        "enum": [
+          "state",
+          "environment_state",
+          "front",
+          "wrist",
+          "language"
+        ],
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Policy Inputs",
+      "type": "array"
+    },
+    "image_size": {
+      "default": [
+        128,
+        128
+      ],
+      "description": "Camera image size as `[height, width]` in pixels.",
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        },
+        {
+          "maximum": 1024,
+          "minimum": 16,
+          "type": "integer"
+        }
+      ],
+      "title": "Image Size",
+      "type": "array"
+    },
+    "suites": {
+      "description": "The suites to run, at least one.",
+      "items": {
+        "$ref": "#/$defs/Suite"
+      },
+      "minItems": 1,
+      "title": "Suites",
+      "type": "array"
+    },
+    "grades": {
+      "$ref": "#/$defs/GradeCriteria",
+      "description": "Criteria for Pass, Merit and Distinction."
+    },
+    "artifacts": {
+      "description": "Files and comparisons the learner produces.",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ImageArtifact"
+          },
+          {
+            "$ref": "#/$defs/VideoArtifact"
+          },
+          {
+            "$ref": "#/$defs/FileArtifact"
+          },
+          {
+            "$ref": "#/$defs/DatasetArtifact"
+          },
+          {
+            "$ref": "#/$defs/ComparisonArtifact"
+          }
+        ]
+      },
+      "title": "Artifacts",
+      "type": "array"
+    },
+    "reflections": {
+      "description": "Questions the learner answers in writing.",
+      "items": {
+        "$ref": "#/$defs/Reflection"
+      },
+      "title": "Reflections",
+      "type": "array"
+    },
+    "checks": {
+      "description": "Project-specific measurements used by `check` criteria.",
+      "items": {
+        "$ref": "#/$defs/Check"
+      },
+      "title": "Checks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "project",
+    "title",
+    "policy_inputs",
+    "suites",
+    "grades"
+  ],
+  "title": "Rubric",
+  "type": "object"
+}

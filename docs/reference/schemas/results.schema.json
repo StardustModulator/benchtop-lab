@@ -1,0 +1,1132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/results.schema.json",
+  "$comment": "Generated from benchtop_grade.models.Results (schema_version 1). Do not edit: run `uv run python -m benchtop_grade.schemas`.",
+  "$defs": {
+    "ArtifactCriterion": {
+      "additionalProperties": false,
+      "description": "Requires an artifact the learner produces, e.g. `{artifact: scaling_plot}`.",
+      "properties": {
+        "artifact": {
+          "description": "Id of an entry in the rubric's `artifacts`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Artifact",
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact"
+      ],
+      "title": "ArtifactCriterion",
+      "type": "object"
+    },
+    "CheckCriterion": {
+      "additionalProperties": false,
+      "description": "A threshold on a project-specific check, e.g. `{check: fk_error_mm, op: \"<\", value: 1.0}`.",
+      "properties": {
+        "check": {
+          "description": "Id of an entry in the rubric's `checks`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Check",
+          "type": "string"
+        },
+        "op": {
+          "description": "How the check's value must compare to `value`.",
+          "enum": [
+            ">=",
+            ">",
+            "<=",
+            "<"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "description": "The threshold, in the check's unit.",
+          "title": "Value",
+          "type": "number"
+        }
+      },
+      "required": [
+        "check",
+        "op",
+        "value"
+      ],
+      "title": "CheckCriterion",
+      "type": "object"
+    },
+    "Comparison": {
+      "additionalProperties": false,
+      "description": "The difference in success rate between two policies on the same suite and seeds (PLAN §7.5).",
+      "properties": {
+        "suite_id": {
+          "description": "The suite both policies ran. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Suite Id",
+          "type": "string"
+        },
+        "policy_a": {
+          "description": "First policy. Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Policy A",
+          "type": "string"
+        },
+        "policy_b": {
+          "description": "Second policy. Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Policy B",
+          "type": "string"
+        },
+        "rate_a": {
+          "description": "Success rate of `policy_a`.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Rate A",
+          "type": "number"
+        },
+        "rate_b": {
+          "description": "Success rate of `policy_b`.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Rate B",
+          "type": "number"
+        },
+        "diff": {
+          "description": "`rate_a - rate_b`.",
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Diff",
+          "type": "number"
+        },
+        "diff_lb95": {
+          "description": "Lower bound of the 95% Newcombe interval of the difference.",
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Diff Lb95",
+          "type": "number"
+        },
+        "diff_ub95": {
+          "description": "Upper bound of that interval. The policies differ only if it excludes zero.",
+          "maximum": 1.0,
+          "minimum": -1.0,
+          "title": "Diff Ub95",
+          "type": "number"
+        }
+      },
+      "required": [
+        "suite_id",
+        "policy_a",
+        "policy_b",
+        "rate_a",
+        "rate_b",
+        "diff",
+        "diff_lb95",
+        "diff_ub95"
+      ],
+      "title": "Comparison",
+      "type": "object"
+    },
+    "CriterionResult": {
+      "additionalProperties": false,
+      "description": "Whether one rubric criterion was met.",
+      "properties": {
+        "level": {
+          "description": "The grade level the criterion belongs to.",
+          "enum": [
+            "pass",
+            "merit",
+            "distinction"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "criterion": {
+          "description": "The criterion, as written in the rubric.",
+          "oneOf": [
+            {
+              "$ref": "#/$defs/MetricCriterion"
+            },
+            {
+              "$ref": "#/$defs/ArtifactCriterion"
+            },
+            {
+              "$ref": "#/$defs/ReflectionCriterion"
+            },
+            {
+              "$ref": "#/$defs/CheckCriterion"
+            }
+          ],
+          "title": "Criterion"
+        },
+        "met": {
+          "description": "Whether it was met.",
+          "title": "Met",
+          "type": "boolean"
+        },
+        "observed": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The measured value (metric, check value or word count), if any.",
+          "title": "Observed"
+        },
+        "detail": {
+          "default": "",
+          "description": "One plain-language sentence for the report, e.g. \"lower bound 0.64 ≥ 0.60 on 100 episodes\".",
+          "maxLength": 1000,
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "criterion",
+        "met"
+      ],
+      "title": "CriterionResult",
+      "type": "object"
+    },
+    "EnvironmentFingerprint": {
+      "additionalProperties": false,
+      "description": "Machine and software facts recorded with every result.",
+      "properties": {
+        "schema_version": {
+          "const": 1,
+          "default": 1,
+          "description": "Version of this model; bumped with a migration when fields change.",
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "os": {
+          "description": "Operating system name, e.g. `Linux`, `Darwin` or `Windows`.",
+          "title": "Os",
+          "type": "string"
+        },
+        "os_release": {
+          "description": "Kernel or OS release string.",
+          "title": "Os Release",
+          "type": "string"
+        },
+        "machine": {
+          "description": "CPU architecture, e.g. `x86_64` or `arm64`.",
+          "title": "Machine",
+          "type": "string"
+        },
+        "python": {
+          "description": "Python version, e.g. `3.12.16`.",
+          "title": "Python",
+          "type": "string"
+        },
+        "python_implementation": {
+          "description": "Usually `CPython`.",
+          "title": "Python Implementation",
+          "type": "string"
+        },
+        "cpu": {
+          "description": "Processor description (may be empty on some Linux systems).",
+          "title": "Cpu",
+          "type": "string"
+        },
+        "cpu_count": {
+          "description": "Logical CPU count.",
+          "title": "Cpu Count",
+          "type": "integer"
+        },
+        "ram_gb": {
+          "description": "Installed memory in GiB, rounded to one decimal.",
+          "title": "Ram Gb",
+          "type": "number"
+        },
+        "torch_device": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The device PyTorch would use (`cpu`, `cuda` or `mps`), or `None` if not probed.",
+          "title": "Torch Device"
+        },
+        "gpu": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Name of the CUDA device, or `None`.",
+          "title": "Gpu"
+        },
+        "mujoco_gl": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Value of `MUJOCO_GL`, or `None` if unset.",
+          "title": "Mujoco Gl"
+        },
+        "packages": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Package name → installed version; packages that are not installed are left out.",
+          "title": "Packages",
+          "type": "object"
+        },
+        "git_commit": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Commit of the repository the command ran in, or `None` outside a git checkout.",
+          "title": "Git Commit"
+        }
+      },
+      "required": [
+        "schema_version",
+        "os",
+        "os_release",
+        "machine",
+        "python",
+        "python_implementation",
+        "cpu",
+        "cpu_count",
+        "ram_gb",
+        "torch_device",
+        "gpu",
+        "mujoco_gl",
+        "packages",
+        "git_commit"
+      ],
+      "title": "EnvironmentFingerprint",
+      "type": "object"
+    },
+    "EpisodeMetrics": {
+      "additionalProperties": false,
+      "description": "Measurements of one episode (PLAN §6.5). A metric that does not apply to the task is `None`.",
+      "properties": {
+        "time_to_success": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Seconds from reset to the first successful step; `None` unless the episode succeeded.",
+          "title": "Time To Success"
+        },
+        "path_length_m": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance travelled by the gripper tip, in metres.",
+          "title": "Path Length M"
+        },
+        "joint_jerk": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Mean absolute joint jerk, in degrees per second cubed.",
+          "title": "Joint Jerk"
+        },
+        "max_contact_force": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Largest contact force on the arm, in newtons.",
+          "title": "Max Contact Force"
+        },
+        "collisions_with_obstacle": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Steps in contact with the obstacle (`obstacle_place`).",
+          "title": "Collisions With Obstacle"
+        },
+        "drops": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Times a grasped object was dropped.",
+          "title": "Drops"
+        },
+        "wrong_object": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether a cube other than the named one was moved into the box (`sort`).",
+          "title": "Wrong Object"
+        },
+        "final_object_error_m": {
+          "anyOf": [
+            {
+              "minimum": 0.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Distance from the object to its target at the end, in metres.",
+          "title": "Final Object Error M"
+        },
+        "route": {
+          "anyOf": [
+            {
+              "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which way around the wall the object went (`obstacle_place`), e.g. `left`.",
+          "title": "Route"
+        }
+      },
+      "title": "EpisodeMetrics",
+      "type": "object"
+    },
+    "EpisodeRecord": {
+      "additionalProperties": false,
+      "description": "One episode: its seed, outcome, furthest stage, failure category and metrics.",
+      "properties": {
+        "seed": {
+          "description": "The episode seed; the episode is fully determined by it, the suite and the policy.",
+          "exclusiveMaximum": 9223372036854775808,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "success": {
+          "description": "Whether the full success condition held (the episode ends on the first step it does).",
+          "title": "Success",
+          "type": "boolean"
+        },
+        "stage_reached": {
+          "anyOf": [
+            {
+              "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Furthest task stage the episode entered, or `None` if it never entered the first one.",
+          "title": "Stage Reached"
+        },
+        "failure_category": {
+          "anyOf": [
+            {
+              "enum": [
+                "never_reached",
+                "missed_grasp",
+                "dropped_in_transport",
+                "misplaced",
+                "not_released",
+                "wrong_object",
+                "collision",
+                "timeout_hesitation",
+                "jitter",
+                "unstable_grasp"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Automatically assigned failure category; `None` for successes and for failures the classifier could not place.",
+          "title": "Failure Category"
+        },
+        "steps": {
+          "description": "Number of environment steps taken.",
+          "minimum": 0,
+          "title": "Steps",
+          "type": "integer"
+        },
+        "metrics": {
+          "$ref": "#/$defs/EpisodeMetrics",
+          "default": {
+            "time_to_success": null,
+            "path_length_m": null,
+            "joint_jerk": null,
+            "max_contact_force": null,
+            "collisions_with_obstacle": null,
+            "drops": null,
+            "wrong_object": null,
+            "final_object_error_m": null,
+            "route": null
+          },
+          "description": "Measurements of the episode."
+        },
+        "video": {
+          "anyOf": [
+            {
+              "description": "Path relative to the project or run folder, with `/` separators and no `..`.",
+              "maxLength": 255,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path of the episode video inside the run folder, if one was recorded.",
+          "title": "Video"
+        },
+        "instruction": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The language instruction the policy was given, if the task has one.",
+          "title": "Instruction"
+        }
+      },
+      "required": [
+        "seed",
+        "success",
+        "stage_reached",
+        "steps"
+      ],
+      "title": "EpisodeRecord",
+      "type": "object"
+    },
+    "Grade": {
+      "additionalProperties": false,
+      "description": "The grade of a run and the criterion results it was derived from.",
+      "properties": {
+        "level": {
+          "description": "The grade earned; always `achieved_level(criteria)`.",
+          "enum": [
+            "fail",
+            "pass",
+            "merit",
+            "distinction"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "criteria": {
+          "description": "One result per rubric criterion, Pass first.",
+          "items": {
+            "$ref": "#/$defs/CriterionResult"
+          },
+          "title": "Criteria",
+          "type": "array"
+        }
+      },
+      "required": [
+        "level",
+        "criteria"
+      ],
+      "title": "Grade",
+      "type": "object"
+    },
+    "JsonValue": {},
+    "MetricCriterion": {
+      "additionalProperties": false,
+      "description": "A threshold on a suite metric, e.g. `{suite: nominal, metric: success_lb95, op: \">=\", value: 0.60}`.",
+      "properties": {
+        "suite": {
+          "anyOf": [
+            {
+              "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The suite to measure. Give exactly one of `suite` and `suites`.",
+          "title": "Suite"
+        },
+        "suites": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Several suites, combined with `aggregate` (e.g. the mean lower bound across three suites).",
+          "title": "Suites"
+        },
+        "metric": {
+          "description": "What to measure (see `SuiteMetric`).",
+          "enum": [
+            "success_lb95",
+            "success_rate",
+            "success_ub95",
+            "wrong_object_rate",
+            "collision_rate",
+            "drop_rate",
+            "route_share"
+          ],
+          "title": "Metric",
+          "type": "string"
+        },
+        "op": {
+          "description": "How the measured value must compare to `value`.",
+          "enum": [
+            ">=",
+            ">",
+            "<=",
+            "<"
+          ],
+          "title": "Op",
+          "type": "string"
+        },
+        "value": {
+          "description": "The threshold, a fraction in [0, 1].",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Value",
+          "type": "number"
+        },
+        "aggregate": {
+          "anyOf": [
+            {
+              "enum": [
+                "mean",
+                "min",
+                "max"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "How to combine several suites or groups into one number: `mean`, `min` or `max`.",
+          "title": "Aggregate"
+        },
+        "group_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "instruction",
+                "route"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measure the metric per instruction or per route, then combine the groups with `aggregate` (`min` means \"every group must meet the threshold\").",
+          "title": "Group By"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "description": "Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which named policy is measured; defaults to the rubric's first policy.",
+          "title": "Policy"
+        }
+      },
+      "required": [
+        "metric",
+        "op",
+        "value"
+      ],
+      "title": "MetricCriterion",
+      "type": "object"
+    },
+    "PerturbationSpec": {
+      "additionalProperties": false,
+      "description": "One perturbation applied to every episode of a suite.",
+      "properties": {
+        "family": {
+          "description": "Which perturbation family.",
+          "enum": [
+            "lighting",
+            "camera_pose",
+            "distractors",
+            "textures",
+            "object_mass",
+            "friction",
+            "action_noise",
+            "latency"
+          ],
+          "title": "Family",
+          "type": "string"
+        },
+        "severity": {
+          "description": "1 (mild) to 3 (strong).",
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Severity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "family",
+        "severity"
+      ],
+      "title": "PerturbationSpec",
+      "type": "object"
+    },
+    "PolicyRecord": {
+      "additionalProperties": false,
+      "description": "A graded policy and its results on every suite that was run.",
+      "properties": {
+        "id": {
+          "description": "The policy's name (`policy` when the rubric grades one unnamed policy). Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+          "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "description": "How it was loaded.",
+          "enum": [
+            "lerobot_checkpoint",
+            "callable",
+            "expert",
+            "replay"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "description": "What was loaded: a Hub id, a path relative to the project, a `module:object` or an expert name. Never an absolute path (it would leak the user's home folder).",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "checkpoint_sha256": {
+          "anyOf": [
+            {
+              "description": "SHA-256 digest as 64 lower-case hexadecimal characters.",
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the checkpoint weights, for checkpoints.",
+          "title": "Checkpoint Sha256"
+        },
+        "config_summary": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "description": "A few configuration facts shown in the report (policy type, chunk size, ...).",
+          "title": "Config Summary",
+          "type": "object"
+        },
+        "suites": {
+          "description": "One result per suite, in rubric order.",
+          "items": {
+            "$ref": "#/$defs/SuiteResult"
+          },
+          "title": "Suites",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "ref",
+        "suites"
+      ],
+      "title": "PolicyRecord",
+      "type": "object"
+    },
+    "ReflectionCriterion": {
+      "additionalProperties": false,
+      "description": "Requires a written answer, e.g. `{reflection: scaling_explanation, min_words: 150}`.",
+      "properties": {
+        "reflection": {
+          "description": "Id of an entry in the rubric's `reflections`. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Reflection",
+          "type": "string"
+        },
+        "min_words": {
+          "default": 1,
+          "description": "Fewest words the answer must have.",
+          "maximum": 5000,
+          "minimum": 1,
+          "title": "Min Words",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "reflection"
+      ],
+      "title": "ReflectionCriterion",
+      "type": "object"
+    },
+    "SuiteResult": {
+      "additionalProperties": false,
+      "description": "One policy's episodes on one suite, with their summary.",
+      "properties": {
+        "suite_id": {
+          "description": "The rubric suite. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+          "pattern": "^[a-z][a-z0-9_]{0,63}$",
+          "title": "Suite Id",
+          "type": "string"
+        },
+        "task": {
+          "description": "Task that was run.",
+          "enum": [
+            "reach",
+            "push",
+            "pick_lift",
+            "pick_place",
+            "sort",
+            "stack",
+            "obstacle_place"
+          ],
+          "title": "Task",
+          "type": "string"
+        },
+        "split": {
+          "description": "Seed split the seeds came from.",
+          "enum": [
+            "train",
+            "val",
+            "exam"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "region": {
+          "default": "in_distribution",
+          "description": "Workspace region objects were placed in.",
+          "enum": [
+            "in_distribution",
+            "extrapolation"
+          ],
+          "title": "Region",
+          "type": "string"
+        },
+        "perturbation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PerturbationSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Perturbation applied, if any."
+        },
+        "n": {
+          "description": "Number of episodes.",
+          "minimum": 1,
+          "title": "N",
+          "type": "integer"
+        },
+        "successes": {
+          "description": "Number of successful episodes.",
+          "minimum": 0,
+          "title": "Successes",
+          "type": "integer"
+        },
+        "rate": {
+          "description": "Success rate, `successes / n`.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Rate",
+          "type": "number"
+        },
+        "lb95": {
+          "description": "Lower bound of the 95% Wilson interval of the success rate.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Lb95",
+          "type": "number"
+        },
+        "ub95": {
+          "description": "Upper bound of the 95% Wilson interval.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Ub95",
+          "type": "number"
+        },
+        "stage_funnel": {
+          "description": "Stage → number of episodes that entered it, in task stage order (empty when the task reports no stages). Every episode's `stage_reached` must be one of these stages.",
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,63}$": {
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "propertyNames": {
+            "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters)."
+          },
+          "title": "Stage Funnel",
+          "type": "object"
+        },
+        "taxonomy_counts": {
+          "additionalProperties": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Failure category → number of failed episodes in it (zero counts may be left out).",
+          "propertyNames": {
+            "enum": [
+              "never_reached",
+              "missed_grasp",
+              "dropped_in_transport",
+              "misplaced",
+              "not_released",
+              "wrong_object",
+              "collision",
+              "timeout_hesitation",
+              "jitter",
+              "unstable_grasp"
+            ]
+          },
+          "title": "Taxonomy Counts",
+          "type": "object"
+        },
+        "episodes": {
+          "description": "Every episode, one per seed.",
+          "items": {
+            "$ref": "#/$defs/EpisodeRecord"
+          },
+          "title": "Episodes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "suite_id",
+        "task",
+        "split",
+        "n",
+        "successes",
+        "rate",
+        "lb95",
+        "ub95",
+        "episodes"
+      ],
+      "title": "SuiteResult",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A grading run: what was graded, on which machine and software, every episode, and the grade.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of the results format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "project": {
+      "description": "Project folder name. Project folder name under `projects/`, e.g. `p3_first_policy`.",
+      "pattern": "^p[0-9]+_[a-z][a-z0-9_]{0,63}$",
+      "title": "Project",
+      "type": "string"
+    },
+    "rubric_sha256": {
+      "description": "SHA-256 of the `rubric.yaml` bytes the run used. SHA-256 digest as 64 lower-case hexadecimal characters.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Rubric Sha256",
+      "type": "string"
+    },
+    "created_at_utc": {
+      "description": "When the run finished, in UTC.",
+      "format": "date-time",
+      "title": "Created At Utc",
+      "type": "string"
+    },
+    "benchtop_version": {
+      "description": "Version of `benchtop-grade`.",
+      "pattern": "^[0-9][0-9A-Za-z.+!_-]{0,63}$",
+      "title": "Benchtop Version",
+      "type": "string"
+    },
+    "sim_version": {
+      "description": "Version of `benchtop-sim`.",
+      "pattern": "^[0-9][0-9A-Za-z.+!_-]{0,63}$",
+      "title": "Sim Version",
+      "type": "string"
+    },
+    "task_versions": {
+      "additionalProperties": {
+        "minimum": 1,
+        "type": "integer"
+      },
+      "description": "Task → `task_version` it ran at; a newer task version makes the result stale.",
+      "propertyNames": {
+        "enum": [
+          "reach",
+          "push",
+          "pick_lift",
+          "pick_place",
+          "sort",
+          "stack",
+          "obstacle_place"
+        ]
+      },
+      "title": "Task Versions",
+      "type": "object"
+    },
+    "exam_salt": {
+      "description": "Salt the exam seeds were derived from.",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Exam Salt",
+      "type": "string"
+    },
+    "seed_list_sha256": {
+      "description": "SHA-256 of the seed lists, so `--verify` can tell the same seeds were used. SHA-256 digest as 64 lower-case hexadecimal characters.",
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Seed List Sha256",
+      "type": "string"
+    },
+    "official": {
+      "default": true,
+      "description": "`False` for practice runs (e.g. `--episodes` overrides); only official runs earn a grade.",
+      "title": "Official",
+      "type": "boolean"
+    },
+    "fingerprint": {
+      "$ref": "#/$defs/EnvironmentFingerprint",
+      "description": "Machine and software the run used."
+    },
+    "policies": {
+      "description": "Each graded policy and its suite results, the rubric's primary policy first.",
+      "items": {
+        "$ref": "#/$defs/PolicyRecord"
+      },
+      "minItems": 1,
+      "title": "Policies",
+      "type": "array"
+    },
+    "comparisons": {
+      "description": "Differences between pairs of policies.",
+      "items": {
+        "$ref": "#/$defs/Comparison"
+      },
+      "title": "Comparisons",
+      "type": "array"
+    },
+    "grade": {
+      "$ref": "#/$defs/Grade",
+      "description": "The grade and per-criterion results."
+    }
+  },
+  "required": [
+    "schema_version",
+    "project",
+    "rubric_sha256",
+    "created_at_utc",
+    "benchtop_version",
+    "sim_version",
+    "task_versions",
+    "exam_salt",
+    "seed_list_sha256",
+    "fingerprint",
+    "policies",
+    "grade"
+  ],
+  "title": "Results",
+  "type": "object"
+}

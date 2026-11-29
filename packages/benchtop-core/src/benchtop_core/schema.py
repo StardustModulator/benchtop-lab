@@ -95,7 +95,10 @@ def _describe_from_docstring(schema: dict[str, Any], model: type[Any]) -> None:
     Editors show these descriptions while a rubric is written against the published JSON Schema. A
     description that comes with the field's type (e.g. an identifier's format) is kept after the entry.
     """
-    summary, attributes = docstring_attributes(model.__doc__)
+    summary, _ = docstring_attributes(model.__doc__)
+    attributes: dict[str, str] = {}
+    for cls in reversed(model.__mro__):  # entries documented on a base class apply to its subclasses
+        attributes |= docstring_attributes(cls.__dict__.get("__doc__"))[1]
     if summary:
         schema["description"] = summary
     properties = schema.get("properties", {})
