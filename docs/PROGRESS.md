@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M1 Sim core and M4 Grader (parallel lanes; M0 Foundations complete) |
-| Next session | **S07 · `reach` task, seed splits, performance** (sim lane) and **S24 · Statistics** (grader lane) |
-| Sessions done | 7 / 70 (S01–S06, S23; + 0 contingency used of ~7) |
-| Percent complete | 10.0% |
-| Estimated sessions remaining | 63 |
-| Estimated build time remaining | ~13 five-hour usage windows (63 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S23 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S07 · `reach` task, seed splits, performance** (sim lane) and **S25 · Suite runner** (grader lane) |
+| Sessions done | 8 / 70 (S01–S06, S23, S24; + 0 contingency used of ~7) |
+| Percent complete | 11.4% |
+| Estimated sessions remaining | 62 |
+| Estimated build time remaining | ~12 five-hour usage windows (62 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.5 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S24 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 2/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
-| M4 Grader | S23–S30 | 1/8 | in progress |
+| M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 0/5 | not started |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -80,6 +80,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - Physics divergence guard (S06 review): MuJoCo silently resets `data` on `mjWARN_BADQACC`; check
   `data.warning` after `mj_step` in `BenchtopEnv.step` and truncate with a failure flag and a clear message.
 - `env.py` is ~430 lines; when S07 adds code, move `_check_task` to `task.py` and `_movable_objects` to `builder.py`.
+- Paired comparison interval (from S24): a comparison run grades both policies on the *same* seeds (PLAN §7.5),
+  so the data are paired. The independent-samples Newcombe interval used now is valid but usually wider than
+  needed when the same seeds are hard for both policies. Newcombe's paired-data method (Statistics in Medicine
+  1998, 17: 2635–2650) would use per-seed agreement; consider it when S29/S30 build comparisons, with an ADR.
+- Planning sentences in whole episodes (S24 review nit): "about 24 episodes" at a 60% rate implies 14.4 successes;
+  a report could add "for example 15 of 24" to make the planning estimate concrete.
 - If a second `conftest.py` is ever needed, switch mypy to `explicit_package_bases` (test file names must be unique
   today; enforced by `tests/test_repo_tooling.py`).
 
@@ -99,6 +105,61 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S24 · Statistics — DONE
+- Date (IST): 2026-11-29 21:45–22:45 (lane 2, in parallel with S06 and S23)
+- Branch / PR: `session/S24-statistics` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_core.stats` (standard library only; shared by the grader and the real-evaluation protocol, as
+    ARCHITECTURE §2 asks): `wilson_interval` and `newcombe_interval` returning a frozen `Interval` (`low`,
+    `high`, `confidence`, `defined`, `width`, `contains`, `excludes_zero`, `as_dict` with `nan` → `None`);
+    `wilson_bounds`/`newcombe_bounds` for a rate instead of a count; `z_value`.
+  - Episodes-needed helpers: `min_successes(trials, threshold)` (exact; PLAN's "13 of 20 for ≥ 0.40" holds),
+    `episodes_for_width`, `episodes_to_clear` and `episodes_to_separate` (planning estimates at the observed
+    rate; bisection, valid because each quantity is monotone in the episode count, proven and property-tested;
+    `None` beyond `MAX_PLANNED_EPISODES` = 10 million).
+  - Plain-language text: `describe_success`, `describe_threshold`, `describe_difference` return an
+    `Interpretation(verdict, headline, details)`; `verdict` is machine-readable (`meets`, `below`,
+    `first_higher`, `second_higher`, `unresolved`, `estimate`, `no_data`) so reports draw badges without parsing
+    English. Rounding uses exact decimals and can never contradict the verdict: the lower bound is rounded down,
+    the threshold down when met and up when not, compared rates get the decimals they need, and a difference
+    that excludes zero never shows as 0. True minus sign and a no-break space before "percentage points".
+  - Errors are `StatsInputError(BenchtopError, ValueError)` with what/cause/next step; NumPy scalars are
+    accepted; `bool`, floats as counts, percentages as fractions, near-1 confidence and corrupted counts
+    (> 10^15) are rejected.
+  - Docs: new concept page "Comparing two policies" (Newcombe, the overlap trap, predict → run → explain);
+    "Planning an evaluation" section on the Wilson page; `benchtop_core.stats` in the API reference; the
+    ARCHITECTURE table names the module. Every `pycon` example on both pages and every docstring example runs
+    in the test suite.
+  - Fixed on the way (S04 docs): `[0.40, 0.89]{ .interval }` in table cells rendered the braces literally
+    (attr_list needs an inline element); tables now use `<span class="interval">`, the writing guide says so,
+    and a test rejects attribute lists on plain table text. axe-core found the wrapper of an overflowing
+    equation was not keyboard-scrollable; `a11y.js` now covers `div.arithmatex` with one tab stop per equation.
+- Acceptance: Wilson agrees with `lerobot.utils.eval_stats.wilson_interval` to 1e-15 for every count up to 120
+  trials at six confidence levels (plus large and lopsided counts); the one deliberate difference is exact 0/1
+  bounds at k = 0 and k = n (LeRobot leaves ~3e-17). Both intervals match the published reference values to 4
+  dp: Newcombe (1998a) Table I method 3 (4 cases) and Newcombe (1998b) Table II method 10 (all 8 cases).
+- Tests: 1,179 passed (default markers), coverage 98.64% (`benchtop_core.stats` 100% statements and branches);
+  slow 2/2; 16 Hypothesis properties (monotone bounds in successes and episodes, nesting by confidence,
+  antisymmetry, verdict-consistent text for arbitrary thresholds and thresholds a hair either side of the
+  bound), derandomized with no deadline; `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and
+  `check_site` clean. axe-core (WCAG 2.0–2.2 A/AA): 0 violations and no horizontal scroll on the 5 touched pages
+  at 320/375/768/1280 px in light and dark.
+- Review: one reviewer pass; its Must fix (text could show "40.3831% … at or above the required 40.3832%" for
+  thresholds with more than 4 decimals) and all Should fix and nit items were fixed; regression tests added.
+- Next: S07 · `reach` task, seed splits, performance; grader track S25 · Suite runner after S23.
+- Blockers: none.
+- Notes for next session:
+  - Use `benchtop_core.stats` for every success rate, threshold check and comparison (S25 suite results, S27/S28
+    reports, S56 real eval). Store counts in `results.json` and derive intervals; `Interval.as_dict()` gives
+    JSON-safe values (no `NaN`). Render `Interpretation.verdict` as the badge (glyph + word, never colour only)
+    and `headline`/`details` as the text.
+  - Grade thresholds must be compared exactly as `wilson_interval(k, n).low >= threshold` (what `min_successes`
+    and `describe_threshold` do), so the text and the grade always agree.
+  - New tests for docs examples: put `pycon` blocks at the left margin (not inside admonitions); the examples
+    test runs them with whitespace normalised, so long output lines may be wrapped on the page.
+  - Hypothesis tests use `settings(derandomize=True, deadline=None)` per test (no shared conftest, see Ideas).
+- Usage: stopped early due to usage limit? no
 
 ### S23 · Data models — DONE
 - Date (IST): 2026-11-29 21:39–22:40 (lane 1, in parallel with S04 and S06).
