@@ -1,0 +1,159 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Vocabulary shared by rubrics and results: identifiers, tasks, splits, perturbations, failure categories."""
+
+from pathlib import PurePosixPath, PureWindowsPath
+from typing import Annotated, Final, Literal
+
+from pydantic import AfterValidator, Field, StringConstraints
+
+from benchtop_core.schema import StrictModel
+
+__all__ = [
+    "DEFAULT_POLICY",
+    "FAILURE_CATEGORIES",
+    "PERTURBATION_FAMILIES",
+    "TASK_NAMES",
+    "FailureCategory",
+    "Identifier",
+    "PerturbationFamily",
+    "PerturbationSpec",
+    "PolicyName",
+    "ProjectId",
+    "Region",
+    "RelativePath",
+    "Sha256",
+    "Split",
+    "TaskName",
+]
+
+Identifier = Annotated[
+    str,
+    StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$"),
+    Field(
+        description="Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters)."
+    ),
+]
+"""Ids of suites, artifacts, reflections and checks, e.g. `nominal` or `scaling_plot`."""
+
+PolicyName = Annotated[
+    str,
+    StringConstraints(pattern=r"^[a-z][a-z0-9_-]{0,63}$"),
+    Field(description="Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`."),
+]
+"""A policy's name in a rubric or a result, e.g. `act_state` or `mlp-bc`."""
+
+DEFAULT_POLICY: Final = "policy"
+"""Name of the policy when a rubric grades a single, unnamed one."""
+
+ProjectId = Annotated[
+    str,
+    StringConstraints(pattern=r"^p[0-9]+_[a-z][a-z0-9_]{0,63}$"),
+    Field(description="Project folder name under `projects/`, e.g. `p3_first_policy`."),
+]
+
+Sha256 = Annotated[
+    str,
+    StringConstraints(pattern=r"^[0-9a-f]{64}$"),
+    Field(description="SHA-256 digest as 64 lower-case hexadecimal characters."),
+]
+
+TaskName = Literal["reach", "push", "pick_lift", "pick_place", "sort", "stack", "obstacle_place"]
+"""The task suite (PLAN §6.2). A new task adds its name here; files that name existing tasks stay valid."""
+
+TASK_NAMES: Final[tuple[TaskName, ...]] = (
+    "reach",
+    "push",
+    "pick_lift",
+    "pick_place",
+    "sort",
+    "stack",
+    "obstacle_place",
+)
+
+Split = Literal["train", "val", "exam"]
+"""Seed split (PLAN §6.4): `train` seeds make demos, `val` is for the learner, `exam` is for grading."""
+
+Region = Literal["in_distribution", "extrapolation"]
+"""Workspace region objects are placed in (PLAN §6.4)."""
+
+PerturbationFamily = Literal[
+    "lighting", "camera_pose", "distractors", "textures", "object_mass", "friction", "action_noise", "latency"
+]
+"""The eight perturbation families (PLAN §6.4), each with severities 1 to 3."""
+
+PERTURBATION_FAMILIES: Final[tuple[PerturbationFamily, ...]] = (
+    "lighting",
+    "camera_pose",
+    "distractors",
+    "textures",
+    "object_mass",
+    "friction",
+    "action_noise",
+    "latency",
+)
+
+FailureCategory = Literal[
+    "never_reached",
+    "missed_grasp",
+    "dropped_in_transport",
+    "misplaced",
+    "not_released",
+    "wrong_object",
+    "collision",
+    "timeout_hesitation",
+    "jitter",
+    "unstable_grasp",
+]
+"""Failure taxonomy (PLAN §7.4), assigned automatically from per-step info."""
+
+FAILURE_CATEGORIES: Final[tuple[FailureCategory, ...]] = (
+    "never_reached",
+    "missed_grasp",
+    "dropped_in_transport",
+    "misplaced",
+    "not_released",
+    "wrong_object",
+    "collision",
+    "timeout_hesitation",
+    "jitter",
+    "unstable_grasp",
+)
+
+
+def _check_relative_path(value: str) -> str:
+    if not value.strip():
+        msg = "path is empty"
+        raise ValueError(msg)
+    if "\\" in value or PureWindowsPath(value).drive or PurePosixPath(value).is_absolute():
+        msg = f"path {value!r} must be relative and use `/` (e.g. `outputs/scaling.png`)"
+        raise ValueError(msg)
+    if ".." in PurePosixPath(value).parts:
+        msg = f"path {value!r} must stay inside the project folder (no `..`)"
+        raise ValueError(msg)
+    return value
+
+
+RelativePath = Annotated[
+    str,
+    StringConstraints(max_length=255),
+    AfterValidator(_check_relative_path),
+    Field(description="Path relative to the project or run folder, with `/` separators and no `..`."),
+]
+"""A file inside the submission or the run folder; absolute paths and `..` are refused (PLAN §7.6)."""
+
+
+class PerturbationSpec(StrictModel):
+    """One perturbation applied to every episode of a suite.
+
+    Attributes:
+        family: Which perturbation family.
+        severity: 1 (mild) to 3 (strong).
+    """
+
+    family: PerturbationFamily
+    severity: Annotated[int, Field(ge=1, le=3)]
+
+    def label(self) -> str:
+        """Return a short label such as `object_mass:2` for tables and file names."""
+        return f"{self.family}:{self.severity}"

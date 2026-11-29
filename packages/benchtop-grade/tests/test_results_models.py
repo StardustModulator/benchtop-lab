@@ -1,0 +1,363 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""`results.json` models: summaries match their episodes, comparisons their suites, grades their criteria."""
+
+from collections import Counter
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta, timezone
+from typing import Any
+
+import pytest
+from hypothesis import given
+from hypothesis import strategies as st
+from pydantic import ValidationError
+
+from benchtop_core.fingerprint import EnvironmentFingerprint
+from benchtop_grade.models import (
+    ArtifactCriterion,
+    CriterionResult,
+    EpisodeMetrics,
+    EpisodeRecord,
+    Grade,
+    GradeLevel,
+    MetricCriterion,
+    PolicyRecord,
+    Results,
+    SuiteResult,
+    achieved_level,
+)
+
+STAGES = ("reach", "grasp", "transport", "place", "release")
+SHA = "0" * 64
+
+FINGERPRINT = EnvironmentFingerprint(
+    os="Linux",
+    os_release="6.12",
+    machine="x86_64",
+    python="3.12.8",
+    python_implementation="CPython",
+    cpu="",
+    cpu_count=8,
+    ram_gb=31.3,
+    torch_device="cpu",
+    gpu=None,
+    mujoco_gl="egl",
+    packages={"benchtop-grade": "0.1.0.dev0", "mujoco": "4.0.0"},
+    git_commit=None,
+)
+
+
+def episode(seed: int, *, success: bool, stage: str | None = None, **fields: Any) -> EpisodeRecord:
+    if success:
+        fields.setdefault("metrics", EpisodeMetrics(time_to_success=4.2, path_length_m=0.8, drops=0))
+        return EpisodeRecord(seed=seed, success=True, stage_reached=stage or STAGES[-1], steps=126, **fields)
+    fields.setdefault("failure_category", "missed_grasp")
+    return EpisodeRecord(seed=seed, success=False, stage_reached=stage or "grasp", steps=450, **fields)
+
+
+def summary(episodes: list[EpisodeRecord], suite_id: str = "nominal", **overrides: Any) -> dict[str, Any]:
+    """The fields of a SuiteResult that agree with `episodes`, before `overrides`."""
+    n = len(episodes)
+    successes = sum(e.success for e in episodes)
+    rate = successes / n
+    index = {stage: i for i, stage in enumerate(STAGES)}
+    reached = [index[e.stage_reached] for e in episodes if e.stage_reached is not None]
+    fields: dict[str, Any] = {
+        "suite_id": suite_id,
+        "task": "pick_place",
+        "split": "exam",
+        "n": n,
+        "successes": successes,
+        "rate": rate,
+        "lb95": max(0.0, rate - 0.2),
+        "ub95": min(1.0, rate + 0.2),
+        "stage_funnel": {stage: sum(r >= i for r in reached) for i, stage in enumerate(STAGES)},
+        "taxonomy_counts": dict(Counter(e.failure_category for e in episodes if e.failure_category)),
+        "episodes": episodes,
+    }
+    return fields | overrides
+
+
+def suite_result(seeds: Iterable[int] = range(10), *, fail_every: int = 3, **overrides: Any) -> SuiteResult:
+    episodes = [episode(seed, success=bool(seed % fail_every)) for seed in seeds]
+    return SuiteResult.model_validate(summary(episodes, **overrides))
+
+
+def policy(policy_id: str = "act_state", **overrides: Any) -> PolicyRecord:
+    fields: dict[str, Any] = {
+        "id": policy_id,
+        "kind": "lerobot_checkpoint",
+        "ref": "outputs/train/act_state/checkpoints/last/pretrained_model",
+        "checkpoint_sha256": SHA,
+        "config_summary": {"type": "act", "chunk_size": 100, "inputs": ["state"]},
+        "suites": [suite_result()],
+    }
+    return PolicyRecord.model_validate(fields | overrides)
+
+
+PASS_CRITERION = MetricCriterion(suite="nominal", metric="success_lb95", op=">=", value=0.4)
+
+
+def grade(*met: tuple[GradeLevel, bool]) -> Grade:
+    criteria = [
+        CriterionResult(level=level, criterion=PASS_CRITERION, met=ok, observed=0.5) for level, ok in met
+    ]
+    return Grade(level=achieved_level(criteria), criteria=criteria)
+
+
+def results(**overrides: Any) -> Results:
+    fields: dict[str, Any] = {
+        "project": "p3_first_policy",
+        "rubric_sha256": SHA,
+        "created_at_utc": datetime(2026, 11, 29, 16, 30, tzinfo=UTC),
+        "benchtop_version": "0.1.0.dev0",
+        "sim_version": "0.1.0.dev0",
+        "task_versions": {"pick_place": 1},
+        "exam_salt": "p3_first_policy",
+        "seed_list_sha256": SHA,
+        "fingerprint": FINGERPRINT,
+        "policies": [policy()],
+        "grade": grade(("pass", True)),
+    }
+    return Results.model_validate(fields | overrides)
+
+
+def comparison(**overrides: Any) -> dict[str, Any]:
+    rate = suite_result().rate
+    fields: dict[str, Any] = {
+        "suite_id": "nominal",
+        "policy_a": "act_state",
+        "policy_b": "mlp_bc",
+        "rate_a": rate,
+        "rate_b": rate,
+        "diff": 0.0,
+        "diff_lb95": -0.3,
+        "diff_ub95": 0.3,
+    }
+    return fields | overrides
+
+
+class TestValidResults:
+    def test_round_trip_through_json(self) -> None:
+        original = results()
+        assert Results.model_validate_json(original.model_dump_json()) == original
+
+    def test_summary_matches_episodes(self) -> None:
+        suite = suite_result()
+        assert (suite.n, suite.successes) == (10, 6)
+        assert suite.stage_funnel == {"reach": 10, "grasp": 10, "transport": 6, "place": 6, "release": 6}
+        assert suite.taxonomy_counts == {"missed_grasp": 4}
+        assert suite.seeds == frozenset(range(10))
+
+    def test_lookups(self) -> None:
+        run = results()
+        record = run.policy("act_state")
+        assert record is not None
+        assert record.suite("nominal") is not None
+        assert record.suite("mass") is None
+        assert run.policy("mlp_bc") is None
+
+    def test_created_at_is_normalised_to_utc(self) -> None:
+        ist = timezone(timedelta(hours=5, minutes=30))
+        run = results(created_at_utc=datetime(2026, 11, 29, 22, 0, tzinfo=ist))
+        assert run.created_at_utc == datetime(2026, 11, 29, 16, 30, tzinfo=UTC)
+        assert run.created_at_utc.utcoffset() == timedelta(0)
+        assert '"created_at_utc":"2026-11-29T16:30:00Z"' in run.model_dump_json()
+
+    def test_comparison_of_two_policies_on_the_same_seeds(self) -> None:
+        run = results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison()])
+        assert run.comparisons[0].diff == 0.0
+
+    def test_zero_counts_may_be_listed_in_the_taxonomy(self) -> None:
+        episodes = [episode(seed, success=bool(seed % 3)) for seed in range(6)]
+        counts = {"missed_grasp": 2, "jitter": 0}
+        assert SuiteResult.model_validate(summary(episodes, taxonomy_counts=counts)).taxonomy_counts == counts
+
+    def test_unclassified_failures_and_empty_funnel(self) -> None:
+        episodes = [episode(0, success=False, failure_category=None, stage=None), episode(1, success=True)]
+        suite = SuiteResult.model_validate(summary(episodes, stage_funnel={}, taxonomy_counts={}))
+        assert suite.successes == 1
+
+    def test_practice_run(self) -> None:
+        assert results(official=False).official is False
+
+
+class TestInvalidSuiteResult:
+    @pytest.mark.parametrize(
+        ("overrides", "expected"),
+        [
+            ({"n": 11}, "n is 11 but 10 episodes are recorded"),
+            ({"successes": 7}, "successes is 7 but 6 episodes succeeded"),
+            ({"rate": 0.65}, "rate is 0.65 but successes / n is 0.6"),
+            ({"lb95": 0.7, "ub95": 0.9}, "does not contain the rate 0.6"),
+            ({"taxonomy_counts": {"missed_grasp": 3}}, "taxonomy_counts"),
+            ({"taxonomy_counts": {"missed_grasp": 4, "jitter": 1}}, "taxonomy_counts"),
+            (
+                {"stage_funnel": {"reach": 10, "grasp": 9, "transport": 6, "place": 6, "release": 6}},
+                "stage_funnel",
+            ),
+            ({"stage_funnel": {"reach": 10, "grasp": 10}}, "not in stage_funnel"),
+            ({"n": 0}, "greater than or equal to 1"),
+            ({"rate": 1.5}, "less than or equal to 1"),
+            ({"task": "pour"}, "Input should be"),
+            ({"perturbation": {"family": "wind", "severity": 1}}, "Input should be"),
+        ],
+    )
+    def test_inconsistent_summary_is_refused(self, overrides: dict[str, Any], expected: str) -> None:
+        episodes = [episode(seed, success=bool(seed % 3)) for seed in range(10)]
+        with pytest.raises(ValidationError, match=expected.replace("(", r"\(").replace(".", r"\.")):
+            SuiteResult.model_validate(summary(episodes, **overrides))
+
+    def test_repeated_seed_is_refused(self) -> None:
+        episodes = [episode(1, success=True), episode(1, success=True)]
+        with pytest.raises(ValidationError, match="seed appears more than once"):
+            SuiteResult.model_validate(summary(episodes))
+
+
+class TestInvalidEpisode:
+    def test_success_cannot_have_a_failure_category(self) -> None:
+        with pytest.raises(ValidationError, match="succeeded but has failure category"):
+            episode(1, success=True, failure_category="jitter")
+
+    def test_success_must_reach_a_stage(self) -> None:
+        with pytest.raises(ValidationError, match="succeeded but reached no stage"):
+            EpisodeRecord(seed=1, success=True, stage_reached=None, steps=10)
+
+    def test_failure_cannot_have_a_time_to_success(self) -> None:
+        with pytest.raises(ValidationError, match="failed but has a time_to_success"):
+            episode(1, success=False, metrics=EpisodeMetrics(time_to_success=3.0))
+
+    @pytest.mark.parametrize(
+        ("fields", "expected"),
+        [
+            ({"seed": -1}, "greater than or equal to 0"),
+            ({"seed": 2**63}, "less than"),
+            ({"steps": -1}, "greater than or equal to 0"),
+            ({"failure_category": "fell_over"}, "Input should be"),
+            ({"video": "/runs/episode.mp4"}, "must be relative"),
+            ({"video": "../episode.mp4"}, "must stay inside"),
+            ({"metrics": {"path_length_m": float("nan")}}, "finite number"),
+            ({"metrics": {"path_length_m": -0.1}}, "greater than or equal to 0"),
+            ({"metrics": {"route": "Left"}}, "String should match pattern"),
+            ({"metrics": {"speed": 1.0}}, "Extra inputs are not permitted"),
+            ({"instruction": ""}, "at least 1 character"),
+        ],
+    )
+    def test_field_constraints(self, fields: dict[str, Any], expected: str) -> None:
+        base: dict[str, Any] = {"seed": 1, "success": False, "stage_reached": "grasp", "steps": 10}
+        with pytest.raises(ValidationError, match=expected):
+            EpisodeRecord.model_validate(base | fields)
+
+
+class TestInvalidResults:
+    @pytest.mark.parametrize(
+        ("overrides", "expected"),
+        [
+            ({"policies": []}, "at least 1 item"),
+            ({"policies": [policy(), policy()]}, "policies lists a policy more than once"),
+            ({"task_versions": {}}, "task_versions has no version for pick_place"),
+            ({"task_versions": {"pick_place": 0}}, "greater than or equal to 1"),
+            ({"rubric_sha256": "ABC"}, "String should match pattern"),
+            ({"seed_list_sha256": "f" * 63}, "String should match pattern"),
+            ({"created_at_utc": datetime(2026, 11, 29, 16, 30)}, "timezone"),
+            ({"benchtop_version": "dev build"}, "String should match pattern"),
+            ({"project": "P3"}, "String should match pattern"),
+            ({"exam_salt": ""}, "at least 1 character"),
+            ({"grade": {"level": "merit", "criteria": []}}, "earn `fail`"),
+        ],
+    )
+    def test_field_and_consistency_errors(self, overrides: dict[str, Any], expected: str) -> None:
+        with pytest.raises(ValidationError, match=expected):
+            results(**overrides)
+
+    def test_newer_schema_version_is_refused(self) -> None:
+        data = results().model_dump(mode="json")
+        data["schema_version"] = 2
+        with pytest.raises(ValidationError, match="newer Benchtop Lab"):
+            Results.model_validate(data)
+
+    @pytest.mark.parametrize("ref", ["/home/learner/ckpt", "~/ckpt", "C:\\Users\\me\\ckpt", "D:/ckpt"])
+    def test_absolute_policy_refs_are_refused(self, ref: str) -> None:
+        with pytest.raises(ValidationError, match="is an absolute path"):
+            policy(ref=ref)
+
+    @pytest.mark.parametrize(
+        "ref", ["lerobot/act_so101", "outputs/ckpt", "my_pkg.policies:Expert", "pick_place"]
+    )
+    def test_relative_refs_hub_ids_and_callables_are_accepted(self, ref: str) -> None:
+        assert policy(ref=ref).ref == ref
+
+    def test_policy_with_repeated_suite_is_refused(self) -> None:
+        with pytest.raises(ValidationError, match="more than one result for a suite"):
+            policy(suites=[suite_result(), suite_result()])
+
+    @pytest.mark.parametrize(
+        ("overrides", "expected"),
+        [
+            ({"policy_b": "act_state"}, "compares `act_state` with itself"),
+            ({"diff": 0.1}, "diff 0.1 is not rate_a - rate_b"),
+            ({"diff_lb95": 0.05, "diff_ub95": 0.3}, "does not contain diff"),
+            ({"policy_b": "ghost"}, "policy `ghost` has no result on that suite"),
+            ({"suite_id": "mass"}, "policy `act_state` has no result on that suite"),
+            ({"rate_a": 0.5, "rate_b": 0.5}, "rate of `act_state` is 0.5 but its suite result says 0.6"),
+            ({"diff": 1.5}, "less than or equal to 1"),
+        ],
+    )
+    def test_inconsistent_comparisons_are_refused(self, overrides: dict[str, Any], expected: str) -> None:
+        with pytest.raises(ValidationError, match=expected):
+            results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(**overrides)])
+
+    def test_comparison_on_different_seeds_is_refused(self) -> None:
+        other = policy("mlp_bc", suites=[suite_result(range(10, 20), fail_every=10)])
+        rate_b = other.suites[0].rate
+        with pytest.raises(ValidationError, match="ran different seeds"):
+            results(
+                policies=[policy(), other],
+                comparisons=[comparison(rate_b=rate_b, diff=0.6 - rate_b, diff_lb95=-0.9, diff_ub95=0.9)],
+            )
+
+    def test_repeated_comparison_is_refused(self) -> None:
+        with pytest.raises(ValidationError, match="same suite and pair of policies more than once"):
+            results(policies=[policy(), policy("mlp_bc")], comparisons=[comparison(), comparison()])
+
+
+class TestGradeLevels:
+    @pytest.mark.parametrize(
+        ("met", "expected"),
+        [
+            ([], "fail"),
+            ([("pass", False)], "fail"),
+            ([("pass", True)], "pass"),
+            ([("pass", True), ("pass", False)], "fail"),
+            ([("pass", True), ("merit", True)], "merit"),
+            ([("pass", True), ("merit", False), ("distinction", True)], "pass"),
+            ([("pass", False), ("merit", True), ("distinction", True)], "fail"),
+            ([("pass", True), ("merit", True), ("distinction", True)], "distinction"),
+            ([("pass", True), ("distinction", True)], "pass"),
+            ([("merit", True)], "fail"),
+        ],
+    )
+    def test_levels_are_cumulative(self, met: list[tuple[GradeLevel, bool]], expected: str) -> None:
+        assert grade(*met).level == expected
+
+    def test_level_must_agree_with_the_criteria(self) -> None:
+        criteria = [CriterionResult(level="pass", criterion=ArtifactCriterion(artifact="plot"), met=False)]
+        with pytest.raises(
+            ValidationError, match="grade level is `pass` but the criterion results earn `fail`"
+        ):
+            Grade(level="pass", criteria=criteria)
+
+    def test_criterion_results_keep_the_criterion_kind(self) -> None:
+        run = results(grade=grade(("pass", True)))
+        restored = Results.model_validate_json(run.model_dump_json())
+        assert isinstance(restored.grade.criteria[0].criterion, MetricCriterion)
+
+    @given(st.lists(st.tuples(st.sampled_from(["pass", "merit", "distinction"]), st.booleans()), max_size=8))
+    def test_meeting_more_criteria_never_lowers_the_grade(self, met: list[tuple[GradeLevel, bool]]) -> None:
+        order = ["fail", "pass", "merit", "distinction"]
+        before = achieved_level(CriterionResult(level=lv, criterion=PASS_CRITERION, met=ok) for lv, ok in met)
+        improved = [(level, True) for level, _ in met]
+        after = achieved_level(
+            CriterionResult(level=lv, criterion=PASS_CRITERION, met=ok) for lv, ok in improved
+        )
+        assert order.index(after) >= order.index(before)
