@@ -8,7 +8,7 @@ episode length and the Gymnasium API. Concrete tasks (`reach`, `push`, ...) subc
 
 The order of calls in one episode is:
 
-1. `sample_init(rng)` with the episode's `objects` stream, then the environment applies the returned
+1. `sample_init(rng, region)` with the episode's `objects` stream and the configured workspace region, then the environment applies the returned
    `InitState` (adding initial joint noise from its own `joints` stream) and runs `mujoco.mj_forward`.
 2. `begin_episode(model, data)` once the initial state is in place, to clear per-episode bookkeeping
    such as hold counters.
@@ -34,6 +34,7 @@ if TYPE_CHECKING:
     import mujoco
     import numpy as np
 
+    from benchtop_sim.regions import Region
     from benchtop_sim.scene import SceneSpec
 
 __all__ = ["InitState", "ObjectPose", "Task", "TaskStatus"]
@@ -80,7 +81,7 @@ class InitState:
     Attributes:
         joints: Arm joint targets in LeRobot units (degrees; gripper 0 to 100), in `JOINTS` order.
             Defaults to `HOME`.
-        objects: Start poses of movable objects by name. Objects left out start where their
+        objects: Start poses of movable and mocap objects by name. Objects left out start where their
             `ObjectSpec` puts them.
 
     Examples:
@@ -153,15 +154,17 @@ class Task(ABC):
             rng: The episode's `language` stream, for tasks with several wordings.
         """
 
-    def sample_init(self, rng: np.random.Generator) -> InitState:
+    def sample_init(self, rng: np.random.Generator, region: Region) -> InitState:
         """Sample the initial state of an episode.
 
-        The default starts at `HOME` with every object where its `ObjectSpec` puts it.
+        The default starts at `HOME` with every object where its `ObjectSpec` puts it, whatever the region.
 
         Args:
             rng: The episode's `objects` stream. Use only this generator.
+            region: The workspace region to place targets and objects in (`benchtop_sim.regions`):
+                `"in_distribution"` or `"extrapolation"`.
         """
-        del rng
+        del rng, region
         return InitState()
 
     def begin_episode(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:  # noqa: B027

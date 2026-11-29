@@ -262,7 +262,7 @@ def _add_camera(spec: mujoco.MjSpec, name: str, camera: CameraSpec) -> None:
 
 
 def _add_object(spec: mujoco.MjSpec, obj: ObjectSpec) -> None:
-    body = spec.worldbody.add_body(name=obj.name, pos=obj.pos, quat=obj.quat)
+    body = spec.worldbody.add_body(name=obj.name, pos=obj.pos, quat=obj.quat, mocap=obj.mocap)
     if obj.movable:
         body.add_freejoint(name=obj.name)
     size = [0.0, 0.0, 0.0]
