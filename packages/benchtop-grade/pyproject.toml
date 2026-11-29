@@ -28,6 +28,8 @@ classifiers = [
 dependencies = [
     "benchtop-core==0.1.0.dev0",
     "benchtop-sim==0.1.0.dev0",
+    "pydantic>=2.11",
+    "pyyaml>=6.0",
 ]
 
 [project.urls]

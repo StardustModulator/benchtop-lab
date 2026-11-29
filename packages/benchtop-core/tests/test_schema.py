@@ -16,6 +16,7 @@ from benchtop_core.schema import (
     Migration,
     StrictModel,
     VersionedModel,
+    docstring_attributes,
     format_validation_error,
     parse_document,
     schema_version_of,
@@ -244,3 +245,43 @@ class TestFormatValidationError:
             _Plain.model_validate({"schema_version": 9, "rate": 1.0})
         (line,) = format_validation_error(excinfo.value)
         assert line.startswith("(top level): schema_version 9")
+
+
+class TestDocstringAttributes:
+    def test_summary_and_attributes(self) -> None:
+        doc = """One line.
+
+        More detail.
+
+        Attributes:
+            name: The name,
+                continued here.
+            count (int): How many.
+
+        Example:
+            ignored: not an attribute
+        """
+        summary, attributes = docstring_attributes(doc)
+        assert summary == "One line.\n\nMore detail."
+        assert attributes == {"name": "The name, continued here.", "count": "How many."}
+
+    def test_text_after_a_section_returns_to_the_summary(self) -> None:
+        summary, attributes = docstring_attributes("Head.\n\nRaises:\n    KeyError: missing.\nTail.")
+        assert (summary, attributes) == ("Head.\n\nTail.", {})
+
+    def test_no_docstring(self) -> None:
+        assert docstring_attributes(None) == ("", {})
+
+    def test_schema_descriptions_come_from_the_docstring(self) -> None:
+        class _Described(StrictModel):
+            """A described record.
+
+            Attributes:
+                rate: Fraction of successes.
+            """
+
+            rate: float
+
+        schema = _Described.model_json_schema()
+        assert schema["description"] == "A described record."
+        assert schema["properties"]["rate"]["description"] == "Fraction of successes."
