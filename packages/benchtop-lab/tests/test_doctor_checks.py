@@ -277,11 +277,11 @@ def test_torch_reports_mps() -> None:
     assert check_torch(info).summary == "2.15.0; device: MPS (Apple GPU)"
 
 
-def test_torch_missing_fails_with_cpu_extra() -> None:
+def test_torch_missing_fails_with_reinstall() -> None:
     result = check_torch(None, "No module named 'torch'")
     assert_problem(result, Status.FAIL)
     assert "No module named 'torch'" in result.summary
-    assert result.fix == f"{SYNC} --extra cpu"
+    assert result.fix == f"{SYNC} --reinstall-package torch"
     assert result.required
 
 
