@@ -17,5 +17,15 @@ Third-party components vendored in this repository (each keeps its own LICENSE f
   Derived from TheRobotStudio/SO-ARM100 (https://github.com/TheRobotStudio/SO-ARM100),
   Licensed under the Apache License, Version 2.0.
 
+Fonts vendored for the documentation site (docs/assets/fonts/, unmodified WOFF2
+subsets; each directory keeps its upstream OFL.txt and an UPSTREAM.md record):
+
+- Inter, Copyright (c) 2016 The Inter Project Authors, https://github.com/rsms/inter
+- Source Serif 4, Copyright 2014-2023 Adobe, with Reserved Font Name 'Source',
+  https://github.com/adobe-fonts/source-serif
+- JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors,
+  https://github.com/JetBrains/JetBrainsMono
+  All licensed under the SIL Open Font License, Version 1.1 (LICENSES/OFL-1.1.txt).
+
 Runtime dependencies (not vendored), all Apache-2.0 unless noted:
 LeRobot, MuJoCo, mink, PyTorch (BSD-style), Gymnasium (MIT).

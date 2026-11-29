@@ -32,8 +32,10 @@ build works offline.
 - Never describe a planned feature as available.
 - Link to files outside `docs/` with an absolute GitHub URL. Links between pages are relative paths to the
   `.md` file, so the strict build can verify them.
+<!-- REUSE-IgnoreStart -->
 - Start each page with a front-matter `title` and `description`, then the SPDX line
   `<!-- SPDX-License-Identifier: CC-BY-4.0 -->`.
+<!-- REUSE-IgnoreEnd -->
 
 ## Building blocks
 

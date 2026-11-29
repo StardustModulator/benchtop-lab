@@ -8,7 +8,7 @@ cannot drift from the code.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 import click
 import typer.main
@@ -39,7 +39,8 @@ def help_text(app: typer.Typer, path: tuple[str, ...], prog_name: str) -> str:
     )
     if result.exit_code != 0:
         command = " ".join((prog_name, *path))
-        message = f"`{command} --help` exited with code {result.exit_code}; fix the command before building the docs."
+        code = result.exit_code
+        message = f"`{command} --help` exited with code {code}; fix the command before building the docs."
         raise RuntimeError(message)
     lines = [line.rstrip() for line in result.output.splitlines()]
     return "\n".join(lines).strip("\n")
@@ -55,7 +56,7 @@ def render_cli_reference(app: typer.Typer, prog_name: str = "benchtop") -> str:
     return "\n\n".join(sections)
 
 
-def on_page_markdown(markdown: str, **_: Any) -> str:
+def on_page_markdown(markdown: str, **_: object) -> str:
     """MkDocs event: replace the marker comment with the generated command-line reference."""
     if CLI_MARKER not in markdown:
         return markdown
