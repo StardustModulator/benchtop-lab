@@ -14,6 +14,7 @@ lesson that uses it.
 | Primer | Used in | State |
 | --- | --- | --- |
 | [Wilson score interval](wilson-interval.md) | Every graded project | Available |
+| [Comparing two policies](comparing-policies.md) | P3, P4, P5 | Available |
 | Joint space and task space | P1 | Planned |
 | Behaviour cloning and compounding error | P3 | Planned |
 | Action chunking | P3 | Planned |

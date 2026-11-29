@@ -226,8 +226,8 @@ def describe_threshold(
             planned = episodes_to_clear(rate, threshold, confidence)
             if planned is not None:
                 details.append(
-                    f"If the rate held at {format_percent(rate)}, about {planned:,} episodes would lift the"
-                    f" lower bound to {required}; new episodes vary, so plan for more."
+                    f"If the rate held at {format_percent(rate)}, about {planned:,} episodes in total would"
+                    f" lift the lower bound to {required}; new episodes vary, so plan for more."
                 )
     return Interpretation(headline, tuple(details))
 

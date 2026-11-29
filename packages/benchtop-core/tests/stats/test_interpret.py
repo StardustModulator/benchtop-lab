@@ -83,8 +83,8 @@ def test_threshold_missed_with_a_promising_rate_gives_a_plan() -> None:
         "Does not meet the criterion yet: the lower bound of the 95% interval is 38%"
     )
     assert result.details[-1] == (
-        "If the rate held at 60%, about 24 episodes would lift the lower bound to 40%; new episodes vary,"
-        " so plan for more."
+        "If the rate held at 60%, about 24 episodes in total would lift the lower bound to 40%; new episodes"
+        " vary, so plan for more."
     )
 
 
