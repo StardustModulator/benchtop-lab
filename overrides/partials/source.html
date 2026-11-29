@@ -1,0 +1,17 @@
+{#-
+  SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+  SPDX-License-Identifier: Apache-2.0
+
+  Theme override for Material for MkDocs: the repository link without `data-md-component="source"`. That
+  attribute makes Material fetch star and fork counts from api.github.com on every page load, a request to
+  another host that ADR-001 rules out. tools/check_site.py fails the build if the attribute comes back.
+-#}
+<a href="{{ config.repo_url }}" title="{{ lang.t('source') }}" class="md-source">
+  <div class="md-source__icon md-icon">
+    {% set icon = config.theme.icon.repo or "fontawesome/brands/git-alt" %}
+    {% include ".icons/" ~ icon ~ ".svg" %}
+  </div>
+  <div class="md-source__repository">
+    {{ config.repo_name }}
+  </div>
+</a>
