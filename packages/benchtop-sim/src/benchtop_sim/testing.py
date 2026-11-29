@@ -21,6 +21,7 @@ from benchtop_sim.env import BenchtopEnv, EnvConfig, RenderMode
 from benchtop_sim.scene import ObjectSpec, SceneSpec
 from benchtop_sim.so101 import NUM_JOINTS
 from benchtop_sim.task import InitState, ObjectPose, Task, TaskStatus
+from benchtop_sim.tasks.reach import ReachTask
 from benchtop_sim.units import ctrl_to_lerobot
 
 if TYPE_CHECKING:
@@ -29,7 +30,9 @@ if TYPE_CHECKING:
     import mujoco
     import numpy.typing as npt
 
-__all__ = ["PROBE_CUBE", "ProbeTask", "make_probe_env", "rollout_digests"]
+    from benchtop_sim.regions import Region
+
+__all__ = ["PROBE_CUBE", "JointSpaceOracle", "ProbeTask", "make_probe_env", "make_reach_env", "rollout_digests"]
 
 PROBE_CUBE: Final[ObjectSpec] = ObjectSpec(
     "probe_cube", "box", (0.015, 0.015, 0.015), pos=(0.25, 0.0, 0.015), rgba=(0.0, 0.45, 0.70, 1.0)
@@ -75,8 +78,12 @@ class ProbeTask(Task):
         """One of three wordings, chosen by the `language` stream."""
         return _INSTRUCTIONS[int(rng.integers(len(_INSTRUCTIONS)))]
 
-    def sample_init(self, rng: np.random.Generator) -> InitState:
-        """The cube at a random spot in a 10 cm square in front of the arm, with a random yaw."""
+    def sample_init(self, rng: np.random.Generator, region: Region) -> InitState:
+        """The cube at a random spot in a 10 cm square in front of the arm, with a random yaw.
+
+        The probe has no workspace, so every region gets the same square.
+        """
+        del region
         x, y = rng.uniform((0.20, -0.05), (0.30, 0.05))
         yaw = rng.uniform(-np.pi, np.pi)
         quat = (float(np.cos(yaw / 2)), 0.0, 0.0, float(np.sin(yaw / 2)))
@@ -120,6 +127,53 @@ def make_probe_env(config: EnvConfig | None = None, render_mode: RenderMode | No
         A new environment with a new `ProbeTask`.
     """
     return BenchtopEnv(ProbeTask(), config, render_mode=render_mode)
+
+
+def make_reach_env(config: EnvConfig | None = None, render_mode: RenderMode | None = None) -> BenchtopEnv:
+    """Build a `BenchtopEnv` running `ReachTask` with its defaults (importable by worker processes)."""
+    return BenchtopEnv(ReachTask(), config, render_mode=render_mode)
+
+
+class JointSpaceOracle:
+    """A reach policy that knows the answer: it reads `ReachTask.target_joints` (privileged).
+
+    It moves every joint on a straight line in joint space from where the episode starts to the target
+    configuration over `move_steps` steps, then holds. No inverse kinematics is needed, because the task
+    built the target from that configuration. Used to prove the task is solvable on every seed.
+
+    Args:
+        env: An environment running `ReachTask`.
+        move_steps: Steps to reach the target configuration (45 = 1.5 s at 30 fps).
+
+    Raises:
+        TypeError: If the environment does not run `ReachTask`.
+    """
+
+    def __init__(self, env: BenchtopEnv, move_steps: int = 45) -> None:
+        if not isinstance(env.task_def, ReachTask):
+            raise TypeError(f"JointSpaceOracle needs a ReachTask environment, got task {env.task!r}.")
+        if move_steps < 1:
+            raise ValueError(f"JointSpaceOracle: `move_steps` must be at least 1, got {move_steps!r}.")
+        self._task = env.task_def
+        self.move_steps = move_steps
+        self._start = np.zeros(NUM_JOINTS)
+        self._goal = np.zeros(NUM_JOINTS)
+        self._step = 0
+
+    def reset(self, obs: Mapping[str, object]) -> None:
+        """Start an episode from its first observation."""
+        if self._task.target_joints is None:
+            raise RuntimeError("JointSpaceOracle.reset(): reset the environment first.")
+        self._start = np.asarray(obs["agent_pos"], dtype=np.float64)
+        self._goal = np.asarray(self._task.target_joints, dtype=np.float64)
+        self._step = 0
+
+    def act(self, obs: Mapping[str, object]) -> npt.NDArray[np.float32]:
+        """The next joint target."""
+        del obs
+        self._step += 1
+        fraction = min(1.0, self._step / self.move_steps)
+        return (self._start + fraction * (self._goal - self._start)).astype(np.float32)
 
 
 def rollout_digests(env: BenchtopEnv, seed: int, actions: Sequence[npt.ArrayLike]) -> list[str]:

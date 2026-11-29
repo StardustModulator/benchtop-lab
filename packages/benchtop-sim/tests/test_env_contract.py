@@ -28,6 +28,8 @@ from benchtop_sim.units import LEROBOT_MAX, LEROBOT_MIN, lerobot_to_ctrl
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+    from benchtop_sim.regions import Region
+
 OPEN = np.array([*HOME[:5], 100.0], dtype=np.float32)
 STAY = np.array(HOME, dtype=np.float32)
 STATE_ONLY = EnvConfig(cameras=())
@@ -90,7 +92,7 @@ def test_agent_pos_starts_at_home_within_the_joint_noise() -> None:
 def test_environment_state_is_the_sampled_cube_pose() -> None:
     env = make(EnvConfig(cameras=(), environment_state=True))
     obs, _ = env.reset(seed=11)
-    expected = ProbeTask().sample_init(_objects_stream(11)).objects[PROBE_CUBE.name]
+    expected = ProbeTask().sample_init(_objects_stream(11), "in_distribution").objects[PROBE_CUBE.name]
     np.testing.assert_allclose(obs["environment_state"], [*expected.pos, *expected.quat], atol=1e-6)
 
 
@@ -458,6 +460,7 @@ class _Static(Task):
         self._stage = stage
         self._metrics = dict(metrics or {})
         self.place: Mapping[str, ObjectPose] = {}
+        self.region: Region | None = None
 
     def scene_spec(self) -> SceneSpec:
         marker = ObjectSpec("marker", "sphere", (0.01,), pos=(0.2, 0.0, 0.1), movable=False, collide=False)
@@ -466,7 +469,8 @@ class _Static(Task):
     def instruction(self, rng: np.random.Generator) -> str:
         return "Look."
 
-    def sample_init(self, rng: np.random.Generator) -> InitState:
+    def sample_init(self, rng: np.random.Generator, region: Region) -> InitState:
+        self.region = region
         return InitState(objects=self.place)
 
     def evaluate(self, model: mujoco.MjModel, data: mujoco.MjData) -> TaskStatus:
@@ -484,7 +488,7 @@ def test_environment_state_needs_a_movable_object() -> None:
 def test_tasks_may_only_place_movable_objects() -> None:
     task = _Static()
     task.place = {"marker": ObjectPose((0.0, 0.0, 0.1))}
-    with pytest.raises(ValueError, match="not a movable object"):
+    with pytest.raises(ValueError, match="not a movable or mocap object"):
         make(task=task).reset(seed=0)
 
 
@@ -611,9 +615,9 @@ class _Recorder(_Static):
         super().__init__()
         self.calls: list[str] = []
 
-    def sample_init(self, rng: np.random.Generator) -> InitState:
+    def sample_init(self, rng: np.random.Generator, region: Region) -> InitState:
         self.calls.append("sample_init")
-        return super().sample_init(rng)
+        return super().sample_init(rng, region)
 
     def begin_episode(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:
         self.calls.append("begin_episode")
@@ -693,3 +697,43 @@ def test_an_env_pickles_after_rendering_and_renders_again(fake_renderer: type[_F
     assert not clone._renderer.is_open
     again, _ = clone.reset(seed=0)
     np.testing.assert_array_equal(again["pixels"]["front"], obs["pixels"]["front"])
+
+
+@pytest.mark.parametrize("region", ["in_distribution", "extrapolation"])
+def test_the_configured_region_reaches_sample_init(region: Region) -> None:
+    task = _Static()
+    make(EnvConfig(cameras=(), region=region), task=task).reset(seed=0)
+    assert task.region == region
+
+
+def test_unknown_region_is_rejected() -> None:
+    with pytest.raises(ValueError, match="unknown `region`"):
+        EnvConfig(region="nowhere")  # type: ignore[arg-type]
+
+
+class _Mocap(_Static):
+    """A scene with a mocap marker and a movable cube, to check placement and `environment_state`."""
+
+    def scene_spec(self) -> SceneSpec:
+        marker = ObjectSpec(
+            "marker", "sphere", (0.01,), pos=(0.2, 0.0, 0.1), movable=False, collide=False, mocap=True
+        )
+        return SceneSpec(objects=(marker, PROBE_CUBE))
+
+
+def test_tasks_place_mocap_objects_and_environment_state_reports_them() -> None:
+    task = _Mocap()
+    task.place = {"marker": ObjectPose((0.21, -0.05, 0.12), (0.0, 1.0, 0.0, 0.0))}
+    env = make(EnvConfig(cameras=(), environment_state=True), task=task)
+    obs, _ = env.reset(seed=0)
+    assert obs["environment_state"].shape == (14,)
+    np.testing.assert_allclose(obs["environment_state"][:7], [0.21, -0.05, 0.12, 0.0, 1.0, 0.0, 0.0], atol=1e-6)
+    np.testing.assert_allclose(obs["environment_state"][7:10], PROBE_CUBE.pos, atol=1e-6)
+    # Physics never moves a mocap body: it stays put while the cube settles under gravity.
+    for _ in range(5):
+        obs, *_ = env.step(np.asarray(HOME, dtype=np.float32))
+    np.testing.assert_allclose(obs["environment_state"][:3], [0.21, -0.05, 0.12], atol=1e-7)
+    # The next reset starts from the ObjectSpec pose again when the task does not place the marker.
+    task.place = {}
+    obs, _ = env.reset(seed=1)
+    np.testing.assert_allclose(obs["environment_state"][:3], [0.2, 0.0, 0.1], atol=1e-7)
