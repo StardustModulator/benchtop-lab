@@ -1,0 +1,104 @@
+---
+title: File formats
+description: The rubric.yaml and results.json formats, their JSON Schemas, and how versions and migrations work.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# File formats
+
+The grader reads one hand-written file, `rubric.yaml`, and writes one machine-written file, `results.json`. Both
+are validated by Pydantic models in `benchtop_grade.models`, and both have a published JSON Schema generated from
+those models, so the schema and the code cannot disagree.
+{ .lead }
+
+- **`rubric.yaml`**, written by the project author. Schema: [`rubric.schema.json`](rubric.schema.json);
+  model: [`Rubric`](../api/benchtop_grade.md#benchtop_grade.models.Rubric); current version: 1.
+- **`results.json`**, written by `benchtop grade`. Schema: [`results.schema.json`](results.schema.json);
+  model: [`Results`](../api/benchtop_grade.md#benchtop_grade.models.Results); current version: 1.
+
+## `rubric.yaml`
+
+A *rubric* says what the grader runs for a project and what each grade needs. It has four parts:
+
+- **Suites.** A suite is a set of episodes graded together: a task, a seed *split* (`exam` for grading), an
+  optional *perturbation* (one of eight families, severity 1–3) and an episode count.
+- **Criteria** for Pass, Merit and Distinction. Levels are cumulative: Merit needs every Pass criterion too, and
+  Distinction needs Merit. A criterion's kind is decided by its key: `metric`, `artifact`, `reflection` or
+  `check`.
+- **Artifacts and reflections.** Files the learner produces (a plot, a dataset, a comparison of two policies)
+  and questions they answer in writing.
+- **Checks.** Project-specific measurements, such as forward-kinematics error, that `check` criteria threshold.
+
+```yaml title="projects/p3_first_policy/rubric.yaml (abridged)"
+schema_version: 1
+project: p3_first_policy
+title: "Your first policy"
+task: pick_place
+policies: [act_state, mlp_bc]          # primary policy first
+policy_inputs: [state, environment_state]
+suites:
+  - {id: nominal, episodes: 100}
+  - {id: mass, episodes: 50, perturbation: {family: object_mass, severity: 2}}
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.60}
+  merit:
+    - {artifact: comparison}
+artifacts:
+  - id: comparison
+    kind: comparison
+    policies: [act_state, mlp_bc]
+    suites: [nominal]
+```
+
+Success thresholds use `success_lb95`, the lower bound of the 95% Wilson interval, rather than the raw success
+rate, so a lucky small sample cannot pass ([ADR-006](../../DECISIONS.md#adr-006-thresholds-use-the-wilson-95-lower-bound-and-are-calibrated-from-measurements)).
+Quote comparison operators (`op: ">="`): an unquoted `>` starts a folded block in YAML.
+
+### Checking a rubric in your editor
+
+Editors that use the YAML language server (VS Code with the Red Hat YAML extension, Neovim, Zed, JetBrains IDEs)
+underline mistakes and show each field's description as you type. Make this the first line of the rubric:
+
+```yaml
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+```
+
+### What is checked when a rubric loads
+
+The JSON Schema covers field names, types and ranges. Loading a rubric with `benchtop_grade.documents.load_rubric`
+also checks what a schema cannot express, and reports every problem with its location in one message:
+
+- every `suite`, `artifact`, `reflection`, `check` and `policy` a criterion names exists;
+- ids are unique within suites, artifacts, reflections, checks and policies;
+- a metric applies to the suite's task: `wrong_object_rate` only to `sort`, `route_share` and `collision_rate`
+  only to `obstacle_place`, `drop_rate` only to tasks with a grasp;
+- several suites, or `group_by`, come with an `aggregate` (`mean`, `min` or `max`);
+- Distinction criteria are only allowed when there are Merit criteria;
+- a key written twice is an error (plain YAML would silently keep the last one), and artifact paths stay inside
+  the project folder.
+
+## `results.json`
+
+The grader writes one results file per run. It records the environment fingerprint (operating system, Python,
+package versions, commit), the SHA-256 of the rubric and of the seed lists, every episode of every suite for every
+graded policy, the comparisons between policies, and the grade with one result per criterion.
+
+Summary numbers must agree with the episodes they summarise: a suite's `successes`, `rate`, stage funnel and
+failure-category counts are recomputed from its episodes when the file loads, a comparison's rates must match the
+two suite results and both policies must have run the same seeds, and the grade must be the one its criterion
+results earn. A truncated or hand-edited file is refused instead of producing a misleading report card.
+
+## Versions and migrations
+
+Every file states its `schema_version`. When a format changes, its version goes up by one and a *migration*, a
+small function that rewrites a version-*N* document as version *N*&nbsp;+&nbsp;1, is added to the model. Older files
+are upgraded step by step when they load, so a results file from an earlier release still opens. A file from a
+newer release is refused with a message to upgrade Benchtop Lab.
+
+!!! note "For contributors"
+
+    After changing a model, regenerate the schemas with `uv run python -m benchtop_grade.schemas` and commit
+    them; a test fails while the published files are out of date. If the change can break an existing file, bump
+    `schema_version` and add a migration (see `benchtop_core.schema.VersionedModel`).

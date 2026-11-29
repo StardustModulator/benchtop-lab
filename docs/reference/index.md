@@ -15,5 +15,4 @@ where possible, so it cannot drift from what is installed.
 | --- | --- | --- |
 | [Command line](cli.md) | The `benchtop` command | Available |
 | [Python API](api/index.md) | Docstrings of the six packages | Available, grows with the code |
-| Rubric schema | `benchtop_grade` models | Planned for M4 |
-| Results schema (`results.json`) | `benchtop_grade` models | Planned for M4 |
+| [File formats](schemas/index.md) | `rubric.yaml` and `results.json`, with their JSON Schemas | Available |

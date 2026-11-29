@@ -192,6 +192,7 @@ nav:
   - Reference:
       - reference/index.md
       - Command line: reference/cli.md
+      - File formats: reference/schemas/index.md
       - Python API:
           - reference/api/index.md
           - benchtop_core: reference/api/benchtop_core.md
