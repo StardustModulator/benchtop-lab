@@ -23,6 +23,8 @@ repos:
       - id: check-merge-conflict
       - id: check-toml
       - id: check-yaml
+        # mkdocs.yml uses Python tags (!!python/name) that only MkDocs resolves; check syntax only.
+        args: [--unsafe]
       - id: check-json
       - id: mixed-line-ending
         args: [--fix=lf]
