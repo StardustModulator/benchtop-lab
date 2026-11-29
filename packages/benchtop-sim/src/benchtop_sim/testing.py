@@ -163,8 +163,8 @@ class JointSpaceOracle:
             raise ValueError(f"JointSpaceOracle: `move_steps` must be at least 1, got {move_steps!r}.")
         self._task = env.task_def
         self.move_steps = move_steps
-        self._start = np.zeros(NUM_JOINTS)
-        self._goal = np.zeros(NUM_JOINTS)
+        self._start: npt.NDArray[np.float64] = np.zeros(NUM_JOINTS)
+        self._goal: npt.NDArray[np.float64] = np.zeros(NUM_JOINTS)
         self._step = 0
 
     def reset(self, obs: Mapping[str, object]) -> None:

@@ -47,6 +47,11 @@ _EXAM_DOMAIN: Final[bytes] = b"benchtop-exam-seeds-v1"
 _MAX_EXAM: Final[int] = 1_000_000
 
 
+def _is_int(value: object) -> bool:
+    """Whether a value is a real integer (`bool` is an `int` subclass but not a seed or a count)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _check_name(kind: str, value: object) -> str:
     if not (isinstance(value, str) and value.strip()):
         raise ValueError(f"SeedSplits: the {kind} must be a non-empty string, got {value!r}.")
@@ -71,7 +76,7 @@ class SeedSplits:
     def __post_init__(self) -> None:
         for name in ("train_size", "val_size"):
             value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, int) or not 0 < value <= VAL_START:
+            if not _is_int(value) or not 0 < value <= VAL_START:
                 raise ValueError(
                     f"SeedSplits: `{name}` must be an integer in [1, {VAL_START:_}], got {value!r}."
                 )
@@ -102,7 +107,7 @@ class SeedSplits:
         """
         _check_name("task name", task)
         _check_name("exam salt", salt)
-        if isinstance(n, bool) or not isinstance(n, int) or not 0 < n <= _MAX_EXAM:
+        if not _is_int(n) or not 0 < n <= _MAX_EXAM:
             raise ValueError(f"SeedSplits.exam(): `n` must be an integer in [1, {_MAX_EXAM:_}], got {n!r}.")
         prefix = b"\0".join((_EXAM_DOMAIN, salt.encode(), task.encode()))
         seeds: list[int] = []
@@ -122,7 +127,7 @@ class SeedSplits:
 
         Every seed of the exam block counts as `exam`, whatever its salt.
         """
-        if isinstance(seed, bool) or not isinstance(seed, int):
+        if not _is_int(seed):
             raise ValueError(f"SeedSplits.split_of(): a seed must be an integer, got {seed!r}.")
         if 0 <= seed < self.train_size:
             return "train"

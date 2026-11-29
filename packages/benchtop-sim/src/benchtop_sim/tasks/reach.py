@@ -284,8 +284,10 @@ def _arm_degrees(data: mujoco.MjData) -> npt.NDArray[np.float64]:
 
 
 def _sampling_box(workspace: Workspace) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
-    """Joint ranges to sample targets from: the full arm range, with the pan limited to the workspace's
-    directions (plus a margin) and the wrist roll and gripper held at `HOME`.
+    """Joint ranges to sample targets from.
+
+    The full arm range, with the pan limited to the workspace's directions (plus a margin) and the wrist
+    roll and gripper held at `HOME`.
     """
     low = np.array([limit.lerobot_min for limit in JOINT_LIMITS])
     high = np.array([limit.lerobot_max for limit in JOINT_LIMITS])

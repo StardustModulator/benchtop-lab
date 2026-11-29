@@ -81,7 +81,7 @@ class MotionTracker:
     """
 
     def __init__(self) -> None:
-        self._point = np.zeros(3)
+        self._point: npt.NDArray[np.float64] = np.zeros(3)
         self._history: list[npt.NDArray[np.float64]] = []
         self._time = 0.0
         self._path = 0.0
