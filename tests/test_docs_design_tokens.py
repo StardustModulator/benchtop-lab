@@ -125,3 +125,55 @@ def test_the_dark_theme_follows_the_material_scheme_attribute() -> None:
     mkdocs = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     assert "scheme: slate" in mkdocs
     assert '[data-md-color-scheme="slate"]' in TOKENS.read_text(encoding="utf-8")
+
+
+# Mixed backgrounds used in theme.css: (CSS expression, colour, strength, base). Each must stay readable.
+THEME = (ROOT / "docs/assets/stylesheets/theme.css").read_text(encoding="utf-8")
+CODE_TOKENS = ("text", "text-muted", "accent", "success", "danger", "distinction", "warning", "link")
+STATUS = ("accent", "success", "warning", "danger", "distinction")
+
+
+def mix(top: str, base: str, strength: float) -> str:
+    """`color-mix(in srgb, top strength, base)` as a hex colour."""
+    channels = [
+        round(strength * int(top[i : i + 2], 16) + (1 - strength) * int(base[i : i + 2], 16))
+        for i in (1, 3, 5)
+    ]
+    return "#" + "".join(f"{c:02X}" for c in channels)
+
+
+def test_mixed_backgrounds_in_the_theme_are_the_ones_tested_here() -> None:
+    assert "color-mix(in srgb, var(--color-accent) 6%, var(--color-surface-raised))" in THEME
+    assert "color-mix(in srgb, var(--color-warning) 20%, var(--color-bg))" in THEME
+    assert "color-mix(in srgb, var(--callout) var(--tint-strength), var(--color-bg))" in THEME
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("token", CODE_TOKENS)
+def test_code_tokens_reach_aa_on_highlighted_lines(theme: str, token: str) -> None:
+    colours = palettes()[theme]
+    line = mix(colours["--color-accent"], colours["--color-surface-raised"], 0.06)
+    ratio = contrast(colours[f"--color-{token}"], line)
+    assert ratio >= 4.5, f"{theme}: {token} on a highlighted line is {ratio:.2f}:1"
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("token", ["text", "text-muted", "link"])
+def test_text_inside_marks_reaches_aa(theme: str, token: str) -> None:
+    colours = palettes()[theme]
+    mark = mix(colours["--color-warning"], colours["--color-bg"], 0.20)
+    assert contrast(colours[f"--color-{token}"], mark) >= 4.5
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("status", STATUS)
+@pytest.mark.parametrize("token", ["text", "text-muted", "text-subtle", "link"])
+def test_text_inside_callouts_reaches_aa(theme: str, status: str, token: str) -> None:
+    colours = palettes()[theme]
+    css = TOKENS.read_text(encoding="utf-8")
+    selector = ":root" if theme == "light" else '[data-md-color-scheme="slate"]'
+    match = re.search(r"--tint-strength:\s*(\d+)%", block(css, selector))
+    assert match
+    tint = mix(colours[f"--color-{status}"], colours["--color-bg"], int(match[1]) / 100)
+    ratio = contrast(colours[f"--color-{token}"], tint)
+    assert ratio >= 4.5, f"{theme}: {token} in a {status} callout is {ratio:.2f}:1"

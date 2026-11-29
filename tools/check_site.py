@@ -101,6 +101,8 @@ class _PageScan(HTMLParser):
     images_without_alt: int = 0
     _in_title: bool = False
     _in_style: bool = False
+    _in_script: bool = False
+    scripts: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -127,6 +129,8 @@ class _PageScan(HTMLParser):
             self._in_title = True
         elif tag == "style":
             self._in_style = True
+        elif tag == "script" and "src" not in values:
+            self._in_script = True
         elif tag == "h1":
             self.h1_count += 1
         elif tag == "main":
@@ -143,12 +147,16 @@ class _PageScan(HTMLParser):
             self._in_title = False
         elif tag == "style":
             self._in_style = False
+        elif tag == "script":
+            self._in_script = False
 
     def handle_data(self, data: str) -> None:
         if self._in_title:
             self.title += data
         elif self._in_style:
             self.styles.append(data)
+        elif self._in_script:
+            self.scripts.append(data)
 
 
 def css_requests(css: str, site_origin: str = "") -> list[str]:
@@ -191,6 +199,10 @@ def check_page(html: str, path: str, site_origin: str = "") -> list[Problem]:
     problems += [
         Problem(path, f"inline CSS loads {url} from another host")
         for url in css_requests("\n".join(scan.styles), site_origin)
+    ]
+    problems += [
+        Problem(path, f"inline script may request {url} at runtime")
+        for url in script_requests("\n".join(scan.scripts))
     ]
     if scan.has_source_widget:
         problems.append(

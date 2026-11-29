@@ -60,6 +60,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **Zensical migration, due by April 2027** (ADR-009): Material for MkDocs reaches end of life on 5 May 2027.
   Re-evaluate Zensical when it leaves beta (0.1.4 ignored `hooks:` and its privacy plugin pulled ad-network SDKs
   into the site); `tools/check_site.py` and `tests/test_docs_site.py` are the acceptance checks for the move.
+- Docs CSS polish (S04 review nits): move the remaining literal rem/em sizes in `theme.css` into tokens, split the
+  ~1,000-line `theme.css` by section, settle on two UI weights, name table regions from their caption or heading,
+  and nest first-level CLI subcommands one heading level below `benchtop`.
 - Automate the docs accessibility check in CI (Playwright + axe-core over every page at 320/1280 px, both themes).
   S04 ran it by hand with zero violations; it needs a browser in CI and a pinned axe-core, so it is its own change.
 - Branch protection (D7): also require the **Docs build (strict)** check from `docs.yml`, not only **CI passed**.
@@ -106,7 +109,7 @@ Template for each entry (newest first):
     - a missing landmark.
   - `overrides/partials/source.html` drops Material's GitHub widget, which called api.github.com on every page.
     A post-build hook in `tools/docs_hooks.py` self-hosts KaTeX's fonts (cached in `.cache/`).
-  - Rendered 9 pages at 320/375/768/1280 px in both themes with headless Chrome and axe-core (WCAG 2.0/2.1/2.2
+  - Rendered 10 pages at 320/375/768/1280 px in both themes with headless Chrome and axe-core (WCAG 2.0/2.1/2.2
     A+AA rules): **0 violations, no horizontal scroll**, after fixing:
     - an unnamed progress bar;
     - tables and code that a keyboard could not scroll (`a11y.js`);
@@ -131,10 +134,37 @@ Template for each entry (newest first):
   - `git-cliff` (MIT OR Apache-2.0)
   - `packaging` (Apache-2.0 OR BSD-2-Clause)
 - Fonts are OFL-1.1, allowed for vendored font files only (ui-excellence skill).
-- Tests: 363/363 passed, coverage 98.6%; slow 0/0, render 0/0 (none exist yet); ruff, ruff format, mypy --strict
-  (now also covers `tools/`), lint-imports 4/4, `mkdocs build --strict`, `check_site` (28 pages),
+- Tests (after rebasing onto S03 and S05): 802/802 passed, coverage 98.2%; slow + render 11/11; ruff, ruff
+  format, mypy --strict (now also covers `tools/`), lint-imports 4/4, `mkdocs build --strict`, `check_site` (28 pages),
   `bump_version.py --check`, and all pre-commit hooks (reuse, actionlint, gitleaks) green.
-- Reviewer: see below.
+- Reviewer: CHANGES REQUIRED, with two Must fix items, both fixed:
+  - Code tokens on highlighted lines and links in marks were below 4.5:1 in the light theme. Highlighted lines
+    are now an opaque 6% accent tint and marks a 20% tint, and the tests now measure every mixed background:
+    highlighted lines, marks and each callout tint.
+  - The install page described an install that no longer matched `main` after S03 (PyTorch via LeRobot, the
+    re-sync trap). It now documents `--extra cpu` + `UV_NO_SYNC=1` and `benchtop doctor`; the start page and home
+    page status are updated.
+
+  Should fix items, all fixed:
+  - `check_site` scans inline scripts.
+  - `bump_version` keeps extras and markers.
+  - Print uses the light palette and spells out links.
+  - Maths, diagrams and long tab bars are keyboard-scrollable.
+  - Faked italics are off.
+  - The font download refuses HTTP redirects, error pages and oversize files.
+  - The vendored fonts are checked against their recorded SHA-256s.
+  - The CHANGELOG is regenerated and its page explains when it is refreshed.
+
+  Nits fixed:
+  - the anchor colour;
+  - `check-yaml --unsafe` is limited to `mkdocs.yml`;
+  - ADR-009 notes the polyfill exception.
+
+  Nits left as follow-ups:
+  - a few rem/em sizes in `theme.css` are not tokens yet, and the file is about 1,000 lines;
+  - more than two weights on one screen;
+  - table region names;
+  - the heading depth of first-level CLI subcommands.
 - Next: S06 `BenchtopEnv` base and determinism, then S07 (M0 is complete; S03 and S05 landed in parallel lanes).
 - Blockers: none. D9 is new: the owner enables Pages when the site should go public. D1 is reworded: the name is
   now on the site.

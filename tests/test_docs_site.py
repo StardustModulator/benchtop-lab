@@ -8,6 +8,7 @@ a passing build alone would not notice being dropped.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import subprocess
@@ -472,3 +473,77 @@ def test_logo_is_an_inline_icon_that_follows_the_theme_colour(config: dict[str, 
     assert config["theme"]["icon"]["logo"] == "benchtop/logo"
     svg = (ROOT / "overrides/.icons/benchtop/logo.svg").read_text(encoding="utf-8")
     assert 'stroke="currentColor"' in svg
+
+
+class _FakeResponse:
+    def __init__(self, url: str, body: bytes) -> None:
+        self.url, self.body = url, body
+
+    def __enter__(self) -> _FakeResponse:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        return None
+
+    def geturl(self) -> str:
+        return self.url
+
+    def read(self, size: int = -1) -> bytes:
+        return self.body if size < 0 else self.body[:size]
+
+
+@pytest.mark.parametrize(
+    ("final_url", "body", "reason"),
+    [
+        ("http://unpkg.com/x.woff2", b"wOF2data", "redirected to http://"),
+        ("https://unpkg.com/x.woff2", b"<html>Not found</html>", "did not return a WOFF2 font"),
+        (
+            "https://unpkg.com/x.woff2",
+            b"wOF2" + b"0" * docs_hooks.MAX_FONT_BYTES,
+            "did not return a WOFF2 font",
+        ),
+    ],
+)
+def test_download_refuses_redirects_to_http_and_non_fonts(
+    final_url: str, body: bytes, reason: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(urllib.request, "urlopen", lambda url, timeout: _FakeResponse(final_url, body))
+    with pytest.raises(RuntimeError, match=reason):
+        docs_hooks.download("https://unpkg.com/x.woff2", tmp_path / "x.woff2")
+    assert not (tmp_path / "x.woff2").exists(), "nothing is cached or shipped"
+
+
+def test_download_writes_a_real_font(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    url = "https://unpkg.com/x.woff2"
+    monkeypatch.setattr(urllib.request, "urlopen", lambda _url, timeout: _FakeResponse(url, b"wOF2font"))
+    docs_hooks.download(url, tmp_path / "fonts/x.woff2")
+    assert (tmp_path / "fonts/x.woff2").read_bytes() == b"wOF2font"
+
+
+def test_vendored_fonts_match_their_recorded_checksums() -> None:
+    records = sorted((DOCS / "assets/fonts").glob("*/UPSTREAM.md"))
+    assert len(records) == 3
+    for record in records:
+        table = dict(
+            re.findall(r"^\| `([^`]+\.woff2)` \| `([0-9a-f]{64})` \|$", record.read_text("utf-8"), re.M)
+        )
+        fonts = {p.name for p in record.parent.glob("*.woff2")}
+        assert set(table) == fonts, f"{record}: checksum table and files differ"
+        for name, digest in table.items():
+            actual = hashlib.sha256((record.parent / name).read_bytes()).hexdigest()
+            assert actual == digest, f"{record.parent.name}/{name} was modified; NOTICE says unmodified"
+
+
+def test_print_uses_the_light_palette_whatever_the_screen_theme() -> None:
+    css = (DOCS / "assets/stylesheets/tokens.css").read_text(encoding="utf-8")
+    light = dict(re.findall(r"(--color-[\w-]+):\s*(#[0-9A-Fa-f]{6});", css.split("[data-md-color-scheme")[0]))
+    printed = dict(re.findall(r"(--color-[\w-]+):\s*(#[0-9A-Fa-f]{6});", css.split("@media print")[1]))
+    assert printed == light
+
+
+def test_wide_maths_and_diagrams_are_keyboard_scrollable_too() -> None:
+    script = (DOCS / "assets/javascripts/a11y.js").read_text(encoding="utf-8")
+    assert ".katex-display" in script
+    assert ".mermaid" in script
+    assert ".tabbed-labels" in script
+    assert "document.fonts.ready.then(update)" in script

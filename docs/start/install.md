@@ -8,7 +8,7 @@ description: Clone the repository, create the environment with uv, and run the b
 # Install from source
 
 Until the first release, Benchtop Lab is installed from a clone of the repository. This takes a few minutes and
-needs no GPU.
+needs no GPU: the steps below install the CPU build of PyTorch, which every project can use.
 { .lead }
 
 ## Requirements
@@ -22,7 +22,8 @@ needs no GPU.
 ```bash
 git clone https://github.com/StardustModulator/benchtop-lab.git
 cd benchtop-lab
-uv sync --all-packages --all-groups
+uv sync --all-packages --all-groups --extra cpu
+export UV_NO_SYNC=1    # keep `uv run` from re-syncing to the default PyTorch build
 uv run benchtop --version
 ```
 
@@ -35,14 +36,14 @@ benchtop 0.1.0.dev0
 ??? question "What did `uv sync` just do?"
 
     It created a virtual environment in `.venv/`, installed the six `benchtop-*` packages in editable mode,
-    and installed the developer tools (tests, linters, this docs site) at the exact versions recorded in
-    `uv.lock`. Nothing was installed outside the repository folder.
+    LeRobot, MuJoCo and the CPU build of PyTorch, and the developer tools (tests, linters, this docs site), all
+    at the exact versions recorded in `uv.lock`. Nothing was installed outside the repository folder.
 
 ## Choosing a PyTorch build
 
-PyTorch is optional at this stage. When a project needs it, pick **one** build:
+LeRobot needs PyTorch, so one build is always installed. Pick it with an extra when you sync:
 
-=== "CPU only"
+=== "CPU only (recommended)"
 
     ```bash
     uv sync --all-packages --all-groups --extra cpu
@@ -60,6 +61,13 @@ PyTorch is optional at this stage. When a project needs it, pick **one** build:
 
 The two builds conflict, so uv refuses to install both.
 
+!!! warning "A plain `uv sync` or `uv run` switches the build"
+
+    Without an extra, uv installs the default PyTorch from PyPI, which on Linux is the CUDA build (several
+    gigabytes). `uv run` syncs before it runs, so it would undo `--extra cpu`. Set `UV_NO_SYNC=1` as above, or
+    pass the same extra every time (`uv run --extra cpu …`). Making the CPU build the default is an open
+    decision, tracked in [Progress](../PROGRESS.md#ideas-and-follow-ups-not-in-the-current-plan).
+
 ## Check your work
 
 ```bash
@@ -69,7 +77,13 @@ uv run pytest -q
 Every test should pass. If one fails on a fresh clone, that is a bug:
 [open an issue](https://github.com/StardustModulator/benchtop-lab/issues/new/choose) and include the output.
 
-!!! info "Coming in milestone M0"
+## Check your machine
 
-    `benchtop doctor` will check Python, MuJoCo offscreen rendering, LeRobot, ffmpeg, disk space and your
-    PyTorch device, and print a fix for anything that fails.
+```bash
+uv run benchtop doctor
+```
+
+`benchtop doctor` checks Python, disk space, MuJoCo, offscreen rendering, LeRobot and PyTorch, and prints how to
+fix anything that fails. It exits with status 1 when a required check fails; warnings and optional checks never
+change the exit status. Add `--json` for the full report, including an environment fingerprint to paste into a
+bug report.

@@ -245,3 +245,13 @@ def test_a_missing_font_file_is_reported(tmp_path: Path) -> None:
     assert [str(problem) for problem in check_site.check_site(site, ORIGIN)] == [
         "assets/katex.css: @font-face source fonts/Main.woff2 is missing; the font would silently fall back"
     ]
+
+
+def test_inline_scripts_that_load_analytics_are_reported() -> None:
+    loader = '<script>var s=document.createElement("script");s.src="https://www.googletagmanager.com/gtag/js";</script>'
+    found = messages(page(head=loader))
+    assert found == ["inline script may request https://www.googletagmanager.com/gtag/js at runtime"]
+
+
+def test_inline_scripts_without_external_hosts_pass() -> None:
+    assert messages(page(head='<script>var config = {"base": "."};</script>')) == []

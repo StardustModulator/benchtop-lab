@@ -76,6 +76,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: The docs toolchain lives in its own `docs` dependency group. Every build prints Material's
   end-of-life notice; that is expected until the migration. `tools/check_site.py` checks the built site for runtime
   requests to other hosts, whichever generator produced it, so the migration cannot regress ADR-001.
+  One documented exception: Material loads a ResizeObserver polyfill from unpkg.com only in browsers that lack
+  ResizeObserver (none that the site supports); `check_site.py` allows exactly that URL.
 
 ## ADR-010 · Copyleft developer tools run only as isolated external CLIs
 - Status: Accepted — 2026-11-23 (S01)

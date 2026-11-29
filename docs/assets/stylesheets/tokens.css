@@ -105,3 +105,27 @@
   --tint-strength: 14%;
   --shadow-raised: none;
 }
+
+/* Print on light paper whichever theme is on screen (the same values as the light theme above). */
+@media print {
+  [data-md-color-scheme="slate"] {
+    --color-bg: #FCFCFA;
+    --color-surface: #F4F4F0;
+    --color-surface-raised: #FFFFFF;
+    --color-text: #16181D;
+    --color-text-muted: #4F5562;
+    --color-text-subtle: #636A77;
+    --color-border: #D9DBD6;
+    --color-border-strong: #8A909B;
+    --color-accent: #1F4FD1;
+    --color-on-accent: #FFFFFF;
+    --color-link: #1F4FD1;
+    --color-success: #1A7F4B;
+    --color-warning: #9A5B00;
+    --color-danger: #C0262D;
+    --color-distinction: #6A3FC1;
+    --color-focus: #1F4FD1;
+    --tint-strength: 8%;
+    --shadow-raised: none;
+  }
+}
