@@ -9,7 +9,8 @@ Usage: `uv run python tools/check_site.py site` after `uv run mkdocs build --str
    in the site's JavaScript, and no GitHub repository widget (Material fetches its star count from
    api.github.com at runtime). Links (`<a href>`) to other sites are fine: a browser follows them only when a
    reader clicks.
-2. Landmarks: every page declares its language, has a title, a viewport, a skip link, one `<main>` and exactly
+2. Fonts: the preferred source of every `@font-face` exists in the site (a missing font fails silently).
+3. Landmarks: every page declares its language, has a title, a viewport, a skip link, one `<main>` and exactly
    one `<h1>`, and every image has an `alt` attribute.
 
 The checks are generator-agnostic on purpose, so a later move to Zensical (ADR-009) is held to the same rules.
@@ -56,6 +57,8 @@ ALLOWED_SCRIPT_URLS = ("https://unpkg.com/resize-observer-polyfill",)
 ABSOLUTE_URL = re.compile(r"^\s*(?:https?:)?//", re.IGNORECASE)
 CSS_URL = re.compile(r"""url\(\s*['"]?(?P<url>[^'")\s]+)""", re.IGNORECASE)
 CSS_IMPORT = re.compile(r"""@import\s+(?:url\()?\s*['"]?(?P<url>[^'")\s;]+)""", re.IGNORECASE)
+FONT_FACE = re.compile(r"@font-face\s*\{(?P<body>[^}]*)\}", re.IGNORECASE)
+FONT_SRC = re.compile(r"(?:^|[;{\s])src\s*:(?P<value>[^;}]*)", re.IGNORECASE)
 SCRIPT_URL = re.compile(
     r"""(?:https?:)?//(?P<host>[a-z0-9.-]+\.[a-z]{2,})(?P<path>[^\s'"`)]*)""", re.IGNORECASE
 )
@@ -154,6 +157,20 @@ def css_requests(css: str, site_origin: str = "") -> list[str]:
     return sorted({url for url in found if is_external(url, site_origin)})
 
 
+def font_sources(css: str) -> list[str]:
+    """Return the first, preferred relative `url(...)` of every `@font-face` rule in `css`.
+
+    Browsers stop at the first source they can load, so only that one has to ship (later ones are fallbacks).
+    """
+    found = []
+    for rule in FONT_FACE.finditer(css):
+        source = FONT_SRC.search(rule["body"])
+        first = CSS_URL.search(source["value"]) if source else None
+        if first and not ABSOLUTE_URL.match(first["url"]) and not first["url"].startswith(("data:", "/")):
+            found.append(first["url"])
+    return found
+
+
 def script_requests(script: str) -> list[str]:
     """Return URLs on known CDN, font or analytics hosts that shipped JavaScript could request."""
     found = set()
@@ -204,6 +221,11 @@ def check_site(site: Path, site_origin: str = "") -> list[Problem]:
             problems += [
                 Problem(rel, f"loads {url} from another host") for url in css_requests(css, site_origin)
             ]
+            problems += [
+                Problem(rel, f"@font-face source {url} is missing; the font would silently fall back")
+                for url in font_sources(css)
+                if not (file.parent / url.split("?")[0].split("#")[0]).is_file()
+            ]
         elif file.suffix in {".js", ".mjs"}:
             script = file.read_text(encoding="utf-8", errors="replace")
             problems += [Problem(rel, f"may request {url} at runtime") for url in script_requests(script)]
@@ -238,7 +260,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  ✗ {problem}")
         print("Fix the page or template, rebuild with `uv run mkdocs build --strict`, then rerun this check.")
         return 1
-    print(f"check_site: ✓ {pages} pages: no external requests, every page has its landmarks.")
+    print(f"check_site: ✓ {pages} pages: no external requests, all fonts present, landmarks in place.")
     return 0
 
 
