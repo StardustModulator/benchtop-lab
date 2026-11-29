@@ -6,6 +6,8 @@
 opened past a threshold for a few consecutive steps. Success is easy to reach on purpose (command the
 gripper to 100) and impossible on the first step from `HOME` (gripper at 30), so tests can exercise
 termination, truncation, stages, hold windows and metrics without a real task.
+
+This module supports Benchtop Lab's own tests and is not a stable API; it is not part of EnvHub exports.
 """
 
 from __future__ import annotations
@@ -109,6 +111,13 @@ def make_probe_env(config: EnvConfig | None = None, render_mode: RenderMode | No
     """Build a `BenchtopEnv` running `ProbeTask`.
 
     A module-level factory, so worker processes (`AsyncVectorEnv`, `spawn`) can import it by name.
+
+    Args:
+        config: Environment options; defaults to `EnvConfig()`.
+        render_mode: `"rgb_array"` or `None`.
+
+    Returns:
+        A new environment with a new `ProbeTask`.
     """
     return BenchtopEnv(ProbeTask(), config, render_mode=render_mode)
 

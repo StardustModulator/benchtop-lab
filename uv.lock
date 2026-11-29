@@ -373,7 +373,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "gymnasium", specifier = ">=1.1.1,<2" },
+    { name = "gymnasium", specifier = ">=1.4,<2" },
     { name = "mujoco", specifier = ">=4.0,<4.1" },
     { name = "numpy", specifier = ">=2.1" },
 ]

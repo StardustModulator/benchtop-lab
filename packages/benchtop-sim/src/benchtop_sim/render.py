@@ -46,6 +46,12 @@ class CameraRenderer:
         self._renderer: mujoco.Renderer | None = None
         self._closed = False
 
+    def __getstate__(self) -> dict[str, object]:
+        # An OpenGL context cannot cross processes: pickle without it, and reopen lazily on the other side.
+        state = dict(self.__dict__)
+        state["_renderer"] = None
+        return state
+
     @property
     def is_open(self) -> bool:
         """Whether the OpenGL context exists (it is created by the first `render()`)."""
