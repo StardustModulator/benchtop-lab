@@ -82,7 +82,7 @@ Template for each entry (newest first):
 
 ### S03 · Compat layer v0 and `benchtop doctor` — DONE
 - Date (IST): first run 2026-11-23, cut off by the usage limit at 21:51; resumed 2026-11-29 17:08–18:24 (paused
-  by the runner) and 18:25–19:45.
+  by the runner) and 18:25–20:00.
 - Branch / PR: `session/S03-compat-doctor` → PR (see below), landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - `benchtop-core` pins `lerobot[dataset]==0.7.*` (the monorepo's one LeRobot pin, PLAN §2) plus `numpy`,
@@ -118,8 +118,9 @@ Template for each entry (newest first):
   same as PyPI torch's CUDA wheels). Without the `cpu` extra, PyPI torch on Linux also pulls NVIDIA's
   proprietary-EULA wheels (`nvidia-*`, `cuda-toolkit`, `cuda-bindings`): redistributable runtime libraries,
   not vendored and not used by CI (CPU wheels). License scan of the locked environment: no GPL/AGPL.
-- Tests: 344/344 passed, coverage 97.0%; render 2/2 (`MUJOCO_GL=egl`); slow 1/1; network 1/1 (opens
-  `lerobot/pusht` metadata, run locally); ruff, ruff format, mypy --strict, lint-imports (4/4 kept) clean.
+- Tests (after rebasing onto S05): 496/496 passed, coverage 98.2%; render 10/10 (`MUJOCO_GL=egl`); slow 1/1;
+  network 1/1 (opens `lerobot/pusht` metadata, run locally); ruff, ruff format, mypy --strict, lint-imports
+  (4/4 kept), `uv lock --check` and pre-commit clean.
 - Acceptance: `benchtop doctor` prints a pass/warn/fail table with a fix per problem; the exit code reflects
   required checks only (`test_doctor_cli.py`, `test_doctor_runner.py`).
 - Reviewer: CHANGES REQUIRED on the one pass (2 Must fix: image-dtype frames were float32; LeRobot was never
