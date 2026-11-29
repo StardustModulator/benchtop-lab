@@ -53,9 +53,10 @@ TOLERANCE: Final = 1e-9
 """Slack for comparing floats computed from the same counts (e.g. `rate == successes / n`)."""
 
 BOUND_TOLERANCE: Final = 1e-4
-"""Slack for a stored interval bound against the one recomputed from the counts.
+"""Slack for a stored interval bound against the one `benchtop_core.stats` recomputes from the counts.
 
-Bounds may be stored rounded to four decimals, in either direction (a report may round a lower bound down).
+A bound may be stored rounded to four decimals, to the nearest or outward (a lower bound rounded down), so any
+error below 1e-4 is accepted; anything larger is an edited or miscomputed interval.
 """
 
 Fraction = Annotated[float, Field(ge=0.0, le=1.0)]

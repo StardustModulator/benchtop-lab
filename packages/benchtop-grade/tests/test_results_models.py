@@ -14,6 +14,7 @@ from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from benchtop_core.fingerprint import EnvironmentFingerprint
+from benchtop_core.stats import newcombe_interval, wilson_interval
 from benchtop_grade.models import (
     ArtifactCriterion,
     CheckCriterion,
@@ -64,6 +65,7 @@ def summary(episodes: list[EpisodeRecord], suite_id: str = "nominal", **override
     n = len(episodes)
     successes = sum(e.success for e in episodes)
     rate = successes / n
+    interval = wilson_interval(successes, n)
     index = {stage: i for i, stage in enumerate(STAGES)}
     reached = [index[e.stage_reached] for e in episodes if e.stage_reached is not None]
     fields: dict[str, Any] = {
@@ -73,8 +75,8 @@ def summary(episodes: list[EpisodeRecord], suite_id: str = "nominal", **override
         "n": n,
         "successes": successes,
         "rate": rate,
-        "lb95": max(0.0, rate - 0.2),
-        "ub95": min(1.0, rate + 0.2),
+        "lb95": interval.low,
+        "ub95": interval.high,
         "stage_funnel": [
             {"stage": stage, "entered": sum(r >= i for r in reached)} for i, stage in enumerate(STAGES)
         ],
@@ -128,7 +130,9 @@ def results(**overrides: Any) -> Results:
 
 
 def comparison(**overrides: Any) -> dict[str, Any]:
-    rate = suite_result().rate
+    suite = suite_result()
+    rate = suite.rate
+    interval = newcombe_interval(suite.successes, suite.n, suite.successes, suite.n)
     fields: dict[str, Any] = {
         "suite_id": "nominal",
         "policy_a": "act_state",
@@ -136,8 +140,8 @@ def comparison(**overrides: Any) -> dict[str, Any]:
         "rate_a": rate,
         "rate_b": rate,
         "diff": 0.0,
-        "diff_lb95": -0.3,
-        "diff_ub95": 0.3,
+        "diff_lb95": interval.low,
+        "diff_ub95": interval.high,
     }
     return fields | overrides
 
@@ -248,6 +252,60 @@ class TestInvalidSuiteResult:
         episodes = [episode(1, success=True), episode(1, success=True)]
         with pytest.raises(ValidationError, match="seed appears more than once"):
             SuiteResult.model_validate(summary(episodes))
+
+    def test_corrupt_episode_count_is_reported_not_crashed_on(self) -> None:
+        episodes = [episode(seed, success=bool(seed % 3)) for seed in range(10)]
+        with pytest.raises(ValidationError, match=f"n is {10**16} but 10 episodes are recorded"):
+            SuiteResult.model_validate(summary(episodes, n=10**16))
+
+
+SIX_OF_TEN = wilson_interval(6, 10)
+
+
+class TestRecomputedWilsonBounds:
+    """Stored bounds must be the Wilson interval of the counts (ADR-013's deferred check, done in S24)."""
+
+    @staticmethod
+    def suite(lb95: float, ub95: float) -> SuiteResult:
+        episodes = [episode(seed, success=bool(seed % 3)) for seed in range(10)]
+        return SuiteResult.model_validate(summary(episodes, lb95=lb95, ub95=ub95))
+
+    @pytest.mark.parametrize(
+        ("lb95", "ub95"),
+        [
+            (SIX_OF_TEN.low, SIX_OF_TEN.high),
+            (round(SIX_OF_TEN.low, 4), round(SIX_OF_TEN.high, 4)),
+            (math.floor(SIX_OF_TEN.low * 1e4) / 1e4, math.ceil(SIX_OF_TEN.high * 1e4) / 1e4),
+        ],
+        ids=["exact", "nearest-4dp", "outward-4dp"],
+    )
+    def test_exact_and_four_decimal_bounds_are_accepted(self, lb95: float, ub95: float) -> None:
+        assert self.suite(lb95, ub95).lb95 == lb95
+
+    @pytest.mark.parametrize(
+        ("lb95", "ub95"),
+        [
+            (SIX_OF_TEN.low + 0.001, SIX_OF_TEN.high),
+            (SIX_OF_TEN.low, SIX_OF_TEN.high - 0.0002),
+            (wilson_interval(6, 10, 0.9).low, wilson_interval(6, 10, 0.9).high),
+            (0.6 - 1.96 * math.sqrt(0.6 * 0.4 / 10), 0.6 + 1.96 * math.sqrt(0.6 * 0.4 / 10)),
+        ],
+        ids=["edited-lower", "edited-upper", "90-percent", "wald"],
+    )
+    def test_other_bounds_are_refused_with_the_right_ones(self, lb95: float, ub95: float) -> None:
+        expected = r"the 95% Wilson interval of 6/10 is \[0\.3127, 0\.8318\]; recompute it with"
+        with pytest.raises(ValidationError, match=expected):
+            self.suite(lb95, ub95)
+
+    @given(st.integers(1, 60).flatmap(lambda n: st.tuples(st.just(n), st.integers(0, n))))
+    def test_four_decimal_rounding_is_always_accepted(self, counts: tuple[int, int]) -> None:
+        n, successes = counts
+        interval = wilson_interval(successes, n)
+        episodes = [episode(seed, success=seed < successes) for seed in range(n)]
+        suite = SuiteResult.model_validate(
+            summary(episodes, lb95=round(interval.low, 4), ub95=round(interval.high, 4))
+        )
+        assert suite.successes == successes
 
 
 class TestInvalidEpisode:
