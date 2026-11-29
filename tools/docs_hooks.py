@@ -2,13 +2,20 @@
 # SPDX-License-Identifier: Apache-2.0
 """MkDocs hooks for the Benchtop Lab docs site (registered under `hooks:` in mkdocs.yml).
 
-The command-line reference is rendered from the installed `benchtop` application at build time, so the page
-cannot drift from the code.
+- The command-line reference is rendered from the installed `benchtop` application at build time, so the page
+  cannot drift from the code.
+- Fonts that self-hosted third-party stylesheets reference by relative URL (KaTeX's `url(fonts/...woff2)`) are
+  fetched at build time too. The privacy plugin rewrites absolute URLs only, so without this the maths would
+  silently fall back to system fonts.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Protocol
+import re
+import shutil
+import urllib.request
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Protocol
 
 import typer.main
 from typer.testing import CliRunner
@@ -24,6 +31,13 @@ class CommandLike(Protocol):
 
 
 CLI_MARKER = "<!-- benchtop:cli-reference -->"
+EXTERNAL_DIR = "assets/external"  # the privacy plugin's `assets_fetch_dir`
+FONT_CACHE = Path(".cache/mkdocs-privacy/relative-fonts")
+# `url(fonts/a.woff2)`, quoted or not; not `url(https://...)`, `url(data:...)` or `url(/root/relative)`.
+RELATIVE_WOFF2 = re.compile(
+    r"""url\(\s*['"]?(?![a-z][a-z0-9+.-]*:|/)(?P<path>[^'")\s]+\.woff2)['"]?\s*\)""", re.I
+)
+FETCH_TIMEOUT_S = 30
 HELP_WIDTH = 88
 # Plain text at a fixed width, whatever terminal or CI system runs the build.
 HELP_ENV = {"NO_COLOR": "1", "FORCE_COLOR": "0", "TERM": "dumb", "COLUMNS": str(HELP_WIDTH)}
@@ -73,3 +87,55 @@ def on_page_markdown(markdown: str, **_: object) -> str:
     from benchtop_lab.cli import app  # noqa: PLC0415  (imported only for the one page that needs it)
 
     return markdown.replace(CLI_MARKER, render_cli_reference(app))
+
+
+def relative_fonts(css: str) -> list[str]:
+    """Return the WOFF2 files a stylesheet loads by relative URL, in order, without duplicates."""
+    return list(dict.fromkeys(match["path"] for match in RELATIVE_WOFF2.finditer(css)))
+
+
+def download(url: str, target: Path) -> None:
+    """Fetch `url` (HTTPS only) to `target`, failing the build with the next step if it cannot."""
+    if not url.startswith("https://"):
+        raise RuntimeError(f"refusing to fetch {url}: only https:// sources are allowed")
+    try:
+        with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_S) as response:  # noqa: S310 (https checked above)
+            data = response.read()
+    except OSError as error:
+        message = (
+            f"could not download {url} ({error}); check the network and rerun `uv run mkdocs build --strict`"
+        )
+        raise RuntimeError(message) from error
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+
+
+def self_host_relative_fonts(site: Path, cache: Path = FONT_CACHE) -> list[Path]:
+    """Copy into `site` each WOFF2 font that a fetched stylesheet in assets/external references relatively.
+
+    The stylesheet `assets/external/<host>/<path>/x.css` came from `https://<host>/<path>/x.css`, so its
+    relative font `fonts/a.woff2` lives at `https://<host>/<path>/fonts/a.woff2`. Downloads are cached in
+    `cache` so later builds work offline. Returns the font files written into the site.
+    """
+    external = site / EXTERNAL_DIR
+    written = []
+    for stylesheet in sorted(external.rglob("*.css")):
+        origin = stylesheet.parent.relative_to(external).as_posix()
+        for font in relative_fonts(stylesheet.read_text(encoding="utf-8")):
+            target = (stylesheet.parent / font).resolve()
+            if not target.is_relative_to(external.resolve()):
+                raise RuntimeError(f"{stylesheet}: font path {font} leaves {EXTERNAL_DIR}/")
+            if target.is_file():
+                continue
+            cached = cache / origin / font
+            if not cached.is_file():
+                download(f"https://{origin}/{font}", cached)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(cached, target)
+            written.append(target)
+    return written
+
+
+def on_post_build(config: Any, **_: object) -> None:  # noqa: ANN401 (MkDocs passes its config object)
+    """MkDocs event: self-host the fonts of third-party stylesheets that the privacy plugin copied."""
+    self_host_relative_fonts(Path(config["site_dir"]))

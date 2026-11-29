@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -360,3 +361,114 @@ def test_lychee_config_parses_and_explains_every_exclusion() -> None:
             i for i, row in enumerate(text.splitlines()) if repr(pattern)[1:-1] in row or pattern in row
         )
         assert text.splitlines()[line - 1].strip().startswith("#"), f"say why {pattern} is excluded"
+
+
+# -- Build-time fonts for self-hosted third-party stylesheets ------------------------------------------------
+
+
+KATEX_CSS = (
+    "@font-face{font-family:KaTeX_Main;src:url(fonts/KaTeX_Main-Regular.woff2) format('woff2'),"
+    "url(fonts/KaTeX_Main-Regular.woff) format('woff')}"
+    "@font-face{font-family:X;src:url('fonts/X.woff2')}.k{background:url(data:image/png;base64,AA)}"
+)
+
+
+def katex_site(root: Path, css: str = KATEX_CSS) -> Path:
+    stylesheet = root / "site/assets/external/unpkg.com/katex@0.19.1/dist/katex.min.css"
+    stylesheet.parent.mkdir(parents=True)
+    stylesheet.write_text(css, encoding="utf-8")
+    return root / "site"
+
+
+def test_relative_fonts_lists_each_relative_woff2_once() -> None:
+    css = KATEX_CSS + "@font-face{src:url(fonts/X.woff2)}@font-face{src:url(https://cdn.example/y.woff2)}"
+    assert docs_hooks.relative_fonts(css) == ["fonts/KaTeX_Main-Regular.woff2", "fonts/X.woff2"]
+
+
+def test_fonts_are_downloaded_once_from_the_stylesheets_origin_and_cached(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fetched: list[str] = []
+
+    def fake_download(url: str, target: Path) -> None:
+        fetched.append(url)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b"wOF2")
+
+    monkeypatch.setattr(docs_hooks, "download", fake_download)
+    cache = tmp_path / "cache"
+    site = katex_site(tmp_path)
+    written = docs_hooks.self_host_relative_fonts(site, cache)
+    fonts = site / "assets/external/unpkg.com/katex@0.19.1/dist/fonts"
+    assert written == [(fonts / "KaTeX_Main-Regular.woff2").resolve(), (fonts / "X.woff2").resolve()]
+    assert fetched == [
+        "https://unpkg.com/katex@0.19.1/dist/fonts/KaTeX_Main-Regular.woff2",
+        "https://unpkg.com/katex@0.19.1/dist/fonts/X.woff2",
+    ]
+    # A clean rebuild copies from the cache without touching the network; an existing file is left alone.
+    shutil.rmtree(fonts)
+    assert len(docs_hooks.self_host_relative_fonts(site, cache)) == 2
+    assert docs_hooks.self_host_relative_fonts(site, cache) == []
+    assert len(fetched) == 2
+
+
+def test_a_font_path_that_leaves_the_external_directory_is_refused(tmp_path: Path) -> None:
+    site = katex_site(tmp_path, "@font-face{src:url(../../../../../../evil.woff2)}")
+    with pytest.raises(RuntimeError, match="leaves assets/external"):
+        docs_hooks.self_host_relative_fonts(site, tmp_path / "cache")
+
+
+def test_download_refuses_plain_http(tmp_path: Path) -> None:
+    with pytest.raises(RuntimeError, match="only https://"):
+        docs_hooks.download("http://unpkg.com/x.woff2", tmp_path / "x.woff2")
+
+
+def test_download_failure_says_what_to_do(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def offline(url: str, timeout: float) -> None:
+        raise OSError("network is unreachable")
+
+    monkeypatch.setattr(urllib.request, "urlopen", offline)
+    with pytest.raises(RuntimeError, match="check the network and rerun `uv run mkdocs build --strict`"):
+        docs_hooks.download("https://unpkg.com/x.woff2", tmp_path / "x.woff2")
+    assert not (tmp_path / "x.woff2").exists()
+
+
+def test_post_build_hook_uses_the_configured_site_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[Path] = []
+
+    def record(site: Path) -> list[Path]:
+        seen.append(site)
+        return []
+
+    monkeypatch.setattr(docs_hooks, "self_host_relative_fonts", record)
+    docs_hooks.on_post_build({"site_dir": str(tmp_path / "site")})
+    assert seen == [tmp_path / "site"]
+
+
+# -- Accessibility and typography fixes found by rendering the site (axe-core, screenshots) ------------------
+
+
+def test_progress_bar_without_an_accessible_name_stays_off(config: dict[str, Any]) -> None:
+    assert "navigation.instant.progress" not in config["theme"]["features"]
+
+
+def test_wide_tables_and_code_are_keyboard_scrollable(config: dict[str, Any]) -> None:
+    assert "assets/javascripts/a11y.js" in config["extra_javascript"]
+    script = (DOCS / "assets/javascripts/a11y.js").read_text(encoding="utf-8")
+    assert ".md-typeset__scrollwrap" in script
+    assert "pre > code" in script
+    assert 'tabindex: "0"' in script
+    assert "document$.subscribe(update)" in script, "rerun after every instant navigation"
+
+
+def test_prose_gets_typographic_quotes_and_dashes(config: dict[str, Any]) -> None:
+    assert "smarty" in extensions(config)
+
+
+def test_logo_is_an_inline_icon_that_follows_the_theme_colour(config: dict[str, Any]) -> None:
+    assert "logo" not in config["theme"], "an <img> logo cannot follow the dark theme's text colour"
+    assert config["theme"]["icon"]["logo"] == "benchtop/logo"
+    svg = (ROOT / "overrides/.icons/benchtop/logo.svg").read_text(encoding="utf-8")
+    assert 'stroke="currentColor"' in svg

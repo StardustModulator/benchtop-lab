@@ -218,3 +218,30 @@ def test_site_origin_is_read_from_the_mkdocs_config(tmp_path: Path) -> None:
     assert check_site.site_origin_of(config) == "https://example.org/docs/"
     config.write_text("site_name: X\n", encoding="utf-8")
     assert check_site.site_origin_of(config) == ""
+
+
+def test_font_sources_return_the_preferred_relative_source_of_each_font_face() -> None:
+    css = """
+    @font-face { font-family: A; src: url(fonts/a.woff2) format("woff2"), url(fonts/a.woff) format("woff"); }
+    @font-face{font-family:B;src:url("../fonts/b.woff2")format("woff2")}
+    @font-face { font-family: C; src: url(data:font/woff2;base64,AAAA); }
+    @font-face { font-family: D; src: url(https://example.org/d.woff2); }
+    @font-face { font-family: E; font-display: swap; }
+    .not-a-font { background: url(img/x.png); }
+    """
+    assert check_site.font_sources(css) == ["fonts/a.woff2", "../fonts/b.woff2"]
+
+
+def test_a_missing_font_file_is_reported(tmp_path: Path) -> None:
+    site = write_site(
+        tmp_path,
+        {
+            "index.html": page(),
+            "assets/katex.css": "@font-face{src:url(fonts/Main.woff2)format('woff2'),url(fonts/Main.ttf)}",
+            "assets/ok.css": "@font-face{src:url(fonts/Here.woff2?v=1)}",
+            "assets/fonts/Here.woff2": "",
+        },
+    )
+    assert [str(problem) for problem in check_site.check_site(site, ORIGIN)] == [
+        "assets/katex.css: @font-face source fonts/Main.woff2 is missing; the font would silently fall back"
+    ]

@@ -33,9 +33,10 @@ theme:
   custom_dir: overrides
   language: en
   font: false # self-hosted fonts only (docs/assets/stylesheets/fonts.css); never Google Fonts
-  logo: assets/logo.svg
   favicon: assets/favicon.svg
   icon:
+    # Inlined (not an <img>) so the mark takes the header's text colour in both themes: overrides/.icons/.
+    logo: benchtop/logo
     repo: fontawesome/brands/github
     edit: material/pencil-outline
     view: material/file-code-outline
@@ -67,8 +68,7 @@ theme:
     - content.tooltips
     - navigation.footer
     - navigation.indexes
-    - navigation.instant
-    - navigation.instant.progress
+    - navigation.instant # not .progress: its bar has no accessible name (axe: aria-progressbar-name)
     - navigation.path
     - navigation.sections
     - navigation.tabs
@@ -88,6 +88,7 @@ extra_css:
 extra_javascript:
   - https://unpkg.com/katex@0.19.1/dist/katex.min.js
   - assets/javascripts/math.js
+  - assets/javascripts/a11y.js
 
 hooks:
   - tools/docs_hooks.py
@@ -130,6 +131,8 @@ plugins:
 
 markdown_extensions:
   - abbr
+  # Typographic quotes, dashes and ellipses from plain ASCII source (ui-excellence skill §1).
+  - smarty
   - admonition
   - attr_list
   - def_list

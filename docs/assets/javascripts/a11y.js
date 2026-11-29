@@ -1,0 +1,48 @@
+// SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+// SPDX-License-Identifier: Apache-2.0
+//
+// Keyboard access for wide tables and code (WCAG 2.1.1). Material wraps each table in `.md-typeset__scrollwrap`.
+// When a table or a code block is wider than the column (phones, long reference tables), only a pointer could
+// scroll it. An element that overflows becomes focusable (a table also becomes a labelled region), so Tab
+// reaches it and the arrow keys scroll it; one that fits stays out of the tab order. Runs on first load, after
+// every instant navigation and on resize.
+(function () {
+  function label(wrapper) {
+    const caption = wrapper.querySelector("caption");
+    const text = caption ? caption.textContent.trim() : "";
+    return text ? "Table: " + text + " (scrolls sideways)" : "Table (scrolls sideways)";
+  }
+
+  // Make `element` focusable while it overflows. Only attributes this script added are ever removed, so
+  // anything Material itself marks focusable stays that way.
+  function toggle(element, attributes) {
+    const overflows = element.scrollWidth > element.clientWidth + 1;
+    if (overflows && !element.hasAttribute("tabindex")) {
+      element.dataset.a11yScroll = "true";
+      Object.keys(attributes).forEach(function (name) {
+        element.setAttribute(name, attributes[name]);
+      });
+    } else if (!overflows && element.dataset.a11yScroll === "true") {
+      delete element.dataset.a11yScroll;
+      Object.keys(attributes).forEach(function (name) {
+        element.removeAttribute(name);
+      });
+    }
+  }
+
+  function update() {
+    document.querySelectorAll(".md-typeset__scrollwrap").forEach(function (wrapper) {
+      toggle(wrapper, { tabindex: "0", role: "region", "aria-label": label(wrapper) });
+    });
+    document.querySelectorAll(".md-typeset pre > code").forEach(function (code) {
+      toggle(code, { tabindex: "0" });
+    });
+  }
+
+  let pending = 0;
+  window.addEventListener("resize", function () {
+    window.cancelAnimationFrame(pending);
+    pending = window.requestAnimationFrame(update);
+  });
+  document$.subscribe(update);
+})();

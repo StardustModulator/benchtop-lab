@@ -66,7 +66,8 @@ html {
   --md-code-bg-color--lighter: var(--color-surface);
   --md-code-hl-color: var(--color-accent);
   --md-code-hl-color--light: color-mix(in srgb, var(--color-accent) var(--tint-strength), transparent);
-  --md-code-hl-comment-color: var(--color-text-subtle);
+  /* Muted, not subtle: comments must keep 4.5:1 on the tinted background of highlighted lines too. */
+  --md-code-hl-comment-color: var(--color-text-muted);
   --md-code-hl-keyword-color: var(--color-accent);
   --md-code-hl-string-color: var(--color-success);
   --md-code-hl-number-color: var(--color-danger);
@@ -588,6 +589,12 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   scrollbar-color: var(--color-border-strong) transparent;
 }
 
+/* assets/javascripts/a11y.js makes wide tables and code focusable, so a keyboard can scroll them too. */
+.md-typeset :is(.md-typeset__scrollwrap, pre > code):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .md-typeset .md-typeset__table {
   min-width: 0;
 }
@@ -611,6 +618,11 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   color: var(--color-text);
   font-size: inherit;
   padding: calc(var(--space-2) * var(--rem)) calc(var(--space-5) * var(--rem));
+}
+
+/* Material colours each callout type's border with a (0,3,0) selector; match it, and win by loading later. */
+.md-typeset :is(.admonition, details):is([class]) {
+  border-color: color-mix(in srgb, var(--callout) 30%, var(--color-border));
 }
 
 .md-typeset :is(.admonition, details):is(.tip, .hint, .important, .success, .check, .done) {
@@ -645,6 +657,8 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   padding-block: calc(var(--space-2) * var(--rem));
   padding-left: calc(var(--space-7) * var(--rem));
   padding-right: calc(var(--space-5) * var(--rem));
+  /* Long unbroken titles (e.g. "Source code in packages/…/cli.py") wrap instead of widening the page. */
+  overflow-wrap: anywhere;
 }
 
 .md-typeset :is(.admonition, details) > :is(.admonition-title, summary)::before {
@@ -868,6 +882,11 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   font-size: 0.7em;
   font-weight: 600;
   padding: 0 0.35em;
+}
+
+/* mkdocstrings draws "Source code in …" as a borderless, unpadded details block; keep its title inside. */
+.md-typeset .doc details.mkdocstrings-source > summary {
+  margin-inline: 0;
 }
 
 .md-typeset .doc-contents {
