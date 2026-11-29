@@ -10,3 +10,15 @@ description: API reference for the benchtop_core package.
 ::: benchtop_core
     options:
       show_root_heading: false
+
+## Versioned documents
+
+::: benchtop_core.schema
+    options:
+      heading_level: 3
+
+## Errors
+
+::: benchtop_core.errors
+    options:
+      heading_level: 3
