@@ -49,7 +49,7 @@ def doctor_output(*args: str) -> tuple[int, str]:
     return result.exit_code, result.output
 
 
-def failed_render(_backend: str | None) -> RenderOutcome:
+def failed_render(_backend: str | None, _fallback: bool) -> RenderOutcome:
     return RenderOutcome(ok=False, detail="RuntimeError: cannot initialize GLFW")
 
 
@@ -87,9 +87,9 @@ def test_required_failure_exits_one_and_shows_its_fix(use_report: UseReport) -> 
 def test_every_failure_and_warning_gets_a_fix_line(use_report: UseReport) -> None:
     report = use_report(
         python_version=lambda: (3, 11, 2),
-        ram_gb=lambda: 4.0,
+        ram_gib=lambda: 4.0,
         cpu_count=lambda: 2,
-        disk_free_gb=lambda _path: 1.0,
+        disk_free_gib=lambda _path: 1.0,
         render=failed_render,
     )
     _, out = doctor_output()
@@ -102,7 +102,7 @@ def test_every_failure_and_warning_gets_a_fix_line(use_report: UseReport) -> Non
 
 
 def test_warnings_alone_keep_exit_code_zero(use_report: UseReport) -> None:
-    use_report(ram_gb=lambda: 4.0, system=lambda: "Windows")
+    use_report(ram_gib=lambda: 4.0, system=lambda: "Windows")
     code, out = doctor_output()
     assert code == 0
     assert "✓ Ready: 9 passed, 2 warnings." in out
@@ -197,8 +197,8 @@ def test_doctor_help_explains_json_and_the_exit_status() -> None:
     ("overrides", "expected"),
     [
         ({}, "Ready: 11 passed."),
-        ({"ram_gb": lambda: 4.0}, "Ready: 10 passed, 1 warning."),
-        ({"ram_gb": lambda: 4.0, "cpu_count": lambda: 1}, "Ready: 9 passed, 2 warnings."),
+        ({"ram_gib": lambda: 4.0}, "Ready: 10 passed, 1 warning."),
+        ({"ram_gib": lambda: 4.0, "cpu_count": lambda: 1}, "Ready: 9 passed, 2 warnings."),
         (
             {"python_version": lambda: (3, 10, 0)},
             "Not ready: 1 required check failed. Apply the fixes above, then run: benchtop doctor",
