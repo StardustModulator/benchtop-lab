@@ -1,0 +1,184 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""The contract between a task and `BenchtopEnv`.
+
+A task says what the scene contains, how an episode starts, what the instruction is and when the episode
+has succeeded. The environment owns everything else: physics stepping, units, cameras, random streams,
+episode length and the Gymnasium API. Concrete tasks (`reach`, `push`, ...) subclass `Task`.
+
+The order of calls in one episode is:
+
+1. `sample_init(rng)` with the episode's `objects` stream, then the environment applies the returned
+   `InitState` (adding initial joint noise from its own `joints` stream).
+2. `instruction(rng)` with the `language` stream; the result becomes `env.task_description`.
+3. `begin_episode(model, data)` once the initial state is in place, to clear per-episode bookkeeping
+   such as hold counters.
+4. After every control step: `evaluate(model, data)`, then `metrics(model, data)`.
+"""
+
+from __future__ import annotations
+
+import math
+from abc import ABC, abstractmethod
+from dataclasses import dataclass, field
+from types import MappingProxyType
+from typing import TYPE_CHECKING, ClassVar
+
+from benchtop_sim.so101 import HOME, NUM_JOINTS
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    import mujoco
+    import numpy as np
+
+    from benchtop_sim.scene import SceneSpec
+
+__all__ = ["InitState", "ObjectPose", "Task", "TaskStatus"]
+
+Vec3 = tuple[float, float, float]
+Quat = tuple[float, float, float, float]
+
+
+@dataclass(frozen=True, slots=True)
+class ObjectPose:
+    """Where a movable object starts.
+
+    Attributes:
+        pos: Position of the object's centre in the world frame, metres.
+        quat: Orientation as a unit quaternion `(w, x, y, z)`.
+    """
+
+    pos: Vec3
+    quat: Quat = (1.0, 0.0, 0.0, 0.0)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "pos", tuple(float(v) for v in self.pos))
+        object.__setattr__(self, "quat", tuple(float(v) for v in self.quat))
+        pos: tuple[float, ...] = self.pos
+        quat: tuple[float, ...] = self.quat
+        if len(pos) != 3 or not all(math.isfinite(v) for v in self.pos):  # noqa: PLR2004
+            raise ValueError(f"ObjectPose: `pos` must be three finite numbers (metres), got {self.pos!r}.")
+        if len(quat) != 4 or not all(math.isfinite(v) for v in self.quat):  # noqa: PLR2004
+            raise ValueError(
+                f"ObjectPose: `quat` must be four finite numbers (w, x, y, z), got {self.quat!r}."
+            )
+        if abs(math.sqrt(sum(q * q for q in self.quat)) - 1.0) > 1e-6:  # noqa: PLR2004
+            raise ValueError(f"ObjectPose: `quat` must be a unit quaternion (w, x, y, z), got {self.quat!r}.")
+
+
+def _home() -> tuple[float, ...]:
+    return HOME
+
+
+@dataclass(frozen=True, slots=True)
+class InitState:
+    """The initial state a task asks for, before the environment's joint noise.
+
+    Attributes:
+        joints: Arm joint targets in LeRobot units (degrees; gripper 0 to 100), in `JOINTS` order.
+            Defaults to `HOME`.
+        objects: Start poses of movable objects by name. Objects left out start where their
+            `ObjectSpec` puts them.
+
+    Examples:
+        >>> InitState(objects={"cube": ObjectPose((0.25, 0.0, 0.015))}).joints == HOME
+        True
+    """
+
+    joints: tuple[float, ...] = field(default_factory=_home)
+    objects: Mapping[str, ObjectPose] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "joints", tuple(float(v) for v in self.joints))
+        object.__setattr__(self, "objects", MappingProxyType(dict(self.objects)))
+        if len(self.joints) != NUM_JOINTS or not all(math.isfinite(v) for v in self.joints):
+            raise ValueError(
+                f"InitState: `joints` must be {NUM_JOINTS} finite numbers in LeRobot units "
+                f"(degrees, gripper 0-100), got {self.joints!r}."
+            )
+        for name, pose in self.objects.items():
+            if not isinstance(pose, ObjectPose):
+                raise ValueError(
+                    f"InitState: the pose of {name!r} must be an `ObjectPose`, got {type(pose).__name__}."
+                )
+
+    def __hash__(self) -> int:
+        return hash((self.joints, tuple(sorted(self.objects.items()))))
+
+
+@dataclass(frozen=True, slots=True)
+class TaskStatus:
+    """What a task reports about the state after one control step.
+
+    Attributes:
+        success: Whether the full success condition holds now (including any hold or resting window).
+        stage: The furthest of the task's `stages` the current state shows, or `None` if none yet. The
+            environment remembers the furthest stage of the whole episode.
+        failure_flags: Names of failure modes seen in this step, e.g. `"dropped"` (see PLAN §7.4).
+    """
+
+    success: bool
+    stage: str | None = None
+    failure_flags: frozenset[str] = frozenset()
+
+
+class Task(ABC):
+    """Base class of every Benchtop task.
+
+    Subclasses set the three class attributes and implement `scene_spec`, `instruction` and `evaluate`.
+    A task instance belongs to one environment; it may keep per-episode state, cleared in `begin_episode`.
+
+    Attributes:
+        name: Short identifier, e.g. `"reach"`. Also `env.task`, the name LeRobot reports.
+        stages: Ordered stage names, e.g. `("reach", "hold")`; the last one is reached on success.
+        episode_length: Default step limit at 30 fps; the episode is truncated when it runs out.
+    """
+
+    name: ClassVar[str]
+    stages: ClassVar[tuple[str, ...]]
+    episode_length: ClassVar[int]
+
+    @abstractmethod
+    def scene_spec(self) -> SceneSpec:
+        """Return the scene: the arm, the table and the task's objects, cameras and lights."""
+
+    @abstractmethod
+    def instruction(self, rng: np.random.Generator) -> str:
+        """Return the natural-language instruction of the episode, e.g. `"Touch the red sphere."`.
+
+        Args:
+            rng: The episode's `language` stream, for tasks with several wordings.
+        """
+
+    def sample_init(self, rng: np.random.Generator) -> InitState:
+        """Sample the initial state of an episode.
+
+        The default starts at `HOME` with every object where its `ObjectSpec` puts it.
+
+        Args:
+            rng: The episode's `objects` stream. Use only this generator.
+        """
+        del rng
+        return InitState()
+
+    def begin_episode(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:  # noqa: B027
+        """Clear per-episode state; called after the initial state is applied and before the first step.
+
+        The default does nothing.
+        """
+
+    @abstractmethod
+    def evaluate(self, model: mujoco.MjModel, data: mujoco.MjData) -> TaskStatus:
+        """Check the success condition and the stage after one control step.
+
+        Called exactly once per step, so it may count consecutive steps for hold windows.
+        """
+
+    def metrics(self, model: mujoco.MjModel, data: mujoco.MjData) -> Mapping[str, float]:
+        """Return task-specific metrics after a step (merged into `info["metrics"]`).
+
+        The default reports none. Names must not clash with the environment's own metrics.
+        """
+        del model, data
+        return {}

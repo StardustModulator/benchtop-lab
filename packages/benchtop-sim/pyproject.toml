@@ -26,6 +26,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
+    "gymnasium>=1.1.1,<2",
     "mujoco>=4.0,<4.1",
     "numpy>=2.1",
 ]

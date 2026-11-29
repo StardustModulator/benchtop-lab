@@ -366,12 +366,14 @@ requires-dist = [
 name = "benchtop-sim"
 source = { editable = "packages/benchtop-sim" }
 dependencies = [
+    { name = "gymnasium" },
     { name = "mujoco" },
     { name = "numpy" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "gymnasium", specifier = ">=1.1.1,<2" },
     { name = "mujoco", specifier = ">=4.0,<4.1" },
     { name = "numpy", specifier = ">=2.1" },
 ]
