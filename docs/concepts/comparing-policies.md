@@ -17,8 +17,8 @@ estimate* and *confidence interval* are new.
 ## The overlap trap
 
 The tempting shortcut is to put the two Wilson intervals side by side and call it a tie whenever they overlap.
-That shortcut is wrong in both directions: an overlap does not mean the rates are equal, and the overlap test
-misses real differences because it is far stricter than a 95% test of the difference.
+That shortcut errs one way: overlapping intervals do not mean the rates are equal, and the overlap test misses
+real differences because it is far stricter than a 95% test of the difference.
 
 !!! question "Predict"
 
@@ -98,8 +98,8 @@ Wilson page: it assumes both observed rates hold exactly, so a real comparison s
   suite ([PLAN §7.5](../PLAN.md#75-comparisons)).
 - Report cards say "A has the higher success rate" only when the interval excludes zero, and otherwise say the
   episodes cannot tell the policies apart. They never call a winner from overlapping intervals.
-- The module that produces these sentences, `benchtop_core.stats`, is tested against every published value in
-  Newcombe's Table II.
+- The module that produces these sentences, `benchtop_core.stats`, is tested against every method-10 (hybrid
+  score) value in Newcombe's Table II.
 
 ## Limits to keep in mind
 

@@ -4,19 +4,22 @@
 
 import math
 
-from hypothesis import assume, given
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from benchtop_core.stats import (
     episodes_for_width,
     episodes_to_clear,
     min_successes,
+    newcombe_bounds,
     newcombe_interval,
+    wilson_bounds,
     wilson_interval,
     z_value,
 )
-from benchtop_core.stats.intervals import newcombe_bounds, wilson_bounds
 
+# Fixed examples and no deadline, so CI cannot flake and a failure reproduces (as in benchtop-sim's tests).
+DETERMINISTIC = settings(derandomize=True, deadline=None)
 TRIALS = st.integers(min_value=1, max_value=5000)
 CONFIDENCE = st.floats(min_value=0.5, max_value=0.999)
 FRACTION = st.floats(min_value=0.0, max_value=1.0)
@@ -28,6 +31,7 @@ def counts(draw: st.DrawFn) -> tuple[int, int]:
     return draw(st.integers(min_value=0, max_value=trials)), trials
 
 
+@DETERMINISTIC
 @given(counts(), CONFIDENCE)
 def test_wilson_lies_in_zero_one_and_contains_the_point_estimate(
     pair: tuple[int, int], confidence: float
@@ -37,6 +41,7 @@ def test_wilson_lies_in_zero_one_and_contains_the_point_estimate(
     assert 0.0 <= interval.low <= successes / trials <= interval.high <= 1.0
 
 
+@DETERMINISTIC
 @given(counts(), CONFIDENCE)
 def test_wilson_bounds_never_decrease_with_more_successes(pair: tuple[int, int], confidence: float) -> None:
     successes, trials = pair
@@ -47,6 +52,7 @@ def test_wilson_bounds_never_decrease_with_more_successes(pair: tuple[int, int],
     assert more.high >= fewer.high
 
 
+@DETERMINISTIC
 @given(counts(), st.integers(min_value=2, max_value=20))
 def test_wilson_narrows_with_more_episodes_at_the_same_rate(pair: tuple[int, int], factor: int) -> None:
     successes, trials = pair
@@ -57,6 +63,7 @@ def test_wilson_narrows_with_more_episodes_at_the_same_rate(pair: tuple[int, int
     assert scaled.high <= base.high + 1e-12
 
 
+@DETERMINISTIC
 @given(counts(), CONFIDENCE, CONFIDENCE)
 def test_wilson_intervals_are_nested_by_confidence(
     pair: tuple[int, int], first: float, second: float
@@ -69,6 +76,7 @@ def test_wilson_intervals_are_nested_by_confidence(
     assert wide.high >= narrow.high - 1e-12
 
 
+@DETERMINISTIC
 @given(counts(), counts(), CONFIDENCE)
 def test_newcombe_contains_the_observed_difference_and_stays_in_range(
     a: tuple[int, int], b: tuple[int, int], confidence: float
@@ -79,6 +87,7 @@ def test_newcombe_contains_the_observed_difference_and_stays_in_range(
     assert difference - 1e-12 <= interval.high <= 1.0
 
 
+@DETERMINISTIC
 @given(counts(), counts())
 def test_newcombe_moves_with_each_policy_in_the_right_direction(
     a: tuple[int, int], b: tuple[int, int]
@@ -93,6 +102,7 @@ def test_newcombe_moves_with_each_policy_in_the_right_direction(
     assert better_b.high <= base.high + 1e-12
 
 
+@DETERMINISTIC
 @given(counts(), counts())
 def test_newcombe_is_antisymmetric(a: tuple[int, int], b: tuple[int, int]) -> None:
     forward = newcombe_interval(*a, *b)
@@ -101,6 +111,7 @@ def test_newcombe_is_antisymmetric(a: tuple[int, int], b: tuple[int, int]) -> No
     assert math.isclose(backward.high, -forward.low, abs_tol=1e-12)
 
 
+@DETERMINISTIC
 @given(FRACTION, st.integers(min_value=1, max_value=10**6), st.integers(min_value=1, max_value=10**6))
 def test_wilson_width_shrinks_and_lower_bound_rises_with_episodes(
     rate: float, first: int, second: int
@@ -116,6 +127,7 @@ def test_wilson_width_shrinks_and_lower_bound_rises_with_episodes(
     assert high_more <= high_few + 1e-12
 
 
+@DETERMINISTIC
 @given(
     FRACTION, FRACTION, st.integers(min_value=1, max_value=10**6), st.integers(min_value=1, max_value=10**6)
 )
@@ -131,6 +143,7 @@ def test_newcombe_moves_away_from_zero_with_episodes(
     assert high_more <= high_few + 1e-12
 
 
+@DETERMINISTIC
 @given(st.integers(min_value=1, max_value=400), FRACTION)
 def test_min_successes_is_the_boundary_of_passing(trials: int, threshold: float) -> None:
     needed = min_successes(trials, threshold)
@@ -141,6 +154,7 @@ def test_min_successes_is_the_boundary_of_passing(trials: int, threshold: float)
         assert needed == 0 or wilson_interval(needed - 1, trials).low < threshold
 
 
+@DETERMINISTIC
 @given(st.integers(min_value=1, max_value=400), FRACTION, FRACTION)
 def test_min_successes_never_decreases_with_a_stricter_threshold(
     trials: int, first: float, second: float
@@ -152,6 +166,7 @@ def test_min_successes_never_decreases_with_a_stricter_threshold(
         assert needed_easy <= needed_hard
 
 
+@DETERMINISTIC
 @given(FRACTION, st.floats(min_value=0.02, max_value=1.0), st.floats(min_value=0.02, max_value=1.0))
 def test_a_narrower_target_never_needs_fewer_episodes(rate: float, first: float, second: float) -> None:
     narrow, wide = sorted((first, second))
@@ -161,6 +176,7 @@ def test_a_narrower_target_never_needs_fewer_episodes(rate: float, first: float,
     assert needed_wide <= needed_narrow
 
 
+@DETERMINISTIC
 @given(st.floats(min_value=0.05, max_value=1.0), st.floats(min_value=0.0, max_value=0.95))
 def test_a_higher_rate_never_needs_more_episodes_to_clear(rate: float, threshold: float) -> None:
     assume(rate - threshold > 0.02)
