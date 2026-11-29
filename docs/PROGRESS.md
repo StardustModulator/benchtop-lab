@@ -129,9 +129,9 @@ Template for each entry (newest first):
 - Dependencies added: `pyyaml` (MIT) to `benchtop-grade` (already in the lock through LeRobot and the dev group);
   dev group `jsonschema` (MIT; brings `attrs`, `referencing`, `rpds-py`, `jsonschema-specifications`, all MIT)
   and `types-jsonschema` (Apache-2.0).
-- Tests: full gate green (see the PR for the final counts): ruff, ruff format, mypy --strict, lint-imports
-  (4/4 kept), pytest with coverage ≥ 98%, slow, `mkdocs build --strict` + `check_site`, schemas `--check`,
-  `uv lock --check`, pre-commit. Rubric tests cover the §5.1 example, P1/P4/P5/P6-style rubrics and 80+ invalid
+- Tests (after rebasing onto S06): 1261/1261 passed, coverage 98.6%; slow 2/2; render 19/19 (`MUJOCO_GL=egl`);
+  ruff, ruff format, mypy --strict, lint-imports (4/4 kept), `mkdocs build --strict` + `check_site`, schemas
+  `--check`, `uv lock --check` and pre-commit clean. Rubric tests cover the §5.1 example, P1/P4/P5/P6-style rubrics and 80+ invalid
   rubrics; results tests cover every consistency rule both ways.
 - Acceptance: invalid rubrics fail with located, actionable messages; schema snapshot tests guard the
   published files; migration hooks are tested with a three-version toy chain.
