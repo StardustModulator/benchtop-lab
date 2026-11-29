@@ -603,7 +603,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   min-width: 0;
 }
 
-/* Numbers with their uncertainty: `0.82 [0.74, 0.88]{ .interval }` */
+/* Numbers with their uncertainty: `0.82 <span class="interval">[0.74, 0.88]</span>` */
 .md-typeset .interval {
   color: var(--color-text-muted);
   font-family: var(--font-mono);
