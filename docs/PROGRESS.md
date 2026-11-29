@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M1 Sim core (M0 Foundations complete) |
-| Next session | **S07 · `reach` task, seed splits, performance** (S06 done) |
-| Sessions done | 6 / 70 (S01–S06; + 0 contingency used of ~7) |
-| Percent complete | 8.6% |
-| Estimated sessions remaining | 64 |
-| Estimated build time remaining | ~13 five-hour usage windows (64 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S06 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M1 Sim core and M4 Grader (parallel lanes; M0 Foundations complete) |
+| Next session | **S07 · `reach` task, seed splits, performance** (sim lane) and **S24 · Statistics** (grader lane) |
+| Sessions done | 7 / 70 (S01–S06, S23; + 0 contingency used of ~7) |
+| Percent complete | 10.0% |
+| Estimated sessions remaining | 63 |
+| Estimated build time remaining | ~13 five-hour usage windows (63 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S23 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 2/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
-| M4 Grader | S23–S30 | 0/8 | not started |
+| M4 Grader | S23–S30 | 1/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 0/5 | not started |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -47,6 +47,14 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D6 | Contact email for conduct/security reports (optional) | S70 |
 
 ## Ideas and follow-ups (not in the current plan)
+
+- **S24: recompute interval bounds on load.** `SuiteResult.lb95/ub95` and `Comparison.diff_lb95/ub95` are only
+  checked to contain their estimate (S23). Once `benchtop_core` has the Wilson and Newcombe functions, make the
+  models recompute them from the counts (within rounding) so an edited bound is refused, and update the
+  "File formats" docs page and ADR-013, which say this check is pending.
+- **S25: resume needs its own record.** `Results` requires a grade and `n == len(episodes)`, and `EpisodeRecord`
+  does not carry its policy or suite. Checkpoint partial runs as a separate versioned record (policy, suite,
+  episode), not by loosening `Results`.
 
 - **Default torch flavour (needs an ADR).** `uv sync --all-packages --all-groups` (CLAUDE.md gate, `make
   setup`) installs PyPI's CUDA torch on Linux (several GB) because LeRobot depends on torch without an extra;
@@ -91,6 +99,61 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S23 · Data models — DONE
+- Date (IST): 2026-11-29 21:39–22:40 (lane 1, in parallel with S04 and S06).
+- Branch / PR: `session/S23-data-models` → PR (see below), landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_core.schema`: `StrictModel` (frozen, no unknown fields, no NaN/inf) and `VersionedModel`
+    (`schema_version: Literal[N]`, `schema_migrations` chain checked at class creation, step-by-step upgrade
+    before validation, newer files refused with an upgrade hint, failing migrations reported as validation
+    errors). `parse_document` lists every problem as `location: message`; `raise_problems` lets cross-field
+    validators report several problems at their own locations. JSON Schema descriptions come from each model's
+    `Attributes:` docstring. `EnvironmentFingerprint` now uses the base.
+  - `benchtop_grade.models`: `Rubric`, `Suite`, four criterion kinds (`metric`, `artifact`, `reflection`,
+    `check`; discriminated by key), five artifact kinds, `Reflection`, `Check`, `GradeCriteria` (`pass:` alias);
+    `Results`, `PolicyRecord`, `SuiteResult` (with `StageCount` funnel rows), `EpisodeRecord`, `EpisodeMetrics`,
+    `Comparison`, `CriterionResult`, `Grade`, `achieved_level`, `compare`; `Fingerprint` is the core
+    `EnvironmentFingerprint`. Cross-references, metric/task applicability and summary consistency are checked on
+    load (ADR-013).
+  - `benchtop_grade.documents`: `load_rubric` (duplicate keys and unsafe tags refused, merge keys kept, an
+    unquoted `>=` explained), `load_results` (duplicate keys and NaN refused), atomic `write_results` (fsync,
+    normal file mode), `file_sha256`. `benchtop_grade.examples`: the ARCHITECTURE §5.1 rubric and a consistent
+    results document for tests, reports and docs.
+  - `python -m benchtop_grade.schemas [--check]` writes `docs/reference/schemas/{rubric,results}.schema.json`
+    (draft 2020-12, `$id` on the docs site, every field described); a snapshot test fails while they are stale.
+  - Docs: "File formats" reference page (nav, reference index), API pages for the new modules and
+    `benchtop_core.schema`/`errors`. Checked by screenshot at 320 px light, 375 px dark, 768 px light, 1280 px
+    light and dark; no new CSS, so axe was not re-run (S04's run covers the components used).
+  - ADR-013: grader data model v1 (S06 took ADR-011 and ADR-012 in parallel).
+- Dependencies added: `pyyaml` (MIT) to `benchtop-grade` (already in the lock through LeRobot and the dev group);
+  dev group `jsonschema` (MIT; brings `attrs`, `referencing`, `rpds-py`, `jsonschema-specifications`, all MIT)
+  and `types-jsonschema` (Apache-2.0).
+- Tests: full gate green (see the PR for the final counts): ruff, ruff format, mypy --strict, lint-imports
+  (4/4 kept), pytest with coverage ≥ 98%, slow, `mkdocs build --strict` + `check_site`, schemas `--check`,
+  `uv lock --check`, pre-commit. Rubric tests cover the §5.1 example, P1/P4/P5/P6-style rubrics and 80+ invalid
+  rubrics; results tests cover every consistency rule both ways.
+- Acceptance: invalid rubrics fail with located, actionable messages; schema snapshot tests guard the
+  published files; migration hooks are tested with a three-version toy chain.
+- Reviewer: one pass, CHANGES REQUIRED (1 Must fix: the stage funnel's order came from JSON key order; 8 Should
+  fix). All fixed with regression tests: funnel is a list and required when stages were reached; `met` must
+  match the observed value; `official` required; located cross-field errors; migration errors wrapped;
+  `group_by: instruction` and `language` input limited to `sort`; control characters and empty paths refused;
+  results files get a normal mode and are fsynced. Nits fixed: reversed comparison pairs, UNC/`file:` refs,
+  docs-page example tested, `results.py` split (`grade.py`), schema CLI refuses to write outside the repo root.
+  Declined: strict types for seeds and counts in results (runners pass numpy scalars; consistency checks already
+  catch edits). Deferred: Wilson/Newcombe recomputation (S24) and a resume record (S25), see follow-ups.
+- Next: S24 Statistics (grader lane); S06/S07 continue the sim lane.
+- Blockers: none new. D7 and D8 still wait on the owner.
+- Notes for next session:
+  - New file formats: add a `VersionedModel` in the owning package, put it in that package's schema export (or
+    reuse `benchtop_grade.schemas` as the pattern) and document fields in `Attributes:`; the schema tests reject
+    an undescribed field.
+  - Cross-field validators should collect `(location, message)` pairs and call `raise_problems` so users see
+    one located line per problem.
+  - Test files run with `--import-mode=importlib`, so tests cannot import each other; shared fixtures for grader
+    documents live in `benchtop_grade.examples`.
+- Usage: stopped early due to usage limit? no
 
 ### S06 · `BenchtopEnv` base and determinism — DONE
 - Date (IST): 2026-11-29 19:34–22:30
