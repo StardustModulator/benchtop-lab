@@ -8,20 +8,20 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M0 Foundations |
-| Next session | **S03 · Compat layer v0 and `benchtop doctor`** |
-| Sessions done | 2 / 70 (+ 0 contingency used of ~7) |
-| Percent complete | 2.9% |
-| Estimated sessions remaining | 68 |
-| Estimated build time remaining | ~14 five-hour usage windows (68 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3–4 days (~4.8 windows a day; ~14 windows ≈ 70% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S02 merge, PR #2 (see session log) |
+| Current milestone | M0 Foundations (S03, S04 in parallel lanes) and M1 Sim core |
+| Next session | **S06 · `BenchtopEnv` base and determinism** (S03 and S04 run in parallel lanes) |
+| Sessions done | 3 / 70 (S01, S02, S05; + 0 contingency used of ~7) |
+| Percent complete | 4.3% |
+| Estimated sessions remaining | 67 |
+| Estimated build time remaining | ~13–14 five-hour usage windows (67 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3–4 days (~4.8 windows a day; ~14 windows ≈ 70% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S05 merge, PR #4, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 2/4 | in progress |
-| M1 Sim core | S05–S09 | 0/5 | not started |
+| M1 Sim core | S05–S09 | 1/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
 | M4 Grader | S23–S30 | 0/8 | not started |
@@ -50,8 +50,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - S04 `tools/bump_version.py`: pin inter-package dependencies as `==<shared version>` so PyPI installs keep the
   six packages in lockstep (today they depend on each other unpinned; the workspace keeps them aligned locally).
 - README still carries the "Status: planning" badge and note; refresh it when the docs site lands (S04).
-- Remove the `|| [ $$? -eq 5 ]` guards from `make test-slow` / `test-render` once tests with those markers exist
-  (S05 for render, S03 or S05 for slow), so an accidentally empty suite fails again.
+- Remove the `|| [ $$? -eq 5 ]` guard from `make test-slow` once `slow` tests exist (S03 or S06), so an
+  accidentally empty suite fails again (S05 removed the `test-render` guard).
 - Freeze pre-commit hook revisions to commit SHAs (`pre-commit autoupdate --freeze`) so local hooks match the
   SHA-pinning rule used for workflows; it also bumps versions, so do it as its own small change.
 - Nightly: add an issue-on-failure or badge check once there is something long-running to watch (S09 onwards).
@@ -74,6 +74,53 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S05 · SO-101 model and scene builder — DONE
+- Date (IST): 2026-11-23 18:41–20:57 and 2026-11-29 17:08–17:35 (cut off, runner WIP checkpoints), resumed
+  2026-11-29 18:25–19:19
+- Branch / PR: `session/S05-so101-scene-builder` → PR #4, rebase-merged by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - Vendored MuJoCo Menagerie `robotstudio_so101` **unmodified** at commit `370c439` (committed 2026-11-10) under
+    `benchtop_sim/assets/robotstudio_so101/`: `so101.xml`, 19 meshes, upstream `LICENSE` (Apache-2.0), README,
+    CHANGELOG; `UPSTREAM.md` (commit, date, derivation from TheRobotStudio SO-ARM100, what was not copied, how
+    to update) and `SHA256SUMS` (recomputed by a test). NOTICE lists it.
+  - `benchtop_sim.so101`: `JOINTS`, `JOINT_NAMES` (`<joint>.pos`), read-only `LEROBOT_SIM`, `HOME`, the joint
+    limits table (actuator `ctrlrange`, checked against the compiled model) and `so101_model_path()`.
+  - `benchtop_sim.units`: `lerobot_to_ctrl` / `ctrl_to_lerobot`, the only unit conversion: arm degrees ↔
+    radians, gripper 0–100 linear onto its `ctrlrange`, targets clipped, readings not clipped. Verified against
+    the official Space's `env.py` (revision `c21b5b5`, `_World.to_ctrl` / `joint_state`); its bundled Menagerie
+    commit `0059d43` has identical `ctrlrange`s and joint ranges. Golden vectors in `test_units.py`.
+  - `benchtop_sim.scene`: frozen, validated, hashable `SceneSpec`, `RobotSpec`, `TableSpec`, `CameraSpec`,
+    `LightSpec`, `ObjectSpec` with errors that name the field and the fix.
+  - `benchtop_sim.builder`: `build_spec` / `build_model` with `mujoco.MjSpec`: arm on a table mount (pose
+    composed with the root body's own pose, `mount` site), `front` camera plus the upstream wrist camera renamed
+    `wrist`, key and fill lights, floor, sky, offscreen buffer for 640×480, task objects (box, sphere, cylinder;
+    movable or static; colliding or marker). The arm's joints are always `qpos[0:6]`.
+  - Render tests (`render` marker): 128×128 `front` and `wrist` images are non-empty, follow the arm pose and repeat
+    exactly, and the full 480×640 size renders; `make
+    test-render` no longer accepts an empty suite. Package README documents the API and the vendored model.
+  - Review fixes: read-only `LEROBOT_SIM`, mount-pose composition, name-clash-only rename hint, value hashing,
+    derandomized hypothesis tests, a test that runs every docstring example, and reuse/gitleaks now scan the
+    vendored files (only fixers and the large-file guard skip them).
+- New dependencies (benchtop-sim): `mujoco` 4.0.x (Apache-2.0; pulls `mujoco-core`/`-studio`/`-studio-wasm`,
+  Apache-2.0, plus `glfw` MIT, `PyOpenGL` BSD, `websockets` BSD-3-Clause), `numpy` (BSD-3-Clause).
+- Tests: 258/258 fast (coverage 99.81%), render 8/8 (EGL), slow 0/0 (none yet); `ruff`, `ruff format`, `mypy --strict`,
+  `lint-imports` (4/4 contracts) and all 15 pre-commit hooks clean. Reviewer: 1 Must fix (this entry) and 6
+  Should fix and 8 nits, all fixed.
+- Next: S06 `BenchtopEnv` base and determinism.
+- Blockers: none.
+- Notes for next session:
+  - Design note (not a spec change): the builder edits the arm's **own** `MjSpec` instead of `MjSpec.attach`ing
+    it into a new spec. That keeps upstream's physics options, defaults and contact tuning and leaves joint
+    names unprefixed; parity tests in `test_builder.py` (options, joints, actuators, collision geometry, forward
+    kinematics) guard it. Do not "fix" it to `attach`.
+  - World frame: table top is `z = 0`, arm base at the origin reaching towards `+x`; objects are added after the
+    arm, so `qpos[0:6]` / `ctrl[0:6]` are always the arm in `JOINTS` order. Use `lerobot_to_ctrl` for every
+    action and `ctrl_to_lerobot` for `agent_pos`; never convert units elsewhere.
+  - Substeps for S06: `round(1 / (30 · model.opt.timestep))` as the Space does (upstream timestep 0.005 s → 7 substeps per 30 fps step).
+  - `HOME` matches the Space; the Space adds ±2 (deg / %) uniform reset noise, which S06/S08 may mirror.
+  - The `test-slow` empty-suite guard is still in the Makefile (no `slow` tests yet).
+- Usage: stopped early due to usage limit? Earlier runs yes (two runner checkpoints); this run no.
 
 ### S02 · Continuous integration and repo hygiene — DONE
 - Date (IST): 2026-11-23 17:56–18:09
