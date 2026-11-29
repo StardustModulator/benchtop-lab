@@ -19,14 +19,6 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
-# Vendored, unmodified: MuJoCo Menagerie's SO-101 model (see UPSTREAM.md next to it, and NOTICE). Listed last so
-# it wins over the Markdown rule above for upstream's README and CHANGELOG; our UPSTREAM.md carries its own header.
-[[annotations]]
-path = "packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/**"
-precedence = "closest"
-SPDX-FileCopyrightText = "TheRobotStudio and The MuJoCo Menagerie Authors"
-SPDX-License-Identifier = "Apache-2.0"
-
 # Vendored fonts for the docs site (self-hosted, no CDN). Unmodified upstream WOFF2 files under the SIL Open Font
 # License 1.1; each directory keeps its upstream licence as OFL.txt and an UPSTREAM.md provenance record.
 [[annotations]]
@@ -46,3 +38,11 @@ path = ["docs/assets/fonts/source-serif-4/*.woff2", "docs/assets/fonts/source-se
 precedence = "override"
 SPDX-FileCopyrightText = "2014-2023 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'"
 SPDX-License-Identifier = "OFL-1.1"
+
+# Vendored, unmodified: MuJoCo Menagerie's SO-101 model (see UPSTREAM.md next to it, and NOTICE). Listed last so
+# it wins over the Markdown rule above for upstream's README and CHANGELOG; our UPSTREAM.md carries its own header.
+[[annotations]]
+path = "packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "TheRobotStudio and The MuJoCo Menagerie Authors"
+SPDX-License-Identifier = "Apache-2.0"

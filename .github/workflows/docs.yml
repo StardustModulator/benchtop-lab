@@ -23,6 +23,8 @@ concurrency:
 env:
   FORCE_COLOR: "1"
   UV_NO_PROGRESS: "1"
+  # The setup action installs CPU torch; a plain `uv run` would re-sync PyPI's CUDA build over it.
+  UV_NO_SYNC: "1"
 
 jobs:
   build:
