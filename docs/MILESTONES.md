@@ -38,47 +38,38 @@ and, for design changes, DECISIONS.md; never commit secrets.
 
 **Size.** 70 planned sessions + ~7 contingency = **~77 sessions**.
 
-**Capacity (revised 23 Nov after the first measured runs).** Claude Max gives a usage allowance per rolling
-5-hour window *and* a weekly allowance, shared with the owner's own Claude use. Builds run **only at night, 23:00–07:00
-IST**, so each night has at most two windows (about 23:00–04:00 and 04:00–07:00). Measured on 23 Nov: one 5-hour
-window is about 5% of the weekly allowance, so two windows a night is about 10% a week-night and the **5-hour window,
-not the weekly allowance, is the binding limit**. Per token, the top model used roughly 4–6× more of the window
-than `opus` (S01 on opus: complete in 8% of a window; S03–S05 on the top model: about 27% each, unfinished). The
-runner therefore picks a model per session (default `opus`; the top model only for the hardest sessions; `sonnet`
-for mechanical ones), keeps context small (CLAUDE.md "Working efficiently") and runs up to 3 lanes on a dependency
-graph that also lets the M7–M10 project sessions run in parallel. Gates are unchanged for every model.
+**Capacity (revised 29 Nov).** Claude Max gives a usage allowance per rolling 5-hour window *and* a weekly
+allowance, shared with the owner's own Claude use. Builds run **whenever the owner says go and stop only on his
+"pause"** (no fixed night window). Measured on 23 Nov: one 5-hour window is about 5% of the weekly allowance, and S01
+on plain `opus` finished in about 8% of a window. From 29 Nov every session and every subagent runs on **Opus 5.5
+(`claude-opus-5-5`) at high effort** (owner decision), which costs more per session than default-effort opus; we
+plan on ~5 finished sessions per window across up to 3 lanes on the dependency graph (context kept small per
+CLAUDE.md "Working efficiently"). 68 sessions left ≈ 14 windows (range 11–20 with contingency), about 3–4 days of
+non-stop running. Gates are unchanged.
 
-**Duration.** 68 sessions left after S02, plus ~7 contingency. A simulation of the nightly schedule (3 lanes, the
-dependency graph, measured usage per model) gives 7–9 nights; with real-world friction (rebase conflicts, red CI,
-partial sessions, contingency) we plan for **about 11 nights** (range 8–14), i.e. v1.0.0 ready around **4 Dec 2026**
-(range 1–7 Dec). Release tags still wait for the owner's approval.
+**Duration.** 68 sessions left after S02, plus ~7 contingency: about **14 five-hour windows** (range 11–20). Running
+non-stop from the owner's go on 29 Nov 2026, v1.0.0 is expected around **3 Dec 2026** (range 2–6 Dec); the owner's own
+Claude use or the weekly cap would push it later. Release tags still wait for the owner's approval.
 
-**Projected milestone dates** (expected case, morning the night's run ends):
+**Projected milestone dates** (expected case, non-stop from 29 Nov):
 
 | Milestone | Last session | Projected finish |
 | --- | --- | --- |
-| M0 Foundations | S04 | 24 Nov |
-| M1 Sim core | S09 | 25–26 Nov |
-| M2 Task suite | S16 | 27 Nov |
-| M3 Experts and demos | S22 | 27–28 Nov |
-| M4 Grader (v0.1.0) | S30 | 28–29 Nov |
-| M5 Dataset doctor | S35 | 28 Nov |
-| M6 Reference baselines | S40 | 29–30 Nov |
+| M0 Foundations | S04 | 29 Nov |
+| M1 Sim core | S09 | 30 Nov |
+| M2 Task suite | S16 | 30 Nov |
+| M3 Experts and demos | S22 | 1 Dec |
+| M4 Grader (v0.1.0) | S30 | 1 Dec |
+| M5 Dataset doctor | S35 | 1 Dec |
+| M6 Reference baselines | S40 | 2 Dec |
 | M7 Projects P0–P4 | S50 | 2 Dec |
 | M8 Projects P5–P7 | S57 | 3 Dec |
-| M9 Hardware path | S62 | 2–3 Dec |
-| M10 v1.0.0 | S70 | 4 Dec (1–7 Dec) |
+| M9 Hardware path | S62 | 3 Dec |
+| M10 v1.0.0 | S70 | 3 Dec (2–6 Dec) |
 
-**Daily schedule (IST, Asia/Kolkata):**
-
-| Time (IST) | Run |
-| --- | --- |
-| 23:00–07:00 | Build lanes are topped up every 30 minutes; no new session starts after about 06:15 or when the 5-hour window is ≥ 85% used; everything stops and checkpoints at 07:00 |
-| 07:00–23:00 | Reserved for the owner's own Claude use; no builds |
-| 21:00 | Daily update to the owner (no build) |
-
-If the owner uses Claude shortly before 23:00, that 5-hour window carries into the night and the first lanes stop
-earlier. This is accepted: the owner's work always comes first. "Pause" stops everything until the next night.
+**Schedule.** Builds run when the owner says go: the runner keeps up to 3 lanes filled, starts no new session when
+the 5-hour window is ≥ 85% used, and resumes after the reset. "Pause" stops every lane immediately and checkpoints
+work in progress; nothing restarts until the owner says go again. A daily update goes to the owner at 21:00 IST.
 
 **Runner rules** (implemented on the build machine, outside this repo):
 - One session per lane at a time: `claude -p "/session SNN" --model <per-session model> --permission-mode

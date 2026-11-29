@@ -47,9 +47,18 @@ Read these before doing anything (only the parts you need; see "Working efficien
 - Do not loop on retries. If the same failure persists after two genuine fix attempts, record it as a blocker.
 - Prefer targeted test runs while iterating (`uv run pytest packages/benchtop-sim -x -q`), full gate once at the end.
 
+## Model, effort and depth
+
+Every session and every subagent runs on Opus 5.5 (`claude-opus-5-5`) at high effort (owner decision, 29 Nov 2026;
+the runner pins it). Use that depth: think the design through before editing, test edge cases and failure paths,
+and finish the milestone to every Acceptance item in MILESTONES.md rather than stopping at "mostly works". A session
+is DONE only when every Task and Acceptance item is met, the full gate and CI are green, the reviewer has no open
+Must fix, and PROGRESS.md is updated. On resume, fix hook/CI findings on the branch (including red nightly jobs)
+before any new work. If time or usage runs short, ship less scope at full quality and mark PARTIAL; never lower the bar.
+
 ## Working efficiently (usage budget)
 
-The Claude usage allowance, not wall-clock time, decides how many sessions finish per night. Every token you add to
+The Claude usage allowance, not wall-clock time, decides how many sessions finish per usage window. Every token you add to
 the context is re-read on every later turn, so keep the context small. This changes how you work, never what you
 ship: the gate, tests, review and the UI bar are unchanged.
 
