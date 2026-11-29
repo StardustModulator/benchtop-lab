@@ -11,11 +11,11 @@ from pydantic import AfterValidator, Field, StringConstraints
 from benchtop_core.schema import StrictModel
 
 __all__ = [
+    "BOUND_TOLERANCE",
     "DEFAULT_POLICY",
     "FAILURE_CATEGORIES",
     "PERTURBATION_FAMILIES",
     "TASK_NAMES",
-    "BOUND_TOLERANCE",
     "TOLERANCE",
     "Count",
     "FailureCategory",
