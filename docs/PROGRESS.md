@@ -125,8 +125,7 @@ Template for each entry (newest first):
 - New dependency (benchtop-sim): `gymnasium>=1.4,<2` (1.4.0, MIT; pulls `cloudpickle` BSD-3-Clause,
   `farama-notifications` MIT; `typing-extensions` PSF-2.0 was already locked). The lock also re-resolved an
   unrelated `cuda-toolkit` marker.
-- Tests: 367/367 fast before the rebase (coverage 99.27%), render 17/17 (EGL), slow 1/1 in S06's own suite;
-  after rebasing onto S03/S04 see the PR's CI. `ruff`, `ruff format`, `mypy --strict`, `lint-imports`,
+- Tests (after rebasing onto S03 and S04): 960/960 fast (coverage 98.35%), render 19/19 (EGL), slow 2/2; `ruff`, `ruff format`, `mypy --strict`, `lint-imports`,
   15 pre-commit hooks and `mkdocs build --strict` clean. Reviewer: 2 Must fix (stage on success without a
   stage, this entry), 6 Should fix, 11 nits; all fixed except nit 4 (quaternion tolerance kept at 1e-6 to match
   `ObjectSpec`), nit 9 and nit 11 (both moved to Ideas).
