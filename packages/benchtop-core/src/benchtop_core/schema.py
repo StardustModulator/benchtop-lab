@@ -27,6 +27,8 @@ upgrade.
 """
 
 import copy
+import inspect
+import re
 from collections.abc import Callable, Mapping
 from typing import Any, ClassVar, Final, Literal, get_args, get_origin
 
@@ -39,6 +41,7 @@ __all__ = [
     "Migration",
     "StrictModel",
     "VersionedModel",
+    "docstring_attributes",
     "format_validation_error",
     "parse_document",
     "schema_version_of",
@@ -50,8 +53,62 @@ Migration = Callable[[dict[str, Any]], dict[str, Any]]
 _MAX_LISTED_ERRORS: Final = 20
 
 
-def _require_schema_version(schema: dict[str, Any]) -> None:
-    """Mark `schema_version` as required in exported JSON Schema: files must say which version they are."""
+_SECTION: Final = re.compile(
+    r"^(Args|Arguments|Attributes|Examples?|Notes?|Raises|Returns|Yields|See Also):\s*$"
+)
+_ATTRIBUTE: Final = re.compile(r"^    (\w+)(?: \([^)]*\))?: (.*)$")
+
+
+def docstring_attributes(docstring: str | None) -> tuple[str, dict[str, str]]:
+    """Split a Google-style class docstring into its description and its `Attributes:` entries.
+
+    Args:
+        docstring: The raw `__doc__`.
+
+    Returns:
+        The text before the first section, and attribute name → description (continuation lines joined).
+    """
+    lines = inspect.cleandoc(docstring or "").splitlines()
+    summary: list[str] = []
+    attributes: dict[str, str] = {}
+    section: str | None = None
+    current: str | None = None
+    for line in lines:
+        if header := _SECTION.match(line):
+            section, current = header.group(1), None
+        elif section is None:
+            summary.append(line)
+        elif section == "Attributes" and (entry := _ATTRIBUTE.match(line)):
+            current = entry.group(1)
+            attributes[current] = entry.group(2).strip()
+        elif section == "Attributes" and current is not None and line.startswith("        "):
+            attributes[current] += " " + line.strip()
+        elif line and not line.startswith(" "):
+            section = current = None
+            summary.append(line)
+    return "\n".join(summary).strip(), attributes
+
+
+def _describe_from_docstring(schema: dict[str, Any], model: type[Any]) -> None:
+    """Describe a schema with the class summary, and each field with its `Attributes:` docstring entry.
+
+    Editors show these descriptions while a rubric is written against the published JSON Schema. A
+    description that comes with the field's type (e.g. an identifier's format) is kept after the entry.
+    """
+    summary, attributes = docstring_attributes(model.__doc__)
+    if summary:
+        schema["description"] = summary
+    properties = schema.get("properties", {})
+    for name, field in getattr(model, "model_fields", {}).items():
+        key = field.serialization_alias or field.alias or name
+        if name in attributes and key in properties:
+            extra = f" {field.description}" if field.description else ""
+            properties[key]["description"] = attributes[name] + extra
+
+
+def _versioned_schema(schema: dict[str, Any], model: type[Any]) -> None:
+    """Describe the document and mark `schema_version` as required: files must say which version they are."""
+    _describe_from_docstring(schema, model)
     required = schema.setdefault("required", [])
     if "schema_version" not in required:
         required.insert(0, "schema_version")
@@ -61,10 +118,13 @@ class StrictModel(BaseModel):
     """Base for the records inside documents: immutable, no unknown fields, no `NaN` or infinite floats.
 
     A typo in a hand-written file (`episods: 100`) is an error rather than silently ignored, and every float
-    can be written as valid JSON.
+    can be written as valid JSON. In exported JSON Schema the class summary describes the record and each
+    `Attributes:` docstring entry describes its field.
     """
 
-    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+    model_config = ConfigDict(
+        frozen=True, extra="forbid", allow_inf_nan=False, json_schema_extra=_describe_from_docstring
+    )
 
 
 class VersionedModel(StrictModel):
@@ -81,7 +141,7 @@ class VersionedModel(StrictModel):
         schema_migrations: Older `schema_version` → migration to the next version. Empty while `N == 1`.
     """
 
-    model_config = ConfigDict(json_schema_extra=_require_schema_version)
+    model_config = ConfigDict(json_schema_extra=_versioned_schema)
 
     schema_migrations: ClassVar[Mapping[int, Migration]] = {}
 
