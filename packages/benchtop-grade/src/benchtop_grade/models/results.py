@@ -20,6 +20,7 @@ from benchtop_core.schema import Location, StrictModel, VersionedModel, raise_pr
 from benchtop_core.stats import Interval, newcombe_interval, wilson_interval
 from benchtop_grade.models._common import (
     BOUND_TOLERANCE,
+    RESULTS_CONFIDENCE,
     TOLERANCE,
     Count,
     FailureCategory,
@@ -188,11 +189,14 @@ class SuiteResult(StrictModel):
             mismatch := _bound_mismatch(
                 ("lb95", "ub95"),
                 (self.lb95, self.ub95),
-                wilson_interval(self.successes, self.n),
-                f"the 95% Wilson interval of {self.successes}/{self.n}",
+                wilson_interval(self.successes, self.n, confidence=RESULTS_CONFIDENCE),
+                f"the {RESULTS_CONFIDENCE:.0%} Wilson interval of {self.successes}/{self.n}",
             )
         ):
-            problems.append(f"{mismatch}; recompute it with benchtop_core.stats.wilson_interval")
+            problems.append(
+                f"{mismatch}; recompute it with "
+                f"`benchtop_core.stats.wilson_interval({self.successes}, {self.n})`"
+            )
         categories = Counter(e.failure_category for e in self.episodes if e.failure_category is not None)
         if {k: v for k, v in self.taxonomy_counts.items() if v} != dict(categories):
             problems.append(
@@ -346,10 +350,12 @@ class Results(VersionedModel):
         if mismatch := _bound_mismatch(
             ("diff_lb95", "diff_ub95"),
             (comparison.diff_lb95, comparison.diff_ub95),
-            newcombe_interval(a.successes, a.n, b.successes, b.n),
-            f"the 95% Newcombe interval of {a.successes}/{a.n} minus {b.successes}/{b.n}",
+            newcombe_interval(a.successes, a.n, b.successes, b.n, confidence=RESULTS_CONFIDENCE),
+            f"the {RESULTS_CONFIDENCE:.0%} Newcombe interval of "
+            f"{a.successes}/{a.n} minus {b.successes}/{b.n}",
         ):
-            return [f"{where}: {mismatch}; recompute it with benchtop_core.stats.newcombe_interval"]
+            call = f"benchtop_core.stats.newcombe_interval({a.successes}, {a.n}, {b.successes}, {b.n})"
+            return [f"{where}: {mismatch}; recompute it with `{call}`"]
         return []
 
 
@@ -366,11 +372,13 @@ def _bound_mismatch(
 
     Returns:
         `None` when both bounds are within `BOUND_TOLERANCE` of `expected`, otherwise one clause naming
-        the stored and the expected bounds (to four decimals).
+        the stored bounds, the expected ones (to four decimals) and the likely cause.
     """
     if all(abs(s - e) <= BOUND_TOLERANCE for s, e in zip(stored, (expected.low, expected.high), strict=True)):
         return None
     low, high = stored
     return (
-        f"{names[0]}, {names[1]} are [{low}, {high}] but {what} is [{expected.low:.4f}, {expected.high:.4f}]"
+        f"[{names[0]}, {names[1]}] is [{low:.6g}, {high:.6g}] but {what} is "
+        f"[{expected.low:.4f}, {expected.high:.4f}] "
+        "(edited, or computed with another method or confidence level)"
     )

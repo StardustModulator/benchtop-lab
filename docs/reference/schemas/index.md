@@ -94,9 +94,11 @@ Summary numbers must agree with what they summarise. When the file loads:
 - a criterion result's `met` must agree with its observed value and threshold, and the grade must be the one the
   criterion results earn.
 
-Interval bounds are recomputed with [`benchtop_core.stats`](../api/benchtop_core.md#statistics) and may differ
-from it by at most 0.0001, so a bound stored to four decimals, rounded to the nearest or outward, still loads; a
-bound from a different method (such as the normal-approximation interval) or another confidence level does not.
+Interval bounds are recomputed at 95% confidence with [`benchtop_core.stats`](../api/benchtop_core.md#statistics),
+and a stored bound may differ from the recomputed one by at most 0.0001. A bound stored to four decimals, rounded
+to the nearest or outward, still loads. A bound at another confidence level does not, and neither does one from a
+different method (such as the normal-approximation interval) at the episode counts Benchtop uses; the methods
+only agree to within 0.0001 on suites of about a thousand episodes or more.
 
 A truncated file, or an edit to any of these numbers, is refused instead of producing a misleading report card.
 
