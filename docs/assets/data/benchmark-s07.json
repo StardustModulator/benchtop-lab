@@ -1,0 +1,100 @@
+{
+  "task": "reach",
+  "machine": {
+    "python": "3.12.16",
+    "mujoco": "4.0.1",
+    "MUJOCO_GL": "egl",
+    "cpus": "8",
+    "platform": "Linux x86_64"
+  },
+  "measurements": [
+    {
+      "name": "State-only step",
+      "value": 9788.778570244533,
+      "unit": "steps/s",
+      "budget": "≥ 2,000 steps/s",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "reset(), median",
+      "value": 1.6339909980160883,
+      "unit": "ms",
+      "budget": null,
+      "passed": null,
+      "detail": ""
+    },
+    {
+      "name": "reset(), 95th percentile",
+      "value": 5.955152549904595,
+      "unit": "ms",
+      "budget": "< 20 ms",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "reset(), worst",
+      "value": 12.248325001564808,
+      "unit": "ms",
+      "budget": null,
+      "passed": null,
+      "detail": ""
+    },
+    {
+      "name": "reset(), first",
+      "value": 95.22307600127533,
+      "unit": "ms",
+      "budget": null,
+      "passed": null,
+      "detail": "builds one-off caches; outside the budget"
+    },
+    {
+      "name": "Render, 2 cameras 128×128",
+      "value": 3.6100858543925156,
+      "unit": "steps/s",
+      "budget": "≥ 60 steps/s",
+      "passed": false,
+      "detail": ""
+    },
+    {
+      "name": "Render, 2 cameras 640×480",
+      "value": 3.935089726575354,
+      "unit": "steps/s",
+      "budget": null,
+      "passed": null,
+      "detail": ""
+    },
+    {
+      "name": "Sweep: MSAA, shadows",
+      "value": 3.577583203659311,
+      "unit": "pairs/s",
+      "budget": null,
+      "passed": null,
+      "detail": "frame pairs (front + wrist) of the scene at 128×128"
+    },
+    {
+      "name": "Sweep: MSAA, no shadows",
+      "value": 9.708962288778496,
+      "unit": "pairs/s",
+      "budget": null,
+      "passed": null,
+      "detail": ""
+    },
+    {
+      "name": "Sweep: no MSAA, shadows",
+      "value": 5.545591525279726,
+      "unit": "pairs/s",
+      "budget": null,
+      "passed": null,
+      "detail": ""
+    },
+    {
+      "name": "Sweep: no MSAA, no shadows",
+      "value": 15.537245910237619,
+      "unit": "pairs/s",
+      "budget": null,
+      "passed": null,
+      "detail": ""
+    }
+  ]
+}

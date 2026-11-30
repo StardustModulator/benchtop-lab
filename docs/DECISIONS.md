@@ -149,3 +149,72 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   report is drawn, with every problem listed. New metrics or criterion kinds are schema changes: bump
   `schema_version` and add a migration when existing files could break. S24 (statistics), S25 (runner), S27
   (taxonomy) and S28 (grading) produce these models; the consistency checks are their contract.
+
+## ADR-014 · `reach` targets, workspace regions and seed splits
+- Status: Accepted — 2026-11-30 (S07)
+- Context: PLAN §6.2–6.4 asks for a randomized `reach` target with a 0.5 s hold, `in_distribution` and
+  `extrapolation` regions, and train/val/exam seed splits whose exam is derived from a project salt and disjoint by
+  construction. The plan leaves open how targets are kept reachable, what shape a region has, and how exam seeds are
+  derived.
+- Decision:
+  - **Reachable by construction.** `ReachTask.sample_init` draws a joint configuration (pan limited to the workspace's
+    outer directions ± 15°, wrist roll and gripper at `HOME`), rejects it if the arm touches anything there or its tip
+    (`gripperframe` site) falls outside the requested region or within 8 cm of the `HOME` tip, and puts the target
+    at that tip. The configuration is kept as `target_joints` (privileged; for oracles and tests). No IK is
+    needed, so a joint-space oracle succeeds on every seed.
+  - **The target is a mocap body** (`ObjectSpec(mocap=True)`, `collide=False`): physics never moves it, the task
+    places it each reset, and `environment_state` reports it like a movable object (position + quaternion, scene
+    order). `mj_resetData` returns it to its `ObjectSpec` pose when a task does not place it.
+  - **Success** is a pure function (`reach_check`): the tip within `radius_m` (2 cm) of the centre for an unbroken
+    `hold_s` (0.5 s = 15 steps, ADR-012) of simulation time, with a 1 ns allowance for float time. Leaving for a
+    single step restarts the hold. Stage `reach` while inside, `hold` on success.
+  - **Regions** are annular sectors around the arm's base (distance, direction, height band); the extrapolation
+    region is an `outer` sector minus the in-distribution one, so the two never overlap. `EnvConfig.region`
+    selects one and `Task.sample_init(rng, region)` receives it.
+  - **Seed splits** are fixed blocks of the 63-bit seed space: train `[0, train_size)`, val
+    `[10⁹, 10⁹ + val_size)`, exam `[2⁶², 2⁶³ − 1]`. Exam seed *i* is `2⁶² + SHA-256(domain ‖ salt ‖ task ‖ i) mod 2⁶²`
+    over length-prefixed fields (so no salt/task pair can collide with another), skipping repeats. A longer exam
+    extends a shorter one; a golden test pins the derivation.
+- Consequences: Later tasks reuse `Workspace`, `SeedSplits`, `MotionTracker` and the mocap path. Changing the exam
+  derivation changes every published exam, so it needs a new ADR and a new domain string. Random-policy success on
+  `reach` is 0/1,000 and the oracle 1,000/1,000 (slow tests, both regions).
+
+## ADR-015 · S07 performance baseline: step and reset meet PLAN §6.6, rendering does not yet
+- Status: Accepted — 2026-11-30 (S07)
+- Context: PLAN §6.6 sets budgets (≥ 2,000 state-only steps/s on one core, two 128×128 cameras at ≥ 60 fps on a
+  CPU-only machine, `reset()` < 20 ms) and asks S07 to measure rendering and record it here. S05 found shadows and
+  4× MSAA expensive.
+- Measurements (`MUJOCO_GL=egl uv run python -m benchtop_sim.benchmark --steps 10000 --resets 500 --render-steps 90
+  --sizes 128x128 640x480 --quality-sweep --json docs/assets/data/benchmark-s07.json`; build box: 8 CPUs, Mesa
+  llvmpipe EGL, MuJoCo 4.0.1, Python 3.12; task `reach`; the JSON is committed):
+
+  | Measurement | Result | Budget |
+  | --- | --- | --- |
+  | State-only step | 9,789 steps/s | ≥ 2,000 ✓ |
+  | `reset()` median / 95th percentile / worst | 1.63 / 5.96 / 12.25 ms | p95 < 20 ms ✓ |
+  | First `reset()` (builds the target-sampling kinematics model once) | 95 ms | excluded (one-off) |
+  | Rendered step, 2 cameras 128×128 (defaults: 4× MSAA, shadows) | 3.6 steps/s | ≥ 60 ✕ |
+  | Rendered step, 2 cameras 640×480 | 3.9 steps/s | none |
+  | Frame pairs 128×128: MSAA+shadows / MSAA only / shadows only / neither | 3.6 / 9.7 / 5.5 / 15.5 per s | – |
+  | Frame pairs 128×128, arm visual meshes hidden (geom group 2 off)¹: MSAA+shadows / shadows only / neither | 34 / 50 / 145 per s | – |
+
+
+  ¹ A one-off probe, not a benchmark option: the sweep's loop with `MjvOption.geomgroup[2] = 0` passed to
+  `update_scene`, 30 frame pairs per setting, on the same box the same morning. It bounds what lighter meshes can
+  gain.
+
+  Since S07's review `BenchtopEnv.step` also runs `mj_forward` after the substeps, so checks, metrics and images
+  describe the state at `data.time` (`mj_step` leaves positions and contacts one substep old). The trajectory is
+  bit-for-bit unchanged; the state-only rate drops from ~10,800 to ~9,800 steps/s.
+- Findings: on llvmpipe the cost is per vertex, not per pixel (640×480 is no slower than 128×128). The Menagerie
+  SO-101 visual meshes have 401,340 triangles (each STS3215 servo ~19k); every shadow-casting light adds a pass over
+  all of them. Turning off shadows and MSAA alone stays at ~16–18 frame pairs/s, so no quality switch meets the budget.
+- Decision: keep the current look (shadows from the key light, 4× MSAA) for now and record the gap. The fix is
+  decimated **visual** meshes for rendering (collision meshes untouched), targeted at ~10% of the triangles, plus a
+  measured choice of MSAA and shadows at 128×128; it needs an asset pipeline and a licence-compatible
+  simplification tool, so it is its own piece of work (PROGRESS "Ideas and follow-ups"), due before M3's demo
+  recording (S17), where rendering speed starts to cost hours. OSMesa could not be measured here (not installed);
+  the benchmark reports it on any machine that has it.
+- Consequences: state-only projects and the grader's state-based checks are fast today. Pixel-based recording and
+  evaluation on CPU stay slow (~3.6 rendered steps/s, so a 150-step `reach` episode takes ~40 s) until the meshes are
+  decimated. `benchmark --check` fails on the render budget until then, so it is not yet in CI.

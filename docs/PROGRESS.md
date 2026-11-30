@@ -9,19 +9,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M1 Sim core and M4 Grader (parallel lanes; M0 Foundations complete) |
-| Next session | **S07 · `reach` task, seed splits, performance** (sim lane) and **S24 · Statistics** (grader lane) |
-| Sessions done | 7 / 70 (S01–S06, S23; + 0 contingency used of ~7) |
-| Percent complete | 10.0% |
-| Estimated sessions remaining | 63 |
-| Estimated build time remaining | ~13 five-hour usage windows (63 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S23 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S08 · LeRobot integration proof** (sim lane) and **S24 · Statistics** (grader lane) |
+| Sessions done | 8 / 70 (S01–S07, S23; + 0 contingency used of ~7) |
+| Percent complete | 11.4% |
+| Estimated sessions remaining | 62 |
+| Estimated build time remaining | ~13 five-hour usage windows (62 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S07 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
-| M1 Sim core | S05–S09 | 2/5 | in progress |
+| M1 Sim core | S05–S09 | 3/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
 | M3 Experts and demos | S17–S22 | 0/6 | not started |
 | M4 Grader | S23–S30 | 1/8 | in progress |
@@ -79,7 +79,16 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - Nightly: add an issue-on-failure or badge check once there is something long-running to watch (S09 onwards).
 - Physics divergence guard (S06 review): MuJoCo silently resets `data` on `mjWARN_BADQACC`; check
   `data.warning` after `mj_step` in `BenchtopEnv.step` and truncate with a failure flag and a clear message.
-- `env.py` is ~430 lines; when S07 adds code, move `_check_task` to `task.py` and `_movable_objects` to `builder.py`.
+- **Rendering speed (ADR-015), before S17.** Two 128×128 cameras render at ~3.6 steps/s on the CPU build box
+  against a budget of 60: the Menagerie SO-101 visual meshes have 401k triangles and llvmpipe is vertex-bound.
+  Generate decimated *visual* meshes (~10% of the triangles; collision meshes untouched) with a permissively
+  licensed simplifier as a dev-only tool, list them in NOTICE, check the look against the originals, then pick
+  MSAA and shadows at 128×128 with `python -m benchtop_sim.benchmark --quality-sweep`. Needs its own session
+  (contingency `S09x`?) before M3 records demos.
+- Nightly performance job (PLAN §12): run `python -m benchtop_sim.benchmark --check` once rendering meets its
+  budget; until then `--check` would always fail on the render row.
+- Measure rendering under OSMesa (not installed on the build box; `import mujoco` fails with
+  `MUJOCO_GL=osmesa` there) and add it to ADR-015's table.
 - If a second `conftest.py` is ever needed, switch mypy to `explicit_package_bases` (test file names must be unique
   today; enforced by `tests/test_repo_tooling.py`).
 
@@ -99,6 +108,48 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S07 · `reach` task, seed splits, performance — DONE
+- Date (IST): 2026-11-30 07:39–TBD (resumed the branch after two runs were paused; their WIP checkpoints are kept)
+- Branch / PR: `session/S07-reach-task` → PR TBD, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `Task.sample_init(rng, region)` (ARCHITECTURE §3) and `EnvConfig.region`; `validate_task` moved to `task.py`,
+    object addressing (`free_qpos_adr`, `mocap_id`) to `builder.py` (the S06 follow-up), so `env.py` stays ~440 lines.
+  - Mocap objects (`ObjectSpec(mocap=True)`): placed by the task each reset, never moved by physics, reported in
+    `environment_state`.
+  - `benchtop_sim.tasks.reach.ReachTask` (registry `TASKS`, `make_task`): targets reachable by construction from a
+    sampled collision-free joint configuration, 2 cm sphere, 0.5 s unbroken hold (`reach_check`, a pure function),
+    stages `reach`/`hold`, metrics `final_object_error_m`, `min_distance_m`, `path_length_m`, `joint_jerk`
+    (`benchtop_sim.metrics.MotionTracker`). ADR-014.
+  - `benchtop_sim.regions` (`Sector`, `Workspace`, `in_distribution` / `extrapolation` ring) and
+    `benchtop_sim.splits.SeedSplits` (train/val/exam blocks, exam seeds from SHA-256 of length-prefixed
+    salt/task/index; the earlier NUL-joined draft could collide, fixed with a regression test).
+  - `benchtop_sim.testing.JointSpaceOracle` (privileged, IK-free) and `make_reach_env`.
+  - `python -m benchtop_sim.benchmark` (package `benchtop_sim.benchmark`: measurements, plain-text report within
+    80 columns with footnotes, CLI): state-only steps/s, `reset()` latency, rendered steps/s per size, an optional
+    MSAA/shadow sweep, JSON output and `--check` (fails when a budget is missed or could not be measured).
+    `render.RenderingUnavailableError`/`open_renderer` tell a missing OpenGL backend apart from other errors.
+    Numbers and findings in ADR-015; the run's JSON is `docs/assets/data/benchmark-s07.json`.
+  - `BenchtopEnv.step` runs `mj_forward` after the substeps (review Must fix): `mj_step` left sites and contacts
+    one substep behind `qpos`, so the tip lagged by up to 1.5 mm. Trajectories are bit-for-bit unchanged.
+  - Ruff allows the typographic `×`, `–`, `−` the UI rules require (`allowed-confusables`).
+- Acceptance: random policy 0/1,000 episodes (< 2% ✓); joint-space oracle 1,000/1,000 (✓, both regions, slow
+  tests); performance: steps 9,789/s (≥ 2,000 ✓), `reset()` p95 6.0 ms (< 20 ms ✓), rendering 3.6 steps/s with two
+  128×128 cameras against 60: **gap recorded** in ADR-015 with its cause (401k-triangle visual meshes) and fix.
+- New dependencies: none.
+- Tests: TBD
+- Next: S08 LeRobot integration proof (sim lane); S24 Statistics (grader lane).
+- Blockers: none.
+- Notes for next session:
+  - `make_reach_env()` and `JointSpaceOracle` (in `benchtop_sim.testing`) give S08 a solvable task for the
+    `lerobot-eval` proof without training: the oracle reads `ReachTask.target_joints`, which a learner must not use.
+  - Rendering is ~3.6 steps/s on CPU (ADR-015): keep S08's rendered episodes short (few steps, tiny images); state-only
+    runs are fast. The decimated-mesh follow-up in "Ideas and follow-ups" should land before S17.
+  - Exam seeds are pinned by a golden test (`test_known_exam_seeds_are_stable_across_releases`); changing the
+    derivation needs a new ADR and domain string.
+  - The first `reset()` of a `ReachTask` builds a private kinematics model (~0.1 s); it is rebuilt lazily after
+    pickling, so worker processes pay it once each.
+- Usage: stopped early due to usage limit? no.
 
 ### S23 · Data models — DONE
 - Date (IST): 2026-11-29 21:39–22:40 (lane 1, in parallel with S04 and S06).
