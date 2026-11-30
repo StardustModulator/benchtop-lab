@@ -473,3 +473,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   path. Timings are from one shared 8-core Xeon; a learner's laptop may differ by 2× either way, which the
   lesson must say. `lerobot-train` needs `accelerate` (the `lerobot[training]` extra); the workspace does not
   install it yet, so the baseline sessions (M6) must add it as a dependency of the training path.
+- Related (S09, `benchtop envs view`): videos are written with PyAV (`av`, BSD-3, already in the lock through
+  LeRobot), now a direct dependency of `benchtop-core` (`benchtop_core.video`). The H.264 encoder is OpenH264,
+  whose code is BSD-2; Cisco's patent licence covers only binaries Cisco distributes, not the copy built into
+  PyAV's wheels. Rendered sweeps are local previews and nothing is distributed, but if published videos ever
+  matter, `benchtop_core.video.CODECS` can put `mpeg4` (MPEG-4 Part 2) first.
