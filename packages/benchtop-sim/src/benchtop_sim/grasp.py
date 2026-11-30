@@ -30,7 +30,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from benchtop_sim.contacts import FIXED_JAW, MOVING_JAW, ROBOT, TABLE, GeomQuery, touching
+from benchtop_sim.contacts import FIXED_JAW, MOVING_JAW, ROBOT, TABLE, GeomQuery, resolve, touching_geoms
 from benchtop_sim.placement import lowest_point_z, object_body, table_top_z
 
 if TYPE_CHECKING:
@@ -91,9 +91,10 @@ def grasp_check(
     if not min_clearance_m >= 0.0:
         raise ValueError(f"grasp_check: `min_clearance_m` must be zero or more, got {min_clearance_m!r}.")
     object_body(model, obj)
-    fixed = touching(model, data, obj, fixed_jaw)
-    moving = touching(model, data, obj, moving_jaw)
-    on_table = touching(model, data, obj, table)
+    others = touching_geoms(model, data, obj)
+    fixed = bool(resolve(model, fixed_jaw).mask[others].any())
+    moving = bool(resolve(model, moving_jaw).mask[others].any())
+    on_table = bool(resolve(model, table).mask[others].any())
     clearance = lowest_point_z(model, data, obj) - table_top_z(model, data)
     grasped = fixed and moving and not on_table and clearance > min_clearance_m
     return GraspCheck(fixed, moving, on_table, clearance, grasped)
@@ -124,4 +125,4 @@ def released(model: mujoco.MjModel, data: mujoco.MjData, obj: str, *, by: GeomQu
         ValueError: If `obj` is not a body of the model.
     """
     object_body(model, obj)
-    return not touching(model, data, obj, by)
+    return not resolve(model, by).mask[touching_geoms(model, data, obj)].any()
