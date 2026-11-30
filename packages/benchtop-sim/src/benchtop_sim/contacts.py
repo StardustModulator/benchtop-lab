@@ -15,7 +15,8 @@ markers) are never part of a query.
 
 **Naming geoms.** A query side is a `Selector` (`geom("table")`, `body("cube")`, `subtree("gripper")`), a
 plain string (the name of a body: task objects are bodies whose single geom has the same name) or an
-already resolved `GeomSet`. Resolve selectors once per model with `resolve` when a check runs every step.
+already resolved `GeomSet`. Resolving a selector is cached per compiled model (and recomputed if the
+model's collision flags change), so checks may pass names on every step.
 
 Examples:
     >>> import mujoco
@@ -30,6 +31,7 @@ Examples:
 
 from __future__ import annotations
 
+import weakref
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -56,6 +58,7 @@ __all__ = [
     "resolve",
     "subtree",
     "touching",
+    "touching_geoms",
 ]
 
 type SelectorKind = Literal["geom", "body", "subtree"]
@@ -182,12 +185,29 @@ def resolve(model: mujoco.MjModel, *queries: GeomQuery) -> GeomSet:
     return result
 
 
+# Resolved sets per model and selector, with the collision flags they were computed from.
+_CACHE: weakref.WeakKeyDictionary[mujoco.MjModel, dict[Selector, tuple[bytes, GeomSet]]] = (
+    weakref.WeakKeyDictionary()
+)
+
+
 def _resolve_one(model: mujoco.MjModel, query: GeomQuery) -> GeomSet:
     if isinstance(query, GeomSet):
         if query.mask.size != model.ngeom:
             raise ValueError(f"{query.label} was resolved for a different model; resolve it again.")
         return query
     selector = body(query) if isinstance(query, str) else query
+    flags = model.geom_contype.tobytes() + model.geom_conaffinity.tobytes()
+    per_model = _CACHE.setdefault(model, {})
+    cached = per_model.get(selector)
+    if cached is not None and cached[0] == flags:
+        return cached[1]
+    result = _compute(model, selector)
+    per_model[selector] = (flags, result)
+    return result
+
+
+def _compute(model: mujoco.MjModel, selector: Selector) -> GeomSet:
     index = int(mujoco.mj_name2id(model, _OBJ_TYPE[selector.kind], selector.name))
     if index < 0:
         kind = "geom" if selector.kind == "geom" else "body"
@@ -252,6 +272,29 @@ def contact_indices(
     g2c = np.where(valid, g2, 0)
     pair = (side_a.mask[g1c] & side_b.mask[g2c]) | (side_a.mask[g2c] & side_b.mask[g1c])
     return np.flatnonzero(valid & pair & (dist <= 0.0))
+
+
+def touching_geoms(model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery) -> npt.NDArray[np.intp]:
+    """The geoms outside `a` that touch any geom of `a` in the current state.
+
+    Args:
+        model: The compiled model.
+        data: The current state, after `mj_forward` or `mj_step`.
+        a: The side to look at, e.g. `"cube"`.
+
+    Returns:
+        Geom ids, ascending and without repeats; empty when nothing touches `a`.
+    """
+    side = _resolve_one(model, a)
+    ncon = int(data.ncon)
+    if ncon == 0:
+        return np.empty(0, dtype=np.intp)
+    g1 = np.asarray(data.contact.geom1[:ncon], dtype=np.intp)
+    g2 = np.asarray(data.contact.geom2[:ncon], dtype=np.intp)
+    keep = (g1 >= 0) & (g2 >= 0) & (np.asarray(data.contact.dist[:ncon]) <= 0.0)
+    g1, g2 = g1[keep], g2[keep]
+    in1, in2 = side.mask[g1], side.mask[g2]
+    return np.asarray(np.unique(np.concatenate([g2[in1 & ~in2], g1[in2 & ~in1]])), dtype=np.intp)
 
 
 def touching(model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery, b: GeomQuery) -> bool:

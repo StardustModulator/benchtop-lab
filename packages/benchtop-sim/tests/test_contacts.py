@@ -34,6 +34,7 @@ from benchtop_sim.contacts import (
     resolve,
     subtree,
     touching,
+    touching_geoms,
 )
 from benchtop_sim.scene import SceneSpec
 
@@ -212,3 +213,35 @@ def test_touching_contacts_outside_the_solver_carry_no_force(
     scene_data.contact.efc_address[resting] = -1
     assert touching(scene_model, scene_data, "cube", TABLE)
     assert normal_force(scene_model, scene_data, "cube", TABLE) == 0.0
+
+
+def test_touching_geoms_lists_the_outside_geoms_in_contact(
+    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
+) -> None:
+    table = scene_model.geom("table").id
+    cube, ball = scene_model.geom("cube").id, scene_model.geom("ball").id
+    assert touching_geoms(scene_model, scene_data, "cube").tolist() == [table]
+    set_object_pose(scene_model, scene_data, "cube", (0.30, 0.12 - 2 * HALF + 1e-4, HALF - 1e-4))
+    assert touching_geoms(scene_model, scene_data, "cube").tolist() == sorted([table, ball])
+    # Contacts inside the queried set (cube against ball) are not "outside" contacts.
+    assert touching_geoms(scene_model, scene_data, resolve(scene_model, "cube", "ball")).tolist() == [table]
+    set_object_pose(scene_model, scene_data, "cube", (0.25, 0.0, 0.3))
+    assert cube not in touching_geoms(scene_model, scene_data, TABLE)
+    empty = mujoco.MjData(scene_model)
+    assert touching_geoms(scene_model, empty, "cube").size == 0  # no mj_forward yet: no contacts
+
+
+def test_resolution_is_cached_and_follows_changed_collision_flags(own_model: mujoco.MjModel) -> None:
+    first = resolve(own_model, GRIPPER)
+    assert resolve(own_model, GRIPPER) is first
+    tip = own_model.geom("moving_jaw_sph_tip1").id
+    own_model.geom_contype[tip] = 0
+    own_model.geom_conaffinity[tip] = 0
+    again = resolve(own_model, GRIPPER)
+    assert again is not first
+    assert tip in first
+    assert tip not in again
+    cube = own_model.geom("cube").id
+    own_model.geom_contype[cube] = own_model.geom_conaffinity[cube] = 0
+    with pytest.raises(ValueError, match="no geom that can collide"):
+        resolve(own_model, "cube")
