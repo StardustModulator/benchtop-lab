@@ -331,14 +331,13 @@ def test_verify_a_folder_that_is_not_an_export(tmp_path: Path) -> None:
 @pytest.mark.render
 def test_view_renders_a_real_sweep_video(tmp_path: Path) -> None:
     out = tmp_path / "sweep.mp4"
-    result = invoke(
-        ["view", "reach", "--mode", "video", "--out", str(out), "--height", "64", "--width", "64"],
-        MUJOCO_GL="egl",
-    )
+    # One small camera keeps this fast on software GL; tiling is covered by the unit tests above.
+    args = ["view", "reach", "--mode", "video", "--out", str(out), "--camera", "front"]
+    result = invoke([*args, "--height", "64", "--width", "64"])
     assert result.exit_code == 0, result.output
     frames = read_mp4(out)
     assert out.stat().st_size > 0
-    assert frames.shape[1:] == (64, 64 * 2 + 4, 3)  # front and wrist with a 4-pixel gap
+    assert frames.shape[1:] == (64, 64, 3)
     assert frames.shape[0] > 300  # the whole sweep, unless the task happened to succeed
     assert float(frames.std()) > 5.0  # a scene, not a blank frame
     assert not np.array_equal(frames[0], frames[len(frames) // 2])  # the arm moved
