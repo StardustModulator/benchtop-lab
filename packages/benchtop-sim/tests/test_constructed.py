@@ -94,6 +94,15 @@ def test_grasp_in_air_restores_gravity_and_leaves_a_static_state(scene_model: mu
     np.testing.assert_allclose(ctrl_to_lerobot(data.qpos[:6])[:5], HOME[:5], atol=1.0)
 
 
+def test_grasp_in_air_leaves_the_other_objects_where_they_were(scene_model: mujoco.MjModel) -> None:
+    data = mujoco.MjData(scene_model)
+    mujoco.mj_forward(scene_model, data)
+    ball = scene_model.body("ball").id
+    before = data.xpos[ball].copy()
+    grasp_in_air(scene_model, data, "cube")
+    np.testing.assert_array_equal(data.xpos[ball], before)
+
+
 def test_grasp_in_air_explains_an_object_the_jaws_cannot_hold() -> None:
     bead = ObjectSpec("bead", "sphere", (0.0005,), pos=(0.3, 0.2, 0.0005))  # slips between the fingertips
     model = SceneSpec(objects=(bead,)).build()

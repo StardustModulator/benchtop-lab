@@ -217,6 +217,15 @@ def control_steps(model: mujoco.MjModel, data: mujoco.MjData, count: int = 1) ->
         mujoco.mj_forward(model, data)
 
 
+def _other_free_joints(model: mujoco.MjModel, obj: str) -> list[tuple[int, int]]:
+    """`(qpos address, dof address)` of every free joint except the one named `obj`."""
+    return [
+        (int(model.jnt_qposadr[j]), int(model.jnt_dofadr[j]))
+        for j in range(model.njnt)
+        if model.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE and model.joint(j).name != obj
+    ]
+
+
 def grasp_in_air(
     model: mujoco.MjModel,
     data: mujoco.MjData,
@@ -230,7 +239,8 @@ def grasp_in_air(
     The arm is posed at `arm` with the gripper open, the object is placed at the tool-centre point with the
     tool's orientation, and the gripper is commanded closed while gravity is off, so the moving jaw pushes
     the object against the fixed jaw and the solver settles the contact. Gravity is then restored and all
-    velocities are zeroed, leaving a static state in which both jaws touch the object.
+    velocities are zeroed, leaving a static state in which both jaws touch the object. Every other movable
+    object is put back where it was before (gravity being off would otherwise let resting objects drift).
 
     Args:
         model: The compiled model; `model.opt.gravity` is changed while closing and then restored.
@@ -252,6 +262,8 @@ def grasp_in_air(
     set_object_pose(model, data, obj, data.site_xpos[site].copy(), quat)
     joints[NUM_JOINTS - 1] = _CLOSED
     data.ctrl[:NUM_JOINTS] = lerobot_to_ctrl(joints)
+    others = _other_free_joints(model, obj)
+    saved = [data.qpos[adr : adr + 7].copy() for adr, _ in others]
     gravity = model.opt.gravity.copy()
     try:
         model.opt.gravity[:] = 0.0
@@ -259,6 +271,9 @@ def grasp_in_air(
             mujoco.mj_step(model, data)
     finally:
         model.opt.gravity[:] = gravity
+    # Without gravity, resting objects would drift off the table: put them back where they were.
+    for (adr, _), pose in zip(others, saved, strict=True):
+        data.qpos[adr : adr + 7] = pose
     data.qvel[:] = 0.0
     data.qacc_warmstart[:] = 0.0
     mujoco.mj_forward(model, data)

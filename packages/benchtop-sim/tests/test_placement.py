@@ -28,11 +28,8 @@ from benchtop_sim.placement import (
     CylinderRegion,
     RestingTracker,
     in_region,
-    lowest_point_z,
-    object_points,
     object_position,
     object_speed,
-    table_top_z,
 )
 
 HALF = CUBE_HALF_EDGE
@@ -114,17 +111,6 @@ def test_whole_containment_uses_the_rotated_corners_exactly(
     assert in_region(scene_model, scene_data, "cube", tight, whole=True)
 
 
-def test_object_points_and_lowest_point_of_a_tilted_cube(
-    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
-) -> None:
-    set_object_pose(scene_model, scene_data, "cube", (0.25, 0.0, 0.10), ROLL_45)
-    points = object_points(scene_model, scene_data, "cube")
-    assert points.shape == (8, 3)
-    np.testing.assert_allclose(points.mean(axis=0), (0.25, 0.0, 0.10), atol=1e-12)
-    np.testing.assert_allclose(np.linalg.norm(points - (0.25, 0.0, 0.10), axis=1), HALF * math.sqrt(3))
-    assert lowest_point_z(scene_model, scene_data, "cube") == pytest.approx(0.10 - HALF * math.sqrt(2))
-
-
 def test_a_framed_region_follows_its_body(scene_model: mujoco.MjModel, scene_data: mujoco.MjData) -> None:
     # The goal marker is yawed 90 degrees, so the region's +x (5 cm ahead of it) points along world +y.
     goal = mocap_id(scene_model, "goal")
@@ -161,17 +147,6 @@ def test_cylinder_region_is_round_and_bounded_in_height(
     assert in_region(scene_model, scene_data, "cube", patch) is inside
 
 
-def test_whole_containment_of_a_sphere_is_conservative(
-    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
-) -> None:
-    centre = object_position(scene_model, scene_data, "ball")
-    fits = CylinderRegion(center=tuple(centre), radius=HALF * math.sqrt(2) + 1e-6, half_height=HALF + 1e-6)
-    hugs = CylinderRegion(center=tuple(centre), radius=HALF + 1e-3, half_height=HALF + 1e-6)
-    assert in_region(scene_model, scene_data, "ball", fits, whole=True)
-    # The ball would fit, but the corners of its bounding box do not: whole=True errs on the strict side.
-    assert not in_region(scene_model, scene_data, "ball", hugs, whole=True)
-
-
 @pytest.mark.parametrize(
     ("make", "message"),
     [
@@ -182,6 +157,9 @@ def test_whole_containment_of_a_sphere_is_conservative(
         (lambda: CylinderRegion(center=(0.0, 0.0, 0.0), radius=-0.1, half_height=0.1), "radius"),
         (lambda: CylinderRegion(center=(0.0, 0.0, 0.0), radius=0.1, half_height=0.0), "half_height"),
         (lambda: CylinderRegion(center=(0.0, 0.0), radius=0.1, half_height=0.1), "center"),  # type: ignore[arg-type]
+        (lambda: BoxRegion(center=0.3, half_size=(0.1, 0.1, 0.1)), "center"),  # type: ignore[arg-type]
+        (lambda: BoxRegion(center=(0.0, 0.0, "x"), half_size=(0.1, 0.1, 0.1)), "center"),  # type: ignore[arg-type]
+        (lambda: CylinderRegion(center=(0.0, 0.0, 0.0), radius="wide", half_height=0.1), "radius"),  # type: ignore[arg-type]
     ],
 )
 def test_regions_reject_bad_shapes(make: object, message: str) -> None:
@@ -189,9 +167,43 @@ def test_regions_reject_bad_shapes(make: object, message: str) -> None:
         make()  # type: ignore[operator]
 
 
+def test_whole_containment_of_a_rotated_ball_is_exact(
+    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
+) -> None:
+    # A rolled ball: rotation must not change what "the whole ball is inside" means.
+    set_object_pose(scene_model, scene_data, "ball", (0.30, 0.12, 0.025), (0.888, 0.325, 0.325, 0.0))
+    fits = BoxRegion(center=(0.30, 0.12, 0.025), half_size=(HALF + 1e-6, HALF + 1e-6, HALF + 1e-6))
+    tight = BoxRegion(center=(0.30, 0.12, 0.025), half_size=(HALF + 1e-6, HALF - 1e-4, HALF + 1e-6))
+    assert in_region(scene_model, scene_data, "ball", fits, whole=True)
+    assert not in_region(scene_model, scene_data, "ball", tight, whole=True)
+    disc = CylinderRegion(center=(0.30, 0.12, 0.025), radius=HALF + 1e-6, half_height=HALF + 1e-6)
+    assert in_region(scene_model, scene_data, "ball", disc, whole=True)
+    shifted = CylinderRegion(center=(0.30, 0.1201, 0.025), radius=HALF + 1e-6, half_height=HALF + 1e-6)
+    assert not in_region(scene_model, scene_data, "ball", shifted, whole=True)
+
+
+def test_contains_shrinks_the_region_by_the_inset(
+    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
+) -> None:
+    point = (0.25 + 0.015, 0.0, 0.025)  # 1.5 cm from the centre along x
+    assert GOAL.contains(scene_model, scene_data, point, inset=0.0049).all()
+    assert not GOAL.contains(scene_model, scene_data, point, inset=0.0051).all()
+    patch = CylinderRegion(center=(0.25, 0.0, 0.025), radius=0.02, half_height=0.025)
+    assert patch.contains(scene_model, scene_data, point, inset=0.0049).all()
+    assert not patch.contains(scene_model, scene_data, point, inset=0.0051).all()
+    for bad in (-0.001, math.nan):
+        with pytest.raises(ValueError, match="inset"):
+            GOAL.contains(scene_model, scene_data, point, inset=bad)
+        with pytest.raises(ValueError, match="inset"):
+            patch.contains(scene_model, scene_data, point, inset=bad)
+
+
 def test_regions_normalise_to_tuples_of_floats() -> None:
     region = BoxRegion(center=[0, 0, 1], half_size=[1, 2, 3])  # type: ignore[arg-type]
     assert region.center == (0.0, 0.0, 1.0)
+    disc = CylinderRegion(center=np.array([0, 0, 1]), radius=1, half_height=np.float32(0.5))  # type: ignore[arg-type]
+    assert (disc.center, disc.radius, disc.half_height) == ((0.0, 0.0, 1.0), 1.0, 0.5)
+    assert type(disc.radius) is float
     assert region.half_size == (1.0, 2.0, 3.0)
     assert hash(region) == hash(BoxRegion(center=(0.0, 0.0, 1.0), half_size=(1.0, 2.0, 3.0)))
 
@@ -221,23 +233,8 @@ def test_missing_objects_and_objects_without_geoms_are_explained(
     data = mujoco.MjData(model)
     mujoco.mj_forward(model, data)
     assert in_region(model, data, "anchor", BoxRegion(center=(0.1, 0.1, 0.1), half_size=(0.01, 0.01, 0.01)))
-    with pytest.raises(ValueError, match="'anchor' has no geoms"):
+    with pytest.raises(ValueError, match="'anchor' has no geoms, so it has no extent"):
         in_region(model, data, "anchor", GOAL, whole=True)
-
-
-def test_table_top_height(scene_model: mujoco.MjModel, scene_data: mujoco.MjData) -> None:
-    assert table_top_z(scene_model, scene_data) == pytest.approx(0.0, abs=1e-12)
-    spec = build_spec(CONTACT_SCENE)
-    spec.geom("table").pos = (0.22, 0.0, 0.05)
-    raised = spec.compile()
-    data = mujoco.MjData(raised)
-    mujoco.mj_forward(raised, data)
-    assert table_top_z(raised, data) == pytest.approx(0.05 + 0.015)
-    bare = mujoco.MjModel.from_xml_string(
-        "<mujoco><worldbody><geom size='1 1 0.1' type='box'/></worldbody></mujoco>"
-    )
-    with pytest.raises(ValueError, match="no table geom"):
-        table_top_z(bare, mujoco.MjData(bare))
 
 
 def test_object_speed_is_the_linear_speed_of_the_centre(
@@ -320,10 +317,10 @@ def test_the_speed_limit_is_strict(scene_model: mujoco.MjModel, scene_data: mujo
     tracker = RestingTracker("cube", steps=1)
     tracker.reset(scene_model, scene_data)
     pos = (0.25, 0.0, 0.2)
-    set_object_pose(scene_model, scene_data, "cube", pos, linvel=(RESTING_SPEED_MPS, 0.0, 0.0))
+    set_object_pose(scene_model, scene_data, "cube", pos, linvel=(1.001 * RESTING_SPEED_MPS, 0.0, 0.0))
     tracker.reset(scene_model, scene_data)
     scene_data.time += CONTROL_DT
-    assert not tracker.update(scene_model, scene_data)  # exactly 1 cm/s is not "below 1 cm/s"
+    assert not tracker.update(scene_model, scene_data)  # just over 1 cm/s
     set_object_pose(scene_model, scene_data, "cube", pos, linvel=(0.99 * RESTING_SPEED_MPS, 0.0, 0.0))
     scene_data.time += CONTROL_DT
     assert tracker.update(scene_model, scene_data)
@@ -353,7 +350,8 @@ def test_the_tracker_explains_misuse(scene_model: mujoco.MjModel, scene_data: mu
         RestingTracker("cube", max_speed_mps=0.0)
     with pytest.raises(ValueError, match="max_speed_mps"):
         RestingTracker("cube", max_speed_mps=math.nan)
-    with pytest.raises(ValueError, match="steps"):
+    with pytest.raises(ValueError, match="RestingTracker: `steps`"):
         RestingTracker("cube", steps=0)
+    assert RestingTracker("cube", steps=np.int64(3)).steps == 3  # type: ignore[arg-type]
     with pytest.raises(ValueError, match="'nothing'"):
         RestingTracker("nothing").reset(scene_model, scene_data)

@@ -28,6 +28,7 @@ Examples:
 
 from __future__ import annotations
 
+import numbers
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
@@ -50,11 +51,17 @@ class HoldWindow:
     __slots__ = ("_count", "steps")
 
     def __init__(self, steps: int) -> None:
-        value: object = steps
-        if not (isinstance(value, int) and not isinstance(value, bool) and value >= 1):
+        if not self.valid_steps(steps):
             raise ValueError(f"HoldWindow: `steps` must be a positive whole number of steps, got {steps!r}.")
-        self.steps = steps
+        self.steps = int(steps)
         self._count = 0
+
+    @staticmethod
+    def valid_steps(steps: object) -> bool:
+        """Whether `steps` is a whole number of at least 1 (`int` or a NumPy integer, not a `bool`)."""
+        if isinstance(steps, bool):
+            return False
+        return isinstance(steps, numbers.Integral) and int(steps) >= 1
 
     @property
     def count(self) -> int:
