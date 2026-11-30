@@ -17,6 +17,7 @@ from benchtop_core.compat._datasets import (
     Frame,
     open_dataset,
 )
+from benchtop_core.compat._envhub import HubEnvs, make_hub_env
 from benchtop_core.compat._policies import LoadedPolicy, load_policy
 from benchtop_core.compat._runtime import HubLogin, TorchInfo, hub_login, lerobot_import_error, torch_info
 from benchtop_core.compat._version import (
@@ -33,6 +34,7 @@ __all__ = [
     "EpisodeInfo",
     "FeatureSpec",
     "Frame",
+    "HubEnvs",
     "HubLogin",
     "LeRobotVersion",
     "LoadedPolicy",
@@ -41,6 +43,7 @@ __all__ = [
     "lerobot_import_error",
     "lerobot_version",
     "load_policy",
+    "make_hub_env",
     "open_dataset",
     "require_supported_lerobot",
     "torch_info",

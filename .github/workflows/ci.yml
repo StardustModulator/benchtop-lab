@@ -80,10 +80,17 @@ jobs:
     name: Slow tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The LeRobot contract tests (S08) record camera images through `lerobot-eval` and `lerobot-record`.
+    env:
+      MUJOCO_GL: egl
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Install offscreen OpenGL (EGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
       - uses: ./.github/actions/setup
       - name: Tests marked slow
         run: make test-slow
