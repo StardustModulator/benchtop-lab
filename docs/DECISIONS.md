@@ -444,3 +444,32 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   anticipated; reports name the doctor version. Thresholds were calibrated on synthetic data (clean picks have
   a jitter index near 0.001 and a lag of exactly 2 frames) and are provisional until S36 runs the doctor on real
   reference datasets; changing them is a contract change that tests pin.
+
+## ADR-022 · Risk spikes: grasp physics GO; CPU ACT for P3 GO with a smaller ACT
+- Status: Accepted — 2026-12-01 (S09)
+- Context: MILESTONES S09 asks two go/no-go questions before M2–M7 build on them. **A:** can a hand-written
+  joint-space trajectory grasp and lift a 3 cm cube with the vendored Menagerie SO-101 in at least 9 of 10 seeds
+  (`pick_lift`, PLAN §6.2)? **B:** how long does `lerobot-train` take for ACT with state + `environment_state` on
+  the 8-core build box, and does P3 fit its provisional CPU budget (PLAN §5 P3: under 45 minutes)? Both spikes are
+  scripts under `tools/spikes/` with committed results (`results/*.json`) and unit tests (`tests/test_spike_*.py`);
+  `tools/spikes/README.md` describes the method.
+- Decision:
+  - **A: GO, with the default physics.** The baseline scored 10/10 (and 200/200 in a separate 200-seed run;
+    MuJoCo 4.0.1). Every harder placement (45° yaw, near edge, far corners, wide region), a 5 mm grasp offset, a
+    shallow grasp, a 100 g cube, contact friction 0.3 and a gripper limited to 0.5 N·m also scored 10/10. Only
+    the deliberate stress case (100 g, friction 0.2, 0.2 N·m) scored 0/10, and both controls (never closes,
+    never lifts) scored 0/10, as they must. No contact parameter, cube friction or gripper gain changes; S11's
+    `pick_lift` uses the model and `grasp_check` (ADR-018) as they are.
+  - **B: GO with a smaller ACT on CPU.** Steady step times (median of LeRobot's `step_s` windows, batch 8):
+    default ACT 0.421 s (40.2 M parameters), `act_small` 0.184 s, `act_tiny` 0.109 s (4.3 M: dim_model 256,
+    feed-forward 1024, 2 encoder and 2 VAE-encoder layers, chunk 50). The provisional P3 recipe, 20,000 steps
+    × batch 8 (about seven passes over 50 demonstrations), takes 141, 62 and 36 minutes respectively. P3's
+    ACT-state recipe (S37 "CPU training recipes") and lesson therefore start from the `act_tiny` settings on CPU; default ACT stays the
+    choice where a GPU is available (P4, optional notebooks). MLP-BC remains the first P3 policy.
+- Consequences: the 45-minute figure in PLAN §5 stays provisional; M6 must confirm with a learning curve that
+  `act_tiny` reaches the P3 Pass bar (success lower bound ≥ 60% on 100 exam seeds) in at most about 24,000 steps
+  (what fits in 45 minutes here). If it does not, the options recorded in the spike result apply in order: train
+  fewer steps with a larger batch, then make ACT-state optional on a free GPU notebook with MLP-BC as the CPU
+  path. Timings are from one shared 8-core Xeon; a learner's laptop may differ by 2× either way, which the
+  lesson must say. `lerobot-train` needs `accelerate` (the `lerobot[training]` extra); the workspace does not
+  install it yet, so the baseline sessions (M6) must add it as a dependency of the training path.

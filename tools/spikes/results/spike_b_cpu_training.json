@@ -1,0 +1,408 @@
+{
+  "spike": "B: CPU training budget for P3 (ACT, state + environment_state)",
+  "measured_at": "2026-12-01T01:20:43+0530",
+  "machine": {
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 8,
+    "torch": "2.15.0+cu132",
+    "torch_num_threads": 8,
+    "omp_num_threads_env": null,
+    "lerobot": "0.7.0",
+    "python": "3.12.16"
+  },
+  "dataset": {
+    "episodes": 50,
+    "frames": 14807,
+    "fps": 30,
+    "state_dim": 6,
+    "environment_state_dim": 14,
+    "images": false,
+    "write_s": 7.2
+  },
+  "settings": {
+    "steps": 200,
+    "batch_size": 8,
+    "num_workers": 2,
+    "lerobot_default_steps": 100000,
+    "lerobot_default_batch_size": 8,
+    "act_defaults": {
+      "chunk_size": 100,
+      "dim_model": 512,
+      "dim_feedforward": 3200,
+      "n_heads": 8,
+      "n_encoder_layers": 4,
+      "n_decoder_layers": 1,
+      "n_vae_encoder_layers": 4,
+      "optimizer_lr": 1e-05
+    },
+    "recipe": "20000 steps x batch 8",
+    "recipe_rationale": "20k steps x batch 8 = 160k samples: about 7 passes over 50 demos x ~450 frames (3.5 over 100 demos). State-only ACT with privileged object pose has no image encoder to fit, so it should converge well before the 100k-step image-ACT default; provisional until M6 records a learning curve.",
+    "budget_min": 45.0
+  },
+  "runs": [
+    {
+      "variant": "act_default",
+      "extra_args": [],
+      "argv": [
+        "lerobot-train",
+        "--policy.type=act",
+        "--policy.device=cpu",
+        "--policy.push_to_hub=false",
+        "--dataset.repo_id=local/spike_b_synthetic",
+        "--dataset.root=/tmp/spike_b_ej7bh4rj/dataset",
+        "--steps=200",
+        "--batch_size=8",
+        "--num_workers=2",
+        "--log_freq=25",
+        "--save_checkpoint=false",
+        "--env_eval_freq=0",
+        "--eval_steps=0",
+        "--trackio.enable=false",
+        "--seed=1000",
+        "--output_dir=/tmp/spike_b_ej7bh4rj/out_act_default",
+        "--job_name=spike_b"
+      ],
+      "learnable_params": 40175814,
+      "wall_s": 111.18,
+      "startup_and_teardown_s": 13.33,
+      "steady_step_s": 0.421,
+      "steady_step_s_mean": 0.4285,
+      "steady_step_s_min": 0.392,
+      "steady_updt_s": 0.414,
+      "steady_data_s": 0.003,
+      "samples_per_s": 19.0,
+      "warmup_steps_excluded": 50,
+      "log_freq": 25,
+      "windows": [
+        {
+          "step": 25.0,
+          "step_s": 0.834,
+          "updt_s": 0.577,
+          "data_s": 0.253,
+          "loss": 24.794
+        },
+        {
+          "step": 50.0,
+          "step_s": 0.509,
+          "updt_s": 0.5,
+          "data_s": 0.003,
+          "loss": 6.902
+        },
+        {
+          "step": 75.0,
+          "step_s": 0.424,
+          "updt_s": 0.417,
+          "data_s": 0.003,
+          "loss": 5.436
+        },
+        {
+          "step": 100.0,
+          "step_s": 0.456,
+          "updt_s": 0.448,
+          "data_s": 0.003,
+          "loss": 4.709
+        },
+        {
+          "step": 125.0,
+          "step_s": 0.392,
+          "updt_s": 0.384,
+          "data_s": 0.003,
+          "loss": 4.42
+        },
+        {
+          "step": 150.0,
+          "step_s": 0.418,
+          "updt_s": 0.411,
+          "data_s": 0.003,
+          "loss": 4.051
+        },
+        {
+          "step": 175.0,
+          "step_s": 0.477,
+          "updt_s": 0.47,
+          "data_s": 0.003,
+          "loss": 3.788
+        },
+        {
+          "step": 200.0,
+          "step_s": 0.404,
+          "updt_s": 0.396,
+          "data_s": 0.004,
+          "loss": 3.61
+        }
+      ],
+      "loadavg_before": [
+        0.37,
+        0.25,
+        0.47
+      ],
+      "loadavg_after": [
+        6.03,
+        2.39,
+        1.22
+      ],
+      "extrapolated_min": {
+        "10000": 70.4,
+        "20000": 140.6,
+        "50000": 351.1,
+        "100000": 701.9
+      },
+      "recipe_min": 140.6,
+      "recipe_min_at_mean": 143.1,
+      "recipe_min_at_min": 130.9,
+      "max_steps_in_budget": 6381
+    },
+    {
+      "variant": "act_small",
+      "extra_args": [
+        "--policy.dim_model=256",
+        "--policy.dim_feedforward=1024",
+        "--policy.n_vae_encoder_layers=2"
+      ],
+      "argv": [
+        "lerobot-train",
+        "--policy.type=act",
+        "--policy.device=cpu",
+        "--policy.push_to_hub=false",
+        "--dataset.repo_id=local/spike_b_synthetic",
+        "--dataset.root=/tmp/spike_b_ej7bh4rj/dataset",
+        "--steps=200",
+        "--batch_size=8",
+        "--num_workers=2",
+        "--log_freq=25",
+        "--save_checkpoint=false",
+        "--env_eval_freq=0",
+        "--eval_steps=0",
+        "--trackio.enable=false",
+        "--seed=1000",
+        "--output_dir=/tmp/spike_b_ej7bh4rj/out_act_small",
+        "--job_name=spike_b",
+        "--policy.dim_model=256",
+        "--policy.dim_feedforward=1024",
+        "--policy.n_vae_encoder_layers=2"
+      ],
+      "learnable_params": 5854790,
+      "wall_s": 49.12,
+      "startup_and_teardown_s": 10.1,
+      "steady_step_s": 0.1845,
+      "steady_step_s_mean": 0.1888,
+      "steady_step_s_min": 0.15,
+      "steady_updt_s": 0.181,
+      "steady_data_s": 0.002,
+      "samples_per_s": 43.4,
+      "warmup_steps_excluded": 50,
+      "log_freq": 25,
+      "windows": [
+        {
+          "step": 25.0,
+          "step_s": 0.288,
+          "updt_s": 0.134,
+          "data_s": 0.154,
+          "loss": 45.046
+        },
+        {
+          "step": 50.0,
+          "step_s": 0.14,
+          "updt_s": 0.136,
+          "data_s": 0.003,
+          "loss": 19.402
+        },
+        {
+          "step": 75.0,
+          "step_s": 0.182,
+          "updt_s": 0.178,
+          "data_s": 0.003,
+          "loss": 9.243
+        },
+        {
+          "step": 100.0,
+          "step_s": 0.15,
+          "updt_s": 0.147,
+          "data_s": 0.002,
+          "loss": 6.163
+        },
+        {
+          "step": 125.0,
+          "step_s": 0.193,
+          "updt_s": 0.19,
+          "data_s": 0.002,
+          "loss": 5.0
+        },
+        {
+          "step": 150.0,
+          "step_s": 0.169,
+          "updt_s": 0.165,
+          "data_s": 0.002,
+          "loss": 4.219
+        },
+        {
+          "step": 175.0,
+          "step_s": 0.252,
+          "updt_s": 0.248,
+          "data_s": 0.003,
+          "loss": 3.897
+        },
+        {
+          "step": 200.0,
+          "step_s": 0.187,
+          "updt_s": 0.184,
+          "data_s": 0.002,
+          "loss": 3.584
+        }
+      ],
+      "loadavg_before": [
+        6.03,
+        2.39,
+        1.22
+      ],
+      "loadavg_after": [
+        7.06,
+        3.19,
+        1.55
+      ],
+      "extrapolated_min": {
+        "10000": 30.9,
+        "20000": 61.7,
+        "50000": 153.9,
+        "100000": 307.7
+      },
+      "recipe_min": 61.7,
+      "recipe_min_at_mean": 63.1,
+      "recipe_min_at_min": 50.2,
+      "max_steps_in_budget": 14579
+    },
+    {
+      "variant": "act_tiny",
+      "extra_args": [
+        "--policy.dim_model=256",
+        "--policy.dim_feedforward=1024",
+        "--policy.n_encoder_layers=2",
+        "--policy.n_vae_encoder_layers=2",
+        "--policy.chunk_size=50",
+        "--policy.n_action_steps=50"
+      ],
+      "argv": [
+        "lerobot-train",
+        "--policy.type=act",
+        "--policy.device=cpu",
+        "--policy.push_to_hub=false",
+        "--dataset.repo_id=local/spike_b_synthetic",
+        "--dataset.root=/tmp/spike_b_ej7bh4rj/dataset",
+        "--steps=200",
+        "--batch_size=8",
+        "--num_workers=2",
+        "--log_freq=25",
+        "--save_checkpoint=false",
+        "--env_eval_freq=0",
+        "--eval_steps=0",
+        "--trackio.enable=false",
+        "--seed=1000",
+        "--output_dir=/tmp/spike_b_ej7bh4rj/out_act_tiny",
+        "--job_name=spike_b",
+        "--policy.dim_model=256",
+        "--policy.dim_feedforward=1024",
+        "--policy.n_encoder_layers=2",
+        "--policy.n_vae_encoder_layers=2",
+        "--policy.chunk_size=50",
+        "--policy.n_action_steps=50"
+      ],
+      "learnable_params": 4262470,
+      "wall_s": 29.86,
+      "startup_and_teardown_s": 6.44,
+      "steady_step_s": 0.109,
+      "steady_step_s_mean": 0.1077,
+      "steady_step_s_min": 0.053,
+      "steady_updt_s": 0.106,
+      "steady_data_s": 0.002,
+      "samples_per_s": 73.4,
+      "warmup_steps_excluded": 50,
+      "log_freq": 25,
+      "windows": [
+        {
+          "step": 25.0,
+          "step_s": 0.235,
+          "updt_s": 0.088,
+          "data_s": 0.146,
+          "loss": 46.093
+        },
+        {
+          "step": 50.0,
+          "step_s": 0.056,
+          "updt_s": 0.054,
+          "data_s": 0.002,
+          "loss": 20.247
+        },
+        {
+          "step": 75.0,
+          "step_s": 0.053,
+          "updt_s": 0.051,
+          "data_s": 0.002,
+          "loss": 9.855
+        },
+        {
+          "step": 100.0,
+          "step_s": 0.164,
+          "updt_s": 0.161,
+          "data_s": 0.002,
+          "loss": 6.138
+        },
+        {
+          "step": 125.0,
+          "step_s": 0.154,
+          "updt_s": 0.152,
+          "data_s": 0.002,
+          "loss": 4.901
+        },
+        {
+          "step": 150.0,
+          "step_s": 0.092,
+          "updt_s": 0.089,
+          "data_s": 0.002,
+          "loss": 4.092
+        },
+        {
+          "step": 175.0,
+          "step_s": 0.126,
+          "updt_s": 0.123,
+          "data_s": 0.002,
+          "loss": 3.799
+        },
+        {
+          "step": 200.0,
+          "step_s": 0.057,
+          "updt_s": 0.055,
+          "data_s": 0.002,
+          "loss": 3.481
+        }
+      ],
+      "loadavg_before": [
+        7.06,
+        3.19,
+        1.55
+      ],
+      "loadavg_after": [
+        7.66,
+        3.7,
+        1.78
+      ],
+      "extrapolated_min": {
+        "10000": 18.3,
+        "20000": 36.4,
+        "50000": 90.9,
+        "100000": 181.8
+      },
+      "recipe_min": 36.4,
+      "recipe_min_at_mean": 36.0,
+      "recipe_min_at_min": 17.8,
+      "max_steps_in_budget": 24711
+    }
+  ],
+  "verdict": {
+    "status": "GO_WITH_SMALLER_ACT",
+    "reason": "20000 steps x batch 8: act_tiny fits 45 min, default ACT does not (minutes: act_default 140.6, act_small 61.7, act_tiny 36.4)",
+    "options": [
+      "shrink ACT (dim_model 256, dim_feedforward 1024, fewer VAE-encoder layers) and re-measure success",
+      "train fewer steps with a larger batch; confirm with a learning curve in M6"
+    ]
+  }
+}
