@@ -56,3 +56,6 @@ CLAUDE.local.md
 
 # MuJoCo appends its warnings to this file in the current directory
 MUJOCO_LOG.TXT
+
+# EnvHub exports (benchtop_sim.envhub.export) are generated, ~18 MB each; they are never committed (ADR-016).
+/envhub/

@@ -163,6 +163,7 @@ classDiagram
   `requirements.txt` (only `mujoco`, `gymnasium` and `numpy`, pinned; no `mink`, see ADR-016), and a generated
   `README.md` task card with licenses. This works locally (`--env.hub_path=./envhub/<task>`) and as a Space
   without `benchtop-sim` being on PyPI. Once `benchtop-sim` is published (decision D4), a `--slim` export pins it instead.
+  Layout, manifest and loading rules: ADR-020.
 - **Success primitives.** Tasks compose their checks from `benchtop_sim.contacts` (who touches whom),
   `benchtop_sim.grasp` (contact-gated pinch grasp, release), `benchtop_sim.extent` (heights, shapes),
   `benchtop_sim.placement` (regions, containment, the resting window) and `benchtop_sim.stages` (hold

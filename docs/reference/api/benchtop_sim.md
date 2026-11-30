@@ -82,3 +82,18 @@ description: API reference for the benchtop_sim package.
 ::: benchtop_sim.constructed
     options:
       heading_level: 3
+
+## EnvHub export
+
+`benchtop_sim.envhub` writes a task as a self-contained LeRobot EnvHub folder; the
+[LeRobot commands guide](../../guides/lerobot-commands.md) shows how to use one.
+
+::: benchtop_sim.envhub
+    options:
+      heading_level: 3
+      members:
+        - export
+        - verify
+        - ExportResult
+        - requirement_pins
+        - hub_env_source

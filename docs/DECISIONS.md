@@ -365,3 +365,42 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   here. Severity and thresholds are part of a check's contract: tests pin each finding's severity, and S35's
   broken-dataset fixtures must each trigger exactly their intended finding. Changing the scoring rule is a
   schema change (new `schema_version`), because stored scores would no longer recompute.
+
+## ADR-020 · EnvHub export: a static `env.py`, a vendored runtime and a manifest; exports are not committed
+- Status: Accepted — 2026-11-30 (S08)
+- Context: ARCHITECTURE §3 asks for a self-contained EnvHub folder per task that LeRobot 0.7 can load locally and,
+  later, as a Hugging Face repository, without `benchtop-sim` on PyPI. LeRobot imports `env.py` with
+  `importlib.util.spec_from_file_location` (never into `sys.modules`), may call `make_env` in a process that already
+  imported another copy of `benchtop_sim`, and rebuilds envs in `forkserver` workers from cloudpickled factories.
+- Decision:
+  - **Layout.** `env.py`, `_vendor/benchtop_sim/` (the runtime and its assets; not `benchmark`, `envhub` or
+    `testing`, whose oracle reads privileged targets), `requirements.txt`, a generated `README.md` task card,
+    `LICENSE`, `NOTICE` and `benchtop_export.json` (format `benchtop-envhub-v1`: task, versions, pins, SHA-256 of
+    every file; `envhub.verify` checks it). The runtime sits under `_vendor/` rather than the folder root, so only
+    `benchtop_sim` becomes importable, not `env` or `README`.
+  - **`env.py` is a real module, copied unchanged** (`benchtop_sim/envhub/hub_env.py`, linted and type-checked):
+    no code templating. It reads the task from the manifest and builds `LEROBOT_SIM` from the vendored
+    `so101.LEROBOT_SIM`, so the conventions have one source. It puts `_vendor` first on `sys.path`; if a
+    `benchtop_sim` was imported earlier it is used only when its version matches (with a warning), otherwise
+    `ImportError` says to use a fresh process. Because it runs only from copies, it is omitted from coverage
+    measurement and tested from copies, in process and in an interpreter where the installed package is hidden.
+  - **`make_env` options** are `EnvConfig` fields except `fps` (the SO-101 runs at 30 fps and LeRobot's sim robot
+    reads the rate from `LEROBOT_SIM`). They are validated once in the calling process; the factories are
+    `functools.partial` of a module-level function, which cloudpickle sends to workers by value.
+  - **Requirements** pin the installed `mujoco`, `gymnasium` and `numpy` exactly (the combination that was tested).
+    `mink` is not pinned: `ik_mink` imports it lazily as an optional extra (ADR-016), so the default runtime
+    never needs it.
+  - **Reproducible and safe to re-run.** Files are copied in sorted order, written UTF-8 with LF, JSON sorted, no
+    timestamps: the same source and dependencies give byte-identical folders. The folder is built beside the target
+    and renamed into place; `overwrite=True` replaces only a folder that holds an earlier export.
+  - **Exports are generated, not committed.** One is ~18 MB, nearly all meshes; `/envhub/` is git-ignored and PLAN
+    §10's `envhub/` is the default output location (`benchtop envs export`, S09).
+  - **Contract tests** (`slow`) use LeRobot's real entry points on a real export: the env factory with worker
+    processes, the `lerobot-eval` command with a tiny untrained ACT checkpoint built in the test (the trivial
+    policy; no download), and `lerobot-record --robot.type=sim` driven by a test-only teleoperator plugin
+    (`tests/plugins/benchtop_scripted_keys`, loaded with `--teleop.discover_packages_path`) that replays key
+    presses as joint jogs. CI's slow job (and nightly's on Linux) installs EGL for their camera images.
+- Consequences: an export runs anywhere its three pinned dependencies install, and drifts only when re-exported.
+  Changing the folder layout or manifest needs a new `format` string. A Hub repository will need front matter for its
+  repository type (decision D3, S36); the card carries licence, library and tags only. The guide
+  `docs/guides/lerobot-commands.md` documents the commands the tests run.

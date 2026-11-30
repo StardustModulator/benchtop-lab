@@ -11,8 +11,9 @@ Guides answer "how do I…?" for one concrete job. They are written alongside th
 list fills in as the milestones land.
 { .lead }
 
-| Guide | What it will cover | Arrives in |
+| Guide | What it covers | Arrives in |
 | --- | --- | --- |
+| [LeRobot commands](lerobot-commands.md) | Exporting a task as an EnvHub folder, `lerobot-eval`, and the task as a sim robot with `lerobot-record` | M1 (available) |
 | Troubleshooting | Reading `benchtop doctor` output and fixing rendering, ffmpeg and PyTorch problems | M0 |
 | Free cloud GPUs | Running the vision projects on Kaggle and Colab | M6 |
 | Real SO-101 | Calibration check, sim-twin teleoperation and the real-robot evaluation protocol | M9 |
