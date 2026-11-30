@@ -137,6 +137,24 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S09 · `benchtop envs` CLI, risk spikes and M1 review — PARTIAL
+- Date (IST): 2026-11-30 20:48–2026-12-01 01:15 (lane 1; cut off by the wall-clock cap)
+- Branch / PR: `session/S09-envs-cli-spikes` (pushed; no PR yet). Gate not yet run on the CLI commit.
+- Done: spike A (grasp physics) GO, 10/10 seeds with default physics plus every variant
+  (`tools/spikes/spike_a_grasp.py`, `results/spike_a_grasp.json`, `tests/test_spike_a_grasp.py`);
+  `benchtop_sim.describe`, `benchtop_sim.sweep`, `Task.metric_help`; `benchtop_core.video` (PyAV, OpenH264);
+  `benchtop envs list|show|view|export|verify` (`benchtop_lab/envs/`), checked by hand; an MP4 was written headless.
+- Resume from: (1) spike B. `tools/spikes/spike_b_cpu_training.py` and `tests/test_spike_b_cpu_training.py`
+  are untracked WIP from a stalled subagent. Ruff reports errors in them; no measurement was recorded yet.
+  (2) Tests for `benchtop_lab/envs` (CliRunner), `benchtop_core.video`, `describe`, `sweep` (FK tip height
+  >= MIN_TIP_HEIGHT_M), plus a `render` test that writes a 64x64 MP4.
+  (3) An ADR recording the spike A and B go/no-go. (4) The M1 review by `reviewer`. (5) The full gate, the PR
+  and land-pr.sh.
+- Notes for next session: offscreen EGL rendering here is slow under load (the 480x640 video took ~25 min
+  while spike B trained), so the `view` default is 240x320 per camera. The `av>=15` dependency on
+  benchtop-core is new (BSD-3; it was already in the lock via LeRobot).
+- Usage: stopped early due to usage limit? no (wall-clock cap).
+
 ### S32 · D6–D9 and D12 — DONE
 - Date (IST): 2026-11-30 13:14–(landing) (lane 2, in parallel with S08; resumed 20:48 to land it. S08 took
   ADR-020, so this is ADR-021)

@@ -14,6 +14,7 @@ import typer
 
 from benchtop_lab import __version__
 from benchtop_lab.console import configure_help_output, make_console
+from benchtop_lab.envs.commands import envs_app
 
 __all__ = ["app", "main"]
 
@@ -24,6 +25,8 @@ app = typer.Typer(
     add_completion=False,
     pretty_exceptions_show_locals=False,
 )
+
+app.add_typer(envs_app)
 
 
 def _print_version(value: bool) -> None:

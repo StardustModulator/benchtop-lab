@@ -28,6 +28,9 @@ classifiers = [
 dependencies = [
     # The one LeRobot pin of the monorepo (PLAN §2). `dataset` brings the LeRobotDataset v3 reader/writer.
     "lerobot[dataset]==0.7.*",
+    # MP4 videos of rendered episodes (`benchtop_core.video`). BSD-3; its wheels bundle FFmpeg (LGPL) and we
+    # encode with OpenH264 (BSD-2). LeRobot already depends on it; declared because we import it directly.
+    "av>=15",
     "numpy>=2.0",
     "packaging>=24.2",
     "psutil>=6.0",
