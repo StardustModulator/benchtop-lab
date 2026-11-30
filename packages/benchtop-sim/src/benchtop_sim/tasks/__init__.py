@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""The Benchtop task suite (PLAN §6.2). Each task is a `benchtop_sim.task.Task` subclass.
+
+Examples:
+    >>> make_task("reach").name
+    'reach'
+"""
+
+from __future__ import annotations
+
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
+
+from benchtop_sim.tasks.reach import ReachTask
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from benchtop_sim.task import Task
+
+__all__ = ["TASKS", "ReachTask", "make_task"]
+
+TASKS: Final[Mapping[str, type[Task]]] = MappingProxyType({ReachTask.name: ReachTask})
+"""Every task class by name."""
+
+
+def make_task(name: str) -> Task:
+    """Build a task with its default options.
+
+    Raises:
+        ValueError: If no task has that name.
+    """
+    try:
+        return TASKS[name]()
+    except KeyError:
+        raise ValueError(f"Unknown task {name!r}; available tasks: {sorted(TASKS)}.") from None

@@ -234,6 +234,8 @@ class ObjectSpec:
         friction: MuJoCo friction coefficients (sliding, torsional, rolling).
         movable: `True` gives the object a free joint; `False` fixes it to the world.
         collide: `False` makes the object a visual marker that nothing touches (e.g. a reach target).
+        mocap: `True` makes a fixed (`movable=False`) object a MuJoCo mocap body: physics never moves it,
+            but a task can still place it at the start of each episode (e.g. a reach target).
     """
 
     name: str
@@ -246,6 +248,7 @@ class ObjectSpec:
     friction: Vec3 = (1.0, 0.005, 0.0001)
     movable: bool = True
     collide: bool = True
+    mocap: bool = False
 
     def __post_init__(self) -> None:
         # Store sequences as tuples so a spec built from lists stays immutable and hashable.
@@ -271,6 +274,16 @@ class ObjectSpec:
             raise ValueError(f"{owner}: `friction` must not be negative, got {self.friction!r}.")
         if not (math.isfinite(self.mass) and self.mass > 0):
             raise ValueError(f"{owner}: `mass` must be a positive number of kilograms, got {self.mass!r}.")
+        if self.mocap and self.movable:
+            raise ValueError(
+                f"{owner}: a mocap object is moved by the task, not by physics; set `movable=False` with "
+                "`mocap=True`."
+            )
+
+    @property
+    def placeable(self) -> bool:
+        """Whether a task can set this object's pose each episode (movable or mocap)."""
+        return self.movable or self.mocap
 
 
 def _default_cameras() -> Mapping[str, CameraSpec]:
