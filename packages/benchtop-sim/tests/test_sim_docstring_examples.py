@@ -12,7 +12,14 @@ import pytest
 
 import benchtop_sim
 
-MODULES = sorted(info.name for info in pkgutil.walk_packages(benchtop_sim.__path__, "benchtop_sim."))
+# `envhub.hub_env` is the `env.py` of an export: it reads the manifest beside it on import, so it runs
+# only from an exported folder (tested there, in test_envhub_entry_point.py).
+NOT_IMPORTABLE_IN_PLACE = {"benchtop_sim.envhub.hub_env"}
+MODULES = sorted(
+    info.name
+    for info in pkgutil.walk_packages(benchtop_sim.__path__, "benchtop_sim.")
+    if info.name not in NOT_IMPORTABLE_IN_PLACE
+)
 
 
 def test_the_documented_modules_are_covered() -> None:
