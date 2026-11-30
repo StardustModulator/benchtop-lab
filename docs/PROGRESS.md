@@ -142,23 +142,54 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S09 · `benchtop envs` CLI, risk spikes and M1 review — PARTIAL
-- Date (IST): 2026-11-30 20:48–2026-12-01 01:15 (lane 1; cut off by the wall-clock cap)
-- Branch / PR: `session/S09-envs-cli-spikes` (pushed; no PR yet). Gate not yet run on the CLI commit.
-- Done: spike A (grasp physics) GO, 10/10 seeds with default physics plus every variant
-  (`tools/spikes/spike_a_grasp.py`, `results/spike_a_grasp.json`, `tests/test_spike_a_grasp.py`);
-  `benchtop_sim.describe`, `benchtop_sim.sweep`, `Task.metric_help`; `benchtop_core.video` (PyAV, OpenH264);
-  `benchtop envs list|show|view|export|verify` (`benchtop_lab/envs/`), checked by hand; an MP4 was written headless.
-- Resume from: (1) spike B. `tools/spikes/spike_b_cpu_training.py` and `tests/test_spike_b_cpu_training.py`
-  are untracked WIP from a stalled subagent. Ruff reports errors in them; no measurement was recorded yet.
-  (2) Tests for `benchtop_lab/envs` (CliRunner), `benchtop_core.video`, `describe`, `sweep` (FK tip height
-  >= MIN_TIP_HEIGHT_M), plus a `render` test that writes a 64x64 MP4.
-  (3) An ADR recording the spike A and B go/no-go. (4) The M1 review by `reviewer`. (5) The full gate, the PR
-  and land-pr.sh.
-- Notes for next session: offscreen EGL rendering here is slow under load (the 480x640 video took ~25 min
-  while spike B trained), so the `view` default is 240x320 per camera. The `av>=15` dependency on
-  benchtop-core is new (BSD-3; it was already in the lock via LeRobot).
-- Usage: stopped early due to usage limit? no (wall-clock cap).
+### S09 · `benchtop envs` CLI, risk spikes and M1 review — DONE
+- Date (IST): 2026-11-30 20:48–2026-12-01 01:15 (first run, cut off by the wall-clock cap), resumed
+  2026-12-01 01:16–(landing) (lane 1, in parallel with S34).
+- Branch / PR: `session/S09-envs-cli-spikes` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **`benchtop envs`** (`benchtop_lab/envs/`): `list` (table, or stacked below 72 columns; `--json`),
+    `show <task>` (overview, the task's own description, observation space with LeRobot's feature names,
+    action ranges and units, metrics with one sentence each, workspace regions; three layouts by width,
+    ASCII fallback, `--json`), `view <task>` (MuJoCo's interactive viewer when a display exists, else an MP4
+    of a scripted joint sweep; `--mode auto|window|video`, cameras tiled, falls back to a video if the viewer
+    cannot open), and `export` / `verify` around S08's EnvHub export. Errors say what happened, the cause and
+    the next command (unknown task with a "did you mean", bad region, bad output path, no GL, no display).
+  - `benchtop_sim.describe` (task facts read from real environments), `benchtop_sim.sweep` (min-jerk keyframe
+    sweep, tip ≥ 3 cm above the table), `Task.metric_help` (a contract test makes every reported metric
+    documented), `benchtop_core.video` (PyAV MP4 writer/reader; atomic rename, no partial files).
+  - **Spike A (grasp physics): GO.** 10/10 seeds with the default physics (200/200 in a longer run); every
+    harder variant 10/10; the stress case and both controls 0/10 (`tools/spikes/results/spike_a_grasp.json`).
+  - **Spike B (CPU training budget): GO with a smaller ACT.** 200 real `lerobot-train` steps per variant on
+    the 8-core box, batch 8: default ACT 0.421 s/step (P3 recipe of 20k steps ≈ 141 min), `act_small` 0.184 s
+    (62 min), `act_tiny` 0.109 s (36 min, inside the 45-minute budget). ADR-022 records both verdicts;
+    `tools/spikes/README.md` has the method and commands.
+  - **M1 review** (`reviewer`, one combined pass over S09 and the M1 acceptance): 2 Must fix (a traceback on
+    malformed EnvHub manifests in `verify`; this entry), 5 Should fix and 9 nits; all fixed except as noted
+    below. Fixes: `envhub` validates the manifest structure; `verify` suggests a command that works (and says
+    to move unlisted files first); task prose is never parsed as Rich markup; ASCII output tested in a
+    subprocess (`°` and `±` were leaking); `--region` and `--out` (folder) checked before anything runs; window
+    mode says which video options it ignores; backticks removed from plain-text help; history cleaned of the
+    runner's `wip` commit. Not changed: `--mode`/`--region` stay strings with our own error messages (Typer
+    enums print Click's error, without the next command); non-TTY tables keep Rich's trailing padding.
+  - Also fixed: `joint_sweep` checked `start`'s shape only after broadcasting it; `write_mp4` left a temporary
+    file behind when the first frame was invalid; `describe` now strips "(see PLAN …)" references too.
+  - Display check: under Xvfb, `benchtop envs view reach` chose the window and MuJoCo's viewer played the sweep
+    in real time (420 steps in 15.3 s); headless, it writes the MP4 (render test, 64×64).
+- Tests: default suite 2391/2391 passed, coverage 98.4%; render 21/21; slow 19 passed, 1 skipped (the spike B
+  end-to-end test skips without `accelerate`); `ruff`, `mypy --strict`, import-linter and `mkdocs build
+  --strict` clean.
+- Dependencies: `av>=15` (PyAV, BSD-3) is now a direct dependency of `benchtop-core`; it was already in the
+  lock through LeRobot. Spike B runs `lerobot-train` with `accelerate` (Apache-2.0) in a `uv run --with`
+  overlay; it is not a workspace dependency (follow-up in Ideas).
+- Next: S11 · `push` and `pick_lift` (task lane; spike A says the default physics suffices), S25, S33 and S18
+  as the dependency graph allows.
+- Blockers: none.
+- Notes for next session: EGL rendering is slow on this box (the 64×64 sweep render test alone takes ~5 min
+  with two cameras, so it renders one); keep render tests small. P3 and S37 start from `act_tiny`'s settings
+  on CPU (ADR-022); M6 must confirm the step count with a learning curve. New tasks must fill
+  `Task.metric_help` for every metric they report, or `test_every_registered_task_documents_each_metric_it_reports`
+  fails.
+- Usage: stopped early due to usage limit? no.
 
 ### S32 · D6–D9 and D12 — DONE
 - Date (IST): 2026-11-30 13:14–(landing) (lane 2, in parallel with S08; resumed 20:48 to land it. S08 took
