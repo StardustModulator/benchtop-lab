@@ -45,13 +45,20 @@ def make_hub_env(
     Raises:
         FileNotFoundError: If `path` is not a folder with an `env.py`.
         PermissionError: If `trust_remote_code` is not `True`.
-        ValueError: If `n_envs` is not a positive integer.
+        ValueError: If the folder's path contains `:` or `n_envs` is not a positive integer.
     """
     folder = Path(path)
+    if ":" in str(folder.absolute()):
+        # LeRobot splits an EnvHub path at the first ":" (`repo_id:file.py`), so it would read this local
+        # folder as a Hub repository id and download that repository's code instead.
+        raise ValueError(
+            f"{folder.absolute()} contains ':', which LeRobot reads as `<hub repo>:<file>`, so it would not "
+            "load this local folder. Move or export the folder to a path without ':'."
+        )
     if not (folder / "env.py").is_file():
         raise FileNotFoundError(
             f"{folder} is not a local EnvHub folder: it has no env.py. Export a task first, e.g. `python -c "
-            "\"from benchtop_sim.envhub import export; export('reach', 'envhub/reach')\"`."
+            "\"from benchtop_sim.envhub import export; export('reach', './envhub/reach')\"`."
         )
     if trust_remote_code is not True:
         raise PermissionError(

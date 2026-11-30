@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Export a Benchtop task as a self-contained LeRobot EnvHub folder (ARCHITECTURE §3, ADR-020).
 
-`export("reach", "envhub/reach")` writes:
+`export("reach", "./envhub/reach")` writes:
 
 | Path | What |
 | --- | --- |
@@ -14,7 +14,7 @@
 | `LICENSE`, `NOTICE` | Apache-2.0 for the code; the SO-101 model keeps its own licence in the vendored assets |
 
 LeRobot then runs it without Benchtop Lab installed:
-`lerobot-eval --env.type=envhub --env.hub_path=envhub/reach --env.trust_remote_code=true ...`. The export is
+`lerobot-eval --env.type=envhub --env.hub_path=./envhub/reach --env.trust_remote_code=true ...`. The export is
 byte-for-byte reproducible: the same source and dependency versions give the same files.
 """
 
@@ -54,6 +54,10 @@ REQUIREMENTS: Final[tuple[str, ...]] = ("mujoco", "gymnasium", "numpy")
 
 # Parts of the package that are tools rather than the runtime an EnvHub env needs.
 _EXCLUDED: Final = frozenset({"benchmark", "envhub", "testing.py", "__pycache__"})
+# What the runtime is made of. Anything else in the source tree (dotfiles, editor swap files, logs) stays out of
+# a folder that is meant to be shared.
+_RUNTIME_SUFFIXES: Final = frozenset({".py", ".xml", ".stl", ".obj", ".md", ".typed"})
+_RUNTIME_NAMES: Final = frozenset({"LICENSE", "SHA256SUMS"})
 _HUB_ENV: Final = Path(__file__).with_name("hub_env.py")
 
 _NOTICE: Final = """\
@@ -108,8 +112,8 @@ def export(task: str, out_dir: str | os.PathLike[str], *, overwrite: bool = Fals
 
     Raises:
         ValueError: If `task` is not a registered task.
-        FileExistsError: If `out_dir` holds anything but an earlier export, or an earlier export without
-            `overwrite`.
+        FileExistsError: If `out_dir` holds anything but an earlier export, an earlier export without
+            `overwrite`, or an earlier export with files that are not part of it (which would be lost).
         NotADirectoryError: If `out_dir` is a file.
 
     Examples:
@@ -120,14 +124,16 @@ def export(task: str, out_dir: str | os.PathLike[str], *, overwrite: bool = Fals
         True
     """
     if task not in TASKS:
-        raise ValueError(
-            f"Unknown task {task!r}; available tasks: {sorted(TASKS)}."
-        )
-    out = Path(out_dir).absolute()
+        raise ValueError(f"Unknown task {task!r}; available tasks: {sorted(TASKS)}.")
+    # abspath also collapses "..", so the folder that is replaced is the one the path names.
+    out = Path(os.path.abspath(out_dir))
+    if not out.name:
+        raise ValueError(f"{out_dir!r} names the file-system root; choose a folder such as ./envhub/{task}.")
     _check_target(out, overwrite=overwrite)
     out.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix=f".{out.name}.export-", dir=out.parent))
     try:
+        _give_ordinary_permissions(staging)
         files = _write_export(task, staging)
         _replace(staging, out)
     except BaseException:
@@ -151,6 +157,29 @@ def _check_target(out: Path, *, overwrite: bool) -> None:
         )
     if not overwrite:
         raise FileExistsError(f"{out} already holds an EnvHub export; pass overwrite=True to replace it.")
+    try:
+        listed = _read_manifest(out)
+    except (ValueError, KeyError, TypeError) as error:
+        raise FileExistsError(
+            f"{out}/{MANIFEST_NAME} cannot be read ({error}), so this may not be an earlier export; refusing to "
+            "replace it. Delete the folder yourself if it is safe to, or export to another folder."
+        ) from error
+    added = _unlisted_files(out, listed)
+    if added:
+        shown = ", ".join(added[:5]) + (f" and {len(added) - 5} more" if len(added) > 5 else "")
+        raise FileExistsError(
+            f"{out} holds an earlier export plus files that are not part of it ({shown}); replacing it would "
+            "delete them. Move them out of the folder, or export to another folder."
+        )
+
+
+def _give_ordinary_permissions(folder: Path) -> None:
+    """Give a `mkdtemp` folder (always 0700) the mode a plain `mkdir` would, so others can read the export."""
+    probe = folder / "permissions-probe"
+    probe.mkdir()
+    mode = probe.stat().st_mode & 0o777
+    probe.rmdir()
+    folder.chmod(mode)
 
 
 def _replace(staging: Path, out: Path) -> None:
@@ -158,7 +187,13 @@ def _replace(staging: Path, out: Path) -> None:
     if out.exists():
         retired = Path(tempfile.mkdtemp(prefix=f".{out.name}.old-", dir=out.parent))
         out.rename(retired / out.name)
-        staging.rename(out)
+        try:
+            staging.rename(out)
+        except BaseException:
+            # Put the earlier export back, so a failed swap leaves the folder as it was.
+            (retired / out.name).rename(out)
+            retired.rmdir()
+            raise
         shutil.rmtree(retired, ignore_errors=True)
     else:
         staging.rename(out)
@@ -205,7 +240,7 @@ def _copy_runtime(source: Path, target: Path) -> None:
     """Copy the runtime part of the `benchtop_sim` package, in a stable order, without caches or tools."""
     for path in sorted(source.rglob("*")):
         relative = path.relative_to(source)
-        if not path.is_file() or path.suffix == ".pyc" or _is_excluded(relative):
+        if not path.is_file() or _is_excluded(relative) or not _is_runtime_file(relative):
             continue
         destination = target / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -214,6 +249,12 @@ def _copy_runtime(source: Path, target: Path) -> None:
 
 def _is_excluded(relative: Path) -> bool:
     return relative.parts[0] in _EXCLUDED or "__pycache__" in relative.parts
+
+
+def _is_runtime_file(relative: Path) -> bool:
+    if any(part.startswith(".") for part in relative.parts):
+        return False
+    return relative.suffix in _RUNTIME_SUFFIXES or relative.name in _RUNTIME_NAMES
 
 
 def hub_env_source() -> Path:
@@ -243,8 +284,25 @@ def verify(folder: str | os.PathLike[str]) -> list[str]:
         FileNotFoundError: If the folder has no manifest.
     """
     root = Path(folder)
-    manifest = json.loads((root / MANIFEST_NAME).read_text())
-    listed: dict[str, str] = manifest["files"]
+    listed = _read_manifest(root)
+    present = _present_files(root)
+    unsafe = sorted(name for name in listed if not _is_safe_relative(name))
+    problems = [f"unsafe path in the manifest: {name}" for name in unsafe]
+    listed = {name: digest for name, digest in listed.items() if name not in unsafe}
+    problems += [f"missing: {name}" for name in sorted(set(listed) - present)]
+    problems += [
+        f"changed: {name}" for name in sorted(set(listed) & present) if _sha256(root / name) != listed[name]
+    ]
+    problems += [f"not in the manifest: {name}" for name in _unlisted_files(root, listed)]
+    return problems
+
+
+def _read_manifest(root: Path) -> dict[str, str]:
+    files: dict[str, str] = json.loads((root / MANIFEST_NAME).read_text(encoding="utf-8"))["files"]
+    return files
+
+
+def _present_files(root: Path) -> set[str]:
     # Python writes bytecode caches next to the modules it imports; they are not part of an export.
     present = {
         path.relative_to(root).as_posix()
@@ -252,9 +310,13 @@ def verify(folder: str | os.PathLike[str]) -> list[str]:
         if path.is_file() and "__pycache__" not in path.relative_to(root).parts
     }
     present.discard(MANIFEST_NAME)
-    problems = [f"missing: {name}" for name in sorted(set(listed) - present)]
-    problems += [
-        f"changed: {name}" for name in sorted(set(listed) & present) if _sha256(root / name) != listed[name]
-    ]
-    problems += [f"not in the manifest: {name}" for name in sorted(present - set(listed))]
-    return problems
+    return present
+
+
+def _unlisted_files(root: Path, listed: dict[str, str]) -> list[str]:
+    return sorted(_present_files(root) - set(listed))
+
+
+def _is_safe_relative(name: str) -> bool:
+    path = Path(name)
+    return not path.is_absolute() and not path.drive and ".." not in path.parts

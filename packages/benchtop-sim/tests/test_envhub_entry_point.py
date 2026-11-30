@@ -22,6 +22,7 @@ import numpy as np
 import pytest
 
 import benchtop_sim
+from benchtop_sim import TASKS
 from benchtop_sim.envhub import MANIFEST_NAME, export
 
 if TYPE_CHECKING:
@@ -169,7 +170,7 @@ ISOLATED = textwrap.dedent(
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     import benchtop_sim
-    vector = module.make_env(n_envs=1, cameras=[], episode_length=2)["reach"][0]
+    vector = module.make_env(n_envs=1, cameras=[], episode_length=2)[module.TASK][0]
     obs, info = vector.reset(seed=[7])
     obs, reward, terminated, truncated, info = vector.step(obs["agent_pos"])
     vector.close()
@@ -183,7 +184,12 @@ ISOLATED = textwrap.dedent(
 )
 
 
-def test_export_runs_without_benchtop_sim_installed(folder: Path) -> None:
+@pytest.mark.parametrize("task", sorted(TASKS))
+def test_every_task_exports_and_runs_without_benchtop_sim_installed(
+    task: str, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    # A task that imports something the export leaves out (`testing`, `benchmark`) would fail here.
+    folder = export(task, tmp_path_factory.mktemp("isolated") / task).path
     result = subprocess.run(
         [sys.executable, "-c", ISOLATED, str(folder)],
         capture_output=True,

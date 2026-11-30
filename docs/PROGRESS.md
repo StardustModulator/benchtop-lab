@@ -132,36 +132,50 @@ Template for each entry (newest first):
 -->
 
 ### S08 · LeRobot integration proof — DONE
-- Date (IST): 2026-11-30 08:32–
+- Date (IST): 2026-11-30 08:32–(see PR) (lane 3; resumed 18:16 after the first run was cut off before review)
 - Branch / PR: `session/S08-lerobot-integration` → PR (pending), landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - `benchtop_sim.envhub.export(task, out_dir, overwrite=False)`: a self-contained EnvHub folder (`env.py`,
     `_vendor/benchtop_sim` runtime + assets, pinned `requirements.txt`, task-card `README.md`, `LICENSE`, `NOTICE`,
     `benchtop_export.json` with SHA-256 of every file). Byte-for-byte reproducible, built beside the target and
-    renamed into place; never replaces a folder that is not an earlier export. `envhub.verify(folder)` checks one.
+    renamed into place with ordinary folder permissions; never replaces a folder that is not an earlier export or
+    an export someone added files to, and puts the old export back if the final swap fails. Only runtime files
+    (`.py`, `.xml`, meshes, licences, checksums; no dotfiles) are vendored. `envhub.verify(folder)` checks one and
+    never reads outside it.
   - The exported `env.py` is `benchtop_sim/envhub/hub_env.py`, copied unchanged: LeRobot's `make_env(n_envs,
     use_async_envs, **options)` contract (`{task: {0: Sync|AsyncVectorEnv}}`), `LEROBOT_SIM` from the vendored
     `so101.LEROBOT_SIM`; options = `EnvConfig` fields except `fps`, validated before any env is built; prefers the
     vendored copy and refuses a different `benchtop_sim` version already imported. ADR-020.
   - `benchtop_core.compat.make_hub_env(path, n_envs, use_async_envs, trust_remote_code, **options)`: local
-    folders only, explicit trust, through LeRobot's `make_env` (as `lerobot-eval` does).
+    folders only (and none with `:` in the path, which LeRobot reads as `repo:file`), explicit trust, through
+    LeRobot's `make_env` (as `lerobot-eval` does).
   - Contract tests (`slow`, `tests/test_lerobot_envhub_contract.py`): LeRobot's env factory with worker
     processes sees `observation.images.front`, `observation.images.wrist` (uint8 HWC) and `observation.state`
     (6 joint names), `robot_type=so_follower`, 30 fps; the `lerobot-eval` command runs 2 episodes with a tiny
     untrained ACT checkpoint and reports `pc_success` with its Wilson interval (0.0%, 0/2, 0.0–65.8%); the
     `lerobot-record --robot.type=sim` command, driven by a test-only scripted keyboard-equivalent teleoperator
     plugin (`tests/plugins/benchtop_scripted_keys`), records a 2-episode, 16-frame LeRobotDataset with
-    `robot_type=so_follower` whose actions match the key script exactly.
-  - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table); every command and
-    output on it was run on a scratch export. API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
+    `robot_type=so_follower` whose actions match the key script exactly. Both CLI runs must use the export's own
+    simulator copy, and `lerobot-eval` without `--env.trust_remote_code` is refused before any code runs.
+  - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table). Every command and
+    output on it was run on a scratch export except the leader-arm `lerobot-record`, which needs hardware and is
+    labelled so. All local paths start with `./` (a bare `envhub/reach` that does not exist is looked up as a Hub
+    repository and its code run); `tests/test_lerobot_guide.py` enforces it and `push_to_hub=false`. API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
     points at ADR-020.
   - CI's slow job (and nightly's on Linux) installs EGL and sets `MUJOCO_GL=egl` for the contract tests' cameras.
     `/envhub/` is git-ignored (an export is ~18 MB of meshes).
 - Acceptance: LeRobot sees `observation.images.front`, `observation.images.wrist`, `observation.state` ✓; eval
   reports a success rate ✓; the sim robot records a 2-episode dataset with `robot_type=so_follower` ✓.
 - New dependencies: none.
-- Tests: TBD
-- Next: S09 `benchtop envs` CLI, risk spikes and M1 review (sim lane); S24/S25 (grader lane).
+- Tests: see the final gate line below.
+- Review: one pass, CHANGES REQUIRED (3 Must fix, 9 Should fix), all fixed with regression tests: guide paths
+  that LeRobot could read as Hub repo ids; the PROGRESS entry; 0700 export folders. Also a failed swap losing
+  the old export, `overwrite` deleting files a user added, stray files vendored, `:` in local paths, vendored-copy
+  proof for the CLI runs, every task exported in isolation, guide claims and reproducibility, page a11y.
+  The first gate also caught the docstring-example sweep importing the `env.py` template (now skipped there).
+- Accessibility: axe-core (WCAG 2.0–2.2 A/AA) 0 violations and no horizontal scroll on
+  `/guides/lerobot-commands/` at 320/375/768/1280 px in light and dark.
+- Next: S09 `benchtop envs` CLI, risk spikes and M1 review (sim lane); S25 (grader lane).
 - Blockers: none.
 - Notes for next session:
   - S09's `benchtop envs export <task> --out envhub/<task>` should call `benchtop_sim.envhub.export` and print its
