@@ -1,6 +1,6 @@
 ---
 title: benchtop_data
-description: API reference for the benchtop_data package.
+description: API reference for the benchtop_data package, the dataset doctor.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -10,3 +10,74 @@ description: API reference for the benchtop_data package.
 ::: benchtop_data
     options:
       show_root_heading: false
+      members: [diagnose]
+
+## Reports
+
+::: benchtop_data.models
+    options:
+      heading_level: 3
+
+## Scoring
+
+::: benchtop_data.scoring
+    options:
+      heading_level: 3
+
+## Checks and the registry
+
+::: benchtop_data.registry
+    options:
+      heading_level: 3
+
+## The checks
+
+::: benchtop_data.checks.schema
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.timing
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.lengths
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.idle
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.joints
+    options:
+      heading_level: 3
+
+## Thresholds
+
+::: benchtop_data.config
+    options:
+      heading_level: 3
+
+## Reading datasets
+
+::: benchtop_data.dataset
+    options:
+      heading_level: 3
+
+## SO-101 conventions
+
+::: benchtop_data.so101
+    options:
+      heading_level: 3
+
+## Synthetic datasets
+
+::: benchtop_data.synthetic
+    options:
+      heading_level: 3
+
+## JSON Schema
+
+::: benchtop_data.schemas
+    options:
+      heading_level: 3

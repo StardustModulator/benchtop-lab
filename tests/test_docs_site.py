@@ -586,3 +586,11 @@ def test_table_cells_do_not_use_attribute_lists_on_plain_text() -> None:
         if line.lstrip().startswith("|") and attribute_list.search(re.sub(r"`[^`]*`", "", line))
     ]
     assert not offenders, f"attribute list on plain text in a table cell: {offenders}"
+
+
+def test_a_table_inside_its_scroll_wrapper_never_scrolls_itself() -> None:
+    """axe (S31): a table one pixel wider than its box made a second, unfocusable scroll region at 320 px."""
+    css = (DOCS / "assets/stylesheets/theme.css").read_text(encoding="utf-8")
+    rule = re.search(r"\.md-typeset \.md-typeset__scrollwrap table:not\(\[class\]\) \{([^}]*)\}", css)
+    assert rule is not None
+    assert "overflow: visible;" in rule.group(1)

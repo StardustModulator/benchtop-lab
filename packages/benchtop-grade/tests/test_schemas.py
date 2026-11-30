@@ -27,10 +27,11 @@ def _validator(name: str) -> Draft202012Validator:
 def test_committed_schemas_match_the_models() -> None:
     """Snapshot test: after changing a model, run `uv run python -m benchtop_grade.schemas` and commit."""
     assert stale_schemas(PUBLISHED) == [], "Regenerate with: uv run python -m benchtop_grade.schemas"
-    assert sorted(p.name for p in PUBLISHED.glob("*.schema.json")) == [
+    published = {p.name for p in PUBLISHED.glob("*.schema.json")}
+    assert {
         "results.schema.json",
         "rubric.schema.json",
-    ]
+    } <= published  # other packages publish theirs here too
 
 
 @pytest.mark.parametrize("name", sorted(DOCUMENTS))
