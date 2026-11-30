@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from benchtop_core.compat import FeatureSpec
-from benchtop_data import DoctorDataset, Finding, Severity, run_checks
+from benchtop_data import REGISTRY, DoctorDataset, Finding, Severity, run_checks
 from benchtop_data.so101 import JOINT_NAMES
 from benchtop_data.synthetic import replace_episode, synthetic_dataset
 
@@ -150,12 +150,8 @@ def test_empty_dataset(clean: DoctorDataset) -> None:
     empty = replace(clean, episodes=(), declared_episodes=0, declared_frames=0)
     report = run_checks(empty)
     assert _titles(list(report.findings)) == ["The dataset has no episodes"]
-    assert {c.check_id: c.status for c in report.checks if c.status == "skipped"}.keys() == {
-        "D2",
-        "D3",
-        "D4",
-        "D5",
-    }
+    skipped = {c.check_id for c in report.checks if c.status == "skipped"}
+    assert skipped == {check.id for check in REGISTRY} - {"D1"}
 
 
 @pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])

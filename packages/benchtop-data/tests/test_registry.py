@@ -93,7 +93,16 @@ def test_weights_must_be_positive_integers(weight: object) -> None:
 
 def test_select_only_and_skip(clean: DoctorDataset) -> None:
     assert [c.id for c in REGISTRY.select(["d2", " D1 "])] == ["D1", "D2"]
-    assert [c.id for c in REGISTRY.select(skip=["D1", "D5"])] == ["D2", "D3", "D4"]
+    assert [c.id for c in REGISTRY.select(skip=["D1", "D5"])] == [
+        "D2",
+        "D3",
+        "D4",
+        "D6",
+        "D7",
+        "D8",
+        "D9",
+        "D12",
+    ]
     report = diagnose(clean, only=["D3"], skip=[])
     assert [c.check_id for c in report.checks] == ["D3"]
 

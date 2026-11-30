@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The published doctor-report JSON Schema matches the model, is valid 2020-12 and describes every field."""
+"""The published doctor JSON Schemas match their models, is valid 2020-12 and describes every field."""
 
 import json
 from collections.abc import Iterator
@@ -34,10 +34,11 @@ def test_committed_schema_matches_the_model() -> None:
     assert stale_schemas(PUBLISHED) == [], "Regenerate with: uv run python -m benchtop_data.schemas"
 
 
-def test_schema_is_valid_draft_2020_12() -> None:
-    schema = json_schema(NAME, DOCUMENTS[NAME])
+@pytest.mark.parametrize("name", sorted(DOCUMENTS))
+def test_schema_is_valid_draft_2020_12(name: str) -> None:
+    schema = json_schema(name, DOCUMENTS[name])
     Draft202012Validator.check_schema(schema)
-    assert schema["$id"] == f"{SCHEMA_BASE_URL}{NAME}.schema.json"
+    assert schema["$id"] == f"{SCHEMA_BASE_URL}{name}.schema.json"
     assert schema["required"][0] == "schema_version"
     assert "Do not edit" in schema["$comment"]
 
@@ -48,8 +49,9 @@ def _properties(schema: dict[str, Any]) -> Iterator[tuple[str, str, dict[str, An
             yield owner.get("title", "(document)"), field, spec
 
 
-def test_every_field_is_described() -> None:
-    schema = json_schema(NAME, DOCUMENTS[NAME])
+@pytest.mark.parametrize("name", sorted(DOCUMENTS))
+def test_every_field_is_described(name: str) -> None:
+    schema = json_schema(name, DOCUMENTS[name])
     undocumented = [
         f"{owner}.{field}" for owner, field, spec in _properties(schema) if not spec.get("description")
     ]

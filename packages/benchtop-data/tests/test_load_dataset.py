@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 
 from benchtop_core.errors import BenchtopError
-from benchtop_data import DoctorDataset, diagnose, load_dataset
+from benchtop_data import REGISTRY, DoctorDataset, diagnose, load_dataset
 from benchtop_data.so101 import JOINT_NAMES
-from benchtop_data.synthetic import synthetic_dataset
+from benchtop_data.synthetic import SUCCESS, replace_episode, synthetic_dataset
 
 N_EPISODES = 6
 
@@ -25,13 +25,16 @@ def offline() -> Iterator[None]:
 
 
 def _write(root: Path, dataset: DoctorDataset, *, fps: int = 30) -> Path:
-    """Write a synthetic dataset with LeRobot's own writer (state and action only, no cameras)."""
+    """Write a synthetic dataset with LeRobot's own writer (state, action, any success column; no cameras)."""
     from lerobot.datasets import LeRobotDataset
 
-    features = {
+    features: dict[str, dict[str, object]] = {
         "observation.state": {"dtype": "float32", "shape": (6,), "names": list(JOINT_NAMES)},
         "action": {"dtype": "float32", "shape": (6,), "names": list(JOINT_NAMES)},
     }
+    labelled = SUCCESS in dataset.features
+    if labelled:
+        features[SUCCESS] = {"dtype": "bool", "shape": (1,), "names": None}
     writer = LeRobotDataset.create(
         f"local/{root.name}",
         fps=fps,
@@ -41,14 +44,17 @@ def _write(root: Path, dataset: DoctorDataset, *, fps: int = 30) -> Path:
         use_videos=False,
     )
     for episode in dataset.episodes:
-        for state, action in zip(episode.values["observation.state"], episode.values["action"], strict=True):
-            writer.add_frame(
-                {
-                    "observation.state": state.astype(np.float32),
-                    "action": action.astype(np.float32),
-                    "task": "pick up the cube",
-                }
-            )
+        for row, (state, action) in enumerate(
+            zip(episode.values["observation.state"], episode.values["action"], strict=True)
+        ):
+            frame: dict[str, object] = {
+                "observation.state": state.astype(np.float32),
+                "action": action.astype(np.float32),
+                "task": "pick up the cube",
+            }
+            if labelled:
+                frame[SUCCESS] = episode.values[SUCCESS][row].astype(bool)
+            writer.add_frame(frame)
         writer.save_episode()
     writer.finalize()
     return root
@@ -56,7 +62,8 @@ def _write(root: Path, dataset: DoctorDataset, *, fps: int = 30) -> Path:
 
 @pytest.fixture(scope="module")
 def written(tmp_path_factory: pytest.TempPathFactory, offline: None) -> Path:
-    return _write(tmp_path_factory.mktemp("doctor") / "clean", synthetic_dataset(N_EPISODES, seed=11))
+    clean = synthetic_dataset(N_EPISODES, seed=11, success_labels=True)
+    return _write(tmp_path_factory.mktemp("doctor") / "clean", clean)
 
 
 def test_loads_episodes_and_columns(written: Path) -> None:
@@ -73,6 +80,7 @@ def test_loads_episodes_and_columns(written: Path) -> None:
     assert first.frame_index.tolist() == list(range(first.length))
     assert np.allclose(first.values["action"], source.episodes[2].values["action"], atol=1e-4)
     assert first.values["observation.state"].shape == (first.length, 6)
+    assert first.values[SUCCESS].ravel().tolist() == [0.0] * (first.length - 1) + [1.0]
     assert "task_index" not in first.values  # bookkeeping columns are not features to check
 
 
@@ -81,7 +89,7 @@ def test_a_clean_lerobot_dataset_scores_100(written: Path) -> None:
     assert report.score == 100, [f.title for f in report.findings]
     assert report.dataset.path == str(written)
     assert report.dataset.n_episodes == N_EPISODES
-    assert [c.status for c in report.checks] == ["passed"] * 5
+    assert [c.status for c in report.checks] == ["passed"] * len(REGISTRY)
 
 
 def test_the_dataset_is_not_modified(written: Path) -> None:
@@ -180,3 +188,21 @@ def test_from_view_groups_rows_by_episode_in_index_order() -> None:
     frames = dataset.episodes[1].frame_index
     assert frames is not None
     assert frames.tolist() == [0, 1, 2]
+
+
+def test_failed_episodes_written_by_lerobot_are_found(tmp_path: Path, offline: None) -> None:
+    clean = synthetic_dataset(N_EPISODES, seed=11, success_labels=True)
+    failed = np.zeros((clean.episodes[3].length, 1))
+    root = _write(tmp_path / "failed", replace_episode(clean, 3, **{SUCCESS: failed}))
+    report = diagnose(root, only=["D9"])
+    assert [(f.title, f.episodes) for f in report.findings] == [("Failed episodes included", (3,))]
+    assert f"--root {root}" in report.findings[0].fix
+
+    annotations = tmp_path / "annotations.json"
+    annotations.write_text(
+        '{"schema_version": 1, "episodes": [{"episode_index": 3, "success": true}]}', encoding="utf-8"
+    )
+    relabelled = diagnose(root, only=["D9"], annotations=annotations)
+    assert [(f.title, f.episodes) for f in relabelled.findings] == [
+        (f"Annotations and {SUCCESS} disagree", (3,))
+    ]

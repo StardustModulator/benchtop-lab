@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/dataset-annotations.schema.json",
+  "$comment": "Generated from benchtop_data.models.DatasetAnnotations (schema_version 1). Do not edit: run `uv run python -m benchtop_data.schemas`.",
+  "$defs": {
+    "EpisodeAnnotation": {
+      "additionalProperties": false,
+      "description": "What a person recorded about one episode.",
+      "properties": {
+        "episode_index": {
+          "description": "The episode's `episode_index` in the dataset.",
+          "minimum": 0,
+          "title": "Episode Index",
+          "type": "integer"
+        },
+        "success": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the episode achieved the task; `null` when nobody judged it.",
+          "title": "Success"
+        },
+        "note": {
+          "default": "",
+          "description": "Free text, e.g. what went wrong.",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "episode_index"
+      ],
+      "title": "EpisodeAnnotation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Labels for a dataset's episodes, written by a person after recording.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Format version of this file.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "dataset": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The Hub id or folder the labels belong to (for people; the doctor does not check it).",
+      "title": "Dataset"
+    },
+    "episodes": {
+      "default": [],
+      "description": "One entry per labelled episode, each episode at most once.",
+      "items": {
+        "$ref": "#/$defs/EpisodeAnnotation"
+      },
+      "title": "Episodes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version"
+  ],
+  "title": "DatasetAnnotations",
+  "type": "object"
+}

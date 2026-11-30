@@ -3,6 +3,43 @@
   "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/doctor-report.schema.json",
   "$comment": "Generated from benchtop_data.models.DoctorReport (schema_version 1). Do not edit: run `uv run python -m benchtop_data.schemas`.",
   "$defs": {
+    "ChatterConfig": {
+      "additionalProperties": false,
+      "description": "D8 · Gripper chatter.",
+      "properties": {
+        "min_swing_percent": {
+          "default": 20.0,
+          "description": "A gripper move counts as a swing when it opens or closes by at least this many percentage points before turning back.",
+          "exclusiveMinimum": 0,
+          "title": "Min Swing Percent",
+          "type": "number"
+        },
+        "relative_swing": {
+          "default": 0.2,
+          "description": "The same for robots other than the SO-101, as a fraction of the gripper's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Swing",
+          "type": "number"
+        },
+        "min_swings": {
+          "default": 4,
+          "description": "This many swings ...",
+          "minimum": 2,
+          "title": "Min Swings",
+          "type": "integer"
+        },
+        "window_s": {
+          "default": 2.0,
+          "description": "... within this many seconds is chatter.",
+          "exclusiveMinimum": 0,
+          "title": "Window S",
+          "type": "number"
+        }
+      },
+      "title": "ChatterConfig",
+      "type": "object"
+    },
     "CheckOutcome": {
       "additionalProperties": false,
       "description": "What one check did.",
@@ -198,6 +235,59 @@
             "grasp_gap_percent": 5.0
           },
           "description": "D5 · Joint limits and units."
+        },
+        "lag": {
+          "$ref": "#/$defs/LagConfig",
+          "default": {
+            "max_lag_frames": 5,
+            "search_frames": 15,
+            "min_correlation": 0.3,
+            "min_motion_deg": 2.0,
+            "relative_motion": 0.02
+          },
+          "description": "D6 · Action–state lag."
+        },
+        "smoothness": {
+          "$ref": "#/$defs/SmoothnessConfig",
+          "default": {
+            "spike_deg": 10.0,
+            "spike_relative": 0.1,
+            "spike_robust_z": 8.0,
+            "max_jitter": 0.5,
+            "min_motion_deg": 2.0,
+            "relative_motion": 0.02,
+            "min_episodes": 5,
+            "robust_z": 3.5,
+            "min_ratio": 2.0,
+            "min_outlier_jitter": 0.05
+          },
+          "description": "D7 · Action smoothness."
+        },
+        "chatter": {
+          "$ref": "#/$defs/ChatterConfig",
+          "default": {
+            "min_swing_percent": 20.0,
+            "relative_swing": 0.2,
+            "min_swings": 4,
+            "window_s": 2.0
+          },
+          "description": "D8 · Gripper chatter."
+        },
+        "success": {
+          "$ref": "#/$defs/SuccessConfig",
+          "default": {
+            "feature": "next.success"
+          },
+          "description": "D9 · Success labels."
+        },
+        "start_pose": {
+          "$ref": "#/$defs/StartPoseConfig",
+          "default": {
+            "identical_deg": 0.5,
+            "relative_identical": 0.005,
+            "min_episodes": 3
+          },
+          "description": "D12 · Start-pose diversity."
         }
       },
       "title": "DoctorConfig",
@@ -385,6 +475,51 @@
       "title": "JointConfig",
       "type": "object"
     },
+    "LagConfig": {
+      "additionalProperties": false,
+      "description": "D6 · Action–state lag.",
+      "properties": {
+        "max_lag_frames": {
+          "default": 5,
+          "description": "Largest accepted delay, in frames, between a commanded motion and the measured one.",
+          "minimum": 0,
+          "title": "Max Lag Frames",
+          "type": "integer"
+        },
+        "search_frames": {
+          "default": 15,
+          "description": "Delays from −this to +this many frames are tried.",
+          "minimum": 1,
+          "title": "Search Frames",
+          "type": "integer"
+        },
+        "min_correlation": {
+          "default": 0.3,
+          "description": "Below this peak correlation of commanded and measured joint velocities, the state does not follow the action at all.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Min Correlation",
+          "type": "number"
+        },
+        "min_motion_deg": {
+          "default": 2.0,
+          "description": "An episode is examined only if the commanded position of some arm joint spans at least this many degrees.",
+          "exclusiveMinimum": 0,
+          "title": "Min Motion Deg",
+          "type": "number"
+        },
+        "relative_motion": {
+          "default": 0.02,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Motion",
+          "type": "number"
+        }
+      },
+      "title": "LagConfig",
+      "type": "object"
+    },
     "LengthConfig": {
       "additionalProperties": false,
       "description": "D3 · Episode length outliers.",
@@ -468,6 +603,131 @@
       ],
       "title": "Severity",
       "type": "string"
+    },
+    "SmoothnessConfig": {
+      "additionalProperties": false,
+      "description": "D7 · Action smoothness.",
+      "properties": {
+        "spike_deg": {
+          "default": 10.0,
+          "description": "An arm-joint action that sits this many degrees or more away from the midpoint of its two neighbours is a spike (or a jump).",
+          "exclusiveMinimum": 0,
+          "title": "Spike Deg",
+          "type": "number"
+        },
+        "spike_relative": {
+          "default": 0.1,
+          "description": "The same for robots other than the SO-101, as a fraction of the component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Spike Relative",
+          "type": "number"
+        },
+        "spike_robust_z": {
+          "default": 8.0,
+          "description": "... and is at least this many robust standard deviations of that midpoint residual away.",
+          "exclusiveMinimum": 0,
+          "title": "Spike Robust Z",
+          "type": "number"
+        },
+        "max_jitter": {
+          "default": 0.5,
+          "description": "Largest accepted jitter index (0 for a smooth motion, 1 for pure frame-to-frame noise).",
+          "exclusiveMinimum": 0,
+          "title": "Max Jitter",
+          "type": "number"
+        },
+        "min_motion_deg": {
+          "default": 2.0,
+          "description": "The jitter index is computed only for episodes where some arm joint's command spans at least this many degrees (a still arm's sensor noise is not jitter).",
+          "exclusiveMinimum": 0,
+          "title": "Min Motion Deg",
+          "type": "number"
+        },
+        "relative_motion": {
+          "default": 0.02,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Motion",
+          "type": "number"
+        },
+        "min_episodes": {
+          "default": 5,
+          "description": "Fewest moving episodes to compare episodes with each other.",
+          "minimum": 3,
+          "title": "Min Episodes",
+          "type": "integer"
+        },
+        "robust_z": {
+          "default": 3.5,
+          "description": "An episode whose jitter index has a robust z-score (median and MAD of the log) above this ...",
+          "exclusiveMinimum": 0,
+          "title": "Robust Z",
+          "type": "number"
+        },
+        "min_ratio": {
+          "default": 2.0,
+          "description": "... and is at least this many times the median ...",
+          "exclusiveMinimum": 1,
+          "title": "Min Ratio",
+          "type": "number"
+        },
+        "min_outlier_jitter": {
+          "default": 0.05,
+          "description": "... and is at least this (smoother episodes are fine however they compare) is jerkier than the rest.",
+          "minimum": 0,
+          "title": "Min Outlier Jitter",
+          "type": "number"
+        }
+      },
+      "title": "SmoothnessConfig",
+      "type": "object"
+    },
+    "StartPoseConfig": {
+      "additionalProperties": false,
+      "description": "D12 · Start-pose diversity.",
+      "properties": {
+        "identical_deg": {
+          "default": 0.5,
+          "description": "Every arm joint's first-frame value varies across episodes by less than this standard deviation (degrees): the episodes all start from the same pose.",
+          "exclusiveMinimum": 0,
+          "title": "Identical Deg",
+          "type": "number"
+        },
+        "relative_identical": {
+          "default": 0.005,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Identical",
+          "type": "number"
+        },
+        "min_episodes": {
+          "default": 3,
+          "description": "Fewest episodes to judge diversity on.",
+          "minimum": 2,
+          "title": "Min Episodes",
+          "type": "integer"
+        }
+      },
+      "title": "StartPoseConfig",
+      "type": "object"
+    },
+    "SuccessConfig": {
+      "additionalProperties": false,
+      "description": "D9 · Success labels.",
+      "properties": {
+        "feature": {
+          "default": "next.success",
+          "description": "The per-frame column that says whether the task has succeeded; an episode succeeded when it is true on at least one frame. LeRobot's simulation datasets call it `next.success`.",
+          "minLength": 1,
+          "title": "Feature",
+          "type": "string"
+        }
+      },
+      "title": "SuccessConfig",
+      "type": "object"
     },
     "TimingConfig": {
       "additionalProperties": false,

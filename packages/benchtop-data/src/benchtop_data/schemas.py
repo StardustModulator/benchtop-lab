@@ -1,11 +1,13 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""JSON Schema of the doctor report, generated from `DoctorReport` and published in `docs/reference/schemas/`.
+"""JSON Schemas of the doctor report and the annotations file, generated from their models.
+
+Both are published in `docs/reference/schemas/`.
 
 Regenerate after changing a model (a test fails while the committed file is stale):
 
 ```bash
-uv run python -m benchtop_data.schemas            # write docs/reference/schemas/doctor-report.schema.json
+uv run python -m benchtop_data.schemas            # write docs/reference/schemas/*.schema.json
 uv run python -m benchtop_data.schemas --check    # exit 1 if it is out of date
 ```
 """
@@ -18,6 +20,7 @@ from pathlib import Path
 from typing import Any, Final
 
 from benchtop_core.schema import VersionedModel, schema_version_of
+from benchtop_data.annotations import DatasetAnnotations
 from benchtop_data.models import DoctorReport
 
 __all__ = [
@@ -33,7 +36,10 @@ __all__ = [
 SCHEMA_BASE_URL: Final = "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/"
 """Where the docs site publishes the schemas; used as each schema's `$id`."""
 
-DOCUMENTS: Final[Mapping[str, type[VersionedModel]]] = {"doctor-report": DoctorReport}
+DOCUMENTS: Final[Mapping[str, type[VersionedModel]]] = {
+    "doctor-report": DoctorReport,
+    "dataset-annotations": DatasetAnnotations,
+}
 """File stem → model. `doctor-report` → `doctor-report.schema.json`."""
 
 _DEFAULT_DIR: Final = Path("docs/reference/schemas")

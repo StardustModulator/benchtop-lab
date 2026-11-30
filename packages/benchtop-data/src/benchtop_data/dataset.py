@@ -8,7 +8,7 @@ Checks are pure functions of a `DoctorDataset`, so tests build good and broken d
 
 import math
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Final
@@ -17,6 +17,7 @@ import numpy as np
 import numpy.typing as npt
 
 from benchtop_core.compat import DatasetView, FeatureSpec, open_dataset
+from benchtop_data.annotations import DatasetAnnotations, load_annotations
 from benchtop_data.models import DatasetSummary, FeatureSummary
 
 __all__ = [
@@ -90,6 +91,7 @@ class DoctorDataset:
         declared_episodes: `total_episodes` from the metadata.
         declared_frames: `total_frames` from the metadata.
         episodes: The episodes found in the data files, ordered by episode index.
+        annotations: Labels a person added after recording (e.g. which episodes succeeded), or `None`.
     """
 
     source: str
@@ -102,6 +104,7 @@ class DoctorDataset:
     declared_episodes: int
     declared_frames: int
     episodes: tuple[EpisodeData, ...]
+    annotations: DatasetAnnotations | None = None
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.fps):
@@ -137,7 +140,12 @@ class DoctorDataset:
         )
 
 
-def load_dataset(repo_or_path: str | Path, *, revision: str | None = None) -> DoctorDataset:
+def load_dataset(
+    repo_or_path: str | Path,
+    *,
+    revision: str | None = None,
+    annotations: str | Path | DatasetAnnotations | None = None,
+) -> DoctorDataset:
     """Read a LeRobot dataset (local folder or Hub id) for the doctor. Nothing is written to it.
 
     Only metadata and the numeric columns are read; camera frames and videos are not downloaded.
@@ -145,14 +153,17 @@ def load_dataset(repo_or_path: str | Path, *, revision: str | None = None) -> Do
     Args:
         repo_or_path: A dataset folder (containing `meta/info.json`) or a Hub dataset id.
         revision: Hub branch, tag or commit; defaults to the dataset's `v3.0` tag.
+        annotations: An annotations file (see `benchtop_data.annotations`) or already loaded annotations.
 
     Returns:
         The dataset, grouped into episodes.
 
     Raises:
-        BenchtopError: If the dataset cannot be opened or read (see `benchtop_core.compat.open_dataset`).
+        BenchtopError: If the dataset cannot be opened or read (see `benchtop_core.compat.open_dataset`), or
+            the annotations file is unreadable or invalid.
     """
-    return from_view(open_dataset(repo_or_path, revision=revision))
+    labels = load_annotations(annotations) if isinstance(annotations, str | Path) else annotations
+    return replace(from_view(open_dataset(repo_or_path, revision=revision)), annotations=labels)
 
 
 def from_view(view: DatasetView) -> DoctorDataset:
