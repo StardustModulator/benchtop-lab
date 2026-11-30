@@ -142,7 +142,7 @@ Template for each entry (newest first):
   - The exported `env.py` is `benchtop_sim/envhub/hub_env.py`, copied unchanged: LeRobot's `make_env(n_envs,
     use_async_envs, **options)` contract (`{task: {0: Sync|AsyncVectorEnv}}`), `LEROBOT_SIM` from the vendored
     `so101.LEROBOT_SIM`; options = `EnvConfig` fields except `fps`, validated before any env is built; prefers the
-    vendored copy and refuses a different `benchtop_sim` version already imported. ADR-016.
+    vendored copy and refuses a different `benchtop_sim` version already imported. ADR-020.
   - `benchtop_core.compat.make_hub_env(path, n_envs, use_async_envs, trust_remote_code, **options)`: local
     folders only, explicit trust, through LeRobot's `make_env` (as `lerobot-eval` does).
   - Contract tests (`slow`, `tests/test_lerobot_envhub_contract.py`): LeRobot's env factory with worker
@@ -154,7 +154,7 @@ Template for each entry (newest first):
     `robot_type=so_follower` whose actions match the key script exactly.
   - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table); every command and
     output on it was run on a scratch export. API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
-    points at ADR-016.
+    points at ADR-020.
   - CI's slow job (and nightly's on Linux) installs EGL and sets `MUJOCO_GL=egl` for the contract tests' cameras.
     `/envhub/` is git-ignored (an export is ~18 MB of meshes).
 - Acceptance: LeRobot sees `observation.images.front`, `observation.images.wrist`, `observation.state` ✓; eval

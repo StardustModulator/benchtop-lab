@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Export a Benchtop task as a self-contained LeRobot EnvHub folder (ARCHITECTURE §3, ADR-016).
+"""Export a Benchtop task as a self-contained LeRobot EnvHub folder (ARCHITECTURE §3, ADR-020).
 
 `export("reach", "envhub/reach")` writes:
 

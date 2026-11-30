@@ -77,10 +77,12 @@ def test_manifest_names_the_task_versions_and_every_file(exported: Path) -> None
 def test_requirements_pin_exactly_the_runtime_dependencies(exported: Path) -> None:
     lines = (exported / "requirements.txt").read_text(encoding="utf-8").splitlines()
     assert lines == [f"{name}=={metadata.version(name)}" for name in REQUIREMENTS]
-    # The vendored runtime must not need anything else (lerobot, torch, other Benchtop packages).
+    # The vendored runtime must not need anything else (lerobot, torch, other Benchtop packages). Optional
+    # extras (`mink`, imported lazily by `ik_mink`, ADR-016) are not runtime requirements.
     declared = {
-        req.split(">")[0].split("<")[0].split("=")[0].strip()
+        req.split(";")[0].split(">")[0].split("<")[0].split("=")[0].strip()
         for req in metadata.requires("benchtop-sim") or []
+        if "extra ==" not in req
     }
     assert declared == set(REQUIREMENTS)
 
