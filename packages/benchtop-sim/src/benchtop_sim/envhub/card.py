@@ -28,7 +28,7 @@ OPTION_HELP: Final[Mapping[str, str]] = {
     "episode_length": "Step limit; `null` uses the task's default",
     "environment_state": "Add `observation.environment_state` (privileged object poses)",
     "joint_noise": "Half-width of the uniform noise on the initial joints (degrees; gripper percent)",
-    "camera_jitter_m": "Half-width of the per-axis jitter of the front camera's position, metres",
+    "camera_jitter_m": "Half-width of the per-axis jitter of the scene cameras' positions (not the wrist camera), metres",
     "region": '`"in_distribution"` or `"extrapolation"` (a ring around it) for initial states',
 }
 """What each `make_env` option does, for the card's options table; the defaults come from `EnvConfig`."""

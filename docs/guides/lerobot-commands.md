@@ -1,0 +1,228 @@
+---
+title: Run Benchtop tasks with LeRobot
+description: Export a Benchtop task as an EnvHub folder, evaluate a policy on it with lerobot-eval, and drive it as a simulated SO-101 with lerobot-record.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# Run Benchtop tasks with LeRobot
+
+Every Benchtop task can be handed to LeRobot's own commands. You export the task as a folder, then point
+`lerobot-eval` or `lerobot-record` at it, exactly as you would point them at any other LeRobot environment.
+The commands on this page are the ones our contract tests run on every pull request.
+{ .lead }
+
+Two LeRobot ideas carry this page:
+
+- An **EnvHub environment** is a folder (or a Hugging Face repository) with an `env.py` that defines a
+  `make_env` function. LeRobot imports that file and asks it for environments. Because importing it runs its
+  code, LeRobot only does so when you pass `trust_remote_code=true`.
+- A **sim robot** (`--robot.type=sim`) wraps a simulated environment behind the same interface as a real
+  robot, so recording, teleoperation and replay commands drive the simulation as if it were the arm on your
+  desk.
+
+## Before you start
+
+You need a source install of Benchtop Lab ([Install from source](../start/install.md)); it brings LeRobot 0.7
+and MuJoCo. Run every command below from the repository root.
+
+On a Linux machine without a display (a server, CI, WSL), tell MuJoCo to render offscreen through EGL. On a
+laptop with a screen, or on macOS, skip this.
+
+```bash
+export MUJOCO_GL=egl
+```
+
+## Export a task
+
+The export is a self-contained folder: it carries its own copy of the simulator, so LeRobot can load it
+without Benchtop Lab installed, on another machine, or later as a Hugging Face repository.
+
+```bash
+uv run python -c "from benchtop_sim.envhub import export; export('reach', 'envhub/reach')"
+```
+
+| In `envhub/reach/` | What it is |
+| --- | --- |
+| `env.py` | What LeRobot imports: `make_env(n_envs, use_async_envs, **options)` and the `LEROBOT_SIM` conventions |
+| `_vendor/benchtop_sim/` | A copy of the simulator and the SO-101 model (about 18 MB, mostly meshes) |
+| `requirements.txt` | The three packages it needs, pinned: `mujoco`, `gymnasium`, `numpy` |
+| `README.md` | The task card: the task, what LeRobot sees, the options and these commands |
+| `benchtop_export.json` | The task name, versions, and a SHA-256 checksum of every file |
+| `LICENSE`, `NOTICE` | Apache-2.0 for the code; the SO-101 model keeps its own licence |
+
+Exporting the same source twice gives byte-identical folders. To check that nobody edited a folder since it was
+exported, compare it with its checksums:
+
+```bash
+uv run python -c "from benchtop_sim.envhub import verify; print(verify('envhub/reach') or 'intact')"
+```
+
+!!! note "Re-exporting"
+    `export` refuses to write into a folder that already holds something. Pass `overwrite=True` to replace an
+    earlier export; a folder that is not an export is never replaced.
+
+## See what LeRobot sees
+
+**Predict** before you run it: which observation keys will a LeRobot policy receive, and with which shapes?
+
+```python
+from benchtop_core.compat import make_hub_env
+
+envs = make_hub_env("envhub/reach", trust_remote_code=True, image_size=[96, 96])
+vector = envs["reach"][0]
+for feature in vector.descriptor.features:
+    print(f"{feature.name:26} {feature.dtype:8} {feature.shape}")
+print("robot_type:", vector.descriptor.robot_type, "| fps:", vector.descriptor.fps)
+vector.close()
+```
+
+**Run** it (`uv run python see.py`). Output from our run:
+
+```text
+observation.images.front   uint8    (96, 96, 3)
+observation.images.wrist   uint8    (96, 96, 3)
+observation.state          float32  (6,)
+robot_type: so_follower | fps: 30
+```
+
+**Explain.** LeRobot renames the environment's raw observation (`pixels` and `agent_pos`, see
+[SO-101 conventions](../start/conventions.md)) to its canonical keys: one `observation.images.<camera>` per
+camera, as height × width × 3 colour bytes, and `observation.state`, the six joint positions. The robot type is
+`so_follower`, the name LeRobot uses for the real SO-101 follower arm, so data recorded in simulation is labelled
+like data from the real arm.
+
+## Evaluate a policy
+
+`lerobot-eval` runs a policy for a number of episodes and reports how many succeeded.
+
+```bash
+uv run lerobot-eval \
+  --policy.path=<checkpoint>/pretrained_model --policy.device=cpu \
+  --env.type=envhub --env.hub_path=envhub/reach --env.trust_remote_code=true \
+  --env.make_env_kwargs='{"image_size": [32, 32], "episode_length": 8}' \
+  --eval.n_episodes=2 --eval.batch_size=1 --seed=1000 \
+  --output_dir=outputs/eval/reach
+```
+
+`<checkpoint>` is any LeRobot policy checkpoint whose inputs are the three features above at the image size you
+pass. You train your first one in Project 3; our contract test builds a tiny **untrained** ACT policy, which
+moves the arm more or less at random. With it, LeRobot printed:
+
+```text
+Success rate 0.0% (0/2 episodes, 95% Wilson interval 0.0% to 65.8%)
+```
+
+Two episodes say very little: the [Wilson interval](../concepts/wilson-interval.md) runs from 0% to 65.8%, so a
+policy that succeeds half the time could easily score 0/2. Real evaluations use far more episodes. The run also
+writes `eval_info.json` (the numbers per task and overall), `task_descriptions.json` and one video per episode
+under `--output_dir`.
+
+!!! tip "Keep images small on a CPU"
+    Rendering is the slow part of the simulation, a few steps per second at 128 × 128 with both cameras on a
+    CPU (see ADR-015 in the [decisions](../DECISIONS.md)). The commands here use 32 × 32 images and 8-step
+    episodes so they finish in seconds.
+
+## Drive the simulation as a robot
+
+With `--robot.type=sim`, LeRobot's recording command treats the exported task as an SO-101 follower. Each
+action it sends advances the simulation by one 1/30 s step, and an episode ends when the task succeeds or runs
+out of steps.
+
+With a real SO-101 **leader arm** plugged in (the arm you move by hand), recording demonstrations in simulation
+looks like this. Find the port with `lerobot-find-port`.
+
+```bash
+uv run lerobot-record \
+  --robot.type=sim --robot.env.type=envhub \
+  --robot.env.hub_path=envhub/reach --robot.env.trust_remote_code=true \
+  --teleop.type=so101_leader --teleop.port=<port> \
+  --dataset.repo_id=local/reach-demos --dataset.root=outputs/datasets/reach-demos \
+  --dataset.single_task="Reach the red target and hold." \
+  --dataset.fps=30 --dataset.num_episodes=2 --dataset.reset_time_s=0 \
+  --dataset.push_to_hub=false --play_sounds=false
+```
+
+The flags that matter for a simulation:
+
+- `--dataset.fps=30` must equal the simulator's control rate; LeRobot refuses to record otherwise.
+- `--dataset.reset_time_s=0`: a simulation resets itself between episodes, so there is no pause for tidying up.
+- `--dataset.push_to_hub=false`: LeRobot uploads finished datasets to the Hugging Face Hub **by default**. Keep
+  this flag unless you mean to publish.
+- `--play_sounds=false` silences the spoken prompts.
+
+Our CI has no leader arm, so the contract test swaps in a small teleoperator plugin that "presses" a fixed
+sequence of keys, each nudging one joint by a few degrees, the way a keyboard joint jogger would. This is the
+command it runs, and you can run it yourself:
+
+```bash
+PYTHONPATH=tests/plugins uv run lerobot-record \
+  --robot.type=sim --robot.env.type=envhub \
+  --robot.env.hub_path=envhub/reach --robot.env.trust_remote_code=true \
+  --robot.env.make_env_kwargs='{"image_size": [32, 32], "episode_length": 8}' \
+  --teleop.type=benchtop_scripted_keys --teleop.discover_packages_path=benchtop_scripted_keys \
+  --teleop.keys=qqwwee..rrttyyhh --teleop.step=1.5 \
+  --dataset.repo_id=local/reach-sim --dataset.root=outputs/datasets/reach-sim \
+  --dataset.single_task="Reach the red target and hold." \
+  --dataset.fps=30 --dataset.num_episodes=2 --dataset.episode_time_s=60 --dataset.reset_time_s=0 \
+  --dataset.push_to_hub=false --dataset.no_stamp=true --play_sounds=false
+```
+
+It records two episodes of eight frames each. Open the result with Benchtop's dataset reader:
+
+```python
+from benchtop_core.compat import open_dataset
+
+dataset = open_dataset("outputs/datasets/reach-sim")
+print(dataset.info.robot_type, dataset.info.total_episodes, dataset.info.total_frames)
+# so_follower 2 16
+```
+
+The same `--robot.type=sim --robot.env.type=envhub --robot.env.hub_path=... --robot.env.trust_remote_code=true`
+flags work with `lerobot-teleoperate`, `lerobot-replay` and `lerobot-rollout`. Our tests do not exercise those
+three yet.
+
+## Options
+
+Pass options to the task as JSON, in `--env.make_env_kwargs` for `lerobot-eval` and in
+`--robot.env.make_env_kwargs` for the sim robot. Every option has a default, so you can leave all of them out.
+
+| Option | Default | What it changes |
+| --- | --- | --- |
+| `cameras` | `["front", "wrist"]` | Cameras to observe, in order; `[]` gives a state-only environment (fastest) |
+| `image_size` | `[128, 128]` | Height and width of every image, in pixels |
+| `episode_length` | `null` | Step limit; `null` keeps the task's own (150 steps, 5 s, for `reach`) |
+| `environment_state` | `false` | Add `observation.environment_state`: the true object poses (privileged) |
+| `joint_noise` | `3` | Half-width of the random offset on each starting joint, degrees |
+| `camera_jitter_m` | `0.01` | Half-width of the random shift of the scene cameras (not the wrist camera), metres per axis |
+| `region` | `"in_distribution"` | Where starting states come from: `"in_distribution"` or `"extrapolation"` |
+
+The control rate is fixed at 30 frames per second, like the real arm, so `fps` is not an option. An unknown
+option, or a value out of range, stops the command before any simulation starts, with a message listing what is
+accepted.
+
+## When something goes wrong
+
+| You see | Likely cause | What to do |
+| --- | --- | --- |
+| `Refusing to execute remote code` | `trust_remote_code` is missing | Add `--env.trust_remote_code=true` (or `--robot.env.trust_remote_code=true`) for a folder you exported |
+| `benchtop_export.json is missing` | `env.py` was copied without the rest of the folder | Export again; copy whole folders only |
+| `exported with benchtop_sim X, but ... was already imported` | Your Python session imported another Benchtop version first | Run the command in a fresh process, or export again |
+| `simulator control rate is 30 Hz` | `--dataset.fps` differs from 30 | Pass `--dataset.fps=30` |
+| `FileExistsError: ... outputs/datasets/...` | A dataset is already recorded in `--dataset.root` | Choose another `--dataset.root`, delete the old one, or add `--resume=true` to append episodes |
+| `Dataset names starting with 'eval_' are reserved` | The `repo_id` starts with `eval_` | Pick another name; evaluations use `lerobot-eval` |
+| An OpenGL, EGL or `gladLoadGL` error | No display and no offscreen rendering | `export MUJOCO_GL=egl` (install `libegl1` on Debian or Ubuntu) |
+| Under 5 steps per second | Rendering on a CPU | Use smaller `image_size`, fewer `cameras`, or `[]` for state only |
+
+## How this is tested
+
+The contract tests in
+[`tests/test_lerobot_envhub_contract.py`](https://github.com/StardustModulator/benchtop-lab/blob/main/tests/test_lerobot_envhub_contract.py)
+run the export through LeRobot's environment factory (in worker processes), `lerobot-eval` and
+`lerobot-record` with the scripted teleoperator, and check what this page claims: the three observation keys,
+a reported success rate, and a two-episode dataset with `robot_type=so_follower`. They are marked `slow` and run
+in CI's slow job on every pull request:
+
+```bash
+MUJOCO_GL=egl uv run pytest tests/test_lerobot_envhub_contract.py -m slow -q
+```

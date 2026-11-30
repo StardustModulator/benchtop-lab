@@ -190,6 +190,7 @@ nav:
       - Comparing two policies: concepts/comparing-policies.md
   - Guides:
       - guides/index.md
+      - LeRobot commands: guides/lerobot-commands.md
   - Reference:
       - reference/index.md
       - Command line: reference/cli.md
