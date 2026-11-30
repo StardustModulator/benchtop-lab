@@ -8,20 +8,20 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations complete) |
-| Next session | **S09 · `benchtop envs` CLI, risk spikes and M1 review** (sim lane; builds on S08's export), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S33 · D10 strategy consistency and D11 coverage** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
-| Sessions done | 14 / 70 (S01–S08, S10, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 20.0% |
-| Estimated sessions remaining | 56 |
-| Estimated build time remaining | ~11–12 five-hour usage windows (56 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.5 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S32 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
+| Next session | **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S33 · D10 strategy consistency and D11 coverage** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
+| Sessions done | 15 / 70 (S01–S10, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 21.4% |
+| Estimated sessions remaining | 55 |
+| Estimated build time remaining | ~11 five-hour usage windows (55 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S09 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
-| M1 Sim core | S05–S09 | 4/5 | in progress |
+| M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 1/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
@@ -119,6 +119,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **More motion checks (S32).** D7 looks at the action only; spikes in `observation.state` (sensor glitches) also
   hurt a policy and could get their own finding. D6 reports one delay per episode; a single joint with its own
   delay (a slow servo, a slipping horn) would need a per-joint estimate.
+- **Training path needs `accelerate` (S09).** `lerobot-train` imports `accelerate` (the `lerobot[training]`
+  extra), which the workspace does not install; spike B ran it in a `uv run --with` overlay. S37 should add it
+  (Apache-2.0) to the training path's dependencies and re-time `act_tiny` there (ADR-022).
+- **`envs view` could play an expert (S09).** The sweep shows the scene, not a solution. Once S18's experts exist,
+  `benchtop envs view <task> --expert` could play a solved episode, which teaches more than a sweep.
 
 ## Session log
 
