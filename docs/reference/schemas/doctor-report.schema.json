@@ -24,14 +24,14 @@
         },
         "min_swings": {
           "default": 4,
-          "description": "This many swings ...",
+          "description": "At least this many swings within `window_s` seconds is chatter.",
           "minimum": 2,
           "title": "Min Swings",
           "type": "integer"
         },
         "window_s": {
           "default": 2.0,
-          "description": "... within this many seconds is chatter.",
+          "description": "The length of the window, in seconds, that `min_swings` swings must fit in to be chatter.",
           "exclusiveMinimum": 0,
           "title": "Window S",
           "type": "number"
@@ -256,6 +256,8 @@
             "max_jitter": 0.7,
             "min_motion_deg": 2.0,
             "relative_motion": 0.02,
+            "min_noise_deg": 0.1,
+            "relative_min_noise": 0.0005,
             "min_episodes": 5,
             "robust_z": 3.5,
             "min_ratio": 2.0,
@@ -610,7 +612,7 @@
       "properties": {
         "spike_deg": {
           "default": 10.0,
-          "description": "An arm-joint action that sits this many degrees or more away from the midpoint of its two neighbours is a spike (or a jump).",
+          "description": "An arm-joint action that sits this many degrees or more away from the midpoint of its two neighbours may be a spike (or a jump); `spike_robust_z` must hold too.",
           "exclusiveMinimum": 0,
           "title": "Spike Deg",
           "type": "number"
@@ -625,7 +627,7 @@
         },
         "spike_robust_z": {
           "default": 8.0,
-          "description": "... and is at least this many robust standard deviations of the dataset's midpoint residuals away from zero.",
+          "description": "A spike must also sit at least this many robust standard deviations (of the dataset's midpoint residuals for that joint) away from the midpoint of its neighbours.",
           "exclusiveMinimum": 0,
           "title": "Spike Robust Z",
           "type": "number"
@@ -652,6 +654,21 @@
           "title": "Relative Motion",
           "type": "number"
         },
+        "min_noise_deg": {
+          "default": 0.1,
+          "description": "Noise below this standard deviation (degrees; about one STS3215 encoder step, 0.088°) is encoder quantisation, not jitter, and is left out of the jitter index.",
+          "minimum": 0,
+          "title": "Min Noise Deg",
+          "type": "number"
+        },
+        "relative_min_noise": {
+          "default": 0.0005,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Relative Min Noise",
+          "type": "number"
+        },
         "min_episodes": {
           "default": 5,
           "description": "Fewest moving episodes to compare episodes with each other.",
@@ -661,21 +678,21 @@
         },
         "robust_z": {
           "default": 3.5,
-          "description": "An episode whose jitter index has a robust z-score (median and MAD of the log) above this ...",
+          "description": "An episode is jerkier than the rest only if the robust z-score (median and MAD) of the log of its jitter index exceeds this; `min_ratio` and `min_outlier_jitter` must hold too.",
           "exclusiveMinimum": 0,
           "title": "Robust Z",
           "type": "number"
         },
         "min_ratio": {
           "default": 2.0,
-          "description": "... and is at least this many times the median ...",
+          "description": "An episode is jerkier than the rest only if its jitter index is at least this many times the median of all episodes.",
           "exclusiveMinimum": 1,
           "title": "Min Ratio",
           "type": "number"
         },
         "min_outlier_jitter": {
           "default": 0.05,
-          "description": "... and is at least this (smoother episodes are fine however they compare) is jerkier than the rest.",
+          "description": "An episode is jerkier than the rest only if its jitter index is at least this; smoother episodes are fine however they compare.",
           "minimum": 0,
           "title": "Min Outlier Jitter",
           "type": "number"

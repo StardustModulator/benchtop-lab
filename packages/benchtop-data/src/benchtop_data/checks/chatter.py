@@ -182,7 +182,7 @@ class ChatterCheck(Check):
         seconds = (worst.stop - worst.start) / dataset.fps
         if feature == ACTION:
             title = "Gripper chatter in the action"
-            what = "The gripper command opens and closes"
+            what = "The gripper command swings (opens or closes)"
             fix = (
                 "the gripper control is bouncing (a worn or half-pressed trigger, or a leader gripper "
                 "resting near the point where it switches); hold it firmly or add hysteresis, and trim or "
@@ -191,7 +191,7 @@ class ChatterCheck(Check):
             )
         else:
             title = "Gripper chatter in the state"
-            what = "The measured gripper opens and closes, although its command is calm,"
+            what = "The measured gripper swings (opens or closes), although its command is calm,"
             fix = (
                 "the gripper is oscillating by itself: check its horn and screws for play, and that the "
                 "object is not slipping in and out of the grasp; recalibrate the gripper if it keeps hunting."
@@ -200,7 +200,7 @@ class ChatterCheck(Check):
             Severity.WARNING,
             title,
             detail=f"{what} at least {settings.min_swings} times within {number(settings.window_s)} s "
-            f"(swings of {size} or more) in {episode_list(list(bursts))}. The worst is episode "
+            f"(by {size} or more each time) in {episode_list(list(bursts))}. The worst is episode "
             f"{worst_index}: {worst.swings} swings in {number(seconds, 1)} s from frame {worst.start}.",
             fix=fix,
             episodes=list(bursts),

@@ -61,7 +61,7 @@ def test_an_action_recorded_too_early_trails_by_too_many_frames(clean: DoctorDat
     assert [(f.severity, f.title, f.episodes) for f in findings] == [
         (Severity.WARNING, "The state trails the action by more than 5 frames", (4,))
     ]
-    assert "8 frames (268 ms) late (median; the longest is 8 frames)" in findings[0].detail
+    assert "8 frames (267 ms) late (median; the longest is 8 frames)" in findings[0].detail
 
 
 @pytest.mark.parametrize(("shift", "flagged"), [(-3, False), (-4, True)])
@@ -160,3 +160,37 @@ def test_estimate_lag_on_a_known_signal() -> None:
 def test_estimate_lag_declines_what_it_cannot_measure(action: FloatArray) -> None:
     assert estimate_lag(action, action.copy(), search=10) is None
     assert estimate_lag(np.zeros((40, 2)), np.zeros((40, 3)), search=5) is None
+
+
+def test_an_exactly_frozen_state_does_not_follow_the_action(clean: DoctorDataset) -> None:
+    """Review S32: a bit-exact constant state (a disconnected follower) used to be dropped silently."""
+    state = clean.episodes[5].values["observation.state"]
+    frozen = np.repeat(state[:1], len(state), axis=0)
+    findings = _findings(replace_episode(clean, 5, **{"observation.state": frozen}))
+    assert [(f.title, f.episodes) for f in findings] == [("The state does not follow the action", (5,))]
+
+
+def _noisy_state(dataset: DoctorDataset, sigma: float, lead: int) -> DoctorDataset:
+    """State = action + white noise, moving `lead` frames before the action (0: no delay at all)."""
+    rng = np.random.default_rng(1)
+    for position, episode in enumerate(dataset.episodes):
+        action = episode.values["action"]
+        state = action + rng.normal(0, sigma, action.shape)
+        if lead:
+            state = _delay(state, -lead)
+        dataset = replace_episode(dataset, position, **{"observation.state": state})
+    return dataset
+
+
+@pytest.mark.parametrize("sigma", [0.05, 0.3, 0.6])
+def test_a_zero_delay_with_noisy_readings_is_not_a_lead(clean: DoctorDataset, sigma: float) -> None:
+    """Review S32: noise made a zero delay peak at −1 frame by chance, reported as a lead."""
+    assert _findings(_noisy_state(clean, sigma, 0)) == []
+
+
+def test_a_one_frame_lead_is_caught_through_noise(clean: DoctorDataset) -> None:
+    findings = _findings(_noisy_state(clean, 0.3, 1))
+    assert [(f.title, f.episodes) for f in findings] == [
+        ("The state moves before the action", tuple(range(len(clean.episodes))))
+    ]
+    assert "about 1 frame:" in findings[0].fix

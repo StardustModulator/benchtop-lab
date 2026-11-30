@@ -113,6 +113,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   and synthetic data; confirm both on real SO-101 recordings, and decide whether D1 should add an info for
   `so101_follower` datasets from LeRobot < 0.7, whose arm may be in −100..100 rather than degrees (values alone
   cannot tell).
+- **Doctor thresholds on real data (S36, S62).** D6–D8's thresholds (ADR-020) were calibrated on synthetic picks:
+  run the doctor on the S36 reference datasets and a real SO-101 recording, and retune `smoothness.max_jitter`
+  (the index rises for slow motions), `lag.max_lag_frames` and `chatter.min_swings` from what clean data show.
+- **More motion checks (S32).** D7 looks at the action only; spikes in `observation.state` (sensor glitches) also
+  hurt a policy and could get their own finding. D6 reports one delay per episode; a single joint with its own
+  delay (a slow servo, a slipping horn) would need a per-joint estimate.
 
 ## Session log
 

@@ -5,8 +5,7 @@
 Each episode is a pick motion in LeRobot units: from near a home pose (each arm joint within ±3°, like the
 simulator's default start noise) the arm reaches a random target with a minimum-jerk profile, the gripper
 closes on an object (the measured opening stalls above the command, as a real gripper does), and the arm
-lifts. The state follows the action two frames later, with a little
-sensor noise.
+lifts. The state follows the action two frames later, with a little sensor noise.
 With `success_labels=True` the dataset also has LeRobot's per-frame `next.success` column, true on the last
 frame (Benchtop episodes end on the first successful step).
 Everything is drawn from a `numpy.random.Generator` seeded explicitly, so the same seed gives the same data.
@@ -119,7 +118,7 @@ def synthetic_dataset(
         The dataset, labelled `synthetic://so101-pick?seed=<seed>`.
     """
     rng = np.random.default_rng(seed)
-    # start poses come from their own stream, so the motions match those of earlier versions
+    # start poses come from their own stream, so every other random draw is the same as before they existed
     starts = np.asarray(HOME) + np.pad(
         np.random.default_rng([seed, 1]).uniform(-_START_NOISE, _START_NOISE, (n_episodes, 5)),
         ((0, 0), (0, 1)),

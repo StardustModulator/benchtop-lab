@@ -9,7 +9,7 @@ from types import MappingProxyType
 import numpy as np
 import pytest
 
-from benchtop_data import DoctorDataset, Finding, Severity, run_checks
+from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
 from benchtop_data.checks.smoothness import jitter_index, midpoint_residual
 from benchtop_data.synthetic import replace_episode, synthetic_dataset
 
@@ -23,7 +23,9 @@ def _findings(dataset: DoctorDataset) -> list[Finding]:
     return list(run_checks(dataset, only=["D7"]).findings)
 
 
-def _edit(dataset: DoctorDataset, position: int, frames: slice, joint: int, delta: float) -> DoctorDataset:
+def _edit(
+    dataset: DoctorDataset, position: int, frames: slice, joint: int | slice, delta: float
+) -> DoctorDataset:
     action = dataset.episodes[position].values["action"].copy()
     action[frames, joint] += delta
     return replace_episode(dataset, position, action=action)
@@ -95,9 +97,19 @@ def test_jittery_actions_are_found(clean: DoctorDataset) -> None:
 
 
 def test_an_episode_jerkier_than_the_rest_is_found(clean: DoctorDataset) -> None:
-    findings = _findings(_noisy(clean, 6, 0.1))
+    findings = _findings(_noisy(clean, 6, 0.15))
     assert [(f.title, f.episodes) for f in findings] == [("Episodes jerkier than the rest", (6,))]
-    assert "times)" in findings[0].detail
+    assert "against a median below 0.005 (the others are smooth)" in findings[0].detail
+
+
+def test_an_outlier_among_noisy_episodes_is_compared_with_their_median(clean: DoctorDataset) -> None:
+    dataset = clean
+    for position in range(len(clean.episodes)):
+        dataset = _noisy(dataset, position, 0.04 if position != 6 else 0.15, seed=position)
+    config = DoctorConfig.model_validate({"smoothness": {"min_noise_deg": 0}})  # count even tiny noise
+    findings = list(run_checks(dataset, only=["D7"], config=config).findings)
+    assert [(f.title, f.episodes) for f in findings] == [("Episodes jerkier than the rest", (6,))]
+    assert " times)." in findings[0].detail
 
 
 def test_uniform_mild_noise_is_not_an_outlier(clean: DoctorDataset) -> None:
@@ -167,3 +179,25 @@ def test_midpoint_residual_and_jitter_index() -> None:
     assert index < 0.01
     assert jitter_index(np.zeros((10, 2))) is None
     assert jitter_index(np.zeros((3, 2))) is None
+
+
+def test_one_glitch_on_several_joints_counts_once(clean: DoctorDataset) -> None:
+    """Review S32: a glitch that hits all five arm joints in one frame was counted five times."""
+    (finding,) = _findings(_edit(clean, 1, slice(40, 41), slice(0, 5), 30.0))
+    assert finding.detail.startswith("1 one-frame spike or jump in episode 1.")
+    assert "a one-frame spike of that size, or a jump of twice that" in finding.detail
+
+
+def test_encoder_flicker_on_a_still_arm_is_not_jitter(clean: DoctorDataset) -> None:
+    """Review S32: one-step flicker (0.088°, an STS3215 encoder step) on a still arm looked jerky."""
+    tick = 360 / 4096
+    rng = np.random.default_rng(3)
+    dataset = clean
+    for position, episode in enumerate(clean.episodes):
+        action = np.round(episode.values["action"] / tick) * tick
+        frames = len(action)
+        hold = np.repeat(action[-1:], 3 * frames, axis=0)  # then holds still for a long time ...
+        flicker = (rng.random(hold.shape) < 0.5) * tick * rng.choice([-1.0, 1.0], hold.shape)
+        longer = np.concatenate([action, hold + flicker])  # ... with the reading flickering by one step
+        dataset = replace_episode(dataset, position, action=longer, **{"observation.state": longer.copy()})
+    assert _findings(dataset) == []

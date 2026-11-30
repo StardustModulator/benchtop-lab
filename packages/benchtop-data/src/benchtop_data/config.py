@@ -116,20 +116,25 @@ class SmoothnessConfig(StrictModel):
 
     Attributes:
         spike_deg: An arm-joint action that sits this many degrees or more away from the midpoint of its two
-            neighbours is a spike (or a jump).
+            neighbours may be a spike (or a jump); `spike_robust_z` must hold too.
         spike_relative: The same for robots other than the SO-101, as a fraction of the component's range.
-        spike_robust_z: ... and is at least this many robust standard deviations of the dataset's midpoint
-            residuals away from zero.
+        spike_robust_z: A spike must also sit at least this many robust standard deviations (of the dataset's
+            midpoint residuals for that joint) away from the midpoint of its neighbours.
         max_jitter: Largest accepted jitter index (0 for a smooth motion, 1 for pure frame-to-frame noise).
         min_motion_deg: The jitter index is computed only for episodes where some arm joint's command spans at
             least this many degrees (a still arm's sensor noise is not jitter).
         relative_motion: The same for robots other than the SO-101, as a fraction of each component's range.
+        min_noise_deg: Noise below this standard deviation (degrees; about one STS3215 encoder step, 0.088°)
+            is encoder quantisation, not jitter, and is left out of the jitter index.
+        relative_min_noise: The same for robots other than the SO-101, as a fraction of each component's
+            range.
         min_episodes: Fewest moving episodes to compare episodes with each other.
-        robust_z: An episode whose jitter index has a robust z-score (median and MAD of the log) above
-            this ...
-        min_ratio: ... and is at least this many times the median ...
-        min_outlier_jitter: ... and is at least this (smoother episodes are fine however they compare) is
-            jerkier than the rest.
+        robust_z: An episode is jerkier than the rest only if the robust z-score (median and MAD) of the log
+            of its jitter index exceeds this; `min_ratio` and `min_outlier_jitter` must hold too.
+        min_ratio: An episode is jerkier than the rest only if its jitter index is at least this many times
+            the median of all episodes.
+        min_outlier_jitter: An episode is jerkier than the rest only if its jitter index is at least this;
+            smoother episodes are fine however they compare.
     """
 
     spike_deg: float = Field(default=10.0, gt=0)
@@ -138,6 +143,8 @@ class SmoothnessConfig(StrictModel):
     max_jitter: float = Field(default=0.7, gt=0)
     min_motion_deg: float = Field(default=2.0, gt=0)
     relative_motion: float = Field(default=0.02, gt=0, lt=1)
+    min_noise_deg: float = Field(default=0.1, ge=0)
+    relative_min_noise: float = Field(default=0.0005, ge=0, lt=1)
     min_episodes: int = Field(default=5, ge=3)
     robust_z: float = Field(default=3.5, gt=0)
     min_ratio: float = Field(default=2.0, gt=1)
@@ -151,8 +158,8 @@ class ChatterConfig(StrictModel):
         min_swing_percent: A gripper move counts as a swing when it opens or closes by at least this many
             percentage points before turning back.
         relative_swing: The same for robots other than the SO-101, as a fraction of the gripper's range.
-        min_swings: This many swings ...
-        window_s: ... within this many seconds is chatter.
+        min_swings: At least this many swings within `window_s` seconds is chatter.
+        window_s: The length of the window, in seconds, that `min_swings` swings must fit in to be chatter.
     """
 
     min_swing_percent: float = Field(default=20.0, gt=0)
