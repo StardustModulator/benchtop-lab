@@ -163,6 +163,9 @@ classDiagram
   `requirements.txt` (only `mujoco`, `gymnasium` and `numpy`, pinned; no `mink`, see ADR-016), and a generated
   `README.md` task card with licenses. This works locally (`--env.hub_path=./envhub/<task>`) and as a Space
   without `benchtop-sim` being on PyPI. Once `benchtop-sim` is published (decision D4), a `--slim` export pins it instead.
+- **Success primitives.** Tasks compose their checks from `benchtop_sim.contacts` (who touches whom),
+  `benchtop_sim.grasp` (contact-gated grasp, release), `benchtop_sim.placement` (regions, containment, the
+  resting window) and `benchtop_sim.stages` (hold windows, ordered stages); the definitions are in ADR-018.
 - **Perturbation application.** In-place `MjModel` edits are restored from a pristine copy at each `reset()`;
   geometry/texture variants are pre-compiled and cached; step-level perturbations implement `reset()` (see PLAN §6.4).
 
