@@ -212,6 +212,7 @@ wheels = [
 name = "benchtop-core"
 source = { editable = "packages/benchtop-core" }
 dependencies = [
+    { name = "av" },
     { name = "lerobot", extra = ["dataset"] },
     { name = "numpy" },
     { name = "packaging" },
@@ -233,6 +234,7 @@ cu = [
 
 [package.metadata]
 requires-dist = [
+    { name = "av", specifier = ">=15" },
     { name = "lerobot", extras = ["dataset"], specifier = "==0.7.*" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "packaging", specifier = ">=24.2" },
