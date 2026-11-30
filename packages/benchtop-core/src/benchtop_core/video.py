@@ -112,15 +112,14 @@ def write_mp4(
     # Created with `touch` rather than `mkstemp` so the video gets the permissions any new file would (umask).
     temporary = target.with_name(f".{target.name}.{secrets.token_hex(6)}.part.mp4")
     temporary.touch(exist_ok=False)
-    iterator = iter(frames)
-    first = next(iterator, None)
-    if first is None:
-        temporary.unlink()
-        raise ValueError("write_mp4: no frames to write.")
-    shape = _check_frame(first, 0, None).shape[:2]
-    height, width = _even(np.asarray(first)).shape[:2]
     count = 0
-    try:
+    try:  # whatever fails (a bad frame, the renderer, Ctrl-C), the temporary file is removed
+        iterator = iter(frames)
+        first = next(iterator, None)
+        if first is None:
+            raise ValueError("write_mp4: no frames to write.")
+        shape = _check_frame(first, 0, None).shape[:2]
+        height, width = _even(np.asarray(first)).shape[:2]
         with av.open(os.fspath(temporary), mode="w", format="mp4") as container:
             stream = container.add_stream(codec, rate=fps)
             if not isinstance(stream, av.VideoStream):  # pragma: no cover - CODECS are video encoders
