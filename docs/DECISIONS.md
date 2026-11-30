@@ -404,3 +404,38 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   Changing the folder layout or manifest needs a new `format` string. A Hub repository will need front matter for its
   repository type (decision D3, S36); the card carries licence, library and tags only. The guide
   `docs/guides/lerobot-commands.md` documents the commands the tests run.
+
+## ADR-021 · Dataset doctor D6–D9 and D12: weights, success-label sources and the annotations file
+- Status: Accepted — 2026-11-30 (S32)
+- Context: ADR-019 asks S32–S34 to record the weights of the checks they add (ADR-019 itself is accepted and
+  stays unchanged, so they are recorded here). PLAN §8 says D9 reads success "from info" in simulation and "from
+  annotations" for real robots, but no annotation format existed, and LeRobot's own recorder does not store
+  success for real robots. D6–D8 and D12 also needed a rule for robots other than the SO-101, whose units are
+  unknown.
+- Decision:
+  - **Weights**: D6 15, D7 10, D8 10, D9 15, D12 5 (with ADR-019's D1 20, D2 15, D3 10, D4 10, D5 20: 130 in
+    all). D6 and D9 are as heavy as D2 because misaligned columns and failed demonstrations directly teach the
+    wrong behaviour; D12 is light because identical starts limit robustness rather than corrupt the data, and
+    its one finding is dataset-wide (it costs the 0.2 floor of its share).
+  - **Success labels** come from the per-frame `next.success` column (configurable as `success.feature`; an
+    episode succeeded if it is true on any frame), which LeRobot's simulation datasets already use and S21's
+    recorder will write from `info["is_success"]`, and from a hand-written **annotations file**
+    (`DatasetAnnotations` v1, `dataset-annotations.schema.json`: `episode_index`, optional `success` and `note`,
+    each episode at most once). Annotations win over the column; disagreements, labels for episodes the dataset
+    does not have (a sign of renumbering after deletions) and unlabelled episodes (info) are reported. D9 is
+    skipped when neither source exists. `diagnose(..., annotations=...)` and `load_dataset(..., annotations=...)`
+    take a path or a model; S35's CLI exposes it. S33 may extend the file (new optional fields keep version 1;
+    anything else bumps it with a migration).
+  - **Units**: for an SO-101 (by `robot_type` and the six joint names) thresholds are absolute, in degrees and
+    gripper percent; for other robots they are fractions of each component's 1st–99th percentile range, and the
+    gripper is the first component whose name contains "gripper".
+  - **Measures**: D6 uses the cross-correlation of commanded and measured joint velocities (not positions); D7's
+    jitter index uses a robust (MAD) noise estimate of third differences, so isolated glitches are reported as
+    spikes once instead of also making an episode "jittery"; D8 counts swings with a zigzag filter.
+  - `benchtop_data.synthetic` episodes now start within ±3° of `HOME` on every arm joint (the simulator's
+    default `joint_noise`), drawn from a separate generator seeded `[seed, 1]` so every other draw, and so every
+    earlier test's data, is unchanged; `success_labels=True` adds `next.success`.
+- Consequences: the doctor's scores changed for every dataset (more checks, new total weight), as ADR-019
+  anticipated; reports name the doctor version. Thresholds were calibrated on synthetic data (clean picks have
+  a jitter index near 0.001 and a lag of exactly 2 frames) and are provisional until S36 runs the doctor on real
+  reference datasets; changing them is a contract change that tests pin.

@@ -52,6 +52,26 @@ description: API reference for the benchtop_data package, the dataset doctor.
     options:
       heading_level: 3
 
+::: benchtop_data.checks.lag
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.smoothness
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.chatter
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.success
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.start_pose
+    options:
+      heading_level: 3
+
 ## Thresholds
 
 ::: benchtop_data.config
@@ -61,6 +81,12 @@ description: API reference for the benchtop_data package, the dataset doctor.
 ## Reading datasets
 
 ::: benchtop_data.dataset
+    options:
+      heading_level: 3
+
+## Annotations
+
+::: benchtop_data.annotations
     options:
       heading_level: 3
 

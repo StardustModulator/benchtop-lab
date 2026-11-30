@@ -16,7 +16,8 @@
   // Make `element` focusable while it overflows (and `allowed` is not false). Only attributes this script added
   // are ever removed, so anything Material itself marks focusable stays that way.
   function toggle(element, attributes, allowed) {
-    const overflows = allowed !== false && element.scrollWidth > element.clientWidth + 1;
+    // Any overflow counts: a box one pixel too wide (subpixel table widths) still scrolls, so it needs a tab stop.
+    const overflows = allowed !== false && element.scrollWidth > element.clientWidth;
     if (overflows && !element.hasAttribute("tabindex")) {
       element.dataset.a11yScroll = "true";
       Object.keys(attributes).forEach(function (name) {

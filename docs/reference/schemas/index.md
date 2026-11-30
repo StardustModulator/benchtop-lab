@@ -1,6 +1,6 @@
 ---
 title: File formats
-description: The rubric.yaml, results.json and doctor report formats, their JSON Schemas, and how versions and migrations work.
+description: The rubric.yaml, results.json, doctor report and dataset annotations formats, their JSON Schemas, and how versions and migrations work.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -19,6 +19,9 @@ those models, so the schema and the code cannot disagree.
 - **The doctor report**, written by the dataset doctor. Schema:
   [`doctor-report.schema.json`](doctor-report.schema.json); model:
   [`DoctorReport`](../api/benchtop_data.md#benchtop_data.models.DoctorReport); current version: 1.
+- **Dataset annotations**, written by a person after recording a dataset (for example, which real episodes
+  succeeded). Schema: [`dataset-annotations.schema.json`](dataset-annotations.schema.json); model:
+  [`DatasetAnnotations`](../api/benchtop_data.md#benchtop_data.annotations.DatasetAnnotations); current version: 1.
 
 ## `rubric.yaml`
 
@@ -116,6 +119,14 @@ As with `results.json`, the summary must agree with what it summarises. When a r
 and penalty are recomputed from its findings, and the score from the checks; a skipped check may have no findings,
 and every finding must belong to a check that ran. A report whose score was edited is refused.
 
+## Dataset annotations
+
+A real recording cannot say by itself whether an episode succeeded, so the person who recorded it can write an
+annotations file and pass it to the doctor: one entry per episode with its `episode_index`, an optional `success`
+(`true`, `false` or `null` when nobody judged it) and an optional `note`. Each episode appears at most once, and
+unknown fields are refused, so a typo is an error instead of a silently missing label. The doctor's
+[D9 check](../dataset-doctor.md#d9) shows an example and explains how the labels are used.
+
 ## Versions and migrations
 
 Every file states its `schema_version`. When a format changes, its version goes up by one and a *migration*, a
@@ -126,5 +137,6 @@ newer release is refused with a message to upgrade Benchtop Lab.
 !!! note "For contributors"
 
     After changing a model, regenerate the schemas with `uv run python -m benchtop_grade.schemas` (or
-    `benchtop_data.schemas` for the doctor report) and commit them; a test fails while the published files are out of date. If the change can break an existing file, bump
+    `benchtop_data.schemas` for the doctor report and the annotations) and commit them; a test fails while the
+    published files are out of date. If the change can break an existing file, bump
     `schema_version` and add a migration (see `benchtop_core.schema.VersionedModel`).

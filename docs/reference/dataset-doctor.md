@@ -8,7 +8,8 @@ description: What each dataset doctor check looks for, how serious each finding 
 # Dataset doctor checks
 
 The dataset doctor reads a LeRobot dataset, without changing it, and reports what would hurt a policy trained on
-it: missing features, wrong units, badly timed frames, abandoned episodes, idle stretches. Each problem is a
+it: missing features, wrong units, badly timed frames, abandoned episodes, idle stretches, misaligned or jittery
+actions, a chattering gripper, failed demonstrations, identical start poses. Each problem is a
 *finding* with a severity, the evidence, the episodes it affects and a fix. Every finding in a report links to
 its check's section on this page.
 { .lead }
@@ -29,7 +30,7 @@ frames dropped from episode 4:
 >>> stamps[50:] += 0.2  # from frame 50 on, 0.2 s late: six frames are missing
 >>> report = diagnose(replace_episode(dataset, 4, timestamp=stamps))
 >>> report.score
-95
+96
 >>> for finding in report.findings:
 ...     print(finding.check_id, finding.severity, finding.title, finding.episodes)
 D2 warning Gaps between frames (dropped frames) (4,)
@@ -50,7 +51,8 @@ command that prints and saves it arrives in session S35.
 | **warning** | Likely to hurt training or evaluation. Look before training. | See below |
 | **info** | Worth knowing. | Nothing |
 
-Each check owns a share of the score proportional to its *weight* (D1 and D5: 20, D2: 15, D3 and D4: 10), and
+Each check owns a share of the score proportional to its *weight* (D1 and D5: 20; D2, D6 and D9: 15; D3, D4, D7
+and D8: 10; D12: 5), and
 its findings, taken together, decide what fraction of that share it loses, its *penalty* $p_c$:
 
 - any error: the whole share, $p_c = 1$;
@@ -72,8 +74,9 @@ where $w_c$ is a check's weight. Two rules keep the number honest:
 - **100 means clean.** Rounding down means any warning, however small, keeps the score below 100.
 - **An error caps the score at 50.** A dataset with an error is never "mostly fine".
 
-In the example above D2 warned about 1 of 20 episodes, so it lost 0.2 + 0.8 × 1/20 = 0.24 of its share. Its
-share is 15 of the 75 units of weight, so that costs 100 × 15 × 0.24 / 75 = 4.8 points: 95.2, shown as 95.
+In the example above D2 warned about 1 of 20 episodes, so it lost 0.2 + 0.8 × 1/20 = 0.24 of its share. D9
+was skipped (the synthetic episodes carry no success labels), so the checks that ran hold 115 units of weight;
+D2's 15 of them cost 100 × 15 × 0.24 / 115 = 3.1 points: 96.9, shown as 96.
 
 Every report records the thresholds it used. To change one, pass a
 [`DoctorConfig`](api/benchtop_data.md#benchtop_data.config.DoctorConfig), for example
@@ -183,11 +186,137 @@ heuristic, so it is a warning: if the grasps really push outwards, ignore it.
 default instead of degrees (`--robot.use_degrees=true` is the default since 0.7). Those values fit inside every
 degree range, so D5 cannot tell them apart from degrees; check how an older `so101_follower` dataset was recorded.
 
+## D6 · Action–state lag { #d6 }
+
+Under position control the arm moves the way it was told, a little later: the state trails the action by the
+controller's delay, one to three frames for an SO-101 at 30 fps. LeRobot records a frame's state and action in
+the same step, so a different delay almost always comes from a converter or a merge script that shifted one
+column. A policy trained on shifted columns learns commands that take effect at the wrong time.
+
+The doctor finds each episode's delay by sliding the measured joint *velocities* (frame-to-frame changes) against
+the commanded ones, up to `lag.search_frames` = 15 frames either way, and keeping the shift where they correlate
+best; velocities carry the timing far more sharply than positions. Only the arm joints count (a gripper stalls on
+the objects it holds), and only episodes whose command moves some joint by at least `lag.min_motion_deg` = 2°
+(other robots, whose units are unknown: `lag.relative_motion` = 2% of each joint's range).
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| The state trails the action by more than `lag.max_lag_frames` = 5 frames | warning | The best delay is 6 frames or more |
+| The state moves before the action | warning | The best delay is negative: the arm moves before it is told to, so the action column is recorded late |
+| The state does not follow the action | warning | Even the best delay correlates below `lag.min_correlation` = 0.3: a frozen state, or state and action from different takes |
+
+## D7 · Action smoothness { #d7 }
+
+A teleoperated arm copies its leader, glitches included, and so does a policy trained on the recording. D7 looks
+at the arm joints of the action; the gripper's open and close steps belong to D8.
+
+**Spikes and jumps.** The *midpoint residual* of a frame is how far it sits from the midpoint of its two
+neighbours. A smooth motion keeps it to half the change in velocity over one frame, well under a degree even
+for a fast hand; a one-frame spike of height $h$ gives $h$, a sudden jump $h/2$. A frame is a glitch when its
+residual is at least `smoothness.spike_deg` = 10° (other robots: `smoothness.spike_relative` = 10% of the joint's
+range) and at least `smoothness.spike_robust_z` = 8 robust standard deviations of the dataset's residuals. A
+joint wrapping around ±180° shows up here too.
+
+**Jitter.** The *jitter index* $J$ of an episode compares the frame-to-frame noise in its command with how fast
+it moves:
+
+$$
+J = \sqrt{\frac{\sum_j \hat\sigma_j^2}{10 \sum_j \overline{(\Delta a_j)^2}}}
+$$
+
+where $\Delta a_j$ is joint $j$'s change from one frame to the next and $\hat\sigma_j$ is 1.4826 times the median
+absolute deviation of its third differences, a robust noise estimate that a few isolated glitches do not move.
+White noise gives $J = 1$ and a smooth motion nearly 0 (about 0.001 for the clean synthetic picks), whatever the
+units. $J$ is computed for episodes whose arm command spans at least `smoothness.min_motion_deg` = 2° (other
+robots: `smoothness.relative_motion` = 2% of the range), so a still arm's sensor noise is not called jitter.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Spikes or jumps in the action | warning | As above; each glitch is counted once |
+| Jittery actions | warning | $J$ above `smoothness.max_jitter` = 0.7: the noise is about half the typical motion per frame |
+| Episodes jerkier than the rest | warning | With at least `smoothness.min_episodes` = 5 moving episodes: $J$ at least `smoothness.min_ratio` = 2 times the median, a robust z-score of $\log J$ above `smoothness.robust_z` = 3.5, and $J$ at least `smoothness.min_outlier_jitter` = 0.05 |
+
+## D8 · Gripper chatter { #d8 }
+
+A pick closes the gripper once, a place opens it once and a regrasp adds a swing or two. *Chatter* is many
+swings in quick succession, usually a worn or half-pressed trigger, or a leader gripper resting where it
+switches. A *swing* is a move of at least `chatter.min_swing_percent` = 20 percentage points (other robots:
+`chatter.relative_swing` = 20% of the gripper's range) before the gripper turns back. The swings are found with a
+zigzag filter, which confirms a turning point only once the opening has moved back from it by a whole swing, so
+sensor noise and the wobble of a stalled grip never count.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Gripper chatter in the action | warning | At least `chatter.min_swings` = 4 swings within `chatter.window_s` = 2 s of the command |
+| Gripper chatter in the state | warning | The same in the measured opening, in episodes whose command is calm (a chattering command makes the state chatter too, and is reported once) |
+
+The gripper is the SO-101's `gripper.pos`; for other robots, the first action component whose name contains
+"gripper". Without one, D8 is skipped.
+
+## D9 · Success labels { #d9 }
+
+Imitation learning copies whatever the demonstrations do, failures included, so a demonstration dataset should
+hold only episodes that achieved the task. D9 reads success labels from two places:
+
+- **Simulation.** The per-frame column `success.feature` = `next.success`, which LeRobot's simulation datasets
+  and Benchtop's recorder fill from the environment's `is_success`. An episode succeeded if it is true on at
+  least one frame.
+- **Real robots.** A recording cannot tell by itself whether an episode succeeded, so the person who recorded it
+  writes an *annotations file* ([`dataset-annotations.schema.json`](schemas/dataset-annotations.schema.json))
+  and passes it to the doctor. Where both exist, the annotations win.
+
+```json
+{
+  "schema_version": 1,
+  "dataset": "mei/so101_pick_cube",
+  "episodes": [
+    {"episode_index": 0, "success": true},
+    {"episode_index": 1, "success": false, "note": "dropped the cube"}
+  ]
+}
+```
+
+Episode indices refer to the dataset as it is now: deleting episodes with `lerobot-edit-dataset` renumbers the
+rest, so update the file too. Here the synthetic dataset from the top of the page is labelled in Python, with
+episode 7 marked as failed:
+
+```pycon
+>>> from benchtop_data import DatasetAnnotations, EpisodeAnnotation
+>>> labels = DatasetAnnotations(episodes=[EpisodeAnnotation(episode_index=i, success=i != 7) for i in range(20)])
+>>> report = diagnose(dataset, only=["D9"], annotations=labels)
+>>> print(report.findings[0].title, report.findings[0].episodes)
+Failed episodes included (7,)
+
+```
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Failed episodes included | warning | A labelled episode that never succeeded; the fix is the `lerobot-edit-dataset` command that deletes them |
+| `next.success` is not true or false | warning | The column holds values other than 0 and 1 (a reward or progress measure), so it cannot be read as success |
+| Annotations and `next.success` disagree | warning | The two sources give opposite outcomes for an episode |
+| Annotations name episodes the dataset does not have | warning | The file belongs to another dataset, or episodes were deleted and the rest renumbered |
+| Episodes without a success label | info | Neither source labels them |
+
+Without the column and without annotations, D9 is skipped.
+
+## D12 · Start-pose diversity { #d12 }
+
+A policy trained only on episodes that start from one pose has never seen any other, and may fail when an
+evaluation reset or a nudge starts it a few degrees away. D12 takes each episode's first measured arm pose (the
+commanded one when the dataset has no state) and needs at least `start_pose.min_episodes` = 3 episodes. The
+gripper is left out: starting open every time is normal.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Every episode starts from the same pose | warning (dataset-wide, so it costs a fifth of D12's share) | Every arm joint's first value has a standard deviation across episodes below `start_pose.identical_deg` = 0.5° (other robots: `start_pose.relative_identical` = 0.5% of its range) |
+
+Benchtop's simulator adds up to ±3° to every joint at reset (`EnvConfig.joint_noise`), which is enough. On a real
+arm, move the leader to a slightly different pose before each recording.
+
 ## Checks still to come
 
 | Checks | What they catch | Session |
 | --- | --- | --- |
-| D6–D9, D12 | Action–state lag, jerky actions, gripper chatter, failed episodes, identical start poses | S32 |
 | D10, D11 | Mixed strategies, workspace coverage | S33 |
 | D13–D17 | Camera drift, exposure and blur, frozen frames, statistics, calibration fingerprint | S34 |
 

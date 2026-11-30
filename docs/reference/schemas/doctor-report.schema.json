@@ -253,7 +253,7 @@
             "spike_deg": 10.0,
             "spike_relative": 0.1,
             "spike_robust_z": 8.0,
-            "max_jitter": 0.5,
+            "max_jitter": 0.7,
             "min_motion_deg": 2.0,
             "relative_motion": 0.02,
             "min_episodes": 5,
@@ -625,13 +625,13 @@
         },
         "spike_robust_z": {
           "default": 8.0,
-          "description": "... and is at least this many robust standard deviations of that midpoint residual away.",
+          "description": "... and is at least this many robust standard deviations of the dataset's midpoint residuals away from zero.",
           "exclusiveMinimum": 0,
           "title": "Spike Robust Z",
           "type": "number"
         },
         "max_jitter": {
-          "default": 0.5,
+          "default": 0.7,
           "description": "Largest accepted jitter index (0 for a smooth motion, 1 for pure frame-to-frame noise).",
           "exclusiveMinimum": 0,
           "title": "Max Jitter",
