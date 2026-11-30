@@ -137,13 +137,26 @@ def test_skipped_without_timestamps(clean: DoctorDataset) -> None:
     assert "timestamp" in (report.checks[0].skipped_reason or "")
 
 
-@pytest.mark.parametrize(("scale", "unit"), [(1e3, "milliseconds"), (1e9, "nanoseconds")])
+@pytest.mark.parametrize(
+    ("scale", "unit", "factor"),
+    [
+        (1e3, "milliseconds", "1,000"),
+        (1e6, "microseconds", "1,000,000"),
+        (1e9, "nanoseconds", "1,000,000,000"),
+    ],
+)
 def test_timestamps_in_another_unit_are_named(
-    clean: DoctorDataset, findings_of: FindingsOf, scale: float, unit: str
+    clean: DoctorDataset, findings_of: FindingsOf, scale: float, unit: str, factor: str
 ) -> None:
     episodes = tuple(
         replace(e, timestamp=None if e.timestamp is None else e.timestamp * scale) for e in clean.episodes
     )
     findings = findings_of(replace(clean, episodes=episodes), "D2")
     assert findings[0].severity is Severity.ERROR
-    assert f"the timestamps look like {unit}" in findings[0].fix
+    assert f"the timestamps look like {unit}: divide them by {factor} to get seconds" in findings[0].fix
+
+
+def test_an_infinite_timestamp_is_left_to_d1(clean: DoctorDataset, findings_of: FindingsOf) -> None:
+    stamps = _times(clean, 2)
+    stamps[30] = np.inf
+    assert all("inf" not in f.detail for f in findings_of(replace_episode(clean, 2, timestamp=stamps), "D2"))

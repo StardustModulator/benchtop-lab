@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M1 Sim core, M2 Task suite, M3 Experts and demos and M4 Grader (parallel lanes; M0 Foundations complete) |
-| Next session | **S08 · LeRobot integration proof** (sim lane), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives) and **S25 · Suite runner** (grader lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
-| Sessions done | 11 / 70 (S01–S07, S10, S17, S23, S24; + 0 contingency used of ~7) |
-| Percent complete | 15.7% |
-| Estimated sessions remaining | 59 |
-| Estimated build time remaining | ~12 five-hour usage windows (59 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S10 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations complete) |
+| Next session | **S08 · LeRobot integration proof** (sim lane), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S32 · D6–D9 and D12** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
+| Sessions done | 12 / 70 (S01–S07, S10, S17, S23, S24, S31; + 0 contingency used of ~7) |
+| Percent complete | 17.1% |
+| Estimated sessions remaining | 58 |
+| Estimated build time remaining | ~12 five-hour usage windows (58 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S31 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 1/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 0/5 | not started |
+| M5 Dataset doctor | S31–S35 | 1/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -95,6 +95,15 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   a report could add "for example 15 of 24" to make the planning estimate concrete.
 - If a second `conftest.py` is ever needed, switch mypy to `explicit_package_bases` (test file names must be unique
   today; enforced by `tests/test_repo_tooling.py`).
+- **Doctor follow-ups (S31 review).** D4 compares with frame 0, so a glitch in the first reading (a stale
+  sensor value) can hide a long idle start; use the median of the first few frames as the reference. D1 reports
+  names stored as a dict (older format) as "no joint names"; say "names are not a flat list". Use non-breaking
+  spaces between numbers and units in finding text. `benchtop_grade.schemas` and `benchtop_data.schemas` share
+  ~60 lines; move the generic writer/checker to `benchtop_core.schema` when a third document type appears.
+- **Doctor on real recordings (S62).** D5's ranges and the flipped-gripper heuristic were tuned on the simulator
+  and synthetic data; confirm both on real SO-101 recordings, and decide whether D1 should add an info for
+  `so101_follower` datasets from LeRobot < 0.7, whose arm may be in −100..100 rather than degrees (values alone
+  cannot tell).
 
 ## Session log
 
@@ -112,6 +121,70 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S31 · Doctor framework and D1–D5 — DONE
+- Date (IST): 2026-11-30 09:45–12:30 (lane 3, in parallel with S08 and S10)
+- Branch / PR: `session/S31-doctor-framework` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_data` framework: `Check` base class and ordered `CheckRegistry` (ids D1–D99, select/skip with
+    actionable errors, skip reasons), `run_checks` and `diagnose(path | Hub id | DoctorDataset)`, thresholds in
+    `DoctorConfig` (recorded in every report), scoring in `benchtop_data.scoring` and `DoctorReport` v1
+    (`VersionedModel`; statuses, penalties and the score are recomputed on load, so an edited report is refused).
+    ADR-019 records the scoring rule: per-check penalty from all its findings (any error: whole share; otherwise
+    0.2 + 0.8 × share of episodes named by its warnings), score = floor of the weighted share kept, any error caps
+    it at 50, 100 means no warning or error.
+  - Data access: `DoctorDataset`/`EpisodeData` (numeric columns per episode as NumPy arrays, rows grouped by
+    `episode_index` so metadata/data disagreements are diagnosed, not misread); `load_dataset` reads through a
+    new read-only bulk `DatasetView.columns()` in the compat layer (no camera decoding, no video download).
+  - Checks: **D1** schema and features (required features, float vectors, SO-101 names and order, robot type,
+    format version, bookkeeping columns, metadata counts and episode lengths, NaN/inf incl. timestamps);
+    **D2** fps and timestamps (frame_index, duplicates, backwards, rate mismatch with ms/µs/ns detection, gaps,
+    jitter, start offset, non-30-fps info); **D3** length outliers (log-length median/MAD robust z plus a
+    relative-deviation guard, very short and empty episodes, full `lerobot-edit-dataset` delete command);
+    **D4** idle start/end and never-moving episodes (tolerance against the first/last frame; relative tolerance
+    for non-SO-101 robots); **D5** joint ranges (sim stops, wrist roll ±180° for real arms), radians, 0–1
+    gripper, inverted joints (negative action–state correlation) and a flipped-gripper grasp-signature heuristic.
+  - `benchtop_data.synthetic`: seeded clean SO-101 pick datasets (min-jerk reach, stalled grasp, lagged noisy
+    state) and `replace_episode`; the basis for S35's broken-dataset fixtures. `benchtop_data.so101` holds the
+    joint table; a cross-package test checks it contains the simulator's limits.
+  - `doctor-report.schema.json` (`python -m benchtop_data.schemas [--check]`, snapshot test); docs: new
+    "Dataset doctor checks" reference page (anchors `#d1`… that every finding links to, tested example, every
+    threshold tested against `DoctorConfig`), File formats and API pages, ARCHITECTURE §5.3.
+  - Fixed on the way (S04 docs CSS, found by axe at 320 px): a table one pixel wider than its box made Material's
+    table a second, unfocusable scroll region; the table inside the scroll wrapper no longer scrolls itself.
+- Dependencies: `benchtop-data` now declares `numpy` (BSD-3-Clause) and `pydantic` (MIT) directly (already
+  installed through `benchtop-core`). No new packages in the lock.
+- Acceptance: each check is tested against synthetic good and broken datasets (every finding has a positive and
+  an adversarial test); a clean dataset written by LeRobot's own writer scores 100 and is not modified; a
+  radians dataset written by LeRobot scores 50 with the two D5 errors.
+- Tests: 1,941/1,941 passed (default markers), coverage 99.02%; slow 13/13; render 20/20; 174 tests in
+  `benchtop-data` and the cross-package SO-101 table test; ruff, `mypy --strict`, import-linter (4/4 kept),
+  `mkdocs build --strict` + `check_site`, schema `--check` and `uv lock --check` clean. axe-core (WCAG 2.0–2.2
+  A/AA): 0 violations and no horizontal scroll on 10 pages at 320/375/768/1280 px in light and dark.
+- Review: one full pass, CHANGES REQUIRED (5 Must fix, 9 Should fix), all reproduced: `number(30, 0)` printed
+  "3"; D3 listed a brief episode's length under "unusually short"; edited warning penalties loaded; a closed
+  gripper's noise was called a 0–1 fraction (an error capping the score); NaN timestamps scored 100. All fixed
+  with regression tests. The scoring design changed (per-check penalties instead of per-finding, after the
+  reviewer showed dataset-wide warnings cost a whole share and split findings paid twice), so a narrow second
+  pass reviewed that commit: APPROVE, no Must fix; its Should fix items were done too (data-derived D5
+  warnings name their episodes, so a gripper flipped in every episode costs D5's whole share; percentile span
+  so spikes on a closed gripper are not a fraction; the unit factor named; delete commands shell-quoted and
+  noting `--new_repo_id`; infinite steps left to D1; edited episode counts refused). First-pass Should fix items done: D2 texts (LeRobot writes `frame_index / fps`,
+  so timing faults come from converters), full delete command, non-finite fps refused, timestamp units named,
+  one-sort grouping, direct dependencies, page-vs-config test. Left as follow-ups (Ideas): D4 frame-0 glitch,
+  dict-shaped names wording, legacy −100..100 units.
+- Next: S32 · D6–D9 and D12 (doctor lane); S08 and S25 continue the sim and grader lanes.
+- Blockers: none new.
+- Notes for next session:
+  - New checks: subclass `benchtop_data.registry.Check`, set `id`, `title`, `catches`, `weight`, implement
+    `run` (pure) and `skip_reason`, register in `benchtop_data/checks/__init__.py`, add thresholds to
+    `DoctorConfig` and a section `## Dn · Title { #dn }` to `docs/reference/dataset-doctor.md` (tests require
+    the anchor and every `group.name = value`); record the weight in ADR-019's list. Build test data with
+    `synthetic_dataset` + `replace_episode`; tests cannot share a `conftest.py` (mypy module names), so each
+    test file defines its `clean` fixture.
+  - Name episodes in warnings: a warning that names no episodes costs only the 0.2 floor.
+  - D6 (action–state lag) can reuse the synthetic data: the state lags the action by exactly 2 frames.
+- Usage: stopped early due to usage limit? no
 
 ### S10 · Contact and placement primitives — DONE
 - Date (IST): 2026-11-30 09:10–(see PR) (lane 2, in parallel with S08 in lane 1 and S24 in lane 3)

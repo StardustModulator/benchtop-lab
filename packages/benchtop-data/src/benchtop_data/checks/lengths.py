@@ -24,6 +24,7 @@ __all__ = ["LengthCheck", "length_outliers"]
 
 _MAD_TO_SIGMA: Final = 0.6745
 _MIN_FRAMES: Final = 2
+_KEEP: Final = " (add --new_repo_id <name> to write a copy and keep the original)"
 
 
 def length_outliers(
@@ -78,7 +79,7 @@ class LengthCheck(Check):
                     "Empty or single-frame episodes",
                     detail=f"{episode_list(empty)} {verb(len(empty), 'has', 'have')} fewer than "
                     f"{_MIN_FRAMES} frames, so no action has a following state.",
-                    fix=f"delete them: {delete_command(dataset.repo_id, dataset.path, empty)}",
+                    fix=f"delete them: {delete_command(dataset.repo_id, dataset.path, empty)}{_KEEP}",
                     episodes=empty,
                 )
             )
@@ -93,7 +94,7 @@ class LengthCheck(Check):
                     detail=f"{episode_list(brief)} {verb(len(brief), 'lasts', 'last')} fewer than "
                     f"{number(math.ceil(min_frames), 0)} frames; usually a recording stopped by accident.",
                     fix="watch them (lerobot-dataset-viz) and delete the abandoned ones: "
-                    f"{delete_command(dataset.repo_id, dataset.path, brief)}",
+                    f"{delete_command(dataset.repo_id, dataset.path, brief)}{_KEEP}",
                     episodes=brief,
                 )
             )
@@ -125,7 +126,7 @@ class LengthCheck(Check):
                     "Unusually short episodes (abandoned?)",
                     detail=f"{episode_list(episodes)}: {_lengths(usable, short)}; {typical}.",
                     fix="watch them and delete the ones where the task was not finished: "
-                    f"{delete_command(dataset.repo_id, dataset.path, episodes)}",
+                    f"{delete_command(dataset.repo_id, dataset.path, episodes)}{_KEEP}",
                     episodes=episodes,
                 )
             )

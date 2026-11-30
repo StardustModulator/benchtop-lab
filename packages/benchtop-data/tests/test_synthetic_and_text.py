@@ -78,3 +78,8 @@ def test_delete_command_names_the_dataset_and_episodes() -> None:
     )
     assert verb(1, "lasts", "last") == "lasts"
     assert verb(2, "lasts", "last") == "last"
+
+
+def test_delete_command_quotes_paths_with_spaces() -> None:
+    command = delete_command(None, "/data/my pick/", [1])
+    assert "--repo_id 'local/my pick' --root '/data/my pick/'" in command

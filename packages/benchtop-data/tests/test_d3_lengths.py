@@ -126,5 +126,6 @@ def test_detail_numbers_and_lengths_match_the_episodes_named(
         np.median([e.length for e in _lengths(clean, {3: 12, 4: 40, 11: 900}).episodes if e.length >= 2])
     )
     assert f"the median is {median} frames" in short.detail
-    assert "lerobot-edit-dataset --repo_id local/" in short.fix
+    assert short.fix.count("lerobot-edit-dataset --repo_id 'local/so101-pick") == 1
+    assert "--new_repo_id" in short.fix
     assert '--operation.episode_indices "[4]"' in short.fix

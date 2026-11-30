@@ -169,7 +169,7 @@ names.
 | --- | --- | --- |
 | Values outside the SO-101's range | error | More than `joints.margin_deg` = 5° past an arm joint's stop, or `joints.margin_percent` = 5 points outside 0–100 for the gripper |
 | Arm joints in radians, not degrees | error | Every arm joint stays within ±(π + 0.2) although the arm moves |
-| Gripper as a 0–1 fraction, not 0–100 | warning | The gripper moves smoothly across at least half of 0 to 1 and never leaves it (sensor noise on a closed gripper jumps between frames, so it is not mistaken for this) |
+| Gripper as a 0–1 fraction, not 0–100 | warning | The gripper never leaves 0 to 1, its 10th to 90th percentiles are at least 0.5 apart, and it moves smoothly (sensor noise or spikes on a closed gripper are not mistaken for this) |
 | Action and state move in opposite directions | error | Correlation below `joints.flip_correlation` = −0.5 for a joint whose state and action both vary (standard deviation at least `joints.min_motion` = 1); one side has the wrong drive direction |
 | The gripper may be the wrong way round | warning | See below |
 

@@ -122,7 +122,7 @@ class TimingCheck(Check):
 
     def _rate(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
         steps = np.concatenate([np.diff(_timestamps(e.timestamp)) for e in dataset.episodes])
-        steps = steps[steps > _SAME_INSTANT_S]
+        steps = steps[np.isfinite(steps) & (steps > _SAME_INSTANT_S)]
         if steps.size == 0:
             return []
         measured = 1.0 / float(np.median(steps))
@@ -133,7 +133,10 @@ class TimingCheck(Check):
             (name for name, scale in _UNITS if abs(measured * scale / dataset.fps - 1.0) <= tolerance), None
         )
         if unit is not None:
-            fix = f"the timestamps look like {unit}: divide them by the factor to get seconds and re-export."
+            factor = dict(_UNITS)[unit]
+            fix = (
+                f"the timestamps look like {unit}: divide them by {factor:,.0f} to get seconds and re-export."
+            )
         else:
             fix = (
                 f"set fps in meta/info.json to {round(measured)} if that is the true rate; otherwise fix the "
@@ -157,7 +160,7 @@ class TimingCheck(Check):
         gaps, largest, worst_jitter = 0, 0.0, 0.0
         for episode in dataset.episodes:
             steps = np.diff(_timestamps(episode.timestamp))
-            steps = steps[steps > _SAME_INSTANT_S]
+            steps = steps[np.isfinite(steps) & (steps > _SAME_INSTANT_S)]
             long = steps > config.timing.gap_factor * period
             if long.any():
                 gappy.append(episode.index)
