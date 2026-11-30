@@ -4,11 +4,13 @@
 
 A seeded procedural scene (a textured table: rectangles of many shades on a soft gradient) is filmed by a
 static camera whose pose can be nudged per episode, while a two-segment "arm" driven by the episode's
-`observation.state` (shoulder pan, shoulder lift, elbow and wrist flex) moves across it. Sensor noise is added per frame. Tests
-break the frames with the helpers here (`with_gain`, `blurred`, `frozen`) and attach the measurements with
-`attach_frames`; `with_cameras` films every episode of a dataset.
+`observation.state` (shoulder pan, shoulder lift, elbow and wrist flex) moves across it. Sensor noise is added
+per frame. Tests break the frames with the helpers here (`with_gain`, `blurred`, `frozen`) and attach the
+measurements with `attach_frames`; `with_cameras` films every episode of a dataset, and `reference_film`
+is the shared clean film the tests start from.
 """
 
+import functools
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
@@ -19,6 +21,7 @@ import numpy.typing as npt
 
 from benchtop_core.compat import FeatureSpec
 from benchtop_data.dataset import STATE, DoctorDataset
+from benchtop_data.synthetic import synthetic_dataset
 from benchtop_data.vision import CameraTrack, measure_frames
 
 __all__ = [
@@ -32,6 +35,7 @@ __all__ = [
     "film_dataset",
     "film_episode",
     "frozen",
+    "reference_film",
     "with_cameras",
     "with_gain",
 ]
@@ -299,3 +303,13 @@ def film_dataset(
     )
     tracks = {position: {camera: measure_frames(frames[position])} for position in range(len(frames))}
     return Filmed(dataset=attach_tracks(dataset, tracks), frames=frames, camera=camera)
+
+
+@functools.cache
+def reference_film() -> Filmed:
+    """A clean six-episode synthetic dataset filmed by one static front camera (built once per process).
+
+    It takes seconds to film, so tests share it; nothing in it is mutable through the public API (breaking
+    helpers such as `with_gain` and `Filmed.with_frames` return new objects).
+    """
+    return film_dataset(synthetic_dataset(6, seed=21, stats=True), seed=5)
