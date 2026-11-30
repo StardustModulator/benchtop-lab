@@ -40,3 +40,12 @@ def test_n_envs_must_be_a_positive_integer(tmp_path: Path, n_envs: object) -> No
     (tmp_path / "env.py").write_text("raise SystemExit('must not run')\n", encoding="utf-8")
     with pytest.raises(ValueError, match="n_envs"):
         make_hub_env(tmp_path, n_envs=n_envs, trust_remote_code=True)  # type: ignore[arg-type]
+
+
+def test_a_folder_whose_path_has_a_colon_is_refused(tmp_path: Path) -> None:
+    # LeRobot reads `a:b` as `<hub repo>:<file>`, so it would look this folder up on the Hub instead.
+    folder = tmp_path / "runs" / "2026-11-30T10:00" / "reach"
+    folder.mkdir(parents=True)
+    (folder / "env.py").write_text("raise SystemExit('must not run')\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="contains ':'"):
+        make_hub_env(folder, trust_remote_code=True)

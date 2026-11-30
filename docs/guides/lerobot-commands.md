@@ -9,7 +9,8 @@ description: Export a Benchtop task as an EnvHub folder, evaluate a policy on it
 
 Every Benchtop task can be handed to LeRobot's own commands. You export the task as a folder, then point
 `lerobot-eval` or `lerobot-record` at it, exactly as you would point them at any other LeRobot environment.
-The commands on this page are the ones our contract tests run on every pull request.
+Our contract tests run the export, evaluation and simulated-recording commands on this page on every pull
+request; the one command that needs a real leader arm is marked as such.
 { .lead }
 
 Two LeRobot ideas carry this page:
@@ -39,13 +40,13 @@ The export is a self-contained folder: it carries its own copy of the simulator,
 without Benchtop Lab installed, on another machine, or later as a Hugging Face repository.
 
 ```bash
-uv run python -c "from benchtop_sim.envhub import export; export('reach', 'envhub/reach')"
+uv run python -c "from benchtop_sim.envhub import export; export('reach', './envhub/reach')"
 ```
 
 | In `envhub/reach/` | What it is |
 | --- | --- |
 | `env.py` | What LeRobot imports: `make_env(n_envs, use_async_envs, **options)` and the `LEROBOT_SIM` conventions |
-| `_vendor/benchtop_sim/` | A copy of the simulator and the SO-101 model (about 18 MB, mostly meshes) |
+| `_vendor/benchtop_sim/` | A copy of the simulator and the SO-101 model (about 18 MB, mostly meshes) |
 | `requirements.txt` | The three packages it needs, pinned: `mujoco`, `gymnasium`, `numpy` |
 | `README.md` | The task card: the task, what LeRobot sees, the options and these commands |
 | `benchtop_export.json` | The task name, versions, and a SHA-256 checksum of every file |
@@ -55,21 +56,27 @@ Exporting the same source twice gives byte-identical folders. To check that nobo
 exported, compare it with its checksums:
 
 ```bash
-uv run python -c "from benchtop_sim.envhub import verify; print(verify('envhub/reach') or 'intact')"
+uv run python -c "from benchtop_sim.envhub import verify; print(verify('./envhub/reach') or 'intact')"
 ```
 
 !!! note "Re-exporting"
     `export` refuses to write into a folder that already holds something. Pass `overwrite=True` to replace an
-    earlier export; a folder that is not an export is never replaced.
+    earlier export; a folder that is not an export, or an export you have added files to, is never replaced.
+
+!!! warning "Start local paths with `./`"
+    LeRobot reads a path that is not an existing folder as a Hugging Face repository id, so
+    `--env.hub_path=envhub/reach` run from the wrong directory would download and run the `env.py` of a
+    repository called `envhub/reach`. A path that starts with `./` (or `/`) can never be a repository id, so a
+    mistake stops with an error instead. Every command here uses `./envhub/reach`.
 
 ## See what LeRobot sees
 
 **Predict** before you run it: which observation keys will a LeRobot policy receive, and with which shapes?
 
-```python
+```python title="see.py"
 from benchtop_core.compat import make_hub_env
 
-envs = make_hub_env("envhub/reach", trust_remote_code=True, image_size=[96, 96])
+envs = make_hub_env("./envhub/reach", trust_remote_code=True, image_size=[96, 96])
 vector = envs["reach"][0]
 for feature in vector.descriptor.features:
     print(f"{feature.name:26} {feature.dtype:8} {feature.shape}")
@@ -99,7 +106,7 @@ like data from the real arm.
 ```bash
 uv run lerobot-eval \
   --policy.path=<checkpoint>/pretrained_model --policy.device=cpu \
-  --env.type=envhub --env.hub_path=envhub/reach --env.trust_remote_code=true \
+  --env.type=envhub --env.hub_path=./envhub/reach --env.trust_remote_code=true \
   --env.make_env_kwargs='{"image_size": [32, 32], "episode_length": 8}' \
   --eval.n_episodes=2 --eval.batch_size=1 --seed=1000 \
   --output_dir=outputs/eval/reach
@@ -107,7 +114,9 @@ uv run lerobot-eval \
 
 `<checkpoint>` is any LeRobot policy checkpoint whose inputs are the three features above at the image size you
 pass. You train your first one in Project 3; our contract test builds a tiny **untrained** ACT policy, which
-moves the arm more or less at random. With it, LeRobot printed:
+moves the arm more or less at random. To build it and run this evaluation yourself, run the contract test
+(`MUJOCO_GL=egl uv run pytest tests/test_lerobot_envhub_contract.py -m slow -k eval -q`). With it, LeRobot
+printed:
 
 ```text
 Success rate 0.0% (0/2 episodes, 95% Wilson interval 0.0% to 65.8%)
@@ -119,8 +128,8 @@ writes `eval_info.json` (the numbers per task and overall), `task_descriptions.j
 under `--output_dir`.
 
 !!! tip "Keep images small on a CPU"
-    Rendering is the slow part of the simulation, a few steps per second at 128 × 128 with both cameras on a
-    CPU (see ADR-015 in the [decisions](../DECISIONS.md)). The commands here use 32 × 32 images and 8-step
+    Rendering is the slow part of the simulation, a few steps per second at 128 × 128 with both cameras on a
+    CPU (see ADR-015 in the [decisions](../DECISIONS.md)). The commands here use 32 × 32 images and 8-step
     episodes so they finish in seconds.
 
 ## Drive the simulation as a robot
@@ -130,13 +139,14 @@ action it sends advances the simulation by one 1/30 s step, and an episode ends 
 out of steps.
 
 With a real SO-101 **leader arm** plugged in (the arm you move by hand), recording demonstrations in simulation
-looks like this. Find the port with `lerobot-find-port`.
+looks like this. Find the port with `lerobot-find-port`, and use the `id` you gave the leader arm when you
+calibrated it. This command needs the hardware, so CI does not run it.
 
 ```bash
 uv run lerobot-record \
   --robot.type=sim --robot.env.type=envhub \
-  --robot.env.hub_path=envhub/reach --robot.env.trust_remote_code=true \
-  --teleop.type=so101_leader --teleop.port=<port> \
+  --robot.env.hub_path=./envhub/reach --robot.env.trust_remote_code=true \
+  --teleop.type=so101_leader --teleop.port=<port> --teleop.id=<leader_id> \
   --dataset.repo_id=local/reach-demos --dataset.root=outputs/datasets/reach-demos \
   --dataset.single_task="Reach the red target and hold." \
   --dataset.fps=30 --dataset.num_episodes=2 --dataset.reset_time_s=0 \
@@ -158,7 +168,7 @@ command it runs, and you can run it yourself:
 ```bash
 PYTHONPATH=tests/plugins uv run lerobot-record \
   --robot.type=sim --robot.env.type=envhub \
-  --robot.env.hub_path=envhub/reach --robot.env.trust_remote_code=true \
+  --robot.env.hub_path=./envhub/reach --robot.env.trust_remote_code=true \
   --robot.env.make_env_kwargs='{"image_size": [32, 32], "episode_length": 8}' \
   --teleop.type=benchtop_scripted_keys --teleop.discover_packages_path=benchtop_scripted_keys \
   --teleop.keys=qqwwee..rrttyyhh --teleop.step=1.5 \
@@ -193,7 +203,7 @@ Pass options to the task as JSON, in `--env.make_env_kwargs` for `lerobot-eval` 
 | `image_size` | `[128, 128]` | Height and width of every image, in pixels |
 | `episode_length` | `null` | Step limit; `null` keeps the task's own (150 steps, 5 s, for `reach`) |
 | `environment_state` | `false` | Add `observation.environment_state`: the true object poses (privileged) |
-| `joint_noise` | `3` | Half-width of the random offset on each starting joint, degrees |
+| `joint_noise` | `3` | Half-width of the random offset on each starting joint (degrees; gripper percent) |
 | `camera_jitter_m` | `0.01` | Half-width of the random shift of the scene cameras (not the wrist camera), metres per axis |
 | `region` | `"in_distribution"` | Where starting states come from: `"in_distribution"` or `"extrapolation"` |
 
@@ -205,6 +215,7 @@ accepted.
 
 | You see | Likely cause | What to do |
 | --- | --- | --- |
+| `Repo id must be in the form 'repo_name' or 'namespace/repo_name': './envhub/reach'` | The folder does not exist where the command runs | Run from the repository root, or export the task first |
 | `Refusing to execute remote code` | `trust_remote_code` is missing | Add `--env.trust_remote_code=true` (or `--robot.env.trust_remote_code=true`) for a folder you exported |
 | `benchtop_export.json is missing` | `env.py` was copied without the rest of the folder | Export again; copy whole folders only |
 | `exported with benchtop_sim X, but ... was already imported` | Your Python session imported another Benchtop version first | Run the command in a fresh process, or export again |

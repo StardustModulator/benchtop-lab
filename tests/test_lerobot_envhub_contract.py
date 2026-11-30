@@ -68,6 +68,8 @@ def run_cli(command: str, *args: str, cwd: Path) -> subprocess.CompletedProcess[
         timeout=600,
     )
     assert result.returncode == 0, f"{command} failed:\n{result.stdout[-3000:]}\n{result.stderr[-3000:]}"
+    # env.py warns when it falls back to an installed benchtop_sim; the run must use the export's own copy.
+    assert "already imported" not in result.stderr, result.stderr[-3000:]
     return result
 
 
@@ -193,6 +195,32 @@ def test_lerobot_eval_runs_two_episodes_and_reports_a_success_rate(
         "eval_episode_0.mp4",
         "eval_episode_1.mp4",
     ]
+
+
+def test_lerobot_eval_refuses_an_export_without_trust_remote_code(
+    folder: Path, untrained_policy: Path, tmp_path: Path
+) -> None:
+    sentinel = tmp_path / "ran"
+    result = subprocess.run(
+        [
+            str(BIN / "lerobot-eval"),
+            f"--policy.path={untrained_policy}",
+            "--policy.device=cpu",
+            "--env.type=envhub",
+            f"--env.hub_path={folder}",
+            "--eval.n_episodes=1",
+            f"--output_dir={sentinel}",
+        ],
+        capture_output=True,
+        text=True,
+        env={**os.environ, **_GL, "HF_HUB_OFFLINE": "1", "HF_HOME": str(tmp_path / "hf-home")},
+        cwd=tmp_path,
+        check=False,
+        timeout=600,
+    )
+    assert result.returncode != 0
+    assert "Refusing to execute" in result.stdout + result.stderr
+    assert not (sentinel / "eval_info.json").exists()
 
 
 # ------------------------------------------------------------------------------ lerobot-record, sim robot

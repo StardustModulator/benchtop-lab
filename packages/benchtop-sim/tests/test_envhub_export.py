@@ -6,12 +6,15 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
+import stat
 from importlib import metadata
 from pathlib import Path
 
 import pytest
 
 import benchtop_sim
+import benchtop_sim.envhub as envhub_module
 from benchtop_sim import EnvConfig
 from benchtop_sim.envhub import (
     EXPORT_FORMAT,
@@ -49,6 +52,49 @@ def test_export_leaves_out_tools_caches_and_test_helpers(exported: Path) -> None
     for excluded in ("benchmark", "envhub", "testing.py"):
         assert not (vendored / excluded).exists(), excluded
     assert not [path for path in exported.rglob("*") if "__pycache__" in path.parts or path.suffix == ".pyc"]
+
+
+def test_every_runtime_file_of_the_package_is_vendored(exported: Path) -> None:
+    package = Path(benchtop_sim.__file__).parent
+    vendored = exported / VENDOR_DIR / "benchtop_sim"
+    expected = {
+        path.relative_to(package).as_posix()
+        for path in package.rglob("*")
+        if path.is_file()
+        and path.relative_to(package).parts[0] not in {"benchmark", "envhub", "testing.py"}
+        and "__pycache__" not in path.parts
+        and not path.name.startswith(".")
+    }
+    copied = {path.relative_to(vendored).as_posix() for path in vendored.rglob("*") if path.is_file()}
+    assert copied == expected
+
+
+def test_stray_files_in_the_source_tree_are_not_vendored(tmp_path: Path) -> None:
+    source = tmp_path / "src"
+    (source / "assets" / ".cache").mkdir(parents=True)
+    kept = ("__init__.py", "py.typed", "assets/arm.xml", "assets/link.stl", "assets/LICENSE", "README.md")
+    for name in kept:
+        (source / name).write_text("kept\n", encoding="utf-8")
+    for name in (".env", ".DS_Store", "x.py.swp", "MUJOCO_LOG.TXT", "notes.txt", "assets/.cache/a.py"):
+        (source / name).write_text("secret\n", encoding="utf-8")
+    envhub_module._copy_runtime(source, tmp_path / "out")
+    copied = {path.relative_to(tmp_path / "out").as_posix() for path in (tmp_path / "out").rglob("*")}
+    assert {path for path in copied if not path.endswith("assets")} == {
+        "__init__.py",
+        "py.typed",
+        "README.md",
+        "assets/arm.xml",
+        "assets/link.stl",
+        "assets/LICENSE",
+    }
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX permission bits")
+def test_the_export_folder_is_readable_like_any_new_folder(tmp_path: Path) -> None:
+    folder = export("reach", tmp_path / "reach").path
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    assert stat.S_IMODE(folder.stat().st_mode) == stat.S_IMODE(plain.stat().st_mode)
 
 
 def test_vendored_runtime_is_a_byte_copy_of_the_installed_package(exported: Path) -> None:
@@ -124,6 +170,16 @@ def test_verify_reports_changed_missing_and_unlisted_files(tmp_path: Path) -> No
     assert verify(folder) == ["missing: NOTICE", "changed: README.md", "not in the manifest: extra.txt"]
 
 
+@pytest.mark.parametrize("name", ["../outside.txt", "/etc/hostname", "_vendor/../../outside.txt"])
+def test_verify_never_reads_outside_the_folder(tmp_path: Path, name: str) -> None:
+    folder = export("reach", tmp_path / "out").path
+    (tmp_path / "outside.txt").write_text("x", encoding="utf-8")
+    manifest = json.loads((folder / MANIFEST_NAME).read_text(encoding="utf-8"))
+    manifest["files"][name] = "0" * 64
+    (folder / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+    assert verify(folder) == [f"unsafe path in the manifest: {name}"]
+
+
 def test_verify_ignores_bytecode_caches(tmp_path: Path) -> None:
     folder = export("reach", tmp_path / "reach").path
     cache = folder / VENDOR_DIR / "benchtop_sim" / "__pycache__"
@@ -160,6 +216,69 @@ def test_an_earlier_export_is_kept_unless_overwrite(tmp_path: Path) -> None:
     export("reach", folder, overwrite=True)
     assert verify(folder) == []
     assert sorted(path.name for path in tmp_path.iterdir()) == ["out"]  # no staging or retired folders left
+
+
+def test_files_added_to_an_earlier_export_are_never_deleted(tmp_path: Path) -> None:
+    folder = export("reach", tmp_path / "out").path
+    (folder / ".git").mkdir()
+    (folder / ".git" / "HEAD").write_text("ref: refs/heads/main\n", encoding="utf-8")
+    (folder / "notes.md").write_text("mine\n", encoding="utf-8")
+    with pytest.raises(FileExistsError, match=r"not part of it \(\.git/HEAD, notes\.md\).*Move them out"):
+        export("reach", folder, overwrite=True)
+    assert (folder / ".git" / "HEAD").is_file()
+    assert (folder / "notes.md").is_file()
+
+
+def test_bytecode_caches_do_not_block_overwriting_an_export(tmp_path: Path) -> None:
+    folder = export("reach", tmp_path / "out").path
+    (folder / "__pycache__").mkdir()
+    (folder / "__pycache__" / "env.cpython-312.pyc").write_bytes(b"\0")
+    export("reach", folder, overwrite=True)
+    assert verify(folder) == []
+
+
+def test_an_unreadable_manifest_is_not_taken_for_an_export(tmp_path: Path) -> None:
+    folder = export("reach", tmp_path / "out").path
+    (folder / MANIFEST_NAME).write_text("{not json", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="cannot be read"):
+        export("reach", folder, overwrite=True)
+    assert (folder / "env.py").is_file()
+
+
+def test_dot_dot_in_the_target_names_the_folder_it_resolves_to(tmp_path: Path) -> None:
+    sibling = tmp_path / "keep"
+    sibling.mkdir()
+    (sibling / "notes.txt").write_text("keep me", encoding="utf-8")
+    with pytest.raises(FileExistsError, match="not an earlier export"):
+        export("reach", tmp_path / "x" / ".." / "keep", overwrite=True)
+    assert export("reach", tmp_path / "keep" / ".." / "fresh").path == tmp_path / "fresh"
+
+
+def test_the_file_system_root_is_refused() -> None:
+    with pytest.raises(ValueError, match="file-system root"):
+        export("reach", Path(Path.cwd().anchor))
+
+
+def test_a_failed_swap_puts_the_earlier_export_back(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    folder = export("reach", tmp_path / "out").path
+    before = (folder / MANIFEST_NAME).read_bytes()
+    original = Path.rename
+    calls = 0
+
+    def flaky(self: Path, target: str | os.PathLike[str]) -> Path:
+        nonlocal calls
+        calls += 1
+        if calls == 2:  # the first call retires the earlier export; the second moves the new one in
+            raise OSError("cross-device link")
+        return original(self, target)
+
+    monkeypatch.setattr(Path, "rename", flaky)
+    with pytest.raises(OSError, match="cross-device link"):
+        export("reach", folder, overwrite=True)
+    monkeypatch.undo()
+    assert (folder / MANIFEST_NAME).read_bytes() == before
+    assert verify(folder) == []
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["out"]
 
 
 def test_a_folder_that_is_not_an_export_is_never_replaced(tmp_path: Path) -> None:
