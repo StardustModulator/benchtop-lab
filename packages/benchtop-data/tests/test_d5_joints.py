@@ -203,3 +203,28 @@ def test_a_fraction_gripper_is_a_warning_and_the_arm_range_is_still_checked(
         (Severity.ERROR, "action: values outside the SO-101's range"),
         (Severity.WARNING, "action: the gripper looks like a 0 to 1 fraction, not 0 to 100"),
     ]
+
+
+def test_a_closed_gripper_with_sparse_spikes_is_not_a_fraction(
+    clean: DoctorDataset, findings_of: FindingsOf
+) -> None:
+    """Re-review S31: a steady 0.3 with a 0.9 spike every 20th frame has a median step of 0."""
+
+    def spiky(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        values[:, 5] = 0.3
+        values[::20, 5] = 0.9
+        return values
+
+    assert findings_of(_mapped(clean, spiky), "D5") == []
+
+
+def test_a_gripper_flipped_in_every_episode_costs_the_whole_share(clean: DoctorDataset) -> None:
+    """Re-review S31: data-derived warnings name their episodes, so a habit costs all of D5's share."""
+
+    def flip(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        values[:, 5] = 100.0 - values[:, 5]
+        return values
+
+    report = run_checks(_mapped(clean, flip), only=["D5"])
+    assert report.findings[0].episodes == tuple(range(20))
+    assert report.checks[0].penalty == pytest.approx(1.0)

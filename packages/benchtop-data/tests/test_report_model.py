@@ -199,3 +199,11 @@ def test_newer_schema_version_is_refused(clean: DoctorDataset) -> None:
     doc["schema_version"] = 2
     with pytest.raises(BenchtopError, match="schema_version"):
         _parse(doc)
+
+
+def test_an_edited_episode_count_is_refused(broken_report: DoctorReport) -> None:
+    """Penalties depend on the episode count, so changing it must not load."""
+    doc = _doc(broken_report)
+    doc["dataset"]["n_episodes"] = 200
+    with pytest.raises(BenchtopError, match=r"penalty: is 0\.24, but its findings give 0\.204"):
+        _parse(doc)

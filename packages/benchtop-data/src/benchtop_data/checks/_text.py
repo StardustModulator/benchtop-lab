@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Small helpers for writing finding text consistently."""
 
+import shlex
 from collections.abc import Sequence
+from pathlib import PurePath
 from typing import Final
 
 __all__ = ["delete_command", "episode_list", "number", "plural", "verb"]
@@ -44,18 +46,18 @@ def verb(count: int, one: str, many: str) -> str:
 
 
 def delete_command(repo_id: str | None, path: str | None, episodes: Sequence[int]) -> str:
-    """The LeRobot 0.7 command that deletes episodes from a dataset (into a copy: add `--new_repo_id`).
+    """The LeRobot 0.7 command that deletes episodes from a dataset (in place, keeping a backup).
 
     Args:
         repo_id: Hub id of the dataset, or `None` for a local folder.
         path: Local folder, or `None` for a Hub dataset.
         episodes: Episode indices to delete.
     """
-    source = (
-        f"--repo_id {repo_id}"
-        if repo_id
-        else f"--repo_id local/{(path or 'dataset').rstrip('/').rsplit('/', 1)[-1]} --root {path}"
-    )
+    if repo_id:
+        source = f"--repo_id {shlex.quote(repo_id)}"
+    else:
+        name = PurePath(path or "dataset").name or "dataset"
+        source = f"--repo_id {shlex.quote('local/' + name)} --root {shlex.quote(path or '.')}"
     indices = ", ".join(map(str, sorted(episodes)))
     return (
         f"lerobot-edit-dataset {source} --operation.type delete_episodes "

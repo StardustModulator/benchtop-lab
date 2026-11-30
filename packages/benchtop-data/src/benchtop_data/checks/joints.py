@@ -53,6 +53,14 @@ class _Feature:
     values: FloatArray  # (frames, 6), all episodes
     episode_of_row: npt.NDArray[np.int64]
 
+    def episodes_where(self, column: int, low: float, high: float) -> list[int]:
+        """Episodes whose finite values in `column` all lie within `[low, high]`."""
+        values = self.values[:, column]
+        outside = np.isfinite(values) & ((values < low) | (values > high))
+        return sorted(
+            set(np.unique(self.episode_of_row).tolist()) - set(self.episode_of_row[outside].tolist())
+        )
+
 
 def grasp_gaps(state: FloatArray, action: FloatArray, *, min_gap: float, min_frames: int) -> list[float]:
     """Find the stretches where the gripper is held still with its measurement away from its command.
@@ -147,10 +155,12 @@ class JointCheck(Check):
         if len(grip) < _MIN_ROWS:
             return None
         low, high = float(grip.min()), float(grip.max())
-        if low < _FRACTION_LOW or high > _FRACTION_HIGH or high - low < _FRACTION_MIN_SPAN:
+        # The 10th to 90th percentile span, so occasional spikes on a closed gripper cannot reach it.
+        p10, p90 = (float(v) for v in np.percentile(grip, [10, 90]))
+        if low < _FRACTION_LOW or high > _FRACTION_HIGH or p90 - p10 < _FRACTION_MIN_SPAN:
             return None
         # A gripper driven in 0-1 units moves smoothly; a closed gripper's sensor noise jumps between frames.
-        if float(np.median(np.abs(np.diff(grip)))) > _SMOOTH_STEP * (high - low):
+        if float(np.median(np.abs(np.diff(grip)))) > _SMOOTH_STEP * (p90 - p10):
             return None
         return self.finding(
             Severity.WARNING,
@@ -158,6 +168,7 @@ class JointCheck(Check):
             detail=f"gripper.pos moves between {number(low)} and {number(high)}; the SO-101 convention is "
             "0 = closed, 100 = open. (If the gripper really stays almost closed, ignore this warning.)",
             fix="multiply gripper.pos by 100 before saving.",
+            episodes=feature.episodes_where(_GRIPPER, _FRACTION_LOW, _FRACTION_HIGH),
         )
 
     def _range(self, feature: _Feature, settings: JointConfig, *, arm_scaled: bool) -> list[Finding]:
@@ -217,16 +228,20 @@ class JointCheck(Check):
     def _gripper_orientation(self, dataset: DoctorDataset, settings: JointConfig) -> list[Finding]:
         min_frames = max(5, round(0.25 * dataset.fps))
         gaps: list[float] = []
+        opening: list[int] = []  # episodes with a stretch where the command is more open than the gripper
         for episode in dataset.episodes:
             state, action = episode.get(STATE), episode.get(ACTION)
             if state is None or action is None or len(state) != len(action):
                 continue
-            gaps += grasp_gaps(
+            found = grasp_gaps(
                 state[:, _GRIPPER],
                 action[:, _GRIPPER],
                 min_gap=settings.grasp_gap_percent,
                 min_frames=min_frames,
             )
+            gaps += found
+            if any(gap < 0 for gap in found):
+                opening.append(episode.index)
         opener = sum(gap < 0 for gap in gaps)
         if len(gaps) < _MIN_GRASPS or opener < _FLIPPED_SHARE * len(gaps):
             return []
@@ -239,6 +254,7 @@ class JointCheck(Check):
                 "closing on an object normally stalls short of a more closed command.",
                 fix="if 0 means open in this dataset, store 100 − gripper.pos for state and action (and "
                 "recalibrate the gripper); if the grasps really push outwards, ignore this warning.",
+                episodes=opening,
             )
         ]
 

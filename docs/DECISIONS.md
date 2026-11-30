@@ -364,4 +364,4 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   names the doctor version). Adding a check changes existing datasets' scores, so S32–S34 record their weights
   here. Severity and thresholds are part of a check's contract: tests pin each finding's severity, and S35's
   broken-dataset fixtures must each trigger exactly their intended finding. Changing the scoring rule is a
-  schema change (new `schema_version`), because stored scores would no longer recompute.6fd3f9b (docs(data): dataset doctor reference page, report schema and ADR-018)
+  schema change (new `schema_version`), because stored scores would no longer recompute.
