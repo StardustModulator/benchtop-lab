@@ -15,6 +15,7 @@ __all__ = [
     "DEFAULT_POLICY",
     "FAILURE_CATEGORIES",
     "PERTURBATION_FAMILIES",
+    "RESULTS_CONFIDENCE",
     "TASK_NAMES",
     "TOLERANCE",
     "Count",
@@ -58,6 +59,9 @@ BOUND_TOLERANCE: Final = 1e-4
 A bound may be stored rounded to four decimals, to the nearest or outward (a lower bound rounded down), so any
 error below 1e-4 is accepted; anything larger is an edited or miscomputed interval.
 """
+
+RESULTS_CONFIDENCE: Final = 0.95
+"""Confidence level of every interval stored in `results.json` (the `lb95`/`ub95` fields promise 95%)."""
 
 Fraction = Annotated[float, Field(ge=0.0, le=1.0)]
 NonNegative = Annotated[float, Field(ge=0.0)]

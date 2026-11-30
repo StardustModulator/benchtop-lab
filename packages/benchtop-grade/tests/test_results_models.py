@@ -10,12 +10,12 @@ from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from benchtop_core.fingerprint import EnvironmentFingerprint
-from benchtop_core.stats import newcombe_interval, wilson_interval
+from benchtop_core.stats import Interval, newcombe_interval, wilson_interval
 from benchtop_grade.models import (
     ArtifactCriterion,
     CheckCriterion,
@@ -259,8 +259,32 @@ class TestInvalidSuiteResult:
         with pytest.raises(ValidationError, match=f"n is {10**16} but 10 episodes are recorded"):
             SuiteResult.model_validate(summary(episodes, n=10**16))
 
+    def test_more_successes_than_n_lists_every_problem_instead_of_crashing(self) -> None:
+        # successes > n would make the Wilson recomputation raise; the count problems are reported instead.
+        episodes = [episode(seed, success=bool(seed % 3)) for seed in range(10)]
+        with pytest.raises(ValidationError) as caught:
+            SuiteResult.model_validate(summary(episodes, n=3))
+        message = str(caught.value)
+        assert "n is 3 but 10 episodes are recorded" in message
+        assert "Wilson" not in message
+        assert "impossible for the run" not in message
+
 
 SIX_OF_TEN = wilson_interval(6, 10)
+COUNTS = st.integers(1, 60).flatmap(lambda n: st.tuples(st.just(n), st.integers(0, n)))
+"""(episodes, successes) pairs, every success count from 0 to n."""
+
+
+def four_decimals(interval: Interval, rounding: str) -> tuple[float, float]:
+    """Round an interval to four decimals, to the nearest or outward (lower bound down, upper bound up)."""
+    if rounding == "nearest":
+        return round(interval.low, 4), round(interval.high, 4)
+    return math.floor(interval.low * 1e4) / 1e4, math.ceil(interval.high * 1e4) / 1e4
+
+
+def suite_of(successes: int, n: int, **overrides: Any) -> SuiteResult:
+    episodes = [episode(seed, success=seed < successes) for seed in range(n)]
+    return SuiteResult.model_validate(summary(episodes, **overrides))
 
 
 class TestRecomputedWilsonBounds:
@@ -277,8 +301,9 @@ class TestRecomputedWilsonBounds:
             (SIX_OF_TEN.low, SIX_OF_TEN.high),
             (round(SIX_OF_TEN.low, 4), round(SIX_OF_TEN.high, 4)),
             (math.floor(SIX_OF_TEN.low * 1e4) / 1e4, math.ceil(SIX_OF_TEN.high * 1e4) / 1e4),
+            (SIX_OF_TEN.low + 0.9e-4, SIX_OF_TEN.high - 0.9e-4),
         ],
-        ids=["exact", "nearest-4dp", "outward-4dp"],
+        ids=["exact", "nearest-4dp", "outward-4dp", "just-under-tolerance"],
     )
     def test_exact_and_four_decimal_bounds_are_accepted(self, lb95: float, ub95: float) -> None:
         assert self.suite(lb95, ub95).lb95 == lb95
@@ -288,25 +313,28 @@ class TestRecomputedWilsonBounds:
         [
             (SIX_OF_TEN.low + 0.001, SIX_OF_TEN.high),
             (SIX_OF_TEN.low, SIX_OF_TEN.high - 0.0002),
+            (SIX_OF_TEN.low + 1.5e-4, SIX_OF_TEN.high),
             (wilson_interval(6, 10, 0.9).low, wilson_interval(6, 10, 0.9).high),
             (0.6 - 1.96 * math.sqrt(0.6 * 0.4 / 10), 0.6 + 1.96 * math.sqrt(0.6 * 0.4 / 10)),
         ],
-        ids=["edited-lower", "edited-upper", "90-percent", "wald"],
+        ids=["edited-lower", "edited-upper", "just-over-tolerance", "90-percent", "wald"],
     )
     def test_other_bounds_are_refused_with_the_right_ones(self, lb95: float, ub95: float) -> None:
-        expected = r"the 95% Wilson interval of 6/10 is \[0\.3127, 0\.8318\]; recompute it with"
+        expected = (
+            r"the 95% Wilson interval of 6/10 is \[0\.3127, 0\.8318\] \(edited, or computed with another "
+            r"method or confidence level\); recompute it with "
+            r"`benchtop_core\.stats\.wilson_interval\(6, 10\)`"
+        )
         with pytest.raises(ValidationError, match=expected):
             self.suite(lb95, ub95)
 
-    @given(st.integers(1, 60).flatmap(lambda n: st.tuples(st.just(n), st.integers(0, n))))
-    def test_four_decimal_rounding_is_always_accepted(self, counts: tuple[int, int]) -> None:
+    @pytest.mark.parametrize("rounding", ["nearest", "outward"])
+    @settings(derandomize=True, deadline=None)
+    @given(counts=COUNTS)
+    def test_four_decimal_rounding_is_always_accepted(self, rounding: str, counts: tuple[int, int]) -> None:
         n, successes = counts
-        interval = wilson_interval(successes, n)
-        episodes = [episode(seed, success=seed < successes) for seed in range(n)]
-        suite = SuiteResult.model_validate(
-            summary(episodes, lb95=round(interval.low, 4), ub95=round(interval.high, 4))
-        )
-        assert suite.successes == successes
+        lb95, ub95 = four_decimals(wilson_interval(successes, n), rounding)
+        assert suite_of(successes, n, lb95=lb95, ub95=ub95).successes == successes
 
 
 SIX_MINUS_FIVE = newcombe_interval(6, 10, 5, 10)
@@ -346,12 +374,37 @@ class TestRecomputedNewcombeBounds:
     )
     def test_other_bounds_are_refused_with_the_right_ones(self, lb: float, ub: float) -> None:
         expected = (
-            rf"comparisons\[0\]: comparison on `nominal`: diff_lb95, diff_ub95 are .* but the 95% Newcombe "
-            rf"interval of 6/10 minus 5/10 is \[{SIX_MINUS_FIVE.low:.4f}, {SIX_MINUS_FIVE.high:.4f}\]; "
-            "recompute it with benchtop_core.stats.newcombe_interval"
+            r"comparisons\[0\]: comparison on `nominal`: \[diff_lb95, diff_ub95\] is .* "
+            r"but the 95% Newcombe interval of 6/10 minus 5/10 is "
+            rf"\[{SIX_MINUS_FIVE.low:.4f}, {SIX_MINUS_FIVE.high:.4f}\] "
+            r"\(edited, or computed with another method or confidence level\); recompute it with "
+            r"`benchtop_core\.stats\.newcombe_interval\(6, 10, 5, 10\)`"
         )
         with pytest.raises(ValidationError, match=expected):
             self.compare(lb, ub)
+
+    @pytest.mark.parametrize("rounding", ["nearest", "outward"])
+    @settings(derandomize=True, deadline=None, max_examples=50)
+    @given(a=COUNTS, b_successes=st.integers(0, 60))
+    def test_four_decimal_rounding_is_always_accepted(
+        self, rounding: str, a: tuple[int, int], b_successes: int
+    ) -> None:
+        n, successes_a = a
+        successes_b = min(b_successes, n)
+        lb, ub = four_decimals(newcombe_interval(successes_a, n, successes_b, n), rounding)
+        suites = [suite_of(successes_a, n), suite_of(successes_b, n)]
+        fields = {
+            "rate_a": suites[0].rate,
+            "rate_b": suites[1].rate,
+            "diff": suites[0].rate - suites[1].rate,
+            "diff_lb95": lb,
+            "diff_ub95": ub,
+        }
+        compared = results(
+            policies=[policy(suites=[suites[0]]), policy("mlp_bc", suites=[suites[1]])],
+            comparisons=[comparison(**fields)],
+        )
+        assert compared.comparisons[0].diff_lb95 == lb
 
     def test_reversed_comparison_takes_the_reversed_interval(self) -> None:
         reverse = newcombe_interval(5, 10, 6, 10)
