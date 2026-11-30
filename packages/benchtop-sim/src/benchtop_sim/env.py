@@ -7,7 +7,8 @@
   clipped, like a real servo; NaN or infinite values raise `ValueError`.
 - **Observations** are `pixels` (a dict of `(H, W, 3)` `uint8` images, one per camera), `agent_pos`
   (`float32[6]`, the measured joint positions in LeRobot units) and, when enabled, `environment_state`
-  (`float32[7·k]`: position and `(w, x, y, z)` quaternion of each of the `k` movable objects).
+  (`float32[7·k]`: position and `(w, x, y, z)` quaternion of each of the `k` movable or mocap objects, in
+  scene order).
 - **Episodes** end with `terminated=True` on the first step where the task's success condition holds, or
   with `truncated=True` when the step limit runs out. `info` reports `is_success`, `stage` (the furthest
   stage reached, `""` before the first) and `metrics` (`{name: float}`) on every reset and step.
@@ -26,11 +27,13 @@ import numpy as np
 import numpy.typing as npt
 from gymnasium import spaces
 
+from benchtop_sim.builder import free_qpos_adr, mocap_id
+from benchtop_sim.regions import REGIONS, Region
 from benchtop_sim.render import CameraRenderer
 from benchtop_sim.rng import MAX_SEED, RngStreams, check_seed
 from benchtop_sim.scene import FRONT_CAMERA, WRIST_CAMERA
 from benchtop_sim.so101 import LEROBOT_SIM, NUM_JOINTS
-from benchtop_sim.task import InitState, Task, TaskStatus
+from benchtop_sim.task import InitState, Task, TaskStatus, validate_task
 from benchtop_sim.units import LEROBOT_MAX, LEROBOT_MIN, ctrl_to_lerobot, lerobot_to_ctrl
 
 if TYPE_CHECKING:
@@ -68,6 +71,8 @@ class EnvConfig:
             (degrees for the arm, percent for the gripper).
         camera_jitter_m: Half-width of the uniform jitter of each scene camera's position per axis, metres.
             The wrist camera rides on the gripper and is never jittered.
+        region: Workspace region the task samples its initial state from: `"in_distribution"` (where
+            demonstrations come from) or `"extrapolation"` (a ring around it, for coverage studies).
 
     Examples:
         >>> EnvConfig(cameras=("front",), image_size=(96, 96)).fps
@@ -81,6 +86,7 @@ class EnvConfig:
     environment_state: bool = False
     joint_noise: float = 3.0
     camera_jitter_m: float = 0.01
+    region: Region = "in_distribution"
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "cameras", tuple(self.cameras))
@@ -107,6 +113,8 @@ class EnvConfig:
                 and value >= 0
             ):
                 raise ValueError(f"EnvConfig: `{name}` must be a finite number >= 0, got {value!r}.")
+        if self.region not in REGIONS:
+            raise ValueError(f"EnvConfig: unknown `region` {self.region!r}; use one of {list(REGIONS)}.")
         # Store NumPy scalars as Python numbers, so the config compares, hashes and prints plainly.
         object.__setattr__(self, "image_size", tuple(int(v) for v in self.image_size))
         object.__setattr__(self, "fps", int(self.fps))
@@ -149,7 +157,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         self, task: Task, config: EnvConfig | None = None, *, render_mode: RenderMode | None = None
     ) -> None:
         config = EnvConfig() if config is None else config
-        _check_task(task)
+        validate_task(task)
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(
                 f"Unknown render_mode {render_mode!r}; use one of {self.metadata['render_modes']} or None."
@@ -178,11 +186,13 @@ class BenchtopEnv(gym.Env[Observation, Action]):
             mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, name) for name in scene.cameras
         )
         self._pristine_cam_pos = self._model.cam_pos.copy()
-        self._objects = _movable_objects(self._model, [obj.name for obj in scene.objects if obj.movable])
-        if config.environment_state and not self._objects:
+        self._free = {obj.name: free_qpos_adr(self._model, obj.name) for obj in scene.objects if obj.movable}
+        self._mocap = {obj.name: mocap_id(self._model, obj.name) for obj in scene.objects if obj.mocap}
+        self._placeable = tuple(obj.name for obj in scene.objects if obj.placeable)
+        if config.environment_state and not self._placeable:
             raise ValueError(
-                f"EnvConfig: `environment_state` reports movable objects, but the {task.name!r} scene has "
-                "none; leave `environment_state` off for this task."
+                f"EnvConfig: `environment_state` reports movable or mocap objects, but the {task.name!r} "
+                "scene has none; leave `environment_state` off for this task."
             )
         height, width = config.image_size
         self._renderer = CameraRenderer(self._model, height=height, width=width)
@@ -263,7 +273,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
             jitter = self.config.camera_jitter_m
             for cam in self._scene_cameras:
                 model.cam_pos[cam] += rng.camera.uniform(-jitter, jitter, size=3)
-        init = self.task_def.sample_init(rng.objects)
+        init = self.task_def.sample_init(rng.objects, self.config.region)
         self._apply_init(init, rng.joints)
         mujoco.mj_forward(model, data)
         self.task_def.begin_episode(model, data)
@@ -299,6 +309,9 @@ class BenchtopEnv(gym.Env[Observation, Action]):
             raise ValueError(f"An action must have shape ({NUM_JOINTS},), got {target.shape}.")
         self._data.ctrl[:NUM_JOINTS] = target
         mujoco.mj_step(self._model, self._data, nstep=self.substeps)
+        # mj_step leaves positions, sites and contacts from before its last integration; recompute them so
+        # checks, metrics and images describe the state at `data.time` (it does not change the trajectory).
+        mujoco.mj_forward(self._model, self._data)
         self._elapsed_steps += 1
 
         status = self.task_def.evaluate(self._model, self._data)
@@ -360,7 +373,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
             )
         entries["agent_pos"] = spaces.Box(-np.inf, np.inf, shape=(NUM_JOINTS,), dtype=np.float32)
         if self.config.environment_state:
-            size = _FREE_QPOS * len(self._objects)
+            size = _FREE_QPOS * len(self._placeable)
             entries["environment_state"] = spaces.Box(-np.inf, np.inf, shape=(size,), dtype=np.float32)
         return spaces.Dict(entries)
 
@@ -373,14 +386,18 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         self._data.qpos[:NUM_JOINTS] = target
         self._data.ctrl[:NUM_JOINTS] = target
         for name, pose in init.objects.items():
-            if name not in self._objects:
+            if name in self._free:
+                adr = self._free[name]
+                self._data.qpos[adr : adr + 3] = pose.pos
+                self._data.qpos[adr + 3 : adr + _FREE_QPOS] = pose.quat
+            elif name in self._mocap:
+                self._data.mocap_pos[self._mocap[name]] = pose.pos
+                self._data.mocap_quat[self._mocap[name]] = pose.quat
+            else:
                 raise ValueError(
-                    f"Task {self.task!r}: sample_init() placed {name!r}, which is not a movable object of "
-                    f"the scene (movable: {sorted(self._objects)})."
+                    f"Task {self.task!r}: sample_init() placed {name!r}, which is not a movable or mocap "
+                    f"object of the scene (placeable: {sorted(self._placeable)})."
                 )
-            adr = self._objects[name]
-            self._data.qpos[adr : adr + 3] = pose.pos
-            self._data.qpos[adr + 3 : adr + _FREE_QPOS] = pose.quat
 
     def _observation(self) -> Observation:
         obs: Observation = {}
@@ -389,9 +406,17 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         obs["agent_pos"] = ctrl_to_lerobot(self._data.qpos[:NUM_JOINTS]).astype(np.float32)
         if self.config.environment_state:
             obs["environment_state"] = np.concatenate(
-                [self._data.qpos[adr : adr + _FREE_QPOS] for adr in self._objects.values()]
+                [self._object_pose(name) for name in self._placeable]
             ).astype(np.float32)
         return obs
+
+    def _object_pose(self, name: str) -> npt.NDArray[np.float64]:
+        if name in self._free:
+            adr = self._free[name]
+            pose: npt.NDArray[np.float64] = self._data.qpos[adr : adr + _FREE_QPOS]
+            return pose
+        mocap = self._mocap[name]
+        return np.concatenate((self._data.mocap_pos[mocap], self._data.mocap_quat[mocap]))
 
     def _record_stage(self, status: TaskStatus) -> None:
         if status.success:  # success reaches the last stage, whatever stage the task reported
@@ -418,25 +443,3 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         if ended:
             values["time_to_success"] = self._elapsed_steps / self.fps
         return {"is_success": success, "stage": self.stage, "metrics": values}
-
-
-def _check_task(task: Task) -> None:
-    if not isinstance(task, Task):
-        raise TypeError(f"BenchtopEnv needs a benchtop_sim Task, got {type(task).__name__}.")
-    name = getattr(task, "name", None)
-    stages = getattr(task, "stages", None)
-    length = getattr(task, "episode_length", None)
-    owner = type(task).__name__
-    if not (isinstance(name, str) and name):
-        raise ValueError(f"{owner}: set the class attribute `name` to a non-empty string.")
-    if not (isinstance(stages, tuple) and stages and all(isinstance(s, str) and s for s in stages)):
-        raise ValueError(f"{owner}: set `stages` to a non-empty tuple of stage names.")
-    if len(set(stages)) != len(stages):
-        raise ValueError(f"{owner}: `stages` lists a stage twice: {stages!r}.")
-    if not (_is_int(length) and length > 0):
-        raise ValueError(f"{owner}: set `episode_length` to a positive number of steps, got {length!r}.")
-
-
-def _movable_objects(model: mujoco.MjModel, names: list[str]) -> dict[str, int]:
-    """Map each movable object's name to the `qpos` address of its free joint."""
-    return {name: int(model.joint(name).qposadr[0]) for name in names}

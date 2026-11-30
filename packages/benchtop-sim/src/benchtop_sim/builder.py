@@ -32,7 +32,7 @@ from benchtop_sim.so101 import UPSTREAM_WRIST_CAMERA, so101_model_path
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
-__all__ = ["FLOOR_GEOM", "MOUNT_SITE", "TABLE_GEOM", "build_model", "build_spec"]
+__all__ = ["FLOOR_GEOM", "MOUNT_SITE", "TABLE_GEOM", "build_model", "build_spec", "free_qpos_adr", "mocap_id"]
 
 MOUNT_SITE: Final[str] = "so101_mount"
 """Site marking the pose of the arm's base frame on the table top."""
@@ -106,6 +106,16 @@ def build_model(scene: SceneSpec) -> mujoco.MjModel:
     spec = build_spec(scene)
     with _explain_mujoco_errors():
         return spec.compile()
+
+
+def free_qpos_adr(model: mujoco.MjModel, name: str) -> int:
+    """The `qpos` address of a movable object's free joint (the builder names the joint after the object)."""
+    return int(model.joint(name).qposadr[0])
+
+
+def mocap_id(model: mujoco.MjModel, name: str) -> int:
+    """The `mocap_pos`/`mocap_quat` row of a mocap object."""
+    return int(model.body(name).mocapid[0])
 
 
 @contextmanager
@@ -262,7 +272,7 @@ def _add_camera(spec: mujoco.MjSpec, name: str, camera: CameraSpec) -> None:
 
 
 def _add_object(spec: mujoco.MjSpec, obj: ObjectSpec) -> None:
-    body = spec.worldbody.add_body(name=obj.name, pos=obj.pos, quat=obj.quat)
+    body = spec.worldbody.add_body(name=obj.name, pos=obj.pos, quat=obj.quat, mocap=obj.mocap)
     if obj.movable:
         body.add_freejoint(name=obj.name)
     size = [0.0, 0.0, 0.0]

@@ -85,7 +85,7 @@ class _Minimal(Task):
 def test_task_defaults_start_at_home_with_no_metrics() -> None:
     task = _Minimal()
     rng = np.random.default_rng(0)
-    assert task.sample_init(rng) == InitState()
+    assert task.sample_init(rng, "in_distribution") == InitState()
     model = task.scene_spec().build()
     data = mujoco.MjData(model)
     task.begin_episode(model, data)
@@ -111,7 +111,7 @@ def _probe_state(gripper: float) -> tuple[mujoco.MjModel, mujoco.MjData]:
 def test_probe_samples_the_cube_inside_its_square_and_on_the_table() -> None:
     task = ProbeTask()
     for seed in range(50):
-        pose = task.sample_init(np.random.default_rng(seed)).objects[PROBE_CUBE.name]
+        pose = task.sample_init(np.random.default_rng(seed), "in_distribution").objects[PROBE_CUBE.name]
         assert 0.20 <= pose.pos[0] <= 0.30
         assert -0.05 <= pose.pos[1] <= 0.05
         assert pose.pos[2] == PROBE_CUBE.pos[2]

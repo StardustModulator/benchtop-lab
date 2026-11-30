@@ -8,8 +8,9 @@ episode length and the Gymnasium API. Concrete tasks (`reach`, `push`, ...) subc
 
 The order of calls in one episode is:
 
-1. `sample_init(rng)` with the episode's `objects` stream, then the environment applies the returned
-   `InitState` (adding initial joint noise from its own `joints` stream) and runs `mujoco.mj_forward`.
+1. `sample_init(rng, region)` with the episode's `objects` stream and the configured workspace region;
+   then the environment applies the returned `InitState` (adding initial joint noise from its own
+   `joints` stream) and runs `mujoco.mj_forward`.
 2. `begin_episode(model, data)` once the initial state is in place, to clear per-episode bookkeeping
    such as hold counters.
 3. `instruction(rng)` with the `language` stream; the result becomes `env.task_description`. It may
@@ -34,9 +35,10 @@ if TYPE_CHECKING:
     import mujoco
     import numpy as np
 
+    from benchtop_sim.regions import Region
     from benchtop_sim.scene import SceneSpec
 
-__all__ = ["InitState", "ObjectPose", "Task", "TaskStatus"]
+__all__ = ["InitState", "ObjectPose", "Task", "TaskStatus", "validate_task"]
 
 Vec3 = tuple[float, float, float]
 Quat = tuple[float, float, float, float]
@@ -80,7 +82,7 @@ class InitState:
     Attributes:
         joints: Arm joint targets in LeRobot units (degrees; gripper 0 to 100), in `JOINTS` order.
             Defaults to `HOME`.
-        objects: Start poses of movable objects by name. Objects left out start where their
+        objects: Start poses of movable and mocap objects by name. Objects left out start where their
             `ObjectSpec` puts them.
 
     Examples:
@@ -153,15 +155,17 @@ class Task(ABC):
             rng: The episode's `language` stream, for tasks with several wordings.
         """
 
-    def sample_init(self, rng: np.random.Generator) -> InitState:
+    def sample_init(self, rng: np.random.Generator, region: Region) -> InitState:
         """Sample the initial state of an episode.
 
-        The default starts at `HOME` with every object where its `ObjectSpec` puts it.
+        The default starts at `HOME` with every object where its `ObjectSpec` puts it, whatever the region.
 
         Args:
             rng: The episode's `objects` stream. Use only this generator.
+            region: The workspace region to place targets and objects in (`benchtop_sim.regions`):
+                `"in_distribution"` or `"extrapolation"`.
         """
-        del rng
+        del rng, region
         return InitState()
 
     def begin_episode(self, model: mujoco.MjModel, data: mujoco.MjData) -> None:  # noqa: B027
@@ -184,3 +188,26 @@ class Task(ABC):
         """
         del model, data
         return {}
+
+
+def validate_task(task: object) -> None:
+    """Check a task's class attributes before an environment is built around it.
+
+    Raises:
+        TypeError: If `task` is not a `Task`.
+        ValueError: If `name`, `stages` or `episode_length` is missing or malformed.
+    """
+    if not isinstance(task, Task):
+        raise TypeError(f"BenchtopEnv needs a benchtop_sim Task, got {type(task).__name__}.")
+    name = getattr(task, "name", None)
+    stages = getattr(task, "stages", None)
+    length = getattr(task, "episode_length", None)
+    owner = type(task).__name__
+    if not (isinstance(name, str) and name):
+        raise ValueError(f"{owner}: set the class attribute `name` to a non-empty string.")
+    if not (isinstance(stages, tuple) and stages and all(isinstance(s, str) and s for s in stages)):
+        raise ValueError(f"{owner}: set `stages` to a non-empty tuple of stage names.")
+    if len(set(stages)) != len(stages):
+        raise ValueError(f"{owner}: `stages` lists a stage twice: {stages!r}.")
+    if not (isinstance(length, int) and not isinstance(length, bool) and length > 0):
+        raise ValueError(f"{owner}: set `episode_length` to a positive number of steps, got {length!r}.")
