@@ -150,8 +150,11 @@ Template for each entry (newest first):
 - Measured (S10 build machine, `timeit`): grasp check ~50 µs, release check ~20 µs, whole-object region test
   ~18 µs per call; the env's state-only step was ~100 µs (S07), so a pick-and-place check costs well under
   the 2,000 steps/s budget.
+- CI fix outside S10's scope (it blocked the merge): the S07 benchmark report's table could exceed 80
+  columns on a fast machine (CI measured over 10,000 steps/s, one more digit); rates of 1,000 and more are
+  now whole numbers, with a regression test at 999,999 steps/s.
 - Dependencies added: none.
-- Tests: 1896/1896 fast (coverage 99.20%; the six new modules 100% line and branch), slow 13/13, render
+- Tests: 1901/1901 fast (coverage 99.20%; the six new modules 100% line and branch), slow 13/13, render
   20/20 (`MUJOCO_GL=egl`); the S10 tests pass three runs in a row; `ruff`, `ruff format`, `mypy --strict`,
   `lint-imports` (4/4 kept), `mkdocs build --strict` + `check_site`, `uv lock --check` and pre-commit clean.
 - Reviewer: first pass CHANGES REQUIRED, 2 Must fix, 7 Should fix, 7 nits. Must fix: (1) a cube perched on
