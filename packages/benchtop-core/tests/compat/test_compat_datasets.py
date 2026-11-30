@@ -313,3 +313,33 @@ def test_opens_pusht_metadata_from_the_hub(tmp_path: Path, monkeypatch: pytest.M
     assert view.info.total_frames == view.episodes[-1].stop
     assert {"observation.state", "action"} <= set(view.features)
     assert view.tasks
+
+
+def test_camera_frames_decode_one_camera_in_order(view: compat.DatasetView) -> None:
+    for episode, (length, level) in enumerate(zip(EPISODE_LENGTHS, (40, 200), strict=True)):
+        frames = list(view.camera_frames(episode, CAMERA, batch=4))
+        assert len(frames) == length
+        assert all(frame.shape == (SIDE, SIDE, 3) and frame.dtype == np.uint8 for frame in frames)
+        assert all(abs(float(frame.mean()) - level) < 6 for frame in frames)  # lossy video codec
+
+
+def test_camera_frames_match_frame_by_frame_reads(view: compat.DatasetView) -> None:
+    batched = list(view.camera_frames(1, CAMERA, batch=4))
+    single = [np.asarray(frame[CAMERA]) for frame in view.episode_frames(1, images=True)]
+    assert all(np.array_equal(a, b) for a, b in zip(batched, single, strict=True))
+
+
+def test_camera_frames_of_image_features(image_view: compat.DatasetView) -> None:
+    frames = list(image_view.camera_frames(0, CAMERA))
+    assert [frame[0, 0].tolist() for frame in frames] == [[step, 0, 255] for step in range(len(frames))]
+
+
+def test_camera_frames_reject_unknown_cameras_and_episodes(view: compat.DatasetView) -> None:
+    with pytest.raises(KeyError, match="not a camera"):
+        next(view.camera_frames(0, "observation.state"))
+    with pytest.raises(KeyError, match="not a camera"):
+        next(view.camera_frames(0, "observation.images.side"))
+    with pytest.raises(IndexError, match="out of range"):
+        next(view.camera_frames(2, CAMERA))
+    with pytest.raises(IndexError, match="out of range"):
+        next(view.camera_frames(True, CAMERA))
