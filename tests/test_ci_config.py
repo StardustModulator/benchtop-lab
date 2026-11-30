@@ -226,6 +226,15 @@ class TestCiWorkflow:
                 f"apt package {package} missing"
             )
 
+    def test_slow_job_can_render_for_the_lerobot_contract_tests(self, ci: dict[Any, Any]) -> None:
+        job = ci["jobs"]["slow"]
+        assert job["env"]["MUJOCO_GL"] == "egl"
+        script = "\n".join(str(step.get("run", "")) for step in job["steps"])
+        for package in ("libegl1", "libegl-mesa0", "libgl1-mesa-dri"):
+            assert re.search(rf"(?<![\w-]){re.escape(package)}(?![\w-])", script), (
+                f"apt package {package} missing"
+            )
+
     def test_gitleaks_scans_the_full_history_with_a_verified_binary(self, ci: dict[Any, Any]) -> None:
         job = ci["jobs"]["gitleaks"]
         checkout = job["steps"][0]
