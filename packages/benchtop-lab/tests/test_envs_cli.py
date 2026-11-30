@@ -1,0 +1,344 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Tests for `benchtop envs` through Typer's runner.
+
+Rendering is replaced by a fake that writes a small real MP4, so these tests need no OpenGL; the `render`
+test at the end writes a real sweep video.
+"""
+
+import json
+import re
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import mujoco.viewer
+import numpy as np
+import pytest
+from typer.testing import CliRunner
+
+from benchtop_core.video import VideoInfo, read_mp4, write_mp4
+from benchtop_lab.cli import app
+from benchtop_lab.envs import view as view_module
+from benchtop_lab.envs.view import SweepEpisode
+from benchtop_sim.render import RenderingUnavailableError
+
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+runner = CliRunner()
+
+
+def invoke(args: list[str], *, columns: int = 100, **env: str) -> Any:
+    return runner.invoke(app, ["envs", *args], env={"COLUMNS": str(columns), **env})
+
+
+@pytest.fixture
+def fake_render(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+    """Replace the renderer with one that records its arguments and writes a 3-frame video."""
+    calls: list[dict[str, Any]] = []
+
+    def render(
+        task: str, out: Path, *, on_frame: Callable[[], None] | None = None, **kwargs: Any
+    ) -> tuple[VideoInfo, SweepEpisode]:
+        calls.append({"task": task, "out": out, **kwargs})
+        height, width = kwargs["size"]
+        frames = [np.full((height, width * len(kwargs["cameras"]), 3), 60 * i, np.uint8) for i in range(3)]
+        info = write_mp4(frames, out, fps=30)
+        if on_frame is not None:
+            on_frame()
+        return info, SweepEpisode(kwargs["seed"], steps=2)
+
+    monkeypatch.setattr(view_module, "render_sweep_video", render)
+    return calls
+
+
+@pytest.fixture
+def headless(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("DISPLAY", "WAYLAND_DISPLAY", "MUJOCO_GL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("sys.platform", "linux")
+
+
+# --- list and show
+
+
+def test_envs_without_a_command_shows_help() -> None:
+    result = invoke([])
+    assert "list" in result.output
+    assert "show" in result.output
+    assert "view" in result.output
+
+
+def test_list_names_every_task_with_its_stages_and_limit() -> None:
+    result = invoke(["list"])
+    assert result.exit_code == 0, result.output
+    assert "reach" in result.output
+    assert "reach → hold" in result.output
+    assert "150 steps" in result.output
+    assert "benchtop envs show reach" in result.output
+
+
+def test_list_json_is_machine_readable() -> None:
+    result = invoke(["list", "--json"])
+    rows = json.loads(result.output)
+    reach = next(row for row in rows if row["name"] == "reach")
+    assert reach["stages"] == ["reach", "hold"]
+    assert reach["episode_length"] == 150
+
+
+@pytest.mark.parametrize("columns", [40, 60, 80, 100, 140])
+def test_show_fits_the_terminal_and_never_splits_identifiers(columns: int) -> None:
+    result = invoke(["show", "reach"], columns=columns)
+    assert result.exit_code == 0, result.output
+    lines = result.output.splitlines()
+    # Commands are printed whole (soft-wrapped by the terminal) so they can be copied; all else fits.
+    assert max(len(line.rstrip()) for line in lines if "benchtop " not in line) <= columns
+    text = result.output
+    for name in ("observation.environment_state", "shoulder_lift.pos", "final_object_error_m"):
+        assert name in text, f"{name!r} split or missing at {columns} columns"
+    for heading in ("Observation", "Action", "Metrics", "Regions"):
+        assert any(line.startswith(heading) for line in lines)
+
+
+def test_show_without_colour_or_terminal_is_plain_text() -> None:
+    result = invoke(["show", "reach"], NO_COLOR="1")
+    assert not ANSI.search(result.output)
+    assert "percent open" in result.output
+
+
+def test_show_json_has_spaces_metrics_and_regions() -> None:
+    data = json.loads(invoke(["show", "reach", "--json"]).output)
+    assert [entry["lerobot_key"] for entry in data["observation"]][2:] == [
+        "observation.state",
+        "observation.environment_state",
+    ]
+    assert len(data["action"]) == 6
+    assert {metric["name"] for metric in data["metrics"]} >= {"success", "final_object_error_m"}
+    assert all(metric["description"] for metric in data["metrics"])
+    assert {region["name"] for region in data["regions"]} == {"in_distribution", "extrapolation"}
+
+
+@pytest.mark.parametrize("command", ["show", "view", "export"])
+def test_unknown_task_suggests_the_closest_name(command: str) -> None:
+    result = invoke([command, "rech"])
+    assert result.exit_code == 2
+    assert "Unknown task 'rech'" in result.output
+    assert "Did you mean 'reach'?" in result.output
+    assert "benchtop envs show reach" in result.output
+
+
+def test_unknown_task_without_a_close_match_lists_the_tasks() -> None:
+    result = invoke(["show", "zzzzzz"])
+    assert result.exit_code == 2
+    assert "Available tasks: reach" in result.output
+    assert "Run: benchtop envs list" in result.output
+
+
+# --- view
+
+
+def test_view_headless_writes_a_video(
+    tmp_path: Path, fake_render: list[dict[str, Any]], headless: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = invoke(["view", "reach", "--seed", "3"])
+    assert result.exit_code == 0, result.output
+    target = tmp_path / "reach-sweep-seed3.mp4"
+    assert target.stat().st_size > 0
+    assert read_mp4(target).shape == (3, 240, 640, 3)
+    assert fake_render[0]["cameras"] == ("front", "wrist")
+    assert fake_render[0]["region"] == "in_distribution"
+    assert "Wrote" in result.output
+    assert "reach-sweep-seed3.mp4" in result.output
+    assert "Seed 3; cameras front, wrist" in result.output
+
+
+def test_view_options_reach_the_renderer(tmp_path: Path, fake_render: list[dict[str, Any]]) -> None:
+    out = tmp_path / "front.mp4"
+    args = ["view", "reach", "--mode", "video", "--out", str(out), "--camera", "front"]
+    result = invoke([*args, "--height", "32", "--width", "48", "--region", "extrapolation"])
+    assert result.exit_code == 0, result.output
+    call = fake_render[0]
+    assert (call["cameras"], call["size"], call["region"]) == (("front",), (32, 48), "extrapolation")
+    assert read_mp4(out).shape[1:] == (32, 48, 3)
+
+
+def test_view_refuses_to_overwrite_unless_asked(tmp_path: Path, fake_render: list[dict[str, Any]]) -> None:
+    out = tmp_path / "v.mp4"
+    out.write_bytes(b"mine")
+    result = invoke(["view", "reach", "--mode", "video", "--out", str(out)])
+    assert result.exit_code == 1
+    assert "already exists" in result.output
+    assert "--overwrite" in result.output
+    assert out.read_bytes() == b"mine"
+    assert not fake_render
+    again = invoke(["view", "reach", "--mode", "video", "--out", str(out), "--overwrite"])
+    assert again.exit_code == 0, again.output
+    assert out.read_bytes() != b"mine"
+
+
+@pytest.mark.parametrize(
+    ("name", "message"), [("clip.avi", "not an .mp4 file name"), ("missing/clip.mp4", "does not exist")]
+)
+def test_view_rejects_bad_output_paths(
+    tmp_path: Path, fake_render: list[dict[str, Any]], name: str, message: str
+) -> None:
+    result = invoke(["view", "reach", "--mode", "video", "--out", str(tmp_path / name)])
+    assert result.exit_code == 1
+    assert message in result.output
+    assert not fake_render
+
+
+def test_view_unknown_mode_is_an_error() -> None:
+    result = invoke(["view", "reach", "--mode", "hologram"])
+    assert result.exit_code == 1
+    assert "Unknown --mode 'hologram'" in result.output
+
+
+def test_view_window_without_a_display_says_what_to_run(headless: None) -> None:
+    result = invoke(["view", "reach", "--mode", "window"])
+    assert result.exit_code == 1
+    assert "No window can be opened here" in result.output
+    assert "benchtop envs view reach --mode video" in result.output
+
+
+def test_view_without_rendering_explains_the_fix(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise RenderingUnavailableError("no EGL device")
+
+    monkeypatch.setattr(view_module, "render_sweep_video", broken)
+    result = invoke(["view", "reach", "--mode", "video", "--out", str(tmp_path / "v.mp4")])
+    assert result.exit_code == 1
+    assert "Offscreen rendering is not available" in result.output
+    assert "MUJOCO_GL=egl" in result.output
+
+
+def test_view_bad_camera_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def bad(*_: object, **__: object) -> None:
+        raise ValueError("Unknown camera 'top'.")
+
+    monkeypatch.setattr(view_module, "render_sweep_video", bad)
+    result = invoke(["view", "reach", "--mode", "video", "--camera", "top", "--out", str(tmp_path / "v.mp4")])
+    assert result.exit_code == 1
+    assert "Unknown camera 'top'." in result.output
+
+
+class FakeViewer:
+    """Stands in for `mujoco.viewer.Handle`: runs for a fixed number of frames, then reports closed."""
+
+    def __init__(self, frames: int) -> None:
+        self.frames = frames
+        self.synced = 0
+        self.closed = False
+        self.cam = type("Cam", (), {"lookat": np.zeros(3)})()
+
+    def is_running(self) -> bool:
+        return self.synced < self.frames
+
+    def sync(self) -> None:
+        self.synced += 1
+
+    def lock(self) -> Any:
+        import contextlib
+
+        return contextlib.nullcontext()
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_view_window_plays_in_the_viewer(monkeypatch: pytest.MonkeyPatch) -> None:
+    viewer = FakeViewer(frames=5)
+    monkeypatch.setattr(
+        view_module, "detect_display", lambda *_: view_module.DisplayCheck(True, "DISPLAY=:0")
+    )
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", lambda *_: viewer)
+    monkeypatch.setattr("benchtop_lab.envs.view.time.sleep", lambda _: None)
+    result = invoke(["view", "reach"])
+    assert result.exit_code == 0, result.output
+    assert "MuJoCo's viewer" in result.output
+    assert "Played 1 episode(s)." in result.output
+    assert viewer.closed
+
+
+def test_view_window_that_cannot_open_falls_back_to_a_video(
+    tmp_path: Path, fake_render: list[dict[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_glfw(*_: object) -> None:
+        raise RuntimeError("could not initialise GLFW")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        view_module, "detect_display", lambda *_: view_module.DisplayCheck(True, "DISPLAY=:0")
+    )
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", no_glfw)
+    result = invoke(["view", "reach", "--mode", "window"])
+    assert result.exit_code == 0, result.output
+    assert "could not open: could not initialise GLFW" in result.output
+    assert "Writing a video instead." in result.output
+    assert (tmp_path / "reach-sweep-seed0.mp4").exists()
+    assert fake_render
+
+
+# --- export and verify
+
+
+def test_export_then_verify_then_tamper(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = invoke(["export", "reach"])
+    assert result.exit_code == 0, result.output
+    folder = tmp_path / "envhub" / "reach"
+    assert (folder / "env.py").is_file()
+    assert "benchtop envs verify ./envhub/reach" in result.output
+    assert "--env.hub_path=./envhub/reach" in result.output
+    ok = invoke(["verify", str(folder)])
+    assert ok.exit_code == 0, ok.output
+    assert "matches its manifest" in ok.output
+    (folder / "env.py").write_text("# changed\n")
+    (folder / "extra.txt").write_text("added\n")
+    bad = invoke(["verify", str(folder)])
+    assert bad.exit_code == 1
+    assert "does not match its manifest" in " ".join(bad.output.split())
+    assert "env.py" in bad.output
+    assert "extra.txt" in bad.output
+
+
+def test_export_twice_needs_overwrite(tmp_path: Path) -> None:
+    folder = tmp_path / "out"
+    assert invoke(["export", "reach", "--out", str(folder)]).exit_code == 0
+    again = invoke(["export", "reach", "--out", str(folder)])
+    assert again.exit_code == 1
+    assert "--overwrite" in again.output
+    assert invoke(["export", "reach", "--out", str(folder), "--overwrite"]).exit_code == 0
+
+
+def test_export_never_overwrites_a_foreign_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "mine"
+    folder.mkdir()
+    (folder / "notes.txt").write_text("precious\n")
+    result = invoke(["export", "reach", "--out", str(folder), "--overwrite"])
+    assert result.exit_code == 1
+    assert "Choose another folder." in result.output
+    assert (folder / "notes.txt").read_text() == "precious\n"
+
+
+def test_verify_a_folder_that_is_not_an_export(tmp_path: Path) -> None:
+    result = invoke(["verify", str(tmp_path)])
+    assert result.exit_code == 1
+    assert "is not an EnvHub export" in result.output
+    assert "benchtop envs export reach" in result.output
+
+
+@pytest.mark.render
+def test_view_renders_a_real_sweep_video(tmp_path: Path) -> None:
+    out = tmp_path / "sweep.mp4"
+    result = invoke(
+        ["view", "reach", "--mode", "video", "--out", str(out), "--height", "64", "--width", "64"],
+        MUJOCO_GL="egl",
+    )
+    assert result.exit_code == 0, result.output
+    frames = read_mp4(out)
+    assert out.stat().st_size > 0
+    assert frames.shape[1:] == (64, 64 * 2 + 4, 3)  # front and wrist with a 4-pixel gap
+    assert frames.shape[0] > 300  # the whole sweep, unless the task happened to succeed
+    assert float(frames.std()) > 5.0  # a scene, not a blank frame
+    assert not np.array_equal(frames[0], frames[len(frames) // 2])  # the arm moved

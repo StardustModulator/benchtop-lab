@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from rich.console import Console
 
-    from benchtop_sim.describe import TaskInfo
+    from benchtop_sim.describe import ObservationEntry, TaskInfo
 
 __all__ = [
     "NARROW_COLUMNS",
@@ -39,7 +39,9 @@ __all__ = [
 ]
 
 NARROW_COLUMNS: Final = 72
-"""Below this width tables become stacked blocks."""
+"""Below this width tables drop their prose columns and headings drop their notes."""
+WIDE_COLUMNS: Final = 112
+"""From this width the observation table has room for LeRobot's feature names as a column."""
 
 _ASCII: Final = str.maketrans(
     {
@@ -180,45 +182,98 @@ def print_task_info(info: TaskInfo, console: Console) -> None:
     if info.details:
         _heading(console, "About")
         console.print(Padding(Markdown(look(info.details)), (0, 0, 0, 2)))
-    _heading(console, "Observation", "what the policy sees; LeRobot's feature names on the right")
-    table = look.table(("Key", False), ("Shape", True), ("Type", False), ("Content", False))
-    if not narrow:
-        table.add_column("LeRobot feature", overflow="fold")
-    for entry in info.observation:
-        content = entry.description + (" (optional: environment_state=True)" if entry.optional else "")
-        cells = [entry.key, look(" \N{MULTIPLICATION SIGN} ".join(map(str, entry.shape))), entry.dtype]
-        table.add_row(*cells, look(content), *([] if narrow else [entry.lerobot_key]))
-    console.print(Padding(table, (0, 0, 0, 2)))
+    _observation(info, console, look, narrow=narrow)
     _heading(console, "Action", "absolute joint targets; observation.state uses the same units")
-    table = look.table(("#", True), ("Name", False), ("Min", True), ("Max", True), ("Unit", False))
-    for index, action in enumerate(info.action):
-        table.add_row(str(index), action.name, look.number(action.low), look.number(action.high), action.unit)
+    if narrow:  # the joint names stay whole; the range and unit share one folding column
+        table = look.table(("Name", False), ("Range", False))
+        for action in info.action:
+            table.add_row(action.name, look.span(action.low, action.high, 1, f" {action.unit}"))
+    else:
+        table = look.table(("#", True), ("Name", False), ("Min", True), ("Max", True), ("Unit", False))
+        for index, action in enumerate(info.action):
+            low, high = look.number(action.low), look.number(action.high)
+            table.add_row(str(index), action.name, low, high, action.unit)
+    table.columns[1 - narrow].min_width = max(len(action.name) for action in info.action)
     console.print(Padding(table, (0, 0, 0, 2)))
     _heading(console, "Metrics", 'info["metrics"] after every step; the final step describes the episode')
     table = look.table(("Metric", False), ("Meaning", False))
+    table.columns[0].min_width = max((len(metric.name) for metric in info.metrics), default=0)
     for metric in info.metrics:
         table.add_row(metric.name, look(metric.description or "(undocumented)"))
     console.print(Padding(table, (0, 0, 0, 2)))
     if info.regions:
         _heading(console, "Regions", "where episodes start: EnvConfig(region=...)")
-        table = look.table(("Region", False), ("Radius (m)", True), ("Yaw (\N{DEGREE SIGN})", True))
-        table.add_column(look("Height (m)"), justify="right")
-        if not narrow:
+        if narrow:  # one block per region: the name, then each range on its own line
+            for index, region in enumerate(info.regions):
+                block = Text(region.name, style="accent")
+                for label, bounds, digits, unit in (
+                    ("radius", region.radius_m, 2, " m"),
+                    ("yaw", region.yaw_deg, 0, "\N{DEGREE SIGN}"),
+                    ("height", region.height_m, 2, " m"),
+                ):
+                    block.append(f"\n{label:<7} ", style="muted")
+                    block.append(look.span(*bounds, digits, unit))
+                console.print(Padding(block, (int(index > 0), 0, 0, 2)))
+        else:
+            table = look.table(("Region", False), ("Radius (m)", True), ("Yaw (\N{DEGREE SIGN})", True))
+            table.add_column(look("Height (m)"), justify="right")
             table.add_column("Use", overflow="fold")
-        for region in info.regions:
-            cells = [
-                region.name,
-                look.span(*region.radius_m, 2),
-                look.span(*region.yaw_deg, 0),
-                look.span(*region.height_m, 2),
-            ]
-            table.add_row(*cells, *([] if narrow else [look(region.description)]))
-        console.print(Padding(table, (0, 0, 0, 2)))
+            table.columns[0].min_width = max(len(region.name) for region in info.regions)
+            for region in info.regions:
+                cells = [
+                    region.name,
+                    look.span(*region.radius_m, 2),
+                    look.span(*region.yaw_deg, 0),
+                    look.span(*region.height_m, 2),
+                ]
+                table.add_row(*cells, look(region.description))
+            console.print(Padding(table, (0, 0, 0, 2)))
     console.print()
     console.print(f"[muted]Watch it:[/muted]  benchtop envs view {info.name}", soft_wrap=True)
     console.print(
         f"[muted]Export it:[/muted] benchtop envs export {info.name} --out envhub/{info.name}", soft_wrap=True
     )
+
+
+def _observation(info: TaskInfo, console: Console, look: _Look, *, narrow: bool) -> None:
+    """The observation space: a table (LeRobot's names as a column or listed below it), or stacked blocks."""
+    wide = console.width >= WIDE_COLUMNS
+    note = "what the policy sees" + ("; LeRobot's feature names on the right" if wide else "")
+    _heading(console, "Observation", note)
+
+    def shape(entry: ObservationEntry) -> str:
+        return look(" \N{MULTIPLICATION SIGN} ".join(map(str, entry.shape)))
+
+    def content(entry: ObservationEntry) -> str:
+        return look(entry.description + (" (optional: environment_state=True)" if entry.optional else ""))
+
+    if narrow:  # one block per key: name and type on a line, then the prose, then LeRobot's name
+        for index, entry in enumerate(info.observation):
+            if index:
+                console.print()
+            block = Text.assemble((entry.key, "accent"), "  ", (f"{shape(entry)} {entry.dtype}", "muted"))
+            block.append(f"\n{content(entry)}\n")
+            block.append(look(f"LeRobot: {entry.lerobot_key}"), style="muted")
+            console.print(Padding(block, (0, 0, 0, 2)))
+        return
+    table = look.table(("Key", False), ("Shape", True), ("Type", False), ("Content", False))
+    # Identifiers never wrap mid-name; the prose column takes the squeeze.
+    table.columns[0].min_width = max(len(entry.key) for entry in info.observation)
+    if wide:
+        table.add_column("LeRobot feature", no_wrap=True)
+    for entry in info.observation:
+        cells = [entry.key, shape(entry), entry.dtype, content(entry)]
+        table.add_row(*cells, *([entry.lerobot_key] if wide else []))
+    console.print(Padding(table, (0, 0, 0, 2)))
+    if not wide:
+        names = Table(box=None, show_header=False, pad_edge=False, padding=(0, 2, 0, 0))
+        names.add_column(no_wrap=True)
+        names.add_column(style="muted", no_wrap=True)
+        names.add_column(overflow="fold")
+        for entry in info.observation:
+            names.add_row(entry.key, look("\N{RIGHTWARDS ARROW}"), entry.lerobot_key)
+        console.print(Padding(Text("LeRobot feature names", style="muted"), (1, 0, 0, 2)))
+        console.print(Padding(names, (0, 0, 0, 2)))
 
 
 def _heading(console: Console, title: str, note: str = "") -> None:
