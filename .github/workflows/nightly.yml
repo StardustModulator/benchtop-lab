@@ -47,7 +47,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The slow LeRobot contract tests render camera images: EGL on Linux, MuJoCo's default (CGL) on macOS.
+      # The slow LeRobot contract tests render camera images through EGL on Linux. GitHub's macOS VMs give CGL no
+      # pixel format, so there those tests skip (a probe decides) and the rest of the slow suite still runs.
       - name: Install offscreen OpenGL (EGL)
         if: runner.os == 'Linux'
         run: |

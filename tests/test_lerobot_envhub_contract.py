@@ -43,6 +43,35 @@ CAMERAS = ("front", "wrist")
 _GL = {"MUJOCO_GL": "egl"} if sys.platform == "linux" and not os.environ.get("MUJOCO_GL") else {}
 
 
+_PROBE = (
+    "import mujoco; from benchtop_sim.render import open_renderer; "
+    "open_renderer(mujoco.MjModel.from_xml_string('<mujoco/>'), 8, 8).close()"
+)
+
+
+@pytest.fixture(scope="module")
+def rendering() -> None:
+    """Camera images need an offscreen OpenGL context, probed once in a fresh process.
+
+    Linux CI installs EGL, so a failure there is a real failure. GitHub's macOS runners are virtual machines
+    on which MuJoCo's CGL backend finds no pixel format, so off Linux the camera tests skip instead.
+    """
+    probe = subprocess.run(
+        [sys.executable, "-c", _PROBE],
+        capture_output=True,
+        text=True,
+        env={**os.environ, **_GL},
+        check=False,
+        timeout=120,
+    )
+    if probe.returncode == 0:
+        return
+    reason = (probe.stderr.strip().splitlines() or ["no output"])[-1]
+    if sys.platform == "linux":
+        pytest.fail(f"Offscreen rendering is unavailable on Linux (install EGL, set MUJOCO_GL=egl): {reason}")
+    pytest.skip(f"No offscreen OpenGL context on this machine, so LeRobot cannot render cameras: {reason}")
+
+
 @pytest.fixture(scope="module")
 def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return export("reach", tmp_path_factory.mktemp("envhub") / "reach").path
@@ -76,6 +105,7 @@ def run_cli(command: str, *args: str, cwd: Path) -> subprocess.CompletedProcess[
 # ------------------------------------------------------------------------------ LeRobot's env factory
 
 
+@pytest.mark.usefixtures("rendering")
 def test_lerobot_sees_both_cameras_and_the_joint_state(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for name, value in _GL.items():  # the env worker processes inherit it
         monkeypatch.setenv(name, value)
@@ -163,6 +193,7 @@ def untrained_policy(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return out
 
 
+@pytest.mark.usefixtures("rendering")
 def test_lerobot_eval_runs_two_episodes_and_reports_a_success_rate(
     folder: Path, untrained_policy: Path, tmp_path: Path
 ) -> None:
@@ -237,6 +268,7 @@ def test_scripted_keys_start_from_the_simulator_home_pose() -> None:
     ]
 
 
+@pytest.mark.usefixtures("rendering")
 def test_sim_robot_records_a_two_episode_so_follower_dataset(folder: Path, tmp_path: Path) -> None:
     root = tmp_path / "dataset"
     keys, step, task = "qqwwee..rrttyyhh", 1.5, "Reach the red target and hold."

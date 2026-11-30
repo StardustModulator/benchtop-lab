@@ -99,9 +99,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   recorder (needs the rendering speed-up above to be practical).
 - Contract-test `lerobot-teleoperate`, `lerobot-replay` and `lerobot-rollout` with the sim robot (S08 covered
   `lerobot-record` and `lerobot-eval`; the guide says the other three are not exercised yet).
-- Watch the first nightly after S08: its macOS slow job now renders camera images through MuJoCo's default
-  backend (CGL) for the LeRobot contract tests. If CGL is unavailable on the runner, mark those tests to need
-  rendering on Linux only and record why.
+- macOS rendering in CI (from S08): GitHub's macOS runners give MuJoCo's CGL backend no pixel format
+  ("invalid pixel format"), so the three camera-based LeRobot contract tests skip there after a probe (they fail,
+  not skip, on Linux). Real Macs render fine; if a macOS runner with a GPU appears, drop the skip.
 - If a second `conftest.py` is ever needed, switch mypy to `explicit_package_bases` (test file names must be unique
   today; enforced by `tests/test_repo_tooling.py`).
 - **Doctor follow-ups (S31 review).** D4 compares with frame 0, so a glitch in the first reading (a stale
@@ -175,6 +175,8 @@ Template for each entry (newest first):
   the old export, `overwrite` deleting files a user added, stray files vendored, `:` in local paths, vendored-copy
   proof for the CLI runs, every task exported in isolation, guide claims and reproducibility, page a11y.
   The first gate also caught the docstring-example sweep importing the `env.py` template (now skipped there).
+- CI: the PR's nightly run showed the macOS slow jobs cannot create a CGL context on GitHub's runners; the
+  camera-based contract tests now probe rendering once and skip off Linux when it is unavailable (Linux fails).
 - Accessibility: axe-core (WCAG 2.0–2.2 A/AA) 0 violations and no horizontal scroll on
   `/guides/lerobot-commands/` at 320/375/768/1280 px in light and dark.
 - Next: S09 `benchtop envs` CLI, risk spikes and M1 review (sim lane); S25 (grader lane).
