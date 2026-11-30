@@ -132,19 +132,22 @@ Template for each entry (newest first):
 -->
 
 ### S08 · LeRobot integration proof — DONE
-- Date (IST): 2026-11-30 08:32–
+- Date (IST): 2026-11-30 08:32–09:55 and 10:14– (resumed the branch after the first run was cut off)
 - Branch / PR: `session/S08-lerobot-integration` → PR (pending), landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - `benchtop_sim.envhub.export(task, out_dir, overwrite=False)`: a self-contained EnvHub folder (`env.py`,
     `_vendor/benchtop_sim` runtime + assets, pinned `requirements.txt`, task-card `README.md`, `LICENSE`, `NOTICE`,
     `benchtop_export.json` with SHA-256 of every file). Byte-for-byte reproducible, built beside the target and
-    renamed into place; never replaces a folder that is not an earlier export. `envhub.verify(folder)` checks one.
+    renamed into place (a failed replacement puts the old export back); never replaces a folder that is not an
+    earlier export or deletes files an export did not write (a `.git`, notes). Only runtime file kinds are
+    vendored (no dotfiles, backups, `ik_mink.py` or `reachability_cli.py`). `envhub.verify(folder)` checks one.
   - The exported `env.py` is `benchtop_sim/envhub/hub_env.py`, copied unchanged: LeRobot's `make_env(n_envs,
     use_async_envs, **options)` contract (`{task: {0: Sync|AsyncVectorEnv}}`), `LEROBOT_SIM` from the vendored
     `so101.LEROBOT_SIM`; options = `EnvConfig` fields except `fps`, validated before any env is built; prefers the
-    vendored copy and refuses a different `benchtop_sim` version already imported. ADR-018.
+    vendored copy (on `sys.path` only for the import) and refuses an already-imported `benchtop_sim` whose
+    version or code hashes differ; unknown cameras fail up front. ADR-018.
   - `benchtop_core.compat.make_hub_env(path, n_envs, use_async_envs, trust_remote_code, **options)`: local
-    folders only, explicit trust, through LeRobot's `make_env` (as `lerobot-eval` does).
+    folders only, explicit trust, the supported-LeRobot guard, then LeRobot's `make_env` (as `lerobot-eval` does).
   - Contract tests (`slow`, `tests/test_lerobot_envhub_contract.py`): LeRobot's env factory with worker
     processes sees `observation.images.front`, `observation.images.wrist` (uint8 HWC) and `observation.state`
     (6 joint names), `robot_type=so_follower`, 30 fps; the `lerobot-eval` command runs 2 episodes with a tiny
@@ -152,11 +155,13 @@ Template for each entry (newest first):
     `lerobot-record --robot.type=sim` command, driven by a test-only scripted keyboard-equivalent teleoperator
     plugin (`tests/plugins/benchtop_scripted_keys`), records a 2-episode, 16-frame LeRobotDataset with
     `robot_type=so_follower` whose actions match the key script exactly.
-  - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table); every command and
-    output on it was run on a scratch export. API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
+  - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table); the outputs shown
+    come from real runs on a scratch export; the eval and record commands are exercised by the contract tests
+    (the leader-arm variant needs hardware and is not run). API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
     points at ADR-018.
   - CI's slow job (and nightly's on Linux) installs EGL and sets `MUJOCO_GL=egl` for the contract tests' cameras.
-    `/envhub/` is git-ignored (an export is ~18 MB of meshes).
+    `/envhub/` is git-ignored (an export is ~18 MB of meshes); ruff's exclude is anchored to it (`./envhub`), so
+    `benchtop_sim/envhub` is now linted (it had been skipped by the unanchored S01 pattern).
 - Acceptance: LeRobot sees `observation.images.front`, `observation.images.wrist`, `observation.state` ✓; eval
   reports a success rate ✓; the sim robot records a 2-episode dataset with `robot_type=so_follower` ✓.
 - New dependencies: none.
@@ -168,8 +173,9 @@ Template for each entry (newest first):
     `ExportResult`; `verify` is ready for an `envs verify` subcommand if wanted.
   - `hub_env.py` never runs from its own location (it reads the manifest beside it), so it is omitted from coverage
     and tested from copies; do not import it from the package.
-  - The shell sandbox refuses any command line containing the text `push_to_hub` (a publishing guard), even
-    `=false`. Pass that flag from Python (as the tests do) when running `lerobot-record` by hand.
+  - The build machine's shell refuses any command line naming LeRobot's Hub-upload flag (a publishing guard),
+    even set to false. The documented `lerobot-record` commands are therefore exercised only through the contract
+    test; do not work around the guard.
   - LeRobot's `lerobot-record` uploads to the Hub by default; every documented command passes
     `--dataset.push_to_hub=false`.
 - Usage: stopped early due to usage limit? no.

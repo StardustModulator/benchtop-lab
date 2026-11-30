@@ -125,6 +125,7 @@ def test_async_envs_are_requested_with_use_async_envs(hub: ModuleType) -> None:
         ({"camera": ["front"]}, TypeError, r"unknown option\(s\) \['camera'\]"),
         ({"image_size": [0, 10]}, ValueError, "image_size"),
         ({"region": "moon"}, ValueError, "region"),
+        ({"cameras": ["top"]}, ValueError, r"unknown camera\(s\) \['top'\].*scene has \['front', 'wrist'"),
         ({"cfg": object()}, TypeError, "takes no `cfg`"),
     ],
 )
@@ -157,6 +158,35 @@ def test_a_different_benchtop_sim_already_imported_is_refused(tmp_path: Path, fo
         load(copy)
 
 
+def edited_copy(tmp_path: Path, folder: Path, edit: Any) -> Path:
+    copy = tmp_path / "reach"
+    shutil.copytree(folder, copy)
+    manifest = json.loads((copy / MANIFEST_NAME).read_text(encoding="utf-8"))
+    edit(manifest)
+    (copy / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+    return copy
+
+
+def test_same_version_with_different_code_is_refused(tmp_path: Path, folder: Path) -> None:
+    def edit(manifest: dict[str, Any]) -> None:
+        manifest["files"]["_vendor/benchtop_sim/env.py"] = "0" * 64
+
+    with pytest.raises(ImportError, match=r"code differs from the copy in this EnvHub folder \(env\.py\)"):
+        load(edited_copy(tmp_path, folder, edit))
+
+
+@pytest.mark.parametrize("key", ["task", "benchtop_sim_version", "files"])
+def test_an_incomplete_manifest_says_to_export_again(tmp_path: Path, folder: Path, key: str) -> None:
+    with pytest.raises(ValueError, match=rf"lacks \['{key}'\].*overwrite=True"):
+        load(edited_copy(tmp_path, folder, lambda manifest: manifest.pop(key)))
+
+
+def test_the_vendored_folder_does_not_stay_on_sys_path(hub: ModuleType, folder: Path) -> None:
+    vector = hub.make_env(n_envs=1, cameras=[], episode_length=2)["reach"][0]
+    vector.close()
+    assert str(folder / "_vendor") not in sys.path
+
+
 # A fresh interpreter in which the installed benchtop_sim cannot be imported: only the export's copy can.
 ISOLATED = textwrap.dedent(
     """
@@ -176,6 +206,12 @@ ISOLATED = textwrap.dedent(
     print(json.dumps({
         "benchtop_sim": os.path.realpath(benchtop_sim.__file__),
         "lerobot_loaded": "lerobot" in sys.modules,
+        "other_modules": sorted(
+            name for name in sys.modules
+            if name.split(".")[0] == "torch" or (name.startswith("benchtop_") and name != "benchtop_sim"
+                                                and not name.startswith("benchtop_sim."))
+        ),
+        "vendor_on_path": os.path.join(folder, "_vendor") in sys.path,
         "reward": float(reward[0]),
         "shape": list(obs["agent_pos"].shape),
     }))
@@ -197,3 +233,5 @@ def test_export_runs_without_benchtop_sim_installed(folder: Path) -> None:
     assert report["benchtop_sim"] == str(vendored)
     assert report["shape"] == [1, 6]
     assert report["lerobot_loaded"] is False
+    assert report["other_modules"] == []
+    assert report["vendor_on_path"] is False

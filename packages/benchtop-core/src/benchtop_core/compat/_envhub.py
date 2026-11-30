@@ -7,6 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from benchtop_core.compat._version import require_supported_lerobot
+
 if TYPE_CHECKING:
     import os
 
@@ -46,6 +48,7 @@ def make_hub_env(
         FileNotFoundError: If `path` is not a folder with an `env.py`.
         PermissionError: If `trust_remote_code` is not `True`.
         ValueError: If `n_envs` is not a positive integer.
+        BenchtopError: If LeRobot is missing or outside the supported version range.
     """
     folder = Path(path)
     if not (folder / "env.py").is_file():
@@ -62,6 +65,7 @@ def make_hub_env(
     if not _is_positive_int(n_envs):
         raise ValueError(f"make_hub_env: `n_envs` must be a positive integer, got {n_envs!r}.")
 
+    require_supported_lerobot()
     from lerobot.envs.configs import HubEnvConfig  # noqa: PLC0415 (lazy: imports torch)
     from lerobot.envs.factory import make_env  # noqa: PLC0415
 

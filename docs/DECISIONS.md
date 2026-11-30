@@ -373,16 +373,19 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   `importlib.util.spec_from_file_location` (never into `sys.modules`), may call `make_env` in a process that already
   imported another copy of `benchtop_sim`, and rebuilds envs in `forkserver` workers from cloudpickled factories.
 - Decision:
-  - **Layout.** `env.py`, `_vendor/benchtop_sim/` (the runtime and its assets; not `benchmark`, `envhub` or
-    `testing`, whose oracle reads privileged targets), `requirements.txt`, a generated `README.md` task card,
+  - **Layout.** `env.py`, `_vendor/benchtop_sim/` (the runtime and its assets; not `benchmark`, `envhub`,
+    `reachability_cli` (developer tools), `ik_mink` (wraps an optional dependency that is never pinned) or
+    `testing`, whose oracle reads privileged targets; only runtime file kinds, never dotfiles or backups), `requirements.txt`, a generated `README.md` task card,
     `LICENSE`, `NOTICE` and `benchtop_export.json` (format `benchtop-envhub-v1`: task, versions, pins, SHA-256 of
     every file; `envhub.verify` checks it). The runtime sits under `_vendor/` rather than the folder root, so only
     `benchtop_sim` becomes importable, not `env` or `README`.
   - **`env.py` is a real module, copied unchanged** (`benchtop_sim/envhub/hub_env.py`, linted and type-checked):
     no code templating. It reads the task from the manifest and builds `LEROBOT_SIM` from the vendored
-    `so101.LEROBOT_SIM`, so the conventions have one source. It puts `_vendor` first on `sys.path`; if a
-    `benchtop_sim` was imported earlier it is used only when its version matches (with a warning), otherwise
-    `ImportError` says to use a fresh process. Because it runs only from copies, it is omitted from coverage
+    `so101.LEROBOT_SIM`, so the conventions have one source. It puts `_vendor` first on `sys.path` for that import only
+    (submodules then resolve through the package, and an installed `benchtop_sim` is not shadowed afterwards).
+    A `benchtop_sim` imported earlier is used only when its version and the SHA-256 of every vendored module
+    match the manifest (with a warning); otherwise `ImportError` names the differing modules and says to use a
+    fresh process. Because it runs only from copies, it is omitted from coverage
     measurement and tested from copies, in process and in an interpreter where the installed package is hidden.
   - **`make_env` options** are `EnvConfig` fields except `fps` (the SO-101 runs at 30 fps and LeRobot's sim robot
     reads the rate from `LEROBOT_SIM`). They are validated once in the calling process; the factories are
@@ -391,7 +394,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `mink` is not among them: it stays an optional extra (ADR-016).
   - **Reproducible and safe to re-run.** Files are copied in sorted order, written UTF-8 with LF, JSON sorted, no
     timestamps: the same source and dependencies give byte-identical folders. The folder is built beside the target
-    and renamed into place; `overwrite=True` replaces only a folder that holds an earlier export.
+    and renamed into place (a failed rename restores the earlier export); `overwrite=True` replaces only a folder
+    that holds an earlier export and nothing it did not write, so a `.git` or a user's notes are never deleted.
   - **Exports are generated, not committed.** One is ~18 MB, nearly all meshes; `/envhub/` is git-ignored and PLAN
     §10's `envhub/` is the default output location (`benchtop envs export`, S09).
   - **Contract tests** (`slow`) use LeRobot's real entry points on a real export: the env factory with worker

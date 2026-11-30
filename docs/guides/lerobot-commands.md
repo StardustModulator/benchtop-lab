@@ -9,7 +9,8 @@ description: Export a Benchtop task as an EnvHub folder, evaluate a policy on it
 
 Every Benchtop task can be handed to LeRobot's own commands. You export the task as a folder, then point
 `lerobot-eval` or `lerobot-record` at it, exactly as you would point them at any other LeRobot environment.
-The commands on this page are the ones our contract tests run on every pull request.
+Our contract tests run the evaluation and recording commands on this page on every pull request; the
+leader-arm variant needs real hardware and is not run there.
 { .lead }
 
 Two LeRobot ideas carry this page:
@@ -60,7 +61,8 @@ uv run python -c "from benchtop_sim.envhub import verify; print(verify('envhub/r
 
 !!! note "Re-exporting"
     `export` refuses to write into a folder that already holds something. Pass `overwrite=True` to replace an
-    earlier export; a folder that is not an export is never replaced.
+    earlier export; a folder that is not an export, or an export holding files it did not write (a `.git`
+    folder, your notes), is never replaced.
 
 ## See what LeRobot sees
 
@@ -77,7 +79,7 @@ print("robot_type:", vector.descriptor.robot_type, "| fps:", vector.descriptor.f
 vector.close()
 ```
 
-**Run** it (`uv run python see.py`). Output from our run:
+**Run** it: save the snippet as `see.py`, then `uv run python see.py`. Output from our run:
 
 ```text
 observation.images.front   uint8    (96, 96, 3)
@@ -193,12 +195,12 @@ Pass options to the task as JSON, in `--env.make_env_kwargs` for `lerobot-eval` 
 | `image_size` | `[128, 128]` | Height and width of every image, in pixels |
 | `episode_length` | `null` | Step limit; `null` keeps the task's own (150 steps, 5 s, for `reach`) |
 | `environment_state` | `false` | Add `observation.environment_state`: the true object poses (privileged) |
-| `joint_noise` | `3` | Half-width of the random offset on each starting joint, degrees |
+| `joint_noise` | `3` | Half-width of the random offset on each starting joint: degrees for the arm, percent for the gripper |
 | `camera_jitter_m` | `0.01` | Half-width of the random shift of the scene cameras (not the wrist camera), metres per axis |
 | `region` | `"in_distribution"` | Where starting states come from: `"in_distribution"` or `"extrapolation"` |
 
 The control rate is fixed at 30 frames per second, like the real arm, so `fps` is not an option. An unknown
-option, or a value out of range, stops the command before any simulation starts, with a message listing what is
+option, an unknown camera, or a value out of range, stops the command before any simulation starts, with a message listing what is
 accepted.
 
 ## When something goes wrong

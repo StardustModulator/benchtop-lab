@@ -8,11 +8,13 @@ real export).
 
 from __future__ import annotations
 
+from importlib import metadata
 from typing import TYPE_CHECKING
 
 import pytest
 
 from benchtop_core.compat import make_hub_env
+from benchtop_core.errors import BenchtopError
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -40,3 +42,15 @@ def test_n_envs_must_be_a_positive_integer(tmp_path: Path, n_envs: object) -> No
     (tmp_path / "env.py").write_text("raise SystemExit('must not run')\n", encoding="utf-8")
     with pytest.raises(ValueError, match="n_envs"):
         make_hub_env(tmp_path, n_envs=n_envs, trust_remote_code=True)  # type: ignore[arg-type]
+
+
+def test_an_unsupported_lerobot_is_refused_before_env_py_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "env.py").write_text("raise SystemExit('must not run')\n", encoding="utf-8")
+    real_version = metadata.version
+    monkeypatch.setattr(
+        metadata, "version", lambda name: "0.8.2" if name == "lerobot" else real_version(name)
+    )
+    with pytest.raises(BenchtopError, match=r"LeRobot 0\.8\.2"):
+        make_hub_env(tmp_path, trust_remote_code=True)

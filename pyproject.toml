@@ -74,7 +74,7 @@ explicit = true
 line-length = 110
 target-version = "py312"
 src = ["packages/*/src", "packages/*/tests", "tests", "tools"]
-extend-exclude = ["envhub"]
+extend-exclude = ["./envhub"]  # the git-ignored export folder at the root, not benchtop_sim/envhub
 
 [tool.ruff.lint]
 select = [
@@ -97,6 +97,8 @@ convention = "google"
 # PLC0415: tests import lerobot/torch inside the test that needs them, so collection stays fast.
 "**/tests/**" = ["S101", "D", "PLR2004", "ANN401", "PLC0415"]
 "tools/**" = ["D"]
+# The exported env.py works with str paths throughout: sys.path entries and LeRobot's hub_path are strings.
+"packages/benchtop-sim/src/benchtop_sim/envhub/hub_env.py" = ["PTH"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"

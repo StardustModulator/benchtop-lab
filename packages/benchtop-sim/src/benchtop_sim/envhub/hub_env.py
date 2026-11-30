@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import hashlib
 import json
 import os
 import sys
@@ -46,29 +47,77 @@ def _read_manifest(folder: str) -> dict[str, Any]:
             f"{path} is missing, so this EnvHub folder does not say which task it runs. Export the folder "
             "again with `benchtop_sim.envhub.export(<task>, <folder>)` instead of copying `env.py` alone."
         ) from None
+    missing = [key for key in ("task", "benchtop_sim_version", "files") if key not in manifest]
+    if missing:
+        raise ValueError(
+            f"{path} lacks {missing}, so it is not a complete Benchtop EnvHub manifest. Export the folder "
+            "again with `benchtop_sim.envhub.export(<task>, <folder>, overwrite=True)`."
+        )
     return manifest
 
 
-def _runtime(folder: str, version: str, *, announce: bool = False) -> ModuleType:
+_VENDORED_PACKAGE: Final = "_vendor/benchtop_sim/"
+_SHOWN: Final = 5  # differing modules named in an error
+
+
+def _differing_modules(location: str, files: dict[str, str]) -> list[str]:
+    """Vendored modules whose code differs from (or is missing in) the package at `location`."""
+    differing = []
+    for name, digest in sorted(files.items()):
+        if not (name.startswith(_VENDORED_PACKAGE) and name.endswith(".py")):
+            continue
+        path = os.path.join(location, *name[len(_VENDORED_PACKAGE) :].split("/"))
+        try:
+            with open(path, "rb") as stream:
+                actual = hashlib.sha256(stream.read()).hexdigest()
+        except OSError:
+            actual = ""
+        if actual != digest:
+            differing.append(name[len(_VENDORED_PACKAGE) :])
+    return differing
+
+
+def _runtime(folder: str, manifest: dict[str, Any], *, announce: bool = False) -> ModuleType:
     """Import `benchtop_sim`, preferring the copy vendored in `folder`.
 
-    With `announce`, warn when another copy of the same version was imported first and is used instead.
+    The vendored folder is on `sys.path` only for this import, so it never shadows an installed
+    `benchtop_sim` for the rest of the process (submodules resolve through the package's `__path__`). A copy
+    imported earlier is used only when its code matches the vendored one; with `announce`, that is reported.
     """
     vendor = os.path.join(folder, "_vendor")
-    if os.path.isdir(vendor) and vendor not in sys.path:
+    added = os.path.isdir(vendor) and vendor not in sys.path
+    if added:
         sys.path.insert(0, vendor)
-    import benchtop_sim  # noqa: PLC0415 (after the vendored copy is on the path)
+    try:
+        import benchtop_sim  # noqa: PLC0415 (after the vendored copy is on the path)
+    finally:
+        if added:
+            sys.path.remove(vendor)
 
+    version = manifest["benchtop_sim_version"]
     if benchtop_sim.__version__ != version:
         raise ImportError(
             f"This EnvHub folder was exported with benchtop_sim {version}, but benchtop_sim "
-            f"{benchtop_sim.__version__} from {os.path.dirname(benchtop_sim.__file__)} was already imported in "
-            "this process. Load the folder in a fresh process, or export it again with the installed version."
+            f"{benchtop_sim.__version__} from {os.path.dirname(benchtop_sim.__file__)} was already imported "
+            "in this process. Load the folder in a fresh process, or export it again with the installed "
+            "version."
         )
     location = os.path.realpath(os.path.dirname(benchtop_sim.__file__))
-    if announce and not location.startswith(os.path.realpath(vendor) + os.sep):
+    if location.startswith(os.path.realpath(vendor) + os.sep):
+        return benchtop_sim
+    differing = _differing_modules(location, manifest["files"])
+    if differing:
+        more = len(differing) - _SHOWN
+        shown = ", ".join(differing[:_SHOWN]) + (f" and {more} more" if more > 0 else "")
+        raise ImportError(
+            f"benchtop_sim {version} was already imported in this process from {location}, but its code "
+            f"differs from the copy in this EnvHub folder ({shown}). Load the folder in a fresh process, or "
+            "export it again from the installed package."
+        )
+    if announce:
         warnings.warn(
-            f"Using the benchtop_sim {version} already imported from {location} instead of the copy in {vendor}.",
+            f"Using the benchtop_sim {version} already imported from {location} (same code as the copy in "
+            f"{vendor}).",
             stacklevel=2,
         )
     return benchtop_sim
@@ -76,7 +125,7 @@ def _runtime(folder: str, version: str, *, announce: bool = False) -> ModuleType
 
 _MANIFEST: Final = _read_manifest(_HERE)
 TASK: Final[str] = _MANIFEST["task"]
-_SIM: Final = _runtime(_HERE, _MANIFEST["benchtop_sim_version"], announce=True)
+_SIM: Final = _runtime(_HERE, _MANIFEST, announce=True)
 
 # LeRobot reads these conventions of the sim robot from the module; values are plain lists, not tuples.
 LEROBOT_SIM: Final[dict[str, Any]] = {
@@ -95,22 +144,32 @@ def _check_options(options: dict[str, Any]) -> None:
             f"{list(_OPTIONS)} (pass them as JSON in --env.make_env_kwargs)."
         )
     # Build one configuration here, so a bad value fails in this process instead of in every worker.
-    _SIM.EnvConfig(**options)
+    config = _SIM.EnvConfig(**options)
+    scene_cameras = _SIM.make_task(TASK).scene_spec().camera_names
+    unknown_cameras = [name for name in config.cameras if name not in scene_cameras]
+    if unknown_cameras:
+        raise ValueError(
+            f"make_env: unknown camera(s) {unknown_cameras}; the Benchtop {TASK!r} scene has "
+            f"{list(scene_cameras)}."
+        )
 
 
 def _is_positive_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
-def _make_one(folder: str, version: str, task: str, options: dict[str, Any]) -> BenchtopEnv:
+def _make_one(folder: str, task: str, options: dict[str, Any]) -> BenchtopEnv:
     """Build one environment; a top-level function so worker processes can rebuild it from a pickle."""
-    sim = _runtime(folder, version)
+    sim = _runtime(folder, _read_manifest(folder))
     env: BenchtopEnv = sim.BenchtopEnv(sim.make_task(task), sim.EnvConfig(**options), render_mode="rgb_array")
     return env
 
 
 def make_env(
-    n_envs: int = 1, use_async_envs: bool = False, cfg: object = None, **options: Any
+    n_envs: int = 1,
+    use_async_envs: bool = False,
+    cfg: object = None,
+    **options: Any,  # noqa: ANN401 (LeRobot's contract)
 ) -> dict[str, dict[int, gym.vector.VectorEnv[Any, Any, Any]]]:
     """Return `{task: {0: vector_env}}` with `n_envs` copies of the exported task (LeRobot's EnvHub contract).
 
@@ -127,12 +186,12 @@ def make_env(
         ValueError: If `n_envs` is not a positive integer or an option has a bad value.
     """
     if cfg is not None:
-        raise TypeError(f"The Benchtop {TASK!r} EnvHub env takes no `cfg`; pass options as keyword arguments.")
+        raise TypeError(
+            f"The Benchtop {TASK!r} EnvHub env takes no `cfg`; pass options as keyword arguments."
+        )
     if not _is_positive_int(n_envs):
         raise ValueError(f"make_env: `n_envs` must be a positive integer, got {n_envs!r}.")
     _check_options(options)
-    factory: Callable[[], BenchtopEnv] = functools.partial(
-        _make_one, _HERE, _MANIFEST["benchtop_sim_version"], TASK, dict(options)
-    )
+    factory: Callable[[], BenchtopEnv] = functools.partial(_make_one, _HERE, TASK, dict(options))
     vector = gym.vector.AsyncVectorEnv if use_async_envs else gym.vector.SyncVectorEnv
     return {TASK: {0: vector([factory] * n_envs)}}

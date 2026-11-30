@@ -60,6 +60,7 @@ jobs:
         run: make test
       - name: Tests marked slow
         env:
+          # An empty MUJOCO_GL is MuJoCo's platform default, the same as unset (CGL on macOS).
           MUJOCO_GL: ${{ runner.os == 'Linux' && 'egl' || '' }}
         run: make test-slow
 
