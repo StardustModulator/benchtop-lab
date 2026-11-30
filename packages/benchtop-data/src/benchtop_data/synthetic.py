@@ -22,6 +22,7 @@ import numpy.typing as npt
 from benchtop_core.compat import FeatureSpec
 from benchtop_data.dataset import ACTION, STATE, DoctorDataset, EpisodeData
 from benchtop_data.so101 import JOINT_NAMES
+from benchtop_data.stats import dataset_stats
 
 __all__ = ["HOME", "SUCCESS", "replace_episode", "synthetic_dataset", "synthetic_episode"]
 
@@ -103,7 +104,12 @@ def _success(frames: int, labelled: bool) -> dict[str, FloatArray]:
 
 
 def synthetic_dataset(
-    n_episodes: int = 20, *, seed: int = 0, fps: float = 30.0, success_labels: bool = False
+    n_episodes: int = 20,
+    *,
+    seed: int = 0,
+    fps: float = 30.0,
+    success_labels: bool = False,
+    stats: bool = False,
 ) -> DoctorDataset:
     """Build a clean SO-101 dataset that passes every check.
 
@@ -113,6 +119,8 @@ def synthetic_dataset(
         fps: Frame rate.
         success_labels: Add LeRobot's `next.success` column (every episode succeeds on its last frame), so
             D9 runs instead of being skipped.
+        stats: Attach statistics computed from the data, as LeRobot stores them in `meta/stats.json`, so
+            D16 runs instead of being skipped.
 
     Returns:
         The dataset, labelled `synthetic://so101-pick?seed=<seed>`.
@@ -142,7 +150,7 @@ def synthetic_dataset(
     if success_labels:
         features[SUCCESS] = FeatureSpec(dtype="bool", shape=(1,), names=None)
     source = f"synthetic://so101-pick?seed={seed}"
-    return DoctorDataset(
+    dataset = DoctorDataset(
         source=source,
         repo_id=None,
         path=source,
@@ -154,6 +162,10 @@ def synthetic_dataset(
         declared_frames=sum(episode.length for episode in episodes),
         episodes=episodes,
     )
+    if not stats:
+        return dataset
+    computed = dataset_stats(dataset, (STATE, ACTION))
+    return replace(dataset, stats=MappingProxyType({k: MappingProxyType(v) for k, v in computed.items()}))
 
 
 def replace_episode(dataset: DoctorDataset, index: int, **values: npt.NDArray[Any]) -> DoctorDataset:

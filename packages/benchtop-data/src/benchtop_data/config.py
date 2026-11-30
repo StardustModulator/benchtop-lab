@@ -265,6 +265,9 @@ class FrozenConfig(StrictModel):
             frames (the camera delivers fewer frames than the dataset's fps).
         min_response: A camera whose picture changes in fewer than this fraction of the moving frames does
             not see the arm, so its copies cannot be told from a still scene; D15 leaves it out.
+        joints: The joints whose motion counts, when the state names them: those that move the whole arm. A
+            small wrist roll barely changes a static camera's picture. Without these names (another robot),
+            every arm joint counts.
     """
 
     max_change: float = Field(default=0.001, ge=0, lt=1)
@@ -275,6 +278,7 @@ class FrozenConfig(StrictModel):
     min_run_frames: int = Field(default=3, ge=2)
     max_fraction: float = Field(default=0.1, gt=0, lt=1)
     min_response: float = Field(default=0.2, ge=0, lt=1)
+    joints: tuple[str, ...] = ("shoulder_pan.pos", "shoulder_lift.pos", "elbow_flex.pos")
 
 
 class StatsConfig(StrictModel):
