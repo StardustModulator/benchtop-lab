@@ -76,6 +76,7 @@ class SuccessCheck(Check):
         present = {episode.index for episode in dataset.episodes}
         from_column, unreadable = column_labels(dataset, feature) if feature in dataset.features else ({}, [])
         annotated = dict(dataset.annotations.success_labels()) if dataset.annotations else {}
+        unreadable = [index for index in unreadable if index not in annotated]  # the annotations decide those
         named = (
             {entry.episode_index for entry in dataset.annotations.episodes} if dataset.annotations else set()
         )

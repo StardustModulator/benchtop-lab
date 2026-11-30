@@ -196,3 +196,10 @@ def test_bad_annotations_files_are_explained(tmp_path: Path, content: str | None
     with pytest.raises(BenchtopError, match=message) as caught:
         load_annotations(path)
     assert caught.value.fix
+
+
+def test_annotations_settle_episodes_whose_column_is_unreadable(labelled: DoctorDataset) -> None:
+    """Review S32: an unreadable column was still reported (and cost score) for an annotated episode."""
+    progress = np.linspace(0, 0.9, labelled.episodes[3].length)[:, None]
+    dataset = _annotated(replace_episode(labelled, 3, **{SUCCESS: progress}), {3: True})
+    assert _findings(dataset) == []

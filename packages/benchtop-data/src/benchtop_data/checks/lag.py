@@ -29,6 +29,8 @@ __all__ = ["LagCheck", "LagEstimate", "estimate_lag"]
 type FloatArray = npt.NDArray[np.float64]
 
 _MIN_FRAMES: Final = 8
+_LEAD_FRAMES: Final = 0.75
+_SMOOTHING: Final = 3
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,7 +59,8 @@ def estimate_lag(action: FloatArray, state: FloatArray, *, search: int) -> LagEs
         search: Delays from `-search` to `+search` frames are tried (fewer for short episodes).
 
     Returns:
-        The estimate, or `None` when the episode is too short, has non-finite values, or does not move.
+        The estimate, or `None` when the episode is too short, has non-finite values, or its command does not
+        move. A state that never changes while the command moves gives a correlation of 0.
     """
     if action.shape != state.shape or len(action) < _MIN_FRAMES:
         return None
@@ -65,6 +68,12 @@ def estimate_lag(action: FloatArray, state: FloatArray, *, search: int) -> LagEs
         return None  # D1 reports non-finite values
     commanded = np.diff(action, axis=0)
     measured = np.diff(state, axis=0)
+    if not np.any(commanded):
+        return None
+    if not np.any(measured):  # the arm is told to move and the reading never changes: a frozen state
+        return LagEstimate(frames=0, refined=0.0, correlation=0.0, at_edge=False)
+    # a short symmetric smoothing of both sides damps sensor noise without moving the peak
+    commanded, measured = _smooth(commanded), _smooth(measured)
     steps = len(commanded)
     search = min(search, steps // 2)
     lags = np.arange(-search, search + 1)
@@ -74,8 +83,6 @@ def estimate_lag(action: FloatArray, state: FloatArray, *, search: int) -> LagEs
         s = measured[lag:] if lag >= 0 else measured[: steps + lag]
         energy = float(np.sqrt(np.sum(a * a) * np.sum(s * s)))
         scores[position] = float(np.sum(a * s)) / energy if energy > 0 else 0.0
-    if not np.any(scores):
-        return None
     best = int(np.argmax(scores))
     refined = float(lags[best])
     if 0 < best < len(lags) - 1:
@@ -89,6 +96,11 @@ def estimate_lag(action: FloatArray, state: FloatArray, *, search: int) -> LagEs
         correlation=float(scores[best]),
         at_edge=best in {0, len(lags) - 1},
     )
+
+
+def _smooth(velocity: FloatArray) -> FloatArray:
+    kernel = np.ones(_SMOOTHING) / _SMOOTHING
+    return np.stack([np.convolve(column, kernel, mode="valid") for column in velocity.T], axis=1)
 
 
 class LagCheck(Check):
@@ -135,7 +147,8 @@ class LagCheck(Check):
             else:
                 estimates[episode.index] = estimate
         late = {i: e for i, e in estimates.items() if e.frames > settings.max_lag_frames}
-        early = {i: e for i, e in estimates.items() if e.frames < 0}
+        # noise can make a zero delay peak at −1 (refined to about −0.5); a real lead is about −1 or less
+        early = {i: e for i, e in estimates.items() if e.refined <= -_LEAD_FRAMES}
         findings = []
         if late:
             findings.append(self._late(dataset, late, settings.max_lag_frames))
@@ -183,8 +196,7 @@ class LagCheck(Check):
         )
 
     def _early(self, dataset: DoctorDataset, early: dict[int, LagEstimate]) -> Finding:
-        leads = sorted({-estimate.frames for estimate in early.values()})
-        lead = leads[len(leads) // 2]
+        lead = max(1, round(-float(np.median([estimate.refined for estimate in early.values()]))))
         return self.finding(
             Severity.WARNING,
             "The state moves before the action",

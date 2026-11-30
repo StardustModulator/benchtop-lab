@@ -189,21 +189,22 @@ degree range, so D5 cannot tell them apart from degrees; check how an older `so1
 ## D6 · Action–state lag { #d6 }
 
 Under position control the arm moves the way it was told, a little later: the state trails the action by the
-controller's delay, one to three frames for an SO-101 at 30 fps. LeRobot records a frame's state and action in
+controller's delay, one to three frames for an SO-101 at 30 fps. LeRobot records a frame's state and action in
 the same step, so a different delay almost always comes from a converter or a merge script that shifted one
 column. A policy trained on shifted columns learns commands that take effect at the wrong time.
 
 The doctor finds each episode's delay by sliding the measured joint *velocities* (frame-to-frame changes) against
-the commanded ones, up to `lag.search_frames` = 15 frames either way, and keeping the shift where they correlate
-best; velocities carry the timing far more sharply than positions. Only the arm joints count (a gripper stalls on
+the commanded ones, up to `lag.search_frames` = 15 frames either way, and keeping the shift where they correlate
+best; velocities carry the timing far more sharply than positions. Both sides are first smoothed with the same
+three-frame moving average, which damps sensor noise without moving the peak. Only the arm joints count (a gripper stalls on
 the objects it holds), and only episodes whose command moves some joint by at least `lag.min_motion_deg` = 2°
 (other robots, whose units are unknown: `lag.relative_motion` = 2% of each joint's range).
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| The state trails the action by more than `lag.max_lag_frames` = 5 frames | warning | The best delay is 6 frames or more |
-| The state moves before the action | warning | The best delay is negative: the arm moves before it is told to, so the action column is recorded late |
-| The state does not follow the action | warning | Even the best delay correlates below `lag.min_correlation` = 0.3: a frozen state, or state and action from different takes |
+| The state trails the action by more than `lag.max_lag_frames` = 5 frames | warning | The best delay is 6 frames or more |
+| The state moves before the action | warning | The measured joints lead by about a frame or more (a refined delay of −0.75 frames or less): the arm moves before it is told to, so the action column is recorded late. A zero delay with noisy readings can peak at −1 frame by chance, refined to about −0.5, and is not reported |
+| The state does not follow the action | warning | Even the best delay correlates below `lag.min_correlation` = 0.3, or the state never changes while the command moves: a frozen reading, or state and action from different takes |
 
 ## D7 · Action smoothness { #d7 }
 
@@ -224,30 +225,32 @@ $$
 J = \sqrt{\frac{\sum_j \hat\sigma_j^2}{10 \sum_j \overline{(\Delta a_j)^2}}}
 $$
 
-where $\Delta a_j$ is joint $j$'s change from one frame to the next and $\hat\sigma_j$ is 1.4826 times the median
+where $\Delta a_j$ is joint $j$'s change from one frame to the next and $\hat\sigma_j$ is 1.4826 times the median
 absolute deviation of its third differences, a robust noise estimate that a few isolated glitches do not move.
-White noise gives $J = 1$ and a smooth motion nearly 0 (about 0.001 for the clean synthetic picks), whatever the
-units. $J$ is computed for episodes whose arm command spans at least `smoothness.min_motion_deg` = 2° (other
+White noise gives $J = 1$ and a smooth motion nearly 0, whatever the units. A joint whose noise is below
+`smoothness.min_noise_deg` = 0.1° (about one step of the SO-101's encoders, 0.088°; other robots:
+`smoothness.relative_min_noise` = 0.05% of the range) counts as noise-free, so encoder flicker on a resting arm
+is not jitter. $J$ is computed for episodes whose arm command spans at least `smoothness.min_motion_deg` = 2° (other
 robots: `smoothness.relative_motion` = 2% of the range), so a still arm's sensor noise is not called jitter.
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| Spikes or jumps in the action | warning | As above; each glitch is counted once |
+| Spikes or jumps in the action | warning | As above; adjacent flagged frames, on any joints, are one glitch |
 | Jittery actions | warning | $J$ above `smoothness.max_jitter` = 0.7: the noise is about half the typical motion per frame |
-| Episodes jerkier than the rest | warning | With at least `smoothness.min_episodes` = 5 moving episodes: $J$ at least `smoothness.min_ratio` = 2 times the median, a robust z-score of $\log J$ above `smoothness.robust_z` = 3.5, and $J$ at least `smoothness.min_outlier_jitter` = 0.05 |
+| Episodes jerkier than the rest | warning | With at least `smoothness.min_episodes` = 5 moving episodes: $J$ at least `smoothness.min_ratio` = 2 times the median, a robust z-score of $\log J$ above `smoothness.robust_z` = 3.5 (indices below a tenth of the next threshold count as that tenth), and $J$ at least `smoothness.min_outlier_jitter` = 0.05 |
 
 ## D8 · Gripper chatter { #d8 }
 
 A pick closes the gripper once, a place opens it once and a regrasp adds a swing or two. *Chatter* is many
 swings in quick succession, usually a worn or half-pressed trigger, or a leader gripper resting where it
-switches. A *swing* is a move of at least `chatter.min_swing_percent` = 20 percentage points (other robots:
+switches. A *swing* is a move of at least `chatter.min_swing_percent` = 20 percentage points (other robots:
 `chatter.relative_swing` = 20% of the gripper's range) before the gripper turns back. The swings are found with a
 zigzag filter, which confirms a turning point only once the opening has moved back from it by a whole swing, so
 sensor noise and the wobble of a stalled grip never count.
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| Gripper chatter in the action | warning | At least `chatter.min_swings` = 4 swings within `chatter.window_s` = 2 s of the command |
+| Gripper chatter in the action | warning | At least `chatter.min_swings` = 4 swings within `chatter.window_s` = 2 s of the command |
 | Gripper chatter in the state | warning | The same in the measured opening, in episodes whose command is calm (a chattering command makes the state chatter too, and is reported once) |
 
 The gripper is the SO-101's `gripper.pos`; for other robots, the first action component whose name contains
@@ -303,7 +306,7 @@ Without the column and without annotations, D9 is skipped.
 
 A policy trained only on episodes that start from one pose has never seen any other, and may fail when an
 evaluation reset or a nudge starts it a few degrees away. D12 takes each episode's first measured arm pose (the
-commanded one when the dataset has no state) and needs at least `start_pose.min_episodes` = 3 episodes. The
+commanded one when the dataset has no state) and needs at least `start_pose.min_episodes` = 3 episodes. The
 gripper is left out: starting open every time is normal.
 
 | Finding | Severity | How it is recognised |

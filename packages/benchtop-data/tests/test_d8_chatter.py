@@ -54,7 +54,10 @@ def test_a_chattering_command_is_found(clean: DoctorDataset) -> None:
     assert [(f.severity, f.title, f.episodes) for f in findings] == [
         (Severity.WARNING, "Gripper chatter in the action", (6,))
     ]
-    assert "at least 4 times within 2 s (swings of 20 points or more) in episode 6" in findings[0].detail
+    assert (
+        "swings (opens or closes) at least 4 times within 2 s (by 20 points or more each time) "
+        "in episode 6" in findings[0].detail
+    )
     assert "The worst is episode 6:" in findings[0].detail
     assert "lerobot-edit-dataset" in findings[0].fix
 

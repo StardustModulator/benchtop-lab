@@ -429,12 +429,17 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - **Units**: for an SO-101 (by `robot_type` and the six joint names) thresholds are absolute, in degrees and
     gripper percent; for other robots they are fractions of each component's 1st–99th percentile range, and the
     gripper is the first component whose name contains "gripper".
-  - **Measures**: D6 uses the cross-correlation of commanded and measured joint velocities (not positions); D7's
-    jitter index uses a robust (MAD) noise estimate of third differences, so isolated glitches are reported as
-    spikes once instead of also making an episode "jittery"; D8 counts swings with a zigzag filter.
+  - **Measures**: D6 uses the cross-correlation of commanded and measured joint velocities (not positions),
+    both smoothed with the same 3-frame moving average so sensor noise does not decide the peak; a lead counts
+    only from about one frame (refined delay ≤ −0.75), because a zero delay can peak at −1 by chance; a state
+    that never changes while the command moves "does not follow". D7's jitter index uses a robust (MAD) noise
+    estimate of third differences, so isolated glitches are reported as spikes once (one glitch across joints
+    counts once) instead of also making an episode "jittery", and noise under about one encoder step
+    (`smoothness.min_noise_deg`) counts as none. D8 counts swings with a zigzag filter.
   - `benchtop_data.synthetic` episodes now start within ±3° of `HOME` on every arm joint (the simulator's
-    default `joint_noise`), drawn from a separate generator seeded `[seed, 1]` so every other draw, and so every
-    earlier test's data, is unchanged; `success_labels=True` adds `next.success`.
+    default `joint_noise`), drawn from a separate generator seeded `[seed, 1]`, so every other random draw
+    (targets, timing, noise) is unchanged although each trajectory now starts elsewhere; `success_labels=True`
+    adds `next.success`.
 - Consequences: the doctor's scores changed for every dataset (more checks, new total weight), as ADR-019
   anticipated; reports name the doctor version. Thresholds were calibrated on synthetic data (clean picks have
   a jitter index near 0.001 and a lag of exactly 2 frames) and are provisional until S36 runs the doctor on real

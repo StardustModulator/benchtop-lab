@@ -42,7 +42,7 @@ def midpoint_residual(values: FloatArray) -> FloatArray:
     return np.asarray(values[1:-1] - (values[:-2] + values[2:]) / 2, np.float64)
 
 
-def jitter_index(values: FloatArray) -> float | None:
+def jitter_index(values: FloatArray, min_noise: float = 0.0) -> float | None:
     """Share of an episode's commanded motion that is frame-to-frame noise: 0 smooth, 1 pure noise.
 
     The noise of each component is estimated robustly from its third differences (scaled median absolute
@@ -51,6 +51,8 @@ def jitter_index(values: FloatArray) -> float | None:
 
     Args:
         values: `(frames, components)` positions in comparable units.
+        min_noise: A component whose noise (standard deviation of its positions) is below this counts as
+            noise-free, so encoder quantisation and one-step flicker on a mostly still arm are not jitter.
 
     Returns:
         The index, or `None` when the episode is too short or does not move.
@@ -62,6 +64,8 @@ def jitter_index(values: FloatArray) -> float | None:
         return None
     jerk = np.diff(values, n=3, axis=0)
     spread = _MAD_TO_SIGMA * np.median(np.abs(jerk - np.median(jerk, axis=0)), axis=0)
+    # Δ³ of white noise spreads √20 times as much as the noise itself
+    spread[spread < min_noise * math.sqrt(2 * _NOISE_RATIO)] = 0.0
     return math.sqrt(float(np.sum(spread**2)) / (_NOISE_RATIO * velocity))
 
 
@@ -136,14 +140,14 @@ class SmoothnessCheck(Check):
         found = []
         for index, residual in residuals.items():
             flagged = np.abs(residual) >= threshold
-            for component in range(residual.shape[1]):
-                frames = np.flatnonzero(flagged[:, component])
-                # a jump flags the frames on both sides of it; report each glitch once
-                events = np.split(frames, np.flatnonzero(np.diff(frames) > 1) + 1) if len(frames) else []
-                for event in events:
-                    peak = int(event[np.argmax(np.abs(residual[event, component]))])
-                    size = float(abs(residual[peak, component]))
-                    found.append(_Spike(index, peak + 1, component, size))
+            frames = np.flatnonzero(flagged.any(axis=1))
+            # a jump flags the frames on both sides of it, and one glitch may hit several joints at once:
+            # adjacent flagged frames, on any joints, are one glitch
+            events = np.split(frames, np.flatnonzero(np.diff(frames) > 1) + 1) if len(frames) else []
+            for event in events:
+                sizes = np.where(flagged[event], np.abs(residual[event]), 0.0)
+                row, component = np.unravel_index(int(np.argmax(sizes)), sizes.shape)
+                found.append(_Spike(index, int(event[row]) + 1, int(component), float(sizes[row, component])))
         return found
 
     def _spike_finding(
@@ -163,9 +167,10 @@ class SmoothnessCheck(Check):
             Severity.WARNING,
             "Spikes or jumps in the action",
             detail=f"{plural(len(spikes), 'one-frame spike or jump', 'one-frame spikes or jumps')} in "
-            f"{episode_list(episodes)}; the largest moves {joint} {number(size, 1)}{unit} away from its "
-            f"neighbours (episode {largest.episode}, frame {largest.frame}). Smooth teleoperation never "
-            "changes this much in one frame, so these are glitches a policy would imitate.",
+            f"{episode_list(episodes)}. The largest puts {joint} {number(size, 1)}{unit} off the midpoint of "
+            f"its neighbours (episode {largest.episode}, frame {largest.frame}): a one-frame spike of that "
+            "size, or a jump of twice that. Smooth teleoperation never changes this much in one frame, so "
+            "these are glitches a policy would imitate.",
             fix="look for a bad leader-arm reading (a loose cable, a joint wrapping around ±180°) or dropped "
             "teleoperation messages, fix it before recording more, and delete or repair the episodes: "
             f"{delete_command(dataset.repo_id, dataset.path, episodes)}",
@@ -180,10 +185,11 @@ class SmoothnessCheck(Check):
         components: Layout,
     ) -> list[Finding]:
         motion = settings.min_motion_deg if components.so101 else settings.relative_motion
+        floor = settings.min_noise_deg if components.so101 else settings.relative_min_noise
         indices = {
             i: value
             for i, values in actions.items()
-            if np.any(np.ptp(values, axis=0) >= motion) and (value := jitter_index(values)) is not None
+            if np.any(np.ptp(values, axis=0) >= motion) and (value := jitter_index(values, floor)) is not None
         }
         findings = []
         jittery = {i: value for i, value in indices.items() if value > settings.max_jitter}
@@ -205,11 +211,13 @@ class SmoothnessCheck(Check):
         rest = {
             i: value
             for i, value in indices.items()
-            if i not in jittery and value > 0 and value >= settings.min_outlier_jitter
+            if i not in jittery and value >= settings.min_outlier_jitter
         }
         if len(indices) < settings.min_episodes or not rest:
             return findings
-        logs = np.log(np.asarray([value for value in indices.values() if value > 0]))
+        # indices below a tenth of min_outlier_jitter (noise under the floor gives 0) count as that tenth
+        smooth = settings.min_outlier_jitter / 10
+        logs = np.log(np.maximum(np.asarray(list(indices.values())), smooth))
         median = float(np.median(logs))
         mad = _MAD_TO_SIGMA * float(np.median(np.abs(logs - median)))
         outliers = {
@@ -219,15 +227,19 @@ class SmoothnessCheck(Check):
             and (mad == 0 or (math.log(value) - median) / mad > settings.robust_z)
         }
         if outliers:
-            typical = math.exp(median)
+            typical = float(np.median(list(indices.values())))
             highest = max(outliers.values())
+            others = (
+                f"a median of {number(typical, 3)} ({number(highest / typical, 1)} times)"
+                if typical >= smooth
+                else f"a median below {number(smooth, 3)} (the others are smooth)"
+            )
             findings.append(
                 self.finding(
                     Severity.WARNING,
                     "Episodes jerkier than the rest",
                     detail=f"{episode_list(list(outliers))} {'is' if len(outliers) == 1 else 'are'} much "
-                    f"jerkier than the others: jitter index up to {number(highest, 3)} against a median of "
-                    f"{number(typical, 3)} ({number(highest / typical, 1)} times).",
+                    f"jerkier than the others: jitter index up to {number(highest, 3)} against {others}.",
                     fix="watch these episodes' videos: a hurried or shaky take, or a different operator; "
                     "re-record or delete them so the demonstrations agree.",
                     episodes=list(outliers),
