@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The doctor report (`DoctorReport`, ARCHITECTURE §5.3) and its records.
 
-A report is checked for internal consistency when it is created or loaded (ADR-018): every finding belongs to
+A report is checked for internal consistency when it is created or loaded (ADR-019): every finding belongs to
 a check that ran, each check's status and penalty follow from its findings, and the score follows from the
 checks, so a hand-edited report cannot claim a score its findings do not support.
 """
