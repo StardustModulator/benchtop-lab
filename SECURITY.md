@@ -66,5 +66,6 @@ Out of scope:
   install the hooks, and CI scans the full history on every pull request.
 - CI workflows use actions pinned to full commit SHAs and a read-only token by default.
 - Dependencies are locked (`uv.lock`), limited by policy to permissive or weak-copyleft licences (Apache-2.0, MIT,
-  BSD, ISC, PSF, MPL-2.0), and updated through reviewed pull requests.
+  BSD, ISC, PSF, MPL-2.0), and updated through reviewed pull requests. One LGPL-3.0 package, `qpsolvers`, is in
+  the lock through the optional `benchtop-sim[mink]` extra only; it is pending owner decision D10 (ADR-016).
 - Benchtop Lab has no telemetry, analytics or tracking of any kind.
