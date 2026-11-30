@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations complete) |
-| Next session | **S09 · `benchtop envs` CLI, risk spikes and M1 review** (sim lane; builds on S08's export), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S32 · D6–D9 and D12** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
-| Sessions done | 13 / 70 (S01–S08, S10, S17, S23, S24, S31; + 0 contingency used of ~7) |
-| Percent complete | 18.6% |
-| Estimated sessions remaining | 57 |
-| Estimated build time remaining | ~11–12 five-hour usage windows (57 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.5 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S08 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S09 · `benchtop envs` CLI, risk spikes and M1 review** (sim lane; builds on S08's export), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S33 · D10 strategy consistency and D11 coverage** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
+| Sessions done | 14 / 70 (S01–S08, S10, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 20.0% |
+| Estimated sessions remaining | 56 |
+| Estimated build time remaining | ~11–12 five-hour usage windows (56 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.5 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S32 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 1/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 1/5 | in progress |
+| M5 Dataset doctor | S31–S35 | 2/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -136,6 +136,64 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S32 · D6–D9 and D12 — DONE
+- Date (IST): 2026-11-30 13:14–(landing) (lane 2, in parallel with S08; resumed 20:48 to land it. S08 took
+  ADR-020, so this is ADR-021)
+- Branch / PR: `session/S32-doctor-d6-d12` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **D6 · Action–state lag** (`checks/lag.py`, weight 15): per-episode delay from the cross-correlation of
+    commanded and measured arm-joint velocities (both smoothed by the same 3-frame average), refined between
+    frames. Warnings: the state trails by more than `lag.max_lag_frames` = 5 frames; the state moves before the
+    action (refined delay ≤ −0.75); the state does not follow (best correlation < 0.3, or a frozen reading).
+  - **D7 · Action smoothness** (`checks/smoothness.py`, 10): one-frame spikes and jumps from the midpoint
+    residual (≥ 10° and ≥ 8 robust σ; one glitch across joints counts once), a robust jitter index
+    J = √(Σ MAD-noise²(Δ³a) / (10 Σ mean Δa²)) (white noise 1, smooth ≈ 0, noise under one encoder step ignored)
+    with an absolute limit of 0.7 and a relative "jerkier than the rest" test.
+  - **D8 · Gripper chatter** (`checks/chatter.py`, 10): zigzag swings of ≥ 20 points; ≥ 4 swings within 2 s,
+    in the action, and in the state where the command is calm.
+  - **D9 · Success labels** (`checks/success.py`, 15): from `next.success` (true on any frame) and a new
+    hand-written **annotations file** (`benchtop_data.annotations.DatasetAnnotations` v1,
+    `dataset-annotations.schema.json`, `diagnose(..., annotations=)` / `load_dataset(..., annotations=)`);
+    annotations win. Failed episodes (with the delete command), non-boolean columns, disagreements and stale
+    labels (renumbered datasets) warn; unlabelled episodes are info. Skipped without labels.
+  - **D12 · Start-pose diversity** (`checks/start_pose.py`, 5): a dataset-wide warning when every arm joint's
+    first value varies by less than 0.5° (SD across episodes); the gripper is left out.
+  - Shared `checks/_components.py` (SO-101 absolute units; other robots relative to each component's 1st–99th
+    percentile range, gripper by name). `synthetic_dataset` starts each episode within ±3° of `HOME` (separate
+    seeded stream, so other draws are unchanged) and takes `success_labels=True`.
+  - ADR-021 records the weights (total 130), label sources, annotations format and measures (ADR-019 untouched).
+    Docs: five new sections on the dataset-doctor page (every threshold tested against `DoctorConfig`, a D9
+    doctest), File formats (annotations), API page, ARCHITECTURE §5.3; the example score is now 96 (D9 skipped).
+  - Fixed on the way (S04 docs JS): `a11y.js` now makes a table wrapper focusable on any overflow; axe flagged a
+    wrapper one pixel too wide at 375 px (`scrollable-region-focusable`).
+- Dependencies: none added.
+- Acceptance: each check is tested against synthetic good and broken datasets, every finding with positive and
+  adversarial tests (normal controller delay, zero delay with 0.6° noise, fast min-jerk swings, 6° bumps,
+  gripper steps, encoder flicker, regrasps, slow cycling, the simulator's ±3° start noise), non-SO-101 units
+  and skip reasons; clean synthetic datasets of six seeds score 100 with all ten checks; a dataset written by
+  LeRobot's own writer with `next.success` scores 100, and a failed episode in it is found by D9.
+- Tests: default 2245/2245 passed (coverage 98.83%), slow 18/18, render 20/20; ruff, mypy (180 files),
+  import-linter (4 contracts kept) and `mkdocs build --strict` clean (gate run after merging S08 from main).
+- Review: one full pass, CHANGES REQUIRED (1 Must fix, 6 Should fix, 7 nits), all addressed with regression
+  tests: an exactly frozen state was dropped by D6 (now "does not follow"); a noisy zero delay was reported as a
+  lead (velocity smoothing and a −0.75-frame rule); encoder flicker on a resting arm looked jerky (noise floor
+  `smoothness.min_noise_deg`); one glitch on five joints counted five times; D8's "opens and closes 4 times"
+  read as 8 swings; non-breaking spaces between numbers and units in the new docs; plus wording, median lead,
+  annotated-but-unreadable labels and full-sentence threshold descriptions. The fixes refine the measures
+  without changing the design, so no second review pass.
+- UI: axe-core (WCAG 2.0–2.2 A/AA) 0 violations and no horizontal page scroll on the dataset-doctor, File
+  formats, API, Wilson-interval and home pages at 320/375/768/1280 px in light and dark; screenshots of the D7
+  section inspected (375 px dark); the two changed pages re-checked after the review fixes (0 violations).
+- Next: S33 · D10 strategy consistency and D11 coverage (doctor lane); S09, S11 and S25 continue other lanes.
+- Blockers: none new.
+- Notes for next session:
+  - S33 can extend `DatasetAnnotations` with optional per-episode fields (e.g. annotated start-frame object
+    positions for D11) without a version bump; anything breaking needs `schema_version` 2 and a migration.
+  - Reuse `checks/_components.layout()` / `component_span()` for unit handling, and record D10/D11 weights in a
+    new ADR (ADR-019 and ADR-021 are accepted).
+  - D6–D8 thresholds are provisional until real data (Ideas: "Doctor thresholds on real data").
+- Usage: stopped early due to usage limit? no
 
 ### S08 · LeRobot integration proof — DONE
 - Date (IST): 2026-11-30 08:32–(see PR) (lane 3; resumed 18:16 after the first run was cut off before review)
