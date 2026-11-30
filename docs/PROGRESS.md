@@ -167,7 +167,9 @@ Template for each entry (newest first):
 - Acceptance: LeRobot sees `observation.images.front`, `observation.images.wrist`, `observation.state` ✓; eval
   reports a success rate ✓; the sim robot records a 2-episode dataset with `robot_type=so_follower` ✓.
 - New dependencies: none.
-- Tests: see the final gate line below.
+- Tests: 2,158/2,158 passed (default markers), coverage 99.11%; slow 18/18 (incl. the LeRobot contract tests,
+  EGL); render 20/20; ruff, `mypy --strict`, import-linter (4/4 kept), `mkdocs build --strict` and
+  `uv lock --check` clean.
 - Review: one pass, CHANGES REQUIRED (3 Must fix, 9 Should fix), all fixed with regression tests: guide paths
   that LeRobot could read as Hub repo ids; the PROGRESS entry; 0700 export folders. Also a failed swap losing
   the old export, `overwrite` deleting files a user added, stray files vendored, `:` in local paths, vendored-copy
