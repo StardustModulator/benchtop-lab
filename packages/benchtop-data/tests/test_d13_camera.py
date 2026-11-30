@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""D13 · Camera stability: a bumped camera is caught; sensor noise and the moving arm are not mistaken for it."""
+"""D13 · Camera stability: a bumped camera is caught; sensor noise and arm motion are not mistaken for it."""
 
 from dataclasses import replace
 
@@ -10,9 +10,22 @@ import pytest
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
 from benchtop_data.checks._video import NOT_READ
 from benchtop_data.synthetic import synthetic_dataset
-from benchtop_data.synthetic_video import FRONT, CameraPose, Filmed, Scene, film_episode, with_cameras
+from benchtop_data.synthetic_video import (
+    FRONT,
+    CameraPose,
+    Filmed,
+    Scene,
+    film_episode,
+    reference_film,
+    with_cameras,
+)
 
 WRIST = "observation.images.wrist"
+
+
+@pytest.fixture
+def filmed() -> Filmed:
+    return reference_film()
 
 
 def _findings(dataset: DoctorDataset, config: DoctorConfig | None = None) -> list[Finding]:

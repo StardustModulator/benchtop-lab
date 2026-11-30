@@ -30,7 +30,7 @@ frames dropped from episode 4:
 >>> stamps[50:] += 0.2  # from frame 50 on, 0.2 s late: six frames are missing
 >>> report = diagnose(replace_episode(dataset, 4, timestamp=stamps))
 >>> report.score
-96
+97
 >>> for finding in report.findings:
 ...     print(finding.check_id, finding.severity, finding.title, finding.episodes)
 D2 warning Gaps between frames (dropped frames) (4,)
@@ -75,8 +75,9 @@ where $w_c$ is a check's weight. Two rules keep the number honest:
 - **An error caps the score at 50.** A dataset with an error is never "mostly fine".
 
 In the example above D2 warned about 1 of 20 episodes, so it lost 0.2 + 0.8 × 1/20 = 0.24 of its share. D9
-was skipped (the synthetic episodes carry no success labels), so the checks that ran hold 115 units of weight;
-D2's 15 of them cost 100 × 15 × 0.24 / 115 = 3.1 points: 96.9, shown as 96.
+was skipped (the synthetic episodes carry no success labels), and so were D13–D16 (no cameras, and no
+`meta/stats.json` in memory), so the checks that ran hold 125 units of weight; D2's 15 of them cost
+100 × 15 × 0.24 / 125 = 2.9 points: 97.1, shown as 97.
 
 Every report records the thresholds it used. To change one, pass a
 [`DoctorConfig`](api/benchtop_data.md#benchtop_data.config.DoctorConfig), for example

@@ -3,23 +3,27 @@
 """D14 · Exposure and blur: lighting changes, hunting, clipping and blur are caught; a moving arm is not."""
 
 import math
+from collections.abc import Sequence
 
 import numpy as np
 import pytest
 
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
-from benchtop_data.synthetic_video import Filmed, blurred, with_gain
+from benchtop_data.synthetic_video import Filmed, blurred, reference_film, with_gain
 
 type Frames = list[np.ndarray[tuple[int, ...], np.dtype[np.uint8]]]
+
+
+@pytest.fixture
+def filmed() -> Filmed:
+    return reference_film()
 
 
 def _findings(dataset: DoctorDataset, config: DoctorConfig | None = None) -> list[Finding]:
     return list(run_checks(dataset, only=["D14"], config=config).findings)
 
 
-def _gained(
-    filmed: Filmed, position: int, gains: list[float] | np.ndarray[tuple[int], np.dtype[np.float64]]
-) -> DoctorDataset:
+def _gained(filmed: Filmed, position: int, gains: Sequence[float]) -> DoctorDataset:
     return filmed.with_frames(position, with_gain(filmed.frames[position], gains))
 
 
@@ -54,7 +58,7 @@ def test_a_brightness_jump_is_found(filmed: Filmed) -> None:
 def test_exposure_hunting_is_found(filmed: Filmed) -> None:
     frames = len(filmed.frames[2])
     gains = 1.0 + 0.15 * np.sin(2 * math.pi * np.arange(frames) / 12)  # a full swing every 0.4 s
-    (finding,) = _findings(_gained(filmed, 2, gains))
+    (finding,) = _findings(_gained(filmed, 2, gains.tolist()))
     assert finding.title == "The front camera's exposure hunts"
     assert finding.episodes == (2,)
 
@@ -62,7 +66,7 @@ def test_exposure_hunting_is_found(filmed: Filmed) -> None:
 def test_slow_drift_in_exposure_is_not_hunting(filmed: Filmed) -> None:
     frames = len(filmed.frames[2])
     gains = np.linspace(1.0, 1.12, frames)  # daylight changing slowly
-    assert not _findings(_gained(filmed, 2, gains))
+    assert not _findings(_gained(filmed, 2, gains.tolist()))
 
 
 @pytest.mark.parametrize(("gain", "title"), [(0.08, "too dark"), (3.0, "overexposed")])

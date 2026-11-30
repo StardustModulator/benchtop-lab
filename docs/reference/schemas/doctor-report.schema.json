@@ -3,6 +3,108 @@
   "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/doctor-report.schema.json",
   "$comment": "Generated from benchtop_data.models.DoctorReport (schema_version 1). Do not edit: run `uv run python -m benchtop_data.schemas`.",
   "$defs": {
+    "CalibrationConfig": {
+      "additionalProperties": false,
+      "description": "D17 · Calibration fingerprint.",
+      "properties": {
+        "max_offset_deg": {
+          "default": 3.0,
+          "description": "A joint's offset (state − action, while still) that differs from the rest of the dataset, or from the reference, by more than this many degrees means a different calibration.",
+          "exclusiveMinimum": 0,
+          "title": "Max Offset Deg",
+          "type": "number"
+        },
+        "relative_offset": {
+          "default": 0.02,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Offset",
+          "type": "number"
+        },
+        "still_deg": {
+          "default": 0.5,
+          "description": "A frame is still for a joint when its action and its state each stay within this many degrees over `still_window` frames.",
+          "exclusiveMinimum": 0,
+          "title": "Still Deg",
+          "type": "number"
+        },
+        "relative_still": {
+          "default": 0.005,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Still",
+          "type": "number"
+        },
+        "still_window": {
+          "default": 5,
+          "description": "Frames in the stillness window, centred on the frame.",
+          "minimum": 1,
+          "title": "Still Window",
+          "type": "integer"
+        },
+        "min_still_frames": {
+          "default": 10,
+          "description": "Fewest still frames a joint needs in an episode for its offset to be measured.",
+          "minimum": 1,
+          "title": "Min Still Frames",
+          "type": "integer"
+        },
+        "robust_z": {
+          "default": 4.0,
+          "description": "Within one dataset, an episode's offset must also differ from the rest by more than this many robust standard deviations of the episode-to-episode change.",
+          "exclusiveMinimum": 0,
+          "title": "Robust Z",
+          "type": "number"
+        },
+        "min_episodes": {
+          "default": 3,
+          "description": "Fewest measured episodes to compare episodes with each other (without a reference).",
+          "minimum": 2,
+          "title": "Min Episodes",
+          "type": "integer"
+        }
+      },
+      "title": "CalibrationConfig",
+      "type": "object"
+    },
+    "CameraConfig": {
+      "additionalProperties": false,
+      "description": "D13 · Camera stability.",
+      "properties": {
+        "max_shift": {
+          "default": 0.02,
+          "description": "A camera moved when the image points of an episode sit farther than this from where they are in most episodes, as a fraction of the image width (0.02 = 13 px on a 640 px image).",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Max Shift",
+          "type": "number"
+        },
+        "min_inliers": {
+          "default": 12,
+          "description": "Fewest background features that must agree on a camera pose for it to count as measured.",
+          "minimum": 3,
+          "title": "Min Inliers",
+          "type": "integer"
+        },
+        "arm_mounted": {
+          "default": [
+            "wrist",
+            "gripper",
+            "hand"
+          ],
+          "description": "Cameras whose name contains one of these words ride on the arm, so their view moves by design; D13 leaves them out.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Arm Mounted",
+          "type": "array"
+        }
+      },
+      "title": "CameraConfig",
+      "type": "object"
+    },
     "ChatterConfig": {
       "additionalProperties": false,
       "description": "D8 · Gripper chatter.",
@@ -290,9 +392,161 @@
             "min_episodes": 3
           },
           "description": "D12 · Start-pose diversity."
+        },
+        "camera": {
+          "$ref": "#/$defs/CameraConfig",
+          "default": {
+            "max_shift": 0.02,
+            "min_inliers": 12,
+            "arm_mounted": [
+              "wrist",
+              "gripper",
+              "hand"
+            ]
+          },
+          "description": "D13 · Camera stability."
+        },
+        "exposure": {
+          "$ref": "#/$defs/ExposureConfig",
+          "default": {
+            "max_brightness_ratio": 1.35,
+            "max_clipped": 0.5,
+            "jump_ratio": 1.2,
+            "hunt_ratio": 1.1,
+            "min_hunt_swings": 4,
+            "hunt_window_s": 2.0,
+            "blur_ratio": 0.4,
+            "max_blurred_fraction": 0.1,
+            "focus_ratio": 0.5,
+            "min_episodes": 3
+          },
+          "description": "D14 · Exposure and blur."
+        },
+        "frozen": {
+          "$ref": "#/$defs/FrozenConfig",
+          "default": {
+            "max_change": 0.001,
+            "min_speed_deg": 1.0,
+            "relative_speed": 0.01,
+            "min_travel_deg": 2.0,
+            "relative_travel": 0.02,
+            "min_run_frames": 3,
+            "max_fraction": 0.1,
+            "min_response": 0.2,
+            "joints": [
+              "shoulder_pan.pos",
+              "shoulder_lift.pos",
+              "elbow_flex.pos"
+            ]
+          },
+          "description": "D15 · Frozen frames."
+        },
+        "stats": {
+          "$ref": "#/$defs/StatsConfig",
+          "default": {
+            "tolerance": 0.001,
+            "std_tolerance": 0.01
+          },
+          "description": "D16 · Statistics sanity."
+        },
+        "calibration": {
+          "$ref": "#/$defs/CalibrationConfig",
+          "default": {
+            "max_offset_deg": 3.0,
+            "relative_offset": 0.02,
+            "still_deg": 0.5,
+            "relative_still": 0.005,
+            "still_window": 5,
+            "min_still_frames": 10,
+            "robust_z": 4.0,
+            "min_episodes": 3
+          },
+          "description": "D17 · Calibration fingerprint."
         }
       },
       "title": "DoctorConfig",
+      "type": "object"
+    },
+    "ExposureConfig": {
+      "additionalProperties": false,
+      "description": "D14 · Exposure and blur.",
+      "properties": {
+        "max_brightness_ratio": {
+          "default": 1.35,
+          "description": "An episode whose median brightness differs from most episodes' by more than this factor (either way) was lit or exposed differently.",
+          "exclusiveMinimum": 1,
+          "title": "Max Brightness Ratio",
+          "type": "number"
+        },
+        "max_clipped": {
+          "default": 0.5,
+          "description": "An episode whose typical frame has more than this fraction of its pixels crushed to black (or clipped to white) is too dark (or overexposed).",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Max Clipped",
+          "type": "number"
+        },
+        "jump_ratio": {
+          "default": 1.2,
+          "description": "A brightness change by more than this factor from one frame to the next is a jump.",
+          "exclusiveMinimum": 1,
+          "title": "Jump Ratio",
+          "type": "number"
+        },
+        "hunt_ratio": {
+          "default": 1.1,
+          "description": "Exposure swings of at least this factor count towards hunting.",
+          "exclusiveMinimum": 1,
+          "title": "Hunt Ratio",
+          "type": "number"
+        },
+        "min_hunt_swings": {
+          "default": 4,
+          "description": "At least this many swings within `hunt_window_s` seconds is exposure hunting.",
+          "minimum": 2,
+          "title": "Min Hunt Swings",
+          "type": "integer"
+        },
+        "hunt_window_s": {
+          "default": 2.0,
+          "description": "The window, in seconds, that `min_hunt_swings` swings must fit in.",
+          "exclusiveMinimum": 0,
+          "title": "Hunt Window S",
+          "type": "number"
+        },
+        "blur_ratio": {
+          "default": 0.4,
+          "description": "A frame is blurred when its contrast-normalised sharpness is below this fraction of the camera's median over the dataset.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Blur Ratio",
+          "type": "number"
+        },
+        "max_blurred_fraction": {
+          "default": 0.1,
+          "description": "An episode with more than this fraction of blurred frames is flagged.",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Max Blurred Fraction",
+          "type": "number"
+        },
+        "focus_ratio": {
+          "default": 0.5,
+          "description": "An episode whose median sharpness is below this fraction of most episodes' is out of focus (or the lens is dirty).",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Focus Ratio",
+          "type": "number"
+        },
+        "min_episodes": {
+          "default": 3,
+          "description": "Fewest episodes to compare episodes with each other.",
+          "minimum": 2,
+          "title": "Min Episodes",
+          "type": "integer"
+        }
+      },
+      "title": "ExposureConfig",
       "type": "object"
     },
     "FeatureSummary": {
@@ -401,6 +655,88 @@
         "docs_url"
       ],
       "title": "Finding",
+      "type": "object"
+    },
+    "FrozenConfig": {
+      "additionalProperties": false,
+      "description": "D15 · Frozen frames.",
+      "properties": {
+        "max_change": {
+          "default": 0.001,
+          "description": "A frame is a copy of the previous one when at most this fraction of its pixels changed (by more than 12 of 255 luma levels).",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Max Change",
+          "type": "number"
+        },
+        "min_speed_deg": {
+          "default": 1.0,
+          "description": "The arm is moving when some arm joint moved at least this many degrees since the previous frame; a copy while it moves is a repeated frame.",
+          "exclusiveMinimum": 0,
+          "title": "Min Speed Deg",
+          "type": "number"
+        },
+        "relative_speed": {
+          "default": 0.01,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Speed",
+          "type": "number"
+        },
+        "min_travel_deg": {
+          "default": 2.0,
+          "description": "A run of copies is a stall when some arm joint travelled at least this many degrees while the picture stood still.",
+          "exclusiveMinimum": 0,
+          "title": "Min Travel Deg",
+          "type": "number"
+        },
+        "relative_travel": {
+          "default": 0.02,
+          "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Travel",
+          "type": "number"
+        },
+        "min_run_frames": {
+          "default": 3,
+          "description": "A stall lasts at least this many repeated frames.",
+          "minimum": 2,
+          "title": "Min Run Frames",
+          "type": "integer"
+        },
+        "max_fraction": {
+          "default": 0.1,
+          "description": "An episode in which more than this fraction of the moving frames are copies repeats frames (the camera delivers fewer frames than the dataset's fps).",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Max Fraction",
+          "type": "number"
+        },
+        "min_response": {
+          "default": 0.2,
+          "description": "A camera whose picture changes in fewer than this fraction of the moving frames does not see the arm, so its copies cannot be told from a still scene; D15 leaves it out.",
+          "exclusiveMaximum": 1,
+          "minimum": 0,
+          "title": "Min Response",
+          "type": "number"
+        },
+        "joints": {
+          "default": [
+            "shoulder_pan.pos",
+            "shoulder_lift.pos",
+            "elbow_flex.pos"
+          ],
+          "description": "The joints whose motion counts, when the state names them: those that move the whole arm. A small wrist roll barely changes a static camera's picture. Without these names (another robot), every arm joint counts.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Joints",
+          "type": "array"
+        }
+      },
+      "title": "FrozenConfig",
       "type": "object"
     },
     "IdleConfig": {
@@ -729,6 +1065,30 @@
         }
       },
       "title": "StartPoseConfig",
+      "type": "object"
+    },
+    "StatsConfig": {
+      "additionalProperties": false,
+      "description": "D16 · Statistics sanity.",
+      "properties": {
+        "tolerance": {
+          "default": 0.001,
+          "description": "Largest accepted difference between a statistic in `meta/stats.json` and the same statistic recomputed from the data (min, max, mean), as a fraction of the component's range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Tolerance",
+          "type": "number"
+        },
+        "std_tolerance": {
+          "default": 0.01,
+          "description": "Largest accepted relative difference of the standard deviation.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Std Tolerance",
+          "type": "number"
+        }
+      },
+      "title": "StatsConfig",
       "type": "object"
     },
     "SuccessConfig": {
