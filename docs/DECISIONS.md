@@ -284,8 +284,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   1 cm/s for 10 consecutive steps and not touching the gripper. Every later task (S11–S16) and the experts
   (S18) build on one shared definition of these words, so the edge cases are decided once, here.
 - Decision:
-  - **Touching** (`benchtop_sim.contacts`) is a MuJoCo contact between two collision geoms with signed distance
-    ≤ 0. Contacts reported only because geoms are within a positive `margin` do not count, and geoms that
+  - **Touching** (`benchtop_sim.contacts`) is an active MuJoCo contact (`exclude == 0`) between two collision
+    geoms with signed distance ≤ 0. Contacts reported only because geoms are within a positive `margin`, or
+    excluded because they lie in the `gap`, do not count; flex contacts are never geom contacts; geoms that
     cannot collide (visual meshes, reach markers) are never part of a query; selecting only such geoms is an
     error, since no contact with them is possible. Queries name a `geom`, a `body` or a `subtree`; a bare
     string is a body (task objects are bodies whose geom has the same name). Resolution is cached per
@@ -293,18 +294,25 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - **Jaws** are bodies: the fixed jaw is the Menagerie `gripper` body (all its collision geoms, the palm box
     included), the moving jaw is `moving_jaw_so101_v1`. Defining them by body rather than by geom-name
     prefix keeps every upstream collision primitive, including the unnamed collision meshes.
-  - **Grasped** (`benchtop_sim.grasp`): both jaws touch the object, it does not touch the table top, and its
-    lowest point is above the table surface by more than `min_clearance_m` (default 0). The height test is
-    what rejects an object that tunnelled below the table while still between the jaws.
+  - **Grasped** (`benchtop_sim.grasp`): both jaws touch the object, the jaws *pinch* it (some fixed-jaw and
+    some moving-jaw contact normal are more than 135° apart; a real grasp measures 180°), it does not touch
+    the table top, and its lowest point is more than `min_clearance_m` (default 0) above the top of the
+    surface passed as `table`. The pinch rejects an object perched on the outside of the open gripper, on the
+    palm box and the moving jaw's hinge (both jaws touch, both push upwards; found in review). The height test
+    rejects an object that tunnelled below the table while still between the jaws. An object squeezed by
+    both jaws while it also rests on another object (stacking) still counts.
   - **Released** means no collision geom of the *whole arm* (`subtree("base")`) touches the object, stricter
     than "not touching the gripper": a cube pinned by the forearm or wrist is not placed. Tasks may pass
     `by=GRIPPER` when only the jaws matter.
   - **Regions** (`benchtop_sim.placement`) are boxes or upright cylinders in the world frame or in a named
     body's frame (a randomised bin or goal marker). Their height limits are the placement's height
-    threshold. Containment tests the object's centre, or with `whole=True` the corners of every geom's
-    local bounding box: exact for boxes, conservative for round shapes; correct because regions are convex.
-    Regions that sit on a surface should reach slightly below it, since soft contacts sink a resting object
-    by a fraction of a millimetre.
+    threshold. Containment tests the object's centre, or with `whole=True` every geom's extent
+    (`benchtop_sim.extent`): points grown by a radius, exact for boxes, spheres and capsules at any
+    orientation, slightly strict for cylinders and ellipsoids, bounding-box corners for meshes. A convex
+    region contains such an extent exactly when it contains every point after shrinking by the radius.
+    Heights (the lowest point of an object, the top of a surface) are exact for every primitive shape at any
+    orientation. Placement checks use `whole=True`, and regions that sit on a surface reach 1 mm below it:
+    soft contacts sink a resting object about 0.1 mm, and more slack would let a partly tunnelled object pass.
   - **Resting** counts consecutive control steps in which *both* the instantaneous linear speed and the
     displacement since the previous step divided by the elapsed time are strictly below 1 cm/s; the default
     window is 10 steps. The displacement speed catches motion that a velocity sample misses: the top of a
@@ -314,6 +322,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `grasp`. Tasks flag regressions such as drops themselves.
 - Consequences: the checks are pure functions of `(MjModel, MjData)` after `mj_forward`, except the resting
   window and the stage machine, which keep explicit per-episode state with `reset`. A grasp check costs about
-  40 µs and a release check about 17 µs on the S10 build machine, well inside the step budget of PLAN §6.6.
-  An object resting exactly at 1 cm/s is not still (strict limit). Tests build states by hand with
-  `benchtop_sim.constructed`, including a physical two-jaw grasp made by closing the gripper with gravity off.
+  50 µs, a release check about 20 µs and a whole-object containment test about 18 µs on the S10 build
+  machine, well inside the step budget of PLAN §6.6. An object moving at exactly 1 cm/s is not still (strict
+  limit). Tests build states by hand with `benchtop_sim.constructed`, including a physical two-jaw grasp
+  made by closing the gripper with gravity off (other objects are put back afterwards).

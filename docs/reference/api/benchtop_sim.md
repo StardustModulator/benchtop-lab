@@ -59,6 +59,12 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
+## Object extent and heights
+
+::: benchtop_sim.extent
+    options:
+      heading_level: 3
+
 ## Regions, containment and resting
 
 ::: benchtop_sim.placement
