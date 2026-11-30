@@ -145,7 +145,7 @@ Template for each entry (newest first):
     use_async_envs, **options)` contract (`{task: {0: Sync|AsyncVectorEnv}}`), `LEROBOT_SIM` from the vendored
     `so101.LEROBOT_SIM`; options = `EnvConfig` fields except `fps`, validated before any env is built; prefers the
     vendored copy (on `sys.path` only for the import) and refuses an already-imported `benchtop_sim` whose
-    version or code hashes differ; unknown cameras fail up front. ADR-018.
+    version or code hashes differ; unknown cameras fail up front. ADR-020.
   - `benchtop_core.compat.make_hub_env(path, n_envs, use_async_envs, trust_remote_code, **options)`: local
     folders only, explicit trust, the supported-LeRobot guard, then LeRobot's `make_env` (as `lerobot-eval` does).
   - Contract tests (`slow`, `tests/test_lerobot_envhub_contract.py`): LeRobot's env factory with worker
@@ -158,7 +158,7 @@ Template for each entry (newest first):
   - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table); the outputs shown
     come from real runs on a scratch export; the eval and record commands are exercised by the contract tests
     (the leader-arm variant needs hardware and is not run). API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
-    points at ADR-018.
+    points at ADR-020 (S10 took ADR-018 and S31 ADR-019 on main).
   - CI's slow job (and nightly's on Linux) installs EGL and sets `MUJOCO_GL=egl` for the contract tests' cameras.
     `/envhub/` is git-ignored (an export is ~18 MB of meshes); ruff's exclude is anchored to it (`./envhub`), so
     `benchtop_sim/envhub` is now linted (it had been skipped by the unanchored S01 pattern).
