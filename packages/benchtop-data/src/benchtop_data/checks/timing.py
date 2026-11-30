@@ -1,0 +1,218 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""D2 · FPS and timestamps: the metadata frame rate matches the timestamps, which step evenly without gaps."""
+
+from typing import Final, override
+
+import numpy as np
+import numpy.typing as npt
+
+from benchtop_data.checks._text import episode_list, number, plural
+from benchtop_data.config import DoctorConfig
+from benchtop_data.dataset import DoctorDataset
+from benchtop_data.models import Finding
+from benchtop_data.registry import Check
+from benchtop_data.scoring import Severity
+from benchtop_data.so101 import is_so101
+
+__all__ = ["TimingCheck"]
+
+type FloatArray = npt.NDArray[np.float64]
+
+_SAME_INSTANT_S: Final = 1e-6
+_BENCHTOP_FPS: Final = 30
+_MIN_STEPS_FOR_JITTER: Final = 2
+
+
+class TimingCheck(Check):
+    """D2: one frame every `1/fps` seconds, starting at 0, in order, without duplicates, gaps or jitter."""
+
+    id = "D2"
+    title = "FPS and timestamps"
+    catches = "Metadata fps mismatch, gaps, jitter, duplicate or backwards timestamps"
+    weight = 15
+
+    @override
+    def skip_reason(self, dataset: DoctorDataset, config: DoctorConfig) -> str | None:
+        if not dataset.episodes:
+            return "the dataset has no episodes (see D1)"
+        if any(e.timestamp is None or e.frame_index is None for e in dataset.episodes):
+            return "the dataset has no timestamp or frame_index column (see D1)"
+        return None
+
+    @override
+    def run(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
+        if not dataset.fps > 0:
+            return [
+                self.finding(
+                    dataset,
+                    Severity.ERROR,
+                    f"The metadata frame rate is {number(dataset.fps)} fps",
+                    detail="meta/info.json must give a positive fps; LeRobot uses it to step through frames.",
+                    fix='set "fps" in meta/info.json to the recording rate (30 for Benchtop Lab).',
+                )
+            ]
+        findings = [*self._frame_indices(dataset), *self._order(dataset)]
+        rate = self._rate(dataset, config)
+        findings += rate
+        if not rate:  # a wrong fps makes every step a gap or jitter: report the cause once
+            findings += self._gaps_and_jitter(dataset, config)
+        findings += self._start(dataset, config)
+        if is_so101(dataset.robot_type) and dataset.fps != _BENCHTOP_FPS:
+            findings.append(
+                self.finding(
+                    dataset,
+                    Severity.INFO,
+                    f"Recorded at {number(dataset.fps)} fps",
+                    detail=f"Benchtop Lab's simulator and reference policies run at {_BENCHTOP_FPS} fps.",
+                    fix=f"nothing to do, but resample to {_BENCHTOP_FPS} fps before mixing with sim data.",
+                )
+            )
+        return findings
+
+    def _frame_indices(self, dataset: DoctorDataset) -> list[Finding]:
+        bad = [
+            e.index
+            for e in dataset.episodes
+            if e.frame_index is not None and not np.array_equal(e.frame_index, np.arange(e.length))
+        ]
+        if not bad:
+            return []
+        return [
+            self.finding(
+                dataset,
+                Severity.ERROR,
+                "frame_index does not count 0, 1, 2, … within each episode",
+                detail=f"Skipped, repeated or shuffled frame indices in {episode_list(bad)}.",
+                fix="re-export the dataset with LeRobot's dataset tools; frames were dropped or reordered.",
+                episodes=bad,
+            )
+        ]
+
+    def _order(self, dataset: DoctorDataset) -> list[Finding]:
+        duplicates, backwards = [], []
+        for episode in dataset.episodes:
+            steps = np.diff(_timestamps(episode.timestamp))
+            if (np.abs(steps) <= _SAME_INSTANT_S).any():
+                duplicates.append(episode.index)
+            if (steps < -_SAME_INSTANT_S).any():
+                backwards.append(episode.index)
+        findings = []
+        if duplicates:
+            findings.append(
+                self.finding(
+                    dataset,
+                    Severity.ERROR,
+                    "Duplicate timestamps",
+                    detail=f"Two frames share a timestamp in {episode_list(duplicates)}; video frames are "
+                    "looked up by timestamp, so one of them is decoded twice.",
+                    fix="drop the repeated frames (a camera or teleop loop that ran twice) and re-export.",
+                    episodes=duplicates,
+                )
+            )
+        if backwards:
+            findings.append(
+                self.finding(
+                    dataset,
+                    Severity.ERROR,
+                    "Timestamps go backwards",
+                    detail=f"A frame is earlier than the one before it in {episode_list(backwards)}.",
+                    fix="sort the frames by time, or re-record: the recording clock was reset mid-episode.",
+                    episodes=backwards,
+                )
+            )
+        return findings
+
+    def _rate(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
+        steps = np.concatenate([np.diff(_timestamps(e.timestamp)) for e in dataset.episodes])
+        steps = steps[steps > _SAME_INSTANT_S]
+        if steps.size == 0:
+            return []
+        measured = 1.0 / float(np.median(steps))
+        if abs(measured / dataset.fps - 1.0) <= config.timing.fps_tolerance:
+            return []
+        return [
+            self.finding(
+                dataset,
+                Severity.ERROR,
+                f"Metadata says {number(dataset.fps)} fps, timestamps advance at {number(measured, 1)} fps",
+                detail="The typical step between frames is "
+                f"{number(1000 / measured, 1)} ms instead of {number(1000 / dataset.fps, 1)} ms, so a policy "
+                "trained on it acts at the wrong speed and video frames are matched to the wrong states.",
+                fix=f"set fps in meta/info.json to {round(measured)} if that is the true rate, or fix the "
+                "recording loop's timing.",
+            )
+        ]
+
+    def _gaps_and_jitter(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
+        period = 1.0 / dataset.fps
+        gappy: list[int] = []
+        jittery: list[int] = []
+        gaps, largest, worst_jitter = 0, 0.0, 0.0
+        for episode in dataset.episodes:
+            steps = np.diff(_timestamps(episode.timestamp))
+            steps = steps[steps > _SAME_INSTANT_S]
+            long = steps > config.timing.gap_factor * period
+            if long.any():
+                gappy.append(episode.index)
+                gaps += int(long.sum())
+                largest = max(largest, float(steps.max()))
+            regular = steps[~long]
+            if regular.size >= _MIN_STEPS_FOR_JITTER:
+                jitter = float(np.std(regular)) / period
+                if jitter > config.timing.jitter_tolerance:
+                    jittery.append(episode.index)
+                    worst_jitter = max(worst_jitter, jitter)
+        findings = []
+        if gappy:
+            findings.append(
+                self.finding(
+                    dataset,
+                    Severity.WARNING,
+                    "Gaps between frames (dropped frames)",
+                    detail=f"{plural(gaps, 'step')} longer than {number(config.timing.gap_factor)} frame "
+                    f"periods in {episode_list(gappy)}; the largest is {number(largest * 1000, 1)} ms "
+                    f"(expected {number(period * 1000, 1)} ms).",
+                    fix="lower the camera resolution or close other programs while recording; drop the "
+                    "affected episodes if the gaps are long.",
+                    episodes=gappy,
+                )
+            )
+        if jittery:
+            findings.append(
+                self.finding(
+                    dataset,
+                    Severity.WARNING,
+                    "Uneven frame timing (jitter)",
+                    detail=f"The frame period varies by up to {number(worst_jitter * 100, 1)}% (standard "
+                    f"deviation; tolerance {number(config.timing.jitter_tolerance * 100, 1)}%) in "
+                    f"{episode_list(jittery)}.",
+                    fix="record on a less loaded machine, or check the camera's own frame rate setting.",
+                    episodes=jittery,
+                )
+            )
+        return findings
+
+    def _start(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
+        late = [
+            e.index
+            for e in dataset.episodes
+            if e.length and abs(float(_timestamps(e.timestamp)[0])) > config.timing.start_tolerance_s
+        ]
+        if not late:
+            return []
+        return [
+            self.finding(
+                dataset,
+                Severity.WARNING,
+                "Episodes do not start at timestamp 0",
+                detail=f"The first timestamp is not 0 in {episode_list(late)}; LeRobot measures time from "
+                "each episode's start, so video frames may be looked up at the wrong time.",
+                fix="subtract each episode's first timestamp, or re-export with LeRobot's dataset tools.",
+                episodes=late,
+            )
+        ]
+
+
+def _timestamps(values: FloatArray | None) -> FloatArray:
+    return np.zeros(0) if values is None else values

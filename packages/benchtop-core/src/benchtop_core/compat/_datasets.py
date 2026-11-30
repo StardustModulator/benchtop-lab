@@ -7,7 +7,7 @@ the grader never touch LeRobot or PyTorch types. Nothing here can write to a dat
 """
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -200,6 +200,35 @@ class DatasetView:
         info = self.episodes[episode]
         for index in range(info.start, info.stop):
             yield self.frame(index, images=images)
+
+    def columns(self, names: Sequence[str]) -> dict[str, npt.NDArray[Any]]:
+        """Read whole non-camera columns at once, in dataset order (much faster than frame by frame).
+
+        Args:
+            names: Feature names such as `observation.state`, `action`, `timestamp` or `episode_index`.
+
+        Returns:
+            Feature name → read-only array with one row per frame: shape `(total_frames,)` for scalars and
+            `(total_frames, *shape)` otherwise.
+
+        Raises:
+            KeyError: If a name is not a feature of the dataset.
+            ValueError: If a name is a camera feature (read those with `frame(..., images=True)`).
+            BenchtopError: If the data files cannot be read.
+        """
+        wanted = list(dict.fromkeys(names))
+        unknown = [name for name in wanted if name not in self.features]
+        if unknown:
+            raise KeyError(f"{unknown} are not features of {self.source!r}; it has {list(self.features)}")
+        cameras = [name for name in wanted if self.features[name].is_camera]
+        if cameras:
+            raise ValueError(f"{cameras} are camera features; read them with frame(index, images=True)")
+        if not wanted:
+            return {}
+        reader = self._reader(images=False)
+        with _translated_errors(self.source):
+            table = reader.hf_dataset.select_columns(wanted).with_format("numpy")[:]
+        return {name: _read_only(np.asarray(table[name])) for name in wanted}
 
     def _reader(self, *, images: bool) -> Any:  # noqa: ANN401
         """Create (once) the LeRobot reader; without `images` a Hub dataset's videos are not downloaded."""

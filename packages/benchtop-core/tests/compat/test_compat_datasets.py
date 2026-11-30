@@ -186,6 +186,28 @@ def test_episode_frames(view: compat.DatasetView) -> None:
     assert np.array_equal(frames[-1]["observation.state"], _state(1, 5))
 
 
+def test_columns_read_whole_columns_in_dataset_order(view: compat.DatasetView) -> None:
+    columns = view.columns(["observation.state", "timestamp", "episode_index", "frame_index", "timestamp"])
+    assert list(columns) == ["observation.state", "timestamp", "episode_index", "frame_index"]
+    assert columns["observation.state"].shape == (10, 6)
+    assert columns["observation.state"].dtype == np.float32
+    assert columns["episode_index"].tolist() == [0] * 4 + [1] * 6
+    assert columns["frame_index"].tolist() == [*range(4), *range(6)]
+    assert np.allclose(columns["timestamp"][4:], np.arange(6) / 30)
+    expected = np.stack([_state(e, s) for e, n in enumerate(EPISODE_LENGTHS) for s in range(n)])
+    assert np.array_equal(columns["observation.state"], expected)
+    with pytest.raises(ValueError, match="read-only"):
+        columns["observation.state"][0, 0] = 1.0
+    assert view.columns([]) == {}
+
+
+def test_columns_refuse_unknown_and_camera_features(view: compat.DatasetView) -> None:
+    with pytest.raises(KeyError, match="not features"):
+        view.columns(["observation.velocity"])
+    with pytest.raises(ValueError, match="camera features"):
+        view.columns([CAMERA])
+
+
 @pytest.mark.parametrize("index", [-1, 10, 10_000, True])
 def test_frame_index_out_of_range(view: compat.DatasetView, index: int) -> None:
     with pytest.raises(IndexError, match="out of range"):
