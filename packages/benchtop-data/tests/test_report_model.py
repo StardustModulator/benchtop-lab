@@ -54,7 +54,18 @@ def _parse(doc: object) -> DoctorReport:
 def test_round_trip_through_json(clean: DoctorDataset) -> None:
     report = run_checks(clean)
     assert report.score == 100
-    assert [c.check_id for c in report.checks] == ["D1", "D2", "D3", "D4", "D5"]
+    assert [c.check_id for c in report.checks] == [
+        "D1",
+        "D2",
+        "D3",
+        "D4",
+        "D5",
+        "D6",
+        "D7",
+        "D8",
+        "D9",
+        "D12",
+    ]
     again = _parse(_doc(report))
     assert again == report
     assert again.generator.startswith("benchtop-data ")

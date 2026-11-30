@@ -6,7 +6,18 @@ from pydantic import Field
 
 from benchtop_core.schema import StrictModel
 
-__all__ = ["DoctorConfig", "IdleConfig", "JointConfig", "LengthConfig", "TimingConfig"]
+__all__ = [
+    "ChatterConfig",
+    "DoctorConfig",
+    "IdleConfig",
+    "JointConfig",
+    "LagConfig",
+    "LengthConfig",
+    "SmoothnessConfig",
+    "StartPoseConfig",
+    "SuccessConfig",
+    "TimingConfig",
+]
 
 
 class TimingConfig(StrictModel):
@@ -80,6 +91,103 @@ class JointConfig(StrictModel):
     grasp_gap_percent: float = Field(default=5.0, gt=0)
 
 
+class LagConfig(StrictModel):
+    """D6 · Action–state lag.
+
+    Attributes:
+        max_lag_frames: Largest accepted delay, in frames, between a commanded motion and the measured one.
+        search_frames: Delays from −this to +this many frames are tried.
+        min_correlation: Below this peak correlation of commanded and measured joint velocities, the state
+            does not follow the action at all.
+        min_motion_deg: An episode is examined only if the commanded position of some arm joint spans at least
+            this many degrees.
+        relative_motion: The same for robots other than the SO-101, as a fraction of each component's range.
+    """
+
+    max_lag_frames: int = Field(default=5, ge=0)
+    search_frames: int = Field(default=15, ge=1)
+    min_correlation: float = Field(default=0.3, gt=0, lt=1)
+    min_motion_deg: float = Field(default=2.0, gt=0)
+    relative_motion: float = Field(default=0.02, gt=0, lt=1)
+
+
+class SmoothnessConfig(StrictModel):
+    """D7 · Action smoothness.
+
+    Attributes:
+        spike_deg: An arm-joint action that sits this many degrees or more away from the midpoint of its two
+            neighbours is a spike (or a jump).
+        spike_relative: The same for robots other than the SO-101, as a fraction of the component's range.
+        spike_robust_z: ... and is at least this many robust standard deviations of the dataset's midpoint
+            residuals away from zero.
+        max_jitter: Largest accepted jitter index (0 for a smooth motion, 1 for pure frame-to-frame noise).
+        min_motion_deg: The jitter index is computed only for episodes where some arm joint's command spans at
+            least this many degrees (a still arm's sensor noise is not jitter).
+        relative_motion: The same for robots other than the SO-101, as a fraction of each component's range.
+        min_episodes: Fewest moving episodes to compare episodes with each other.
+        robust_z: An episode whose jitter index has a robust z-score (median and MAD of the log) above
+            this ...
+        min_ratio: ... and is at least this many times the median ...
+        min_outlier_jitter: ... and is at least this (smoother episodes are fine however they compare) is
+            jerkier than the rest.
+    """
+
+    spike_deg: float = Field(default=10.0, gt=0)
+    spike_relative: float = Field(default=0.1, gt=0, lt=1)
+    spike_robust_z: float = Field(default=8.0, gt=0)
+    max_jitter: float = Field(default=0.7, gt=0)
+    min_motion_deg: float = Field(default=2.0, gt=0)
+    relative_motion: float = Field(default=0.02, gt=0, lt=1)
+    min_episodes: int = Field(default=5, ge=3)
+    robust_z: float = Field(default=3.5, gt=0)
+    min_ratio: float = Field(default=2.0, gt=1)
+    min_outlier_jitter: float = Field(default=0.05, ge=0)
+
+
+class ChatterConfig(StrictModel):
+    """D8 · Gripper chatter.
+
+    Attributes:
+        min_swing_percent: A gripper move counts as a swing when it opens or closes by at least this many
+            percentage points before turning back.
+        relative_swing: The same for robots other than the SO-101, as a fraction of the gripper's range.
+        min_swings: This many swings ...
+        window_s: ... within this many seconds is chatter.
+    """
+
+    min_swing_percent: float = Field(default=20.0, gt=0)
+    relative_swing: float = Field(default=0.2, gt=0, lt=1)
+    min_swings: int = Field(default=4, ge=2)
+    window_s: float = Field(default=2.0, gt=0)
+
+
+class SuccessConfig(StrictModel):
+    """D9 · Success labels.
+
+    Attributes:
+        feature: The per-frame column that says whether the task has succeeded; an episode succeeded when it
+            is true on at least one frame. LeRobot's simulation datasets call it `next.success`.
+    """
+
+    feature: str = Field(default="next.success", min_length=1)
+
+
+class StartPoseConfig(StrictModel):
+    """D12 · Start-pose diversity.
+
+    Attributes:
+        identical_deg: Every arm joint's first-frame value varies across episodes by less than this standard
+            deviation (degrees): the episodes all start from the same pose.
+        relative_identical: The same for robots other than the SO-101, as a fraction of each component's
+            range.
+        min_episodes: Fewest episodes to judge diversity on.
+    """
+
+    identical_deg: float = Field(default=0.5, gt=0)
+    relative_identical: float = Field(default=0.005, gt=0, lt=1)
+    min_episodes: int = Field(default=3, ge=2)
+
+
 class DoctorConfig(StrictModel):
     """Thresholds for every check, grouped by check.
 
@@ -88,9 +196,19 @@ class DoctorConfig(StrictModel):
         lengths: D3 · Episode length outliers.
         idle: D4 · Idle frames.
         joints: D5 · Joint limits and units.
+        lag: D6 · Action–state lag.
+        smoothness: D7 · Action smoothness.
+        chatter: D8 · Gripper chatter.
+        success: D9 · Success labels.
+        start_pose: D12 · Start-pose diversity.
     """
 
     timing: TimingConfig = TimingConfig()
     lengths: LengthConfig = LengthConfig()
     idle: IdleConfig = IdleConfig()
     joints: JointConfig = JointConfig()
+    lag: LagConfig = LagConfig()
+    smoothness: SmoothnessConfig = SmoothnessConfig()
+    chatter: ChatterConfig = ChatterConfig()
+    success: SuccessConfig = SuccessConfig()
+    start_pose: StartPoseConfig = StartPoseConfig()

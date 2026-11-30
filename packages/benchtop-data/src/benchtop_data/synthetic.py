@@ -2,13 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 """Clean synthetic SO-101 datasets for tests and teaching: start from one, break one thing, run the doctor.
 
-Each episode is a pick motion in LeRobot units: from a home pose the arm reaches a random target with a
-minimum-jerk profile, the gripper closes on an object (the measured opening stalls above the command, as a
-real gripper does), and the arm lifts. The state follows the action two frames later, with a little sensor
-noise.
+Each episode is a pick motion in LeRobot units: from near a home pose (each arm joint within ±3°, like the
+simulator's default start noise) the arm reaches a random target with a minimum-jerk profile, the gripper
+closes on an object (the measured opening stalls above the command, as a real gripper does), and the arm
+lifts. The state follows the action two frames later, with a little
+sensor noise.
+With `success_labels=True` the dataset also has LeRobot's per-frame `next.success` column, true on the last
+frame (Benchtop episodes end on the first successful step).
 Everything is drawn from a `numpy.random.Generator` seeded explicitly, so the same seed gives the same data.
 """
 
+from collections.abc import Sequence
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Any, Final
@@ -20,7 +24,7 @@ from benchtop_core.compat import FeatureSpec
 from benchtop_data.dataset import ACTION, STATE, DoctorDataset, EpisodeData
 from benchtop_data.so101 import JOINT_NAMES
 
-__all__ = ["HOME", "replace_episode", "synthetic_dataset", "synthetic_episode"]
+__all__ = ["HOME", "SUCCESS", "replace_episode", "synthetic_dataset", "synthetic_episode"]
 
 type FloatArray = npt.NDArray[np.float64]
 
@@ -31,6 +35,9 @@ _LAG: Final = 2
 _NOISE: Final = 0.05
 _GRASPED: Final = 25.0
 _REACH_SPAN: Final = np.array([40.0, 30.0, 30.0, 25.0, 40.0])
+_START_NOISE: Final = 3.0
+SUCCESS: Final = "next.success"
+"""LeRobot's per-frame success column."""
 
 
 def _min_jerk(start: FloatArray, stop: FloatArray, frames: int) -> FloatArray:
@@ -39,13 +46,22 @@ def _min_jerk(start: FloatArray, stop: FloatArray, frames: int) -> FloatArray:
     return np.asarray(start + (stop - start) * shape, np.float64)
 
 
-def synthetic_episode(index: int, rng: np.random.Generator, *, fps: float = 30.0) -> EpisodeData:
+def synthetic_episode(
+    index: int,
+    rng: np.random.Generator,
+    *,
+    fps: float = 30.0,
+    start_pose: Sequence[float] | None = None,
+    success_labels: bool = False,
+) -> EpisodeData:
     """Draw one clean pick episode of 3 to 5 seconds.
 
     Args:
         index: Episode index to record.
-        rng: Source of randomness (target pose and timing).
+        rng: Source of randomness (target pose, timing and sensor noise).
         fps: Frame rate.
+        start_pose: The pose the episode starts from (default `HOME`); the targets are drawn around `HOME`.
+        success_labels: Add a `next.success` column, true on the last frame.
 
     Returns:
         The episode, with timestamps from 0 at `1/fps` steps.
@@ -58,38 +74,60 @@ def synthetic_episode(index: int, rng: np.random.Generator, *, fps: float = 30.0
     reach = int(rng.integers(round(1.5 * fps), round(2.5 * fps)))
     close = round(0.6 * fps)
     lift = int(rng.integers(round(0.9 * fps), round(1.5 * fps)))
+    noise = rng.normal(0.0, _NOISE, (reach + close + lift, len(HOME)))
+    start = home if start_pose is None else np.asarray(start_pose, np.float64)
     closed = target.copy()
     closed[5] = 0.0
     lifted[5] = 0.0
     action = np.concatenate(
-        [_min_jerk(home, target, reach), _min_jerk(target, closed, close), _min_jerk(closed, lifted, lift)]
+        [_min_jerk(start, target, reach), _min_jerk(target, closed, close), _min_jerk(closed, lifted, lift)]
     )
     state = np.concatenate([np.repeat(action[:1], _LAG, axis=0), action[:-_LAG]])
     state[:, 5] = np.maximum(state[:, 5], _GRASPED)  # the object stops the fingers
-    state = state + rng.normal(0.0, _NOISE, state.shape)
+    state = state + noise
     frames = len(action)
     return EpisodeData(
         index=index,
         declared_length=frames,
         timestamp=np.arange(frames, dtype=np.float32).astype(np.float64) / fps,
         frame_index=np.arange(frames, dtype=np.int64),
-        values=MappingProxyType({STATE: state, ACTION: action}),
+        values=MappingProxyType({STATE: state, ACTION: action, **_success(frames, success_labels)}),
     )
 
 
-def synthetic_dataset(n_episodes: int = 20, *, seed: int = 0, fps: float = 30.0) -> DoctorDataset:
+def _success(frames: int, labelled: bool) -> dict[str, FloatArray]:
+    if not labelled:
+        return {}
+    column = np.zeros((frames, 1))
+    column[-1] = 1.0
+    return {SUCCESS: column}
+
+
+def synthetic_dataset(
+    n_episodes: int = 20, *, seed: int = 0, fps: float = 30.0, success_labels: bool = False
+) -> DoctorDataset:
     """Build a clean SO-101 dataset that passes every check.
 
     Args:
         n_episodes: Number of episodes.
         seed: Seed of the generator; the same seed gives the same dataset.
         fps: Frame rate.
+        success_labels: Add LeRobot's `next.success` column (every episode succeeds on its last frame), so
+            D9 runs instead of being skipped.
 
     Returns:
         The dataset, labelled `synthetic://so101-pick?seed=<seed>`.
     """
     rng = np.random.default_rng(seed)
-    episodes = tuple(synthetic_episode(index, rng, fps=fps) for index in range(n_episodes))
+    # start poses come from their own stream, so the motions match those of earlier versions
+    starts = np.asarray(HOME) + np.pad(
+        np.random.default_rng([seed, 1]).uniform(-_START_NOISE, _START_NOISE, (n_episodes, 5)),
+        ((0, 0), (0, 1)),
+    )
+    episodes = tuple(
+        synthetic_episode(index, rng, fps=fps, start_pose=starts[index], success_labels=success_labels)
+        for index in range(n_episodes)
+    )
     joint = FeatureSpec(dtype="float32", shape=(len(JOINT_NAMES),), names=JOINT_NAMES)
     scalar = FeatureSpec(dtype="float32", shape=(1,), names=None)
     counter = FeatureSpec(dtype="int64", shape=(1,), names=None)
@@ -102,6 +140,8 @@ def synthetic_dataset(n_episodes: int = 20, *, seed: int = 0, fps: float = 30.0)
         "index": counter,
         "task_index": counter,
     }
+    if success_labels:
+        features[SUCCESS] = FeatureSpec(dtype="bool", shape=(1,), names=None)
     source = f"synthetic://so101-pick?seed={seed}"
     return DoctorDataset(
         source=source,
