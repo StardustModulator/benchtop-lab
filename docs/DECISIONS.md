@@ -295,10 +295,12 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     included), the moving jaw is `moving_jaw_so101_v1`. Defining them by body rather than by geom-name
     prefix keeps every upstream collision primitive, including the unnamed collision meshes.
   - **Grasped** (`benchtop_sim.grasp`): both jaws touch the object, the jaws *pinch* it (some fixed-jaw and
-    some moving-jaw contact normal are more than 135° apart; a real grasp measures 180°), it does not touch
+    some moving-jaw contact normal are more than 135° apart, adjustable per call), it does not touch
     the table top, and its lowest point is more than `min_clearance_m` (default 0) above the top of the
     surface passed as `table`. The pinch rejects an object perched on the outside of the open gripper, on the
-    palm box and the moving jaw's hinge (both jaws touch, both push upwards; found in review). The height test
+    palm box and the moving jaw's hinge (both jaws touch, both push upwards; found in review). Flat-sided
+    objects between the jaw faces measure 180°; off-centre balls measured about 140–175° while held, and
+    below 135° only once they were already slipping out (S10 probes). The height test
     rejects an object that tunnelled below the table while still between the jaws. An object squeezed by
     both jaws while it also rests on another object (stacking) still counts.
   - **Released** means no collision geom of the *whole arm* (`subtree("base")`) touches the object, stricter
@@ -308,7 +310,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     body's frame (a randomised bin or goal marker). Their height limits are the placement's height
     threshold. Containment tests the object's centre, or with `whole=True` every geom's extent
     (`benchtop_sim.extent`): points grown by a radius, exact for boxes, spheres and capsules at any
-    orientation, slightly strict for cylinders and ellipsoids, bounding-box corners for meshes. A convex
+    orientation; a cylinder is the prism over a 32-gon around each end (ends exact, rim at most 0.5 % of the
+    radius too wide); an ellipsoid and a mesh use their local bounding box. A convex
     region contains such an extent exactly when it contains every point after shrinking by the radius.
     Heights (the lowest point of an object, the top of a surface) are exact for every primitive shape at any
     orientation. Placement checks use `whole=True`, and regions that sit on a surface reach 1 mm below it:

@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M1 Sim core, M3 Experts and demos and M4 Grader (parallel lanes; M0 Foundations complete) |
-| Next session | **S08 · LeRobot integration proof** (sim lane) and **S25 · Suite runner** (grader lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
-| Sessions done | 10 / 70 (S01–S07, S17, S23, S24; + 0 contingency used of ~7) |
-| Percent complete | 14.3% |
-| Estimated sessions remaining | 60 |
-| Estimated build time remaining | ~12 five-hour usage windows (60 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S24 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M1 Sim core, M2 Task suite, M3 Experts and demos and M4 Grader (parallel lanes; M0 Foundations complete) |
+| Next session | **S08 · LeRobot integration proof** (sim lane), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives) and **S25 · Suite runner** (grader lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
+| Sessions done | 11 / 70 (S01–S07, S10, S17, S23, S24; + 0 contingency used of ~7) |
+| Percent complete | 15.7% |
+| Estimated sessions remaining | 59 |
+| Estimated build time remaining | ~12 five-hour usage windows (59 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S10 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 3/5 | in progress |
-| M2 Task suite | S10–S16 | 0/7 | not started |
+| M2 Task suite | S10–S16 | 1/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 0/5 | not started |
@@ -112,6 +112,79 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S10 · Contact and placement primitives — DONE
+- Date (IST): 2026-11-30 09:10–(see PR) (lane 2, in parallel with S08 in lane 1 and S24 in lane 3)
+- Branch / PR: `session/S10-contact-primitives` → PR (see below), landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_sim.contacts`: contact queries between named geoms, bodies and subtrees (`geom`, `body`,
+    `subtree`, a bare string = a body; resolved `GeomSet`s cached per model and recomputed when collision flags
+    change): `touching`, `contact_indices`, `touching_geoms`, `contacts_with`, `contact_normals` (pointing from
+    the pusher into the pushed), `normal_force` (newtons). Touching = an active contact (`exclude == 0`) with
+    distance ≤ 0; margin, gap and flex contacts never count. SO-101 groups `FIXED_JAW`, `MOVING_JAW`, `GRIPPER`,
+    `ROBOT`, `TABLE`.
+  - `benchtop_sim.grasp`: `grasp_check` / `is_grasped`: both jaws touch, the jaws *pinch* (contact normals
+    more than 135° apart), not touching the table, lowest point above the table top (or the surface passed as
+    `table`) by more than `min_clearance_m`; `GraspCheck` keeps every part for failure flags. `released`: no
+    collision geom of the whole arm touches the object (`by=GRIPPER` for the jaws only).
+  - `benchtop_sim.extent`: exact lowest and highest points of every primitive geom at any orientation, surface
+    tops, and point-plus-radius extents for containment (exact for boxes, spheres, capsules; cylinders within
+    0.5 % of the radius).
+  - `benchtop_sim.placement`: `BoxRegion` and `CylinderRegion` (world or body frame, so they follow a bin or a
+    goal marker), `in_region` (centre or `whole=True`), `object_position`, `object_speed`, and
+    `RestingTracker` (the spec's `is_resting`: instantaneous and displacement speed both < 1 cm/s for 10
+    consecutive steps by default).
+  - `benchtop_sim.stages`: `HoldWindow` (n consecutive updates) and `StageMachine` (ordered stages, several in
+    one step, never un-reached, first-reached step per stage).
+  - `benchtop_sim.constructed`: helpers for constructed-state tests: `set_object_pose` (with velocities),
+    `set_arm`, `control_steps`, `grasp_in_air` (a physical two-jaw grasp: close the gripper on an object with
+    gravity off, other objects put back), `Snapshot` (MuJoCo's full integration state; replays bit for bit)
+    and `CONTACT_SCENE` (cube, ball, goal marker).
+  - ADR-018 (the definitions and their edge cases), ARCHITECTURE §3 bullet, API reference sections.
+- Acceptance: primitives checked on constructed and physically simulated states, positive and adversarial,
+  including thrown (in flight through the region, apex with zero velocity, teleported between steps), tunnelling
+  (held cube below the table surface, cube below the table, cube sunk 5 mm) and held-above (grasp above the
+  region; held still inside it; a cube perched on the outside of the open gripper) cases: 130 tests across
+  `test_contacts`, `test_grasp`, `test_extent`, `test_placement`, `test_stages`, `test_success_scenarios`,
+  `test_constructed` (the milestone asks for ≥ 20). The five new modules have 100% line and branch coverage.
+- Measured (S10 build machine, `timeit`): grasp check ~50 µs, release check ~20 µs, whole-object region test
+  ~18 µs per call; the env's state-only step was ~100 µs (S07), so a pick-and-place check costs well under
+  the 2,000 steps/s budget.
+- Dependencies added: none.
+- Tests: 1896/1896 fast (coverage 99.20%; the six new modules 100% line and branch), slow 13/13, render
+  20/20 (`MUJOCO_GL=egl`); the S10 tests pass three runs in a row; `ruff`, `ruff format`, `mypy --strict`,
+  `lint-imports` (4/4 kept), `mkdocs build --strict` + `check_site`, `uv lock --check` and pre-commit clean.
+- Reviewer: first pass CHANGES REQUIRED, 2 Must fix, 7 Should fix, 7 nits. Must fix: (1) a cube perched on
+  the palm box and the moving jaw's hinge of the open gripper touched both jaws and counted as grasped: a grasp
+  now needs a pinch (opposing contact normals; the reproducer is a regression test); (2) rotated spheres and
+  cylinders were measured by their bounding-box corners (a rolled ball 1 cm up read as below the table): new
+  `extent` module with exact heights and exact sphere/capsule extents, tested against densely sampled
+  surfaces at random orientations. Should fix, all done: clearance from the surface passed as `table`; region
+  floor 1 mm below the table and a sunk-5 mm case; flex and gap-excluded contacts filtered and tested;
+  PROGRESS entry. Nits done except caching the region frame lookup (performance only). Second, focused pass: both Must fixes confirmed resolved (pinch
+  normals, height formulas, inset logic checked against MuJoCo 4.0.1), 1 new Must fix: a cylinder's extent was
+  its enclosing capsule, so an upright puck never passed `whole=True`; cylinders are now the prism over a
+  circumscribed 32-gon at each end (regression tests: a settled puck, one poking out, one on its side). Should
+  fix done: ellipsoids use their bounding box; ADR-018 states the measured pinch angles; a positive test of an
+  off-centre ball pinched at ~142° and the new per-call `min_pinch_angle_deg`. Nits done: `grasp_in_air`
+  matches other objects by body and takes an `offset` towards the fingertips; what counts as held is stated;
+  `contact_normals` ignores contacts inside `onto`; ARCHITECTURE line wrapped.
+- Next: S11 `push` and `pick_lift` (task lane), S08 (sim lane), S25 (grader lane).
+- Blockers: none.
+- Notes for next session:
+  - Compose task checks from the primitives: grasp `is_grasped(model, data, "cube")`; placement
+    `in_region(..., whole=True) and resting and released(...)` with a `RestingTracker("cube")` reset in
+    `begin_episode` and updated once per `evaluate`; stages with a `StageMachine(self.stages)`. Use
+    `GraspCheck` fields for failure flags (e.g. a drop = grasped earlier, not now, not placed).
+  - Regions on a surface should reach 1 mm below it (soft contacts sink a resting cube ~0.1 mm). Use a body
+    frame (`frame="bin"`) for randomised bins and goal markers.
+  - Moving a static geom (the table) at runtime does not move its collision bounds: recompile the scene
+    (`build_spec(scene)`, edit, `compile()`), then `Snapshot.restore` into the new model.
+  - `grasp_in_air(model, data, obj, arm)` gives a real two-jaw grasp for tests at any reachable arm pose; a
+    3 cm cube closes at gripper ≈ 17 (LeRobot units) with ~1.7 mm jaw penetration.
+  - MuJoCo ignores runtime edits of `geom_margin` for collision detection; use `opt.o_margin` with
+    `mjENBL_OVERRIDE`, or compile the margin in.
+- Usage: stopped early due to usage limit? no
 
 ### S24 · Statistics — DONE
 - Date (IST): 2026-11-29 21:45–22:45 (lane 2, in parallel with S06 and S23); resumed 2026-11-30 07:39–09:40
