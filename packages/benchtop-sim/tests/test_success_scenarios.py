@@ -10,6 +10,8 @@ region, throwing it through the region, and pushing it in without a grasp do not
 
 from __future__ import annotations
 
+import math
+
 import mujoco
 import pytest
 
@@ -24,6 +26,7 @@ from benchtop_sim.constructed import (
 )
 from benchtop_sim.grasp import is_grasped, released
 from benchtop_sim.placement import BoxRegion, RestingTracker, in_region, object_position
+from benchtop_sim.scene import ObjectSpec, SceneSpec
 from benchtop_sim.so101 import HOME
 from benchtop_sim.stages import StageMachine
 from benchtop_sim.units import lerobot_to_ctrl
@@ -174,3 +177,36 @@ def test_a_cube_that_fell_through_the_table_is_not_in_the_region(
     assert not in_region(scene_model, scene_data, "cube", BIN)
     assert released(scene_model, scene_data, "cube")
     assert not is_grasped(scene_model, scene_data, "cube")
+
+
+def _puck_scene() -> tuple[mujoco.MjModel, mujoco.MjData]:
+    puck = ObjectSpec("puck", "cylinder", (0.02, 0.01), pos=(0.27, 0.0, 0.0099))
+    model = SceneSpec(objects=(puck,)).build()
+    data = mujoco.MjData(model)
+    set_arm(model, data)
+    return model, data
+
+
+def test_an_upright_puck_settled_in_the_region_is_wholly_inside() -> None:
+    model, data = _puck_scene()
+    control_steps(model, data, 30)
+    assert in_region(model, data, "puck", BIN, whole=True)
+    # Moved so its rim pokes 1 cm out of the region's side: no longer wholly inside.
+    set_object_pose(model, data, "puck", (0.27, BIN.half_size[1] - 0.01, 0.0099))
+    assert in_region(model, data, "puck", BIN)
+    assert not in_region(model, data, "puck", BIN, whole=True)
+
+
+def test_a_puck_lying_on_its_side_fits_by_its_true_size() -> None:
+    model, data = _puck_scene()
+    side = (math.cos(math.pi / 4), math.sin(math.pi / 4), 0.0, 0.0)  # axis along world y
+    set_object_pose(model, data, "puck", (0.27, 0.0, 0.0199), side)
+    snug = BoxRegion(center=(0.27, 0.0, 0.02), half_size=(0.0201, 0.0101, 0.0202))
+    assert in_region(model, data, "puck", snug, whole=True)
+    assert not in_region(
+        model,
+        data,
+        "puck",
+        BoxRegion(center=(0.27, 0.0, 0.02), half_size=(0.0201, 0.0099, 0.0202)),
+        whole=True,
+    )

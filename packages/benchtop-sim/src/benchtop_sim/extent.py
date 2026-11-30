@@ -10,10 +10,12 @@ make them look larger.
 **Extents** describe a geom for containment in a convex region as a set of points inflated by a radius
 (`Extent`): the shape lies inside "every point, grown into a ball of that radius". This is exact for boxes
 (their eight corners, radius 0), spheres (the centre, radius r) and capsules (the two cap centres, radius
-r). Cylinders use the capsule around them and ellipsoids the sphere around them, so they can only look
-larger; meshes and other geoms use their bounding-box corners. A convex region contains the whole extent
-exactly when it contains every point after shrinking by the radius, which is how
-`benchtop_sim.placement.in_region(..., whole=True)` tests it.
+r). A cylinder is the prism over a 32-gon drawn around each end cap (radius 0): its ends are exact and its
+rim reaches at most 0.5 % of the radius further out (0.1 mm for a 2 cm puck). An ellipsoid is its local
+bounding box (exact along its axes; only the box's corners lie outside it). Meshes and other geoms use the
+corners of their local bounding box. A convex region contains the whole extent exactly when it contains
+every point after shrinking by the radius, which is how `benchtop_sim.placement.in_region(..., whole=True)`
+tests it.
 
 Examples:
     >>> import mujoco
@@ -64,6 +66,13 @@ _CORNERS: Final[FloatArray] = np.array(
     [[sx, sy, sz] for sx in (-1.0, 1.0) for sy in (-1.0, 1.0) for sz in (-1.0, 1.0)]
 )
 _CORNERS.setflags(write=False)
+_RIM_SIDES: Final[int] = 32
+# Unit circle points of a 32-gon whose edges touch the circle, so the polygon contains it.
+_ANGLES = np.arange(_RIM_SIDES) * (2.0 * math.pi / _RIM_SIDES)
+_RIM: Final[FloatArray] = np.stack([np.cos(_ANGLES), np.sin(_ANGLES)], axis=1) / math.cos(
+    math.pi / _RIM_SIDES
+)
+_RIM.setflags(write=False)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -74,7 +83,7 @@ class Extent:
         points: World positions, shape `(k, 3)`.
         radius: Inflation radius, metres (0 for boxes and bounding boxes).
         exact: `True` when the extent is the shape itself (box, sphere, capsule), `False` when it encloses
-            the shape with some room (cylinder, ellipsoid, mesh and other geoms).
+            the shape with a little room (cylinder, ellipsoid, mesh and other geoms; module docstring).
     """
 
     points: FloatArray
@@ -134,13 +143,19 @@ def geom_extent(model: mujoco.MjModel, data: mujoco.MjData, geom: int) -> Extent
     rot = _axes(data, geom)
     if kind == _G.mjGEOM_SPHERE:
         return Extent(centre[None, :].copy(), float(size[0]), exact=True)
-    if kind in (_G.mjGEOM_CAPSULE, _G.mjGEOM_CYLINDER):
+    if kind == _G.mjGEOM_CAPSULE:
         half = rot[:, 2] * size[1]
-        return Extent(np.stack([centre - half, centre + half]), float(size[0]), kind == _G.mjGEOM_CAPSULE)
-    if kind == _G.mjGEOM_ELLIPSOID:
-        return Extent(centre[None, :].copy(), float(size.max()), exact=False)
-    if kind == _G.mjGEOM_BOX:
+        return Extent(np.stack([centre - half, centre + half]), float(size[0]), exact=True)
+    if kind == _G.mjGEOM_CYLINDER:
+        rim = _RIM * size[0]
+        local = np.concatenate(
+            [np.column_stack([rim, np.full(_RIM_SIDES, end * size[1])]) for end in (-1.0, 1.0)]
+        )
+        exact = False
+    elif kind == _G.mjGEOM_BOX:
         local, exact = _CORNERS * size, True
+    elif kind == _G.mjGEOM_ELLIPSOID:
+        local, exact = _CORNERS * size, False
     else:
         aabb = np.asarray(model.geom_aabb[geom], dtype=np.float64)
         local, exact = aabb[:3] + _CORNERS * aabb[3:], False
