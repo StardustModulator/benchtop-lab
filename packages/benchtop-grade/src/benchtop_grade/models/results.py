@@ -17,7 +17,9 @@ from pydantic import AfterValidator, AwareDatetime, Field, JsonValue, StringCons
 
 from benchtop_core.fingerprint import EnvironmentFingerprint
 from benchtop_core.schema import Location, StrictModel, VersionedModel, raise_problems
+from benchtop_core.stats import Interval, newcombe_interval, wilson_interval
 from benchtop_grade.models._common import (
+    BOUND_TOLERANCE,
     TOLERANCE,
     Count,
     FailureCategory,
@@ -139,8 +141,10 @@ class SuiteResult(StrictModel):
         n: Number of episodes.
         successes: Number of successful episodes.
         rate: Success rate, `successes / n`.
-        lb95: Lower bound of the 95% Wilson interval of the success rate.
-        ub95: Upper bound of the 95% Wilson interval.
+        lb95: Lower bound of the 95% Wilson interval of the success rate, as
+            `benchtop_core.stats.wilson_interval(successes, n)` computes it (to within 1e-4, so four decimals
+            suffice).
+        ub95: Upper bound of the 95% Wilson interval, to the same precision.
         stage_funnel: Every task stage in order, with how many episodes entered it. Required whenever an
             episode reached a stage; each `stage_reached` must be listed, and a success reaches the last one.
         taxonomy_counts: Failure category → number of failed episodes in it (zero counts may be left out).
@@ -180,6 +184,15 @@ class SuiteResult(StrictModel):
             problems.append(f"rate is {self.rate} but successes / n is {self.successes / self.n}")
         if not self.lb95 - TOLERANCE <= self.rate <= self.ub95 + TOLERANCE:
             problems.append(f"the interval [{self.lb95}, {self.ub95}] does not contain the rate {self.rate}")
+        if self.successes <= self.n == len(self.episodes) and (
+            mismatch := _bound_mismatch(
+                ("lb95", "ub95"),
+                (self.lb95, self.ub95),
+                wilson_interval(self.successes, self.n),
+                f"the 95% Wilson interval of {self.successes}/{self.n}",
+            )
+        ):
+            problems.append(f"{mismatch}; recompute it with benchtop_core.stats.wilson_interval")
         categories = Counter(e.failure_category for e in self.episodes if e.failure_category is not None)
         if {k: v for k, v in self.taxonomy_counts.items() if v} != dict(categories):
             problems.append(
@@ -327,6 +340,37 @@ class Results(VersionedModel):
             if abs(suite.rate - rate) > TOLERANCE:
                 return [f"{where}: rate of `{name}` is {rate} but its suite result says {suite.rate}"]
             sides.append(suite)
-        if sides[0].seeds != sides[1].seeds:
+        a, b = sides
+        if a.seeds != b.seeds:
             return [f"{where}: the two policies ran different seeds; compare them on the same seeds"]
+        if mismatch := _bound_mismatch(
+            ("diff_lb95", "diff_ub95"),
+            (comparison.diff_lb95, comparison.diff_ub95),
+            newcombe_interval(a.successes, a.n, b.successes, b.n),
+            f"the 95% Newcombe interval of {a.successes}/{a.n} minus {b.successes}/{b.n}",
+        ):
+            return [f"{where}: {mismatch}; recompute it with benchtop_core.stats.newcombe_interval"]
         return []
+
+
+def _bound_mismatch(
+    names: tuple[str, str], stored: tuple[float, float], expected: Interval, what: str
+) -> str | None:
+    """Say how stored interval bounds differ from the recomputed interval, or return `None` if they agree.
+
+    Args:
+        names: Field names of the lower and upper bound.
+        stored: The stored lower and upper bound.
+        expected: The interval recomputed from the counts.
+        what: What `expected` is, e.g. "the 95% Wilson interval of 6/10".
+
+    Returns:
+        `None` when both bounds are within `BOUND_TOLERANCE` of `expected`, otherwise one clause naming
+        the stored and the expected bounds (to four decimals).
+    """
+    if all(abs(s - e) <= BOUND_TOLERANCE for s, e in zip(stored, (expected.low, expected.high), strict=True)):
+        return None
+    low, high = stored
+    return (
+        f"{names[0]}, {names[1]} are [{low}, {high}] but {what} is [{expected.low:.4f}, {expected.high:.4f}]"
+    )

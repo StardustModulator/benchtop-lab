@@ -99,7 +99,7 @@
           "type": "number"
         },
         "diff_lb95": {
-          "description": "Lower bound of the 95% Newcombe interval of the difference.",
+          "description": "Lower bound of the 95% Newcombe interval of the difference, as `benchtop_core.stats.newcombe_interval` computes it from the two suite results (to within 1e-4).",
           "maximum": 1.0,
           "minimum": -1.0,
           "title": "Diff Lb95",
@@ -958,14 +958,14 @@
           "type": "number"
         },
         "lb95": {
-          "description": "Lower bound of the 95% Wilson interval of the success rate.",
+          "description": "Lower bound of the 95% Wilson interval of the success rate, as `benchtop_core.stats.wilson_interval(successes, n)` computes it (to within 1e-4, so four decimals suffice).",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Lb95",
           "type": "number"
         },
         "ub95": {
-          "description": "Upper bound of the 95% Wilson interval.",
+          "description": "Upper bound of the 95% Wilson interval, to the same precision.",
           "maximum": 1.0,
           "minimum": 0.0,
           "title": "Ub95",

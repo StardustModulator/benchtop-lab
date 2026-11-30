@@ -34,7 +34,8 @@ class Comparison(StrictModel):
         rate_a: Success rate of `policy_a`.
         rate_b: Success rate of `policy_b`.
         diff: `rate_a - rate_b`.
-        diff_lb95: Lower bound of the 95% Newcombe interval of the difference.
+        diff_lb95: Lower bound of the 95% Newcombe interval of the difference, as
+            `benchtop_core.stats.newcombe_interval` computes it from the two suite results (to within 1e-4).
         diff_ub95: Upper bound of that interval. The policies differ only if it excludes zero.
     """
 
