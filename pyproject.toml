@@ -86,6 +86,9 @@ ignore = [
     "S603",           # subprocess calls without shell are reviewed case by case
 ]
 
+# Typographic characters the UI rules require (ui-excellence skill): dimensions, ranges, minus.
+allowed-confusables = ["×", "–", "−"]
+
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 

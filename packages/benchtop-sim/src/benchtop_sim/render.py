@@ -18,7 +18,11 @@ if TYPE_CHECKING:
     import numpy as np
     import numpy.typing as npt
 
-__all__ = ["CameraRenderer"]
+__all__ = ["CameraRenderer", "RenderingUnavailableError", "open_renderer"]
+
+
+class RenderingUnavailableError(RuntimeError):
+    """No offscreen OpenGL context could be created (no `MUJOCO_GL` backend that works here)."""
 
 
 class CameraRenderer:
@@ -68,7 +72,8 @@ class CameraRenderer:
             A new `(height, width, 3)` `uint8` RGB image.
 
         Raises:
-            RuntimeError: If the renderer was closed, or no offscreen OpenGL context can be created.
+            RuntimeError: If the renderer was closed.
+            RenderingUnavailableError: If no offscreen OpenGL context can be created.
         """
         if self._closed:
             raise RuntimeError("This renderer was closed; create the environment again to render.")
@@ -86,12 +91,21 @@ class CameraRenderer:
             renderer.close()
 
     def _open(self) -> mujoco.Renderer:
-        try:
-            return mujoco.Renderer(self._model, height=self._height, width=self._width)
-        except Exception as error:  # MuJoCo raises plain exceptions for GL failures.
-            backend = os.environ.get("MUJOCO_GL", "<unset>")
-            raise RuntimeError(
-                f"Could not create an offscreen OpenGL context for rendering (MUJOCO_GL={backend}): {error}. "
-                "On a headless Linux machine set MUJOCO_GL=egl (or MUJOCO_GL=osmesa without a GPU) before "
-                "starting Python, then run `uv run benchtop doctor` to check rendering."
-            ) from error
+        return open_renderer(self._model, height=self._height, width=self._width)
+
+
+def open_renderer(model: mujoco.MjModel, height: int, width: int) -> mujoco.Renderer:
+    """Create a `mujoco.Renderer`, explaining a missing OpenGL backend.
+
+    Raises:
+        RenderingUnavailableError: If no offscreen OpenGL context can be created.
+    """
+    try:
+        return mujoco.Renderer(model, height=height, width=width)
+    except Exception as error:  # MuJoCo raises plain exceptions for GL failures.
+        backend = os.environ.get("MUJOCO_GL", "<unset>")
+        raise RenderingUnavailableError(
+            f"Could not create an offscreen OpenGL context for rendering (MUJOCO_GL={backend}): {error}. "
+            "On a headless Linux machine set MUJOCO_GL=egl (or MUJOCO_GL=osmesa without a GPU) before "
+            "starting Python, then run `uv run benchtop doctor` to check rendering."
+        ) from error
