@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""How findings become a 0 to 100 score (ADR-018). Pure functions, shared by the runner and the report model.
+"""How findings become a 0 to 100 score (ADR-019). Pure functions, shared by the runner and the report model.
 
 The score starts at 100. Each check that ran owns a share of it proportional to its `weight`, and loses a
 fraction of that share, its *penalty*, decided by its findings as a whole:

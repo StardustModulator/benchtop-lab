@@ -329,7 +329,7 @@ erDiagram
 n_frames, features}, config, score, checks[{check_id, title, weight, status, penalty, skipped_reason}],
 findings[{check_id, severity, title, detail, episodes[], fix, docs_url}], plots[]}`, validated by
 `benchtop_data.models.DoctorReport`. Statuses, penalties and the score are recomputed on load; the scoring rule
-is ADR-018.
+is ADR-019.
 
 ### 5.4 Real evaluation log
 

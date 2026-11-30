@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Scoring rules (ADR-018): penalties per finding, per check, and the 0 to 100 score."""
+"""Scoring rules (ADR-019): penalties per finding, per check, and the 0 to 100 score."""
 
 import math
 
@@ -36,7 +36,7 @@ def test_warnings_cost_the_floor_plus_the_share_of_episodes_they_name() -> None:
 
 
 def test_splitting_a_problem_into_findings_changes_nothing() -> None:
-    """ADR-018: one episode idle at both ends costs the same as one finding naming it once."""
+    """ADR-019: one episode idle at both ends costs the same as one finding naming it once."""
     once = check_penalty([(W, (4,))], 20)
     assert check_penalty([(W, (4,)), (W, (4,))], 20) == once
     assert check_penalty([(W, (4,)), (W, ()), (INFO, (5,))], 20) == once
