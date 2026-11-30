@@ -17,6 +17,12 @@ description: API reference for the benchtop_core package.
     options:
       heading_level: 3
 
+## Statistics
+
+::: benchtop_core.stats
+    options:
+      heading_level: 3
+
 ## Errors
 
 ::: benchtop_core.errors

@@ -13,10 +13,10 @@
     return text ? "Table: " + text + " (scrolls sideways)" : "Table (scrolls sideways)";
   }
 
-  // Make `element` focusable while it overflows. Only attributes this script added are ever removed, so
-  // anything Material itself marks focusable stays that way.
-  function toggle(element, attributes) {
-    const overflows = element.scrollWidth > element.clientWidth + 1;
+  // Make `element` focusable while it overflows (and `allowed` is not false). Only attributes this script added
+  // are ever removed, so anything Material itself marks focusable stays that way.
+  function toggle(element, attributes, allowed) {
+    const overflows = allowed !== false && element.scrollWidth > element.clientWidth + 1;
     if (overflows && !element.hasAttribute("tabindex")) {
       element.dataset.a11yScroll = "true";
       Object.keys(attributes).forEach(function (name) {
@@ -35,7 +35,13 @@
       toggle(wrapper, { tabindex: "0", role: "region", "aria-label": label(wrapper) });
     });
     // Code, display maths, diagrams and long tab bars scroll inside their own box on narrow screens.
-    document.querySelectorAll(".md-typeset :is(pre > code, .katex-display, .mermaid, .tabbed-labels)").forEach(function (box) {
+    document.querySelectorAll(".md-typeset :is(pre > code, div.arithmatex, .katex-display, .mermaid, .tabbed-labels)").forEach(function (box) {
+      // One tab stop per equation: skip the inner KaTeX box when its arithmatex wrapper already scrolls.
+      const wrapper = box.matches(".katex-display") ? box.closest("div.arithmatex") : null;
+      if (wrapper && wrapper.dataset.a11yScroll === "true") {
+        toggle(box, { tabindex: "0" }, false);
+        return;
+      }
       toggle(box, { tabindex: "0" });
     });
   }

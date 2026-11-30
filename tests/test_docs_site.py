@@ -544,6 +544,7 @@ def test_print_uses_the_light_palette_whatever_the_screen_theme() -> None:
 def test_wide_maths_and_diagrams_are_keyboard_scrollable_too() -> None:
     script = (DOCS / "assets/javascripts/a11y.js").read_text(encoding="utf-8")
     assert ".katex-display" in script
+    assert "div.arithmatex" in script, "the arithmatex wrapper scrolls too (axe, S24)"
     assert ".mermaid" in script
     assert ".tabbed-labels" in script
     assert "document.fonts.ready.then(update)" in script
@@ -572,3 +573,16 @@ def test_links_to_this_repository_point_at_files_that_exist(path: Path) -> None:
 def test_own_file_links_are_found_in_markdown_and_angle_brackets() -> None:
     text = f"see [CLAUDE.md]({REPO_URL}/blob/main/CLAUDE.md#rules) and <{REPO_URL}/tree/main/packages/>."
     assert OWN_FILE_LINK.findall(text) == ["CLAUDE.md", "packages/"]
+
+
+def test_table_cells_do_not_use_attribute_lists_on_plain_text() -> None:
+    # Regression (S24): `[0.40, 0.89]{ .interval }` in a table cell rendered the braces literally, because
+    # attr_list only attaches to an inline element. Tables use `<span class="interval">` instead.
+    attribute_list = re.compile(r"\{:?\s*\.[\w-]+[^}]*\}")
+    offenders = [
+        f"{page.relative_to(DOCS)}:{number}"
+        for page in sorted(DOCS.rglob("*.md"))
+        for number, line in enumerate(page.read_text(encoding="utf-8").splitlines(), start=1)
+        if line.lstrip().startswith("|") and attribute_list.search(re.sub(r"`[^`]*`", "", line))
+    ]
+    assert not offenders, f"attribute list on plain text in a table cell: {offenders}"

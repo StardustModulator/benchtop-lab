@@ -594,7 +594,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 /* assets/javascripts/a11y.js makes wide tables, code, maths and diagrams focusable for keyboard scrolling. */
-.md-typeset :is(.md-typeset__scrollwrap, pre > code, .katex-display, .mermaid, .tabbed-labels):focus-visible {
+.md-typeset :is(.md-typeset__scrollwrap, pre > code, div.arithmatex, .katex-display, .mermaid, .tabbed-labels):focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -603,7 +603,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   min-width: 0;
 }
 
-/* Numbers with their uncertainty: `0.82 [0.74, 0.88]{ .interval }` */
+/* Numbers with their uncertainty: `0.82 <span class="interval">[0.74, 0.88]</span>` */
 .md-typeset .interval {
   color: var(--color-text-muted);
   font-family: var(--font-mono);

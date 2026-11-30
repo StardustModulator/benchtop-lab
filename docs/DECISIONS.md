@@ -254,3 +254,25 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   declines D10, delete `ik_mink.py`, its tests and the extra (nothing else imports them) and record mink as
   dropped in PLAN §11; if the owner accepts, mark this ADR Accepted and add LGPL-3.0 (installed, unmodified
   libraries only) to the lists in `SECURITY.md`, `CONTRIBUTING.md` and the pull-request template.
+
+## ADR-017 · `results.json` interval bounds are recomputed on load (completes ADR-013)
+- Status: Accepted — 2026-11-30 (S24)
+- Context: ADR-013 left the Wilson and Newcombe bounds in `results.json` checked only to contain their
+  estimate, because the statistics module did not exist yet. With `benchtop_core.stats` (S24) an edited or
+  miscomputed bound can be caught like every other summary number. Bounds are often written rounded to four
+  decimals (report tables, hand-written examples), sometimes outward (a lower bound rounded down).
+- Decision: loading a `SuiteResult` recomputes `wilson_interval(successes, n)` and loading `Results`
+  recomputes each comparison's `newcombe_interval(a.successes, a.n, b.successes, b.n)` (policy A minus
+  policy B, from the two suite results). Stored bounds must be within `BOUND_TOLERANCE = 1e-4` of the
+  recomputed ones; otherwise the file is refused with the stored and the expected bounds and the function to
+  recompute them with. The level is `RESULTS_CONFIDENCE = 0.95`, as the field names promise, so bounds at
+  another confidence level are refused; so are bounds from another method (such as Wald) at the episode counts
+  Benchtop uses. The methods converge as `n` grows (at a 50% rate, Wald and Wilson differ by 0.0018 at 100
+  episodes but by only 0.00006 at 1,000), so the check cannot tell them apart on very large suites; there the
+  stored bound is within the rounding slack of the right one anyway. The schema shape is unchanged, so `schema_version` stays 1: no results files exist outside the
+  repository yet, and every committed example already carries Wilson/Newcombe bounds.
+- Consequences: producers (S25 runner, S28 grading) must take bounds from `benchtop_core.stats`, never compute
+  them separately. Because the slack also admits a bound rounded inward (a lower bound up to 0.0001 above the
+  exact one), criteria such as `success_lb95 >= 0.60` are evaluated on the recomputed bounds, never on stored,
+  possibly rounded ones (S28). A future change of interval method or confidence level is a schema change
+  (new version and migration), not a silent edit.
