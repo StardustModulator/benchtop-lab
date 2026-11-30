@@ -65,6 +65,11 @@ def test_round_trip_through_json(clean: DoctorDataset) -> None:
         "D8",
         "D9",
         "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
     ]
     again = _parse(_doc(report))
     assert again == report

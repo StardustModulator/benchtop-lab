@@ -7,7 +7,15 @@ from collections.abc import Sequence
 from pathlib import PurePath
 from typing import Final
 
-__all__ = ["delete_command", "episode_list", "number", "plural", "verb"]
+__all__ = [
+    "delete_command",
+    "episode_list",
+    "number",
+    "plural",
+    "quantile_stats_command",
+    "recompute_stats_command",
+    "verb",
+]
 
 _LISTED: Final = 8
 
@@ -63,3 +71,26 @@ def delete_command(repo_id: str | None, path: str | None, episodes: Sequence[int
         f"lerobot-edit-dataset {source} --operation.type delete_episodes "
         f'--operation.episode_indices "[{indices}]"'
     )
+
+
+def _source(repo_id: str | None, path: str | None, *, flag: str = "--repo_id", root: str = "--root") -> str:
+    if repo_id:
+        return f"{flag} {shlex.quote(repo_id)}"
+    name = PurePath(path or "dataset").name or "dataset"
+    return f"{flag} {shlex.quote('local/' + name)} {root} {shlex.quote(path or '.')}"
+
+
+def recompute_stats_command(repo_id: str | None, path: str | None) -> str:
+    """The LeRobot 0.7 command that recomputes `meta/stats.json` from the data, in place."""
+    source = _source(repo_id, path)
+    target = source.split()[1]
+    return (
+        f"lerobot-edit-dataset {source} --new_repo_id {target} --operation.type recompute_stats "
+        "--operation.overwrite true"
+    )
+
+
+def quantile_stats_command(repo_id: str | None, path: str | None) -> str:
+    """The LeRobot 0.7 command that adds quantiles (q01 … q99) to `meta/stats.json`."""
+    source = _source(repo_id, path, flag="--repo-id", root="--root")
+    return f"python -m lerobot.scripts.augment_dataset_quantile_stats {source}"

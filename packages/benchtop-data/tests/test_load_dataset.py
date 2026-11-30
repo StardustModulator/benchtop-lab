@@ -89,7 +89,13 @@ def test_a_clean_lerobot_dataset_scores_100(written: Path) -> None:
     assert report.score == 100, [f.title for f in report.findings]
     assert report.dataset.path == str(written)
     assert report.dataset.n_episodes == N_EPISODES
-    assert [c.status for c in report.checks] == ["passed"] * len(REGISTRY)
+    cameraless = {"D13", "D14", "D15"}
+    assert [c.status for c in report.checks if c.check_id not in cameraless] == ["passed"] * (
+        len(REGISTRY) - len(cameraless)
+    )
+    assert {c.check_id: c.skipped_reason for c in report.checks if c.check_id in cameraless} == dict.fromkeys(
+        cameraless, "the dataset has no cameras"
+    )
 
 
 def test_the_dataset_is_not_modified(written: Path) -> None:
@@ -154,6 +160,7 @@ class _FakeView:
             codebase_version="v3.0", fps=30, robot_type="so_follower", total_episodes=3, total_frames=6
         )
         self.asked: list[str] = []
+        self.stats = {"observation.state": {"mean": np.zeros(6, np.float32)}}
 
     def columns(self, names: list[str]) -> dict[str, np.ndarray[tuple[int, ...], np.dtype[np.generic]]]:
         self.asked = list(names)
@@ -185,6 +192,10 @@ def test_from_view_groups_rows_by_episode_in_index_order() -> None:
         (2, 1, None),
     ]
     assert dataset.episodes[1].values["observation.state"][:, 0].tolist() == [2.0, 3.0, 4.0]
+    assert dataset.stats is not None
+    assert dataset.stats["observation.state"]["mean"].dtype == np.float64
+    assert not dataset.has_video
+    assert dataset.camera_names == ("observation.images.front",)
     frames = dataset.episodes[1].frame_index
     assert frames is not None
     assert frames.tolist() == [0, 1, 2]
