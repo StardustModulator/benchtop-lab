@@ -7,7 +7,10 @@ test at the end writes a real sweep video.
 """
 
 import json
+import os
 import re
+import subprocess
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -341,3 +344,97 @@ def test_view_renders_a_real_sweep_video(tmp_path: Path) -> None:
     assert frames.shape[0] > 300  # the whole sweep, unless the task happened to succeed
     assert float(frames.std()) > 5.0  # a scene, not a blank frame
     assert not np.array_equal(frames[0], frames[len(frames) // 2])  # the arm moved
+
+
+# --- review regressions (S09)
+
+
+@pytest.mark.parametrize(
+    "manifest", ["[]", '{"files": ["a"]}', '{"files": {"a": 1}}', "not json", None], ids=str
+)
+def test_verify_rejects_malformed_manifests_without_a_traceback(tmp_path: Path, manifest: str | None) -> None:
+    target = tmp_path / "benchtop_export.json"
+    if manifest is None:
+        target.mkdir()  # a folder where the manifest should be
+    else:
+        target.write_text(manifest)
+    result = invoke(["verify", str(tmp_path)])
+    assert result.exit_code == 1
+    assert isinstance(result.exception, SystemExit)
+    assert "is not an EnvHub export" in result.output
+
+
+def test_verify_hint_names_the_task_and_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "exp"
+    assert invoke(["export", "reach", "--out", str(folder)]).exit_code == 0
+    (folder / "env.py").write_text("# changed\n")
+    changed = " ".join(invoke(["verify", str(folder)]).output.split())
+    assert f"Export it again: benchtop envs export reach --out {folder} --overwrite" in changed
+    (folder / "extra.txt").write_text("added\n")
+    added = " ".join(invoke(["verify", str(folder)]).output.split())
+    assert "Move the files that are not in the manifest out of the folder" in added
+    # and the suggested command then works
+    (folder / "extra.txt").unlink()
+    assert invoke(["export", "reach", "--out", str(folder), "--overwrite"]).exit_code == 0
+    assert invoke(["verify", str(folder)]).exit_code == 0
+
+
+def test_view_unknown_region_fails_before_anything_runs(fake_render: list[dict[str, Any]]) -> None:
+    result = invoke(["view", "reach", "--mode", "video", "--region", "moon"])
+    assert result.exit_code == 1
+    assert "Unknown --region 'moon'" in result.output
+    assert "in_distribution or extrapolation" in result.output
+    assert not fake_render
+
+
+def test_view_out_that_is_a_folder_is_an_error(tmp_path: Path, fake_render: list[dict[str, Any]]) -> None:
+    folder = tmp_path / "clip.mp4"
+    folder.mkdir()
+    result = invoke(["view", "reach", "--mode", "video", "--out", str(folder), "--overwrite"])
+    assert result.exit_code == 1
+    assert "is a folder" in result.output
+    assert not fake_render
+
+
+def test_view_window_says_video_options_are_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        view_module, "detect_display", lambda *_: view_module.DisplayCheck(True, "DISPLAY=:0")
+    )
+    monkeypatch.setattr(mujoco.viewer, "launch_passive", lambda *_: FakeViewer(frames=2))
+    monkeypatch.setattr("benchtop_lab.envs.view.time.sleep", lambda _: None)
+    result = invoke(["view", "reach", "--mode", "window", "--camera", "front"])
+    assert result.exit_code == 0, result.output
+    assert "the window ignores them" in " ".join(result.output.split())
+
+
+def test_task_prose_is_never_parsed_as_markup() -> None:
+    import dataclasses
+    import io
+
+    from benchtop_lab.console import make_console
+    from benchtop_lab.envs.present import print_task_info
+    from benchtop_sim.describe import describe_task
+
+    info = describe_task("reach")
+    metric = dataclasses.replace(info.metrics[0], description="Opening [bold]in[/bold] percent [open].")
+    region = dataclasses.replace(info.regions[0], description="Seeds [red]0-9[/red].")
+    info = dataclasses.replace(info, metrics=(metric,), regions=(region,), instruction="Press [b] then go.")
+    stream = io.StringIO()
+    print_task_info(info, make_console(stream, env={}))
+    text = " ".join(stream.getvalue().split())
+    assert "Opening [bold]in[/bold] percent [open]." in text
+    assert "Seeds [red]0-9[/red]." in text
+    assert "Press [b] then go." in text
+
+
+@pytest.mark.parametrize("args", [["show", "reach"], ["list"], ["show", "rech"]])
+def test_ascii_terminals_get_ascii_output(args: list[str]) -> None:
+    env = {**os.environ, "PYTHONIOENCODING": "ascii", "COLUMNS": "100", "NO_COLOR": "1"}
+    done = subprocess.run(
+        [sys.executable, "-m", "benchtop_lab", "envs", *args], capture_output=True, env=env, check=False
+    )
+    assert done.returncode in {0, 2}
+    out = done.stdout + done.stderr
+    out.decode("ascii")  # raises if anything is not ASCII
+    assert b"Traceback" not in out
+    assert b"?" not in out.replace(b"Did you mean 'reach'?", b"")  # no character was lost to "?"

@@ -156,7 +156,9 @@ def _check_target(out: Path, *, overwrite: bool) -> None:
             "replace it. Choose a new or empty folder."
         )
     if not overwrite:
-        raise FileExistsError(f"{out} already holds an EnvHub export; pass overwrite=True to replace it.")
+        raise FileExistsError(
+            f"{out} already holds an EnvHub export; set overwrite (the CLI's --overwrite) to replace it."
+        )
     try:
         listed = _read_manifest(out)
     except (ValueError, KeyError, TypeError) as error:
@@ -282,6 +284,7 @@ def verify(folder: str | os.PathLike[str]) -> list[str]:
 
     Raises:
         FileNotFoundError: If the folder has no manifest.
+        ValueError: If the manifest is not valid JSON or not a manifest.
     """
     root = Path(folder)
     listed = _read_manifest(root)
@@ -298,7 +301,16 @@ def verify(folder: str | os.PathLike[str]) -> list[str]:
 
 
 def _read_manifest(root: Path) -> dict[str, str]:
-    files: dict[str, str] = json.loads((root / MANIFEST_NAME).read_text(encoding="utf-8"))["files"]
+    """The manifest's `files` map. Raises `ValueError` for anything that is not a well-formed manifest."""
+    path = root / MANIFEST_NAME
+    if path.is_dir():
+        raise ValueError(f"{MANIFEST_NAME} is a folder, not a file")
+    data = json.loads(path.read_text(encoding="utf-8"))  # FileNotFoundError, or ValueError if not JSON
+    files = data.get("files") if isinstance(data, dict) else None
+    if not isinstance(files, dict) or not all(
+        isinstance(name, str) and isinstance(digest, str) for name, digest in files.items()
+    ):
+        raise ValueError(f"{MANIFEST_NAME} has no `files` map of file names to SHA-256 digests")
     return files
 
 

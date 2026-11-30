@@ -37,6 +37,8 @@ envs_app = typer.Typer(
 )
 
 _TASK_HELP = "Task name, e.g. reach (see: benchtop envs list)."
+_VIDEO_SIZE = (240, 320)
+"""Default `(height, width)` of each camera in `envs view` videos: small, because software GL is slow."""
 
 
 def _fail(what: str, *, cause: str = "", run: str = "", code: int = 1) -> NoReturn:
@@ -120,8 +122,12 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         list[str] | None,
         typer.Option(help="Camera for the video; repeat to tile several. Default: front and wrist."),
     ] = None,
-    height: Annotated[int, typer.Option(min=16, max=1080, help="Video height of each camera, pixels.")] = 240,
-    width: Annotated[int, typer.Option(min=16, max=1920, help="Video width of each camera, pixels.")] = 320,
+    height: Annotated[
+        int, typer.Option(min=16, max=1080, help="Video height of each camera, pixels.")
+    ] = _VIDEO_SIZE[0],
+    width: Annotated[
+        int, typer.Option(min=16, max=1920, help="Video width of each camera, pixels.")
+    ] = _VIDEO_SIZE[1],
     region: Annotated[
         str, typer.Option(help="Where the episode starts: in_distribution or extrapolation.")
     ] = ("in_distribution"),
@@ -139,6 +145,14 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         _fail(
             f"Unknown --mode {mode!r}.", cause="Use auto, window or video.", run=f"benchtop envs view {task}"
         )
+    from benchtop_sim.regions import REGIONS  # noqa: PLC0415
+
+    if region not in REGIONS:
+        _fail(
+            f"Unknown --region {region!r}.",
+            cause=f"Use {' or '.join(REGIONS)}.",
+            run=f"benchtop envs view {task} --region {REGIONS[0]}",
+        )
     display = detect_display(os.environ, sys.platform)
     try:
         chosen = resolve_mode(mode, display)  # type: ignore[arg-type]  # checked above
@@ -150,6 +164,12 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         )
     console = make_console()
     if chosen == "window":
+        if out is not None or camera or (height, width) != _VIDEO_SIZE:
+            console.print(
+                "[muted]--out, --camera, --height and --width shape the video; the window ignores them "
+                "(add --mode video to write one).[/muted]",
+                soft_wrap=True,
+            )
         if _open_window(task, seed, region, console):
             return
         console.print("[muted]Writing a video instead.[/muted]")
@@ -211,6 +231,12 @@ def _write_video(
 ) -> None:
     from benchtop_sim.render import RenderingUnavailableError  # noqa: PLC0415
 
+    if out.is_dir():
+        _fail(
+            f"{out} is a folder.",
+            cause="--out takes a file name.",
+            run=f"benchtop envs view {task} --out {task}.mp4",
+        )
     if out.exists() and not overwrite:
         _fail(f"{out} already exists.", run=f"benchtop envs view {task} --out {out} --overwrite")
     if out.suffix.lower() != ".mp4":
@@ -332,7 +358,7 @@ def verify(
 
     try:
         problems = envhub.verify(folder)
-    except (FileNotFoundError, NotADirectoryError, ValueError, KeyError) as error:
+    except (OSError, ValueError) as error:  # missing, unreadable or malformed manifest
         _fail(
             f"{folder} is not an EnvHub export.",
             cause=f"No readable manifest: {error}",
@@ -345,9 +371,28 @@ def verify(
         console.print(f"[error]{glyph} {escape(str(folder))} does not match its manifest:[/error]")
         for problem in problems:
             console.print(f"  {escape(problem)}", soft_wrap=True)
-        console.print(
-            "  [muted]Export it again:[/muted] benchtop envs export <task> --out <folder> --overwrite"
-        )
+        task = _manifest_task(folder)
+        again = f"benchtop envs export {task} --out {folder} --overwrite"
+        if any(problem.startswith("not in the manifest") for problem in problems):
+            # `export --overwrite` refuses to delete files it did not write, so those must go first.
+            console.print(
+                "  [muted]Move the files that are not in the manifest out of the folder, then export it "
+                f"again:[/muted] {escape(again)}",
+                soft_wrap=True,
+            )
+        else:
+            console.print(f"  [muted]Export it again:[/muted] {escape(again)}", soft_wrap=True)
         raise typer.Exit(1)
     glyph = STATUS_GLYPHS["success"] if unicode else "+"
     console.print(f"[success]{glyph}[/success] {escape(str(folder))} matches its manifest.")
+
+
+def _manifest_task(folder: Path) -> str:
+    """The task an export was made from, read from its manifest, or `<task>` if it cannot be read."""
+    from benchtop_sim.envhub import MANIFEST_NAME  # noqa: PLC0415
+
+    try:
+        task = json.loads((folder / MANIFEST_NAME).read_text(encoding="utf-8")).get("task")
+    except (OSError, ValueError, AttributeError):
+        return "<task>"
+    return task if isinstance(task, str) and task else "<task>"
