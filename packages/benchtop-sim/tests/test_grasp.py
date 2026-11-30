@@ -21,9 +21,18 @@ from benchtop_sim.constructed import (
     set_arm,
     set_object_pose,
 )
-from benchtop_sim.contacts import FIXED_JAW, GRIPPER, MOVING_JAW, ROBOT, TABLE, resolve, touching
+from benchtop_sim.contacts import (
+    FIXED_JAW,
+    GRIPPER,
+    MOVING_JAW,
+    ROBOT,
+    TABLE,
+    contact_normals,
+    resolve,
+    touching,
+)
+from benchtop_sim.extent import lowest_point_z, surface_top_z
 from benchtop_sim.grasp import GraspCheck, grasp_check, is_grasped, released
-from benchtop_sim.placement import lowest_point_z
 from benchtop_sim.so101 import HOME
 from benchtop_sim.units import lerobot_to_ctrl
 
@@ -74,7 +83,7 @@ def test_a_cube_squeezed_by_both_jaws_in_the_air_is_grasped(
 ) -> None:
     data = grasp_snapshot.restore(scene_model)
     check = grasp_check(scene_model, data, "cube")
-    assert check == GraspCheck(True, True, False, check.clearance_m, grasped=True)
+    assert check == GraspCheck(True, True, True, False, check.clearance_m, grasped=True)
     assert check.both_jaws
     assert 0.08 < check.clearance_m < 0.12  # the grasp is about 10 cm above the table
     assert is_grasped(scene_model, data, "cube")
@@ -109,7 +118,7 @@ def test_a_cube_resting_on_the_table_is_not_grasped(
     scene_model: mujoco.MjModel, scene_data: mujoco.MjData
 ) -> None:
     check = grasp_check(scene_model, scene_data, "cube")
-    assert check == GraspCheck(False, False, True, check.clearance_m, grasped=False)
+    assert check == GraspCheck(False, False, False, True, check.clearance_m, grasped=False)
     assert check.clearance_m < 0  # sunk 0.1 mm into the table
 
 
@@ -181,10 +190,59 @@ def test_other_jaw_and_table_definitions_can_be_passed(
 ) -> None:
     data = grasp_snapshot.restore(scene_model)
     jaws = resolve(scene_model, FIXED_JAW, MOVING_JAW)
-    # With the ball standing in for "the table", a held cube that does not touch the ball still counts.
-    assert grasp_check(scene_model, data, "cube", fixed_jaw=jaws, moving_jaw=jaws, table="ball").grasped
-    # Both "jaws" being the fixed jaw: still both in contact, so the definition is the caller's choice.
-    assert grasp_check(scene_model, data, "cube", moving_jaw=FIXED_JAW).grasped
+    # Both "jaws" being both jaws: still a pinch, since each side has the opposing contacts.
+    assert grasp_check(scene_model, data, "cube", fixed_jaw=jaws, moving_jaw=jaws).grasped
+    # One jaw cannot pinch against itself: its contacts all push the cube the same way.
+    same = grasp_check(scene_model, data, "cube", moving_jaw=FIXED_JAW)
+    assert same.both_jaws
+    assert not same.pinched
+    assert not same.grasped
+
+
+def test_clearance_is_measured_from_the_surface_passed_as_table(
+    scene_model: mujoco.MjModel, grasp_snapshot: Snapshot
+) -> None:
+    data = grasp_snapshot.restore(scene_model)
+    on_ball = grasp_check(scene_model, data, "cube", table="ball")
+    assert on_ball.grasped
+    expected = lowest_point_z(scene_model, data, "cube") - surface_top_z(scene_model, data, "ball")
+    assert on_ball.clearance_m == pytest.approx(expected)
+    assert on_ball.clearance_m == pytest.approx(grasp_check(scene_model, data, "cube").clearance_m - 0.0299)
+
+
+def test_a_cube_perched_on_the_outside_of_the_open_gripper_is_not_grasped(
+    scene_model: mujoco.MjModel,
+) -> None:
+    # Found by review: with the wrist tilted back and the gripper wide open, a cube dropped on the gripper
+    # settles on the palm box and leans on the moving jaw's hinge. Both jaws touch it, far from the
+    # fingertips, and push it the same way (upwards): it is carried, not held.
+    data = mujoco.MjData(scene_model)
+    set_arm(scene_model, data, (0.0, -60.0, 60.0, -60.0, 0.0, 100.0))
+    set_object_pose(scene_model, data, "cube", (0.1383, -0.0015, 0.3166))
+    control_steps(scene_model, data, 90)
+    check = grasp_check(scene_model, data, "cube")
+    assert check.both_jaws
+    assert check.clearance_m > 0.25
+    assert not check.pinched
+    assert not check.grasped
+    by_fixed = contact_normals(scene_model, data, "cube", FIXED_JAW)
+    by_moving = contact_normals(scene_model, data, "cube", MOVING_JAW)
+    assert (by_fixed @ by_moving.T).min() > 0.9
+
+
+def test_a_rolled_ball_held_one_centimetre_up_is_grasped(
+    scene_model: mujoco.MjModel,
+) -> None:
+    data = mujoco.MjData(scene_model)
+    grasp_in_air(scene_model, data, "ball")
+    rotation = data.xmat[scene_model.body("ball").id].reshape(3, 3)
+    assert abs(rotation[2, 2]) < 0.99  # the ball sits rotated, with the tool's orientation
+    bottom = lowest_point_z(scene_model, data, "ball")
+    assert bottom == pytest.approx(data.xpos[scene_model.body("ball").id][2] - 0.015)
+    model = _scene_with_table_top_at(bottom - 0.01)
+    check = grasp_check(model, Snapshot.of(scene_model, data).restore(model), "ball")
+    assert check.clearance_m == pytest.approx(0.01)
+    assert check.grasped
 
 
 def test_grasp_check_validates_its_arguments(scene_model: mujoco.MjModel, scene_data: mujoco.MjData) -> None:
@@ -192,6 +250,8 @@ def test_grasp_check_validates_its_arguments(scene_model: mujoco.MjModel, scene_
         grasp_check(scene_model, scene_data, "cube", min_clearance_m=-0.001)
     with pytest.raises(ValueError, match="min_clearance_m"):
         grasp_check(scene_model, scene_data, "cube", min_clearance_m=math.nan)
+    with pytest.raises(ValueError, match="min_clearance_m"):
+        is_grasped(scene_model, scene_data, "cube", min_clearance_m=math.inf)
     with pytest.raises(ValueError, match=r"No object \(body\) named 'cueb'"):
         grasp_check(scene_model, scene_data, "cueb")
     with pytest.raises(ValueError, match="no geom that can collide"):

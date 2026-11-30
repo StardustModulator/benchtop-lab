@@ -15,6 +15,7 @@ import pytest
 
 from benchtop_sim.constructed import (
     CONTACT_SCENE,
+    CUBE_HALF_EDGE,
     Snapshot,
     control_steps,
     grasp_in_air,
@@ -27,10 +28,10 @@ from benchtop_sim.so101 import HOME
 from benchtop_sim.stages import StageMachine
 from benchtop_sim.units import lerobot_to_ctrl
 
-BIN = BoxRegion(center=(0.27, 0.0, 0.02), half_size=(0.05, 0.05, 0.03))
+BIN = BoxRegion(center=(0.27, 0.0, 0.0245), half_size=(0.05, 0.05, 0.0255))
 """A 10 cm square region on the table under the HOME grasp, 5 cm high.
 
-It starts 1 cm below the table surface: a resting object sinks a fraction of a millimetre into the table
+Its floor is 1 mm below the table surface: a resting object sinks a fraction of a millimetre into the table
 (soft contacts), which would put its lowest corners outside a region that starts exactly at the surface.
 """
 
@@ -66,7 +67,7 @@ class Placement:
         self.stages = StageMachine(("grasp", "place", "release"))
 
     def step(self, data: mujoco.MjData) -> bool:
-        inside = in_region(self.model, data, "cube", BIN)
+        inside = in_region(self.model, data, "cube", BIN, whole=True)
         resting = self.resting.update(self.model, data)
         free = released(self.model, data, "cube")
         success = inside and resting and free
@@ -142,7 +143,7 @@ def test_a_cube_pushed_in_without_a_grasp_never_reaches_the_grasp_stage(
 ) -> None:
     # The cube slides into the region along the table and stops there: a valid resting state, but the
     # stage machine shows it was never grasped, so the task can tell this apart from a pick and place.
-    set_object_pose(scene_model, scene_data, "cube", (0.255, -0.09, 0.0149), linvel=(0.0, 1.1, 0.0))
+    set_object_pose(scene_model, scene_data, "cube", (0.27, -0.09, 0.0149), linvel=(0.0, 1.2, 0.0))
     check = Placement(scene_model, scene_data)
     results = []
     for _ in range(60):
@@ -152,6 +153,17 @@ def test_a_cube_pushed_in_without_a_grasp_never_reaches_the_grasp_stage(
     assert results[-1], "the resting check itself is satisfied"
     assert check.stages.stage is None
     assert not check.stages.reached("grasp")
+
+
+def test_a_cube_sunk_5_mm_into_the_table_fails_whole_containment(
+    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
+) -> None:
+    # Partly tunnelled: the centre is still inside the region, so placement checks use whole=True.
+    set_object_pose(scene_model, scene_data, "cube", (0.27, 0.0, CUBE_HALF_EDGE - 0.005))
+    assert in_region(scene_model, scene_data, "cube", BIN)
+    assert not in_region(scene_model, scene_data, "cube", BIN, whole=True)
+    set_object_pose(scene_model, scene_data, "cube", (0.27, 0.0, CUBE_HALF_EDGE - 1e-4))
+    assert in_region(scene_model, scene_data, "cube", BIN, whole=True)
 
 
 @pytest.mark.parametrize("depth", [0.02, 0.2])

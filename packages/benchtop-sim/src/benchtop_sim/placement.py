@@ -9,11 +9,11 @@ threshold" part of a placement check (PLAN §6.3): an object held above a bin is
 at the bin's rim.
 
 **Containment.** `in_region(..., whole=False)` tests the object's centre (the origin of its body frame,
-where `benchtop_sim.builder` puts the centre of every task object). `whole=True` requires the object's
-bounding box to be inside: the eight corners of every geom's local bounding box (`MjModel.geom_aabb`). For a
-box geom that is the box itself, so the test is exact; for spheres and cylinders it is conservative (the
-corners lie a little outside the shape). Because regions are convex, corners inside means the whole shape
-is inside.
+where `benchtop_sim.builder` puts the centre of every task object). `whole=True` requires every geom of the
+object to be inside, using `benchtop_sim.extent.object_extents`: exact for boxes, spheres and capsules at any
+orientation, slightly strict for cylinders and ellipsoids, bounding-box corners for meshes. A region that
+sits on a surface should reach a little below it (about 1 mm), because a resting object sinks a fraction
+of a millimetre into the table (soft contacts); more slack would let a partly tunnelled object pass.
 
 **Resting.** `RestingTracker` counts consecutive control steps in which the object's linear speed is below
 `max_speed_mps` (1 cm/s by default) and reports resting once the count reaches `steps` (10 by default).
@@ -32,8 +32,6 @@ Examples:
     >>> goal = BoxRegion(center=(0.25, 0.0, 0.03), half_size=(0.04, 0.04, 0.03))
     >>> in_region(model, data, "cube", goal), in_region(model, data, "cube", goal, whole=True)
     (True, False)
-    >>> round(lowest_point_z(model, data, "cube"), 4)
-    -0.0001
 """
 
 from __future__ import annotations
@@ -45,7 +43,7 @@ from typing import TYPE_CHECKING, Final
 import mujoco
 import numpy as np
 
-from benchtop_sim.builder import TABLE_GEOM
+from benchtop_sim.extent import object_body, object_extents
 from benchtop_sim.stages import HoldWindow
 
 if TYPE_CHECKING:
@@ -59,12 +57,8 @@ __all__ = [
     "PlacementRegion",
     "RestingTracker",
     "in_region",
-    "lowest_point_z",
-    "object_body",
-    "object_points",
     "object_position",
     "object_speed",
-    "table_top_z",
 ]
 
 type Vec3 = tuple[float, float, float]
@@ -75,85 +69,51 @@ RESTING_SPEED_MPS: Final[float] = 0.01
 DEFAULT_RESTING_STEPS: Final[int] = 10
 """Consecutive still control steps before an object counts as resting (PLAN §6.3)."""
 
-# Signs of the eight corners of a box, one corner per row.
-_CORNERS: Final[FloatArray] = np.array(
-    [[sx, sy, sz] for sx in (-1.0, 1.0) for sy in (-1.0, 1.0) for sz in (-1.0, 1.0)]
-)
-_CORNERS.setflags(write=False)
-
-
-def object_body(model: mujoco.MjModel, obj: str) -> int:
-    """The body id of the object named `obj`.
-
-    Raises:
-        ValueError: If the model has no body of that name.
-    """
-    index = int(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, obj))
-    if index < 0:
-        raise ValueError(
-            f"No object (body) named {obj!r} in this model. Check the object names in the task's SceneSpec."
-        )
-    return index
-
 
 def object_position(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> FloatArray:
-    """The world position of the object's centre (its body frame origin), metres; a copy."""
+    """The world position of the object's centre (its body frame origin), metres; a copy.
+
+    Raises:
+        ValueError: If `obj` is not a body of the model.
+    """
     return np.array(data.xpos[object_body(model, obj)], dtype=np.float64)
 
 
-def object_points(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> FloatArray:
-    """World positions of the corners of every geom's bounding box on the object, shape `(8 * k, 3)`.
-
-    Exact for box geoms and slightly larger than the shape for spheres and cylinders (see the module
-    docstring).
-
-    Raises:
-        ValueError: If `obj` is not a body, or the body has no geoms.
-    """
-    index = object_body(model, obj)
-    geoms = np.flatnonzero(model.geom_bodyid == index)
-    if geoms.size == 0:
-        raise ValueError(f"Object {obj!r} has no geoms, so it has no extent to test.")
-    aabb = model.geom_aabb[geoms]  # (k, 6): centre and half-size in each geom's own frame
-    local = aabb[:, None, :3] + _CORNERS[None, :, :] * aabb[:, None, 3:]  # (k, 8, 3)
-    rot = data.geom_xmat[geoms].reshape(-1, 3, 3)
-    world = np.einsum("kij,kpj->kpi", rot, local) + data.geom_xpos[geoms][:, None, :]
-    return np.asarray(world.reshape(-1, 3), dtype=np.float64)
-
-
-def lowest_point_z(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> float:
-    """Height of the object's lowest bounding-box corner in the world frame, metres (exact for boxes)."""
-    return float(object_points(model, data, obj)[:, 2].min())
-
-
-def table_top_z(model: mujoco.MjModel, data: mujoco.MjData) -> float:
-    """Height of the table's top surface in the world frame (0.0 for scenes built by `benchtop_sim`).
-
-    Raises:
-        ValueError: If the model has no table geom.
-    """
-    index = int(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, TABLE_GEOM))
-    if index < 0:
-        raise ValueError(f"This model has no table geom named {TABLE_GEOM!r}; build it from a SceneSpec.")
-    # The table is an axis-aligned box: its top is half its height above its centre.
-    return float(data.geom_xpos[index][2] + model.geom_size[index][2])
-
-
 def object_speed(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> float:
-    """Linear speed of the object's centre in the world frame, metres per second."""
+    """Linear speed of the object's centre in the world frame, metres per second.
+
+    Raises:
+        ValueError: If `obj` is not a body of the model.
+    """
     velocity = np.zeros(6)
     mujoco.mj_objectVelocity(model, data, mujoco.mjtObj.mjOBJ_XBODY, object_body(model, obj), velocity, 0)
     return float(np.linalg.norm(velocity[3:]))
 
 
-def _check_vec(owner: str, name: str, values: tuple[float, ...]) -> None:
-    if len(values) != 3 or not all(math.isfinite(v) for v in values):  # noqa: PLR2004
+def _vec(owner: str, name: str, values: object) -> Vec3:
+    try:
+        numbers = tuple(float(v) for v in values)  # type: ignore[attr-defined]
+    except (TypeError, ValueError):
+        numbers = ()
+    if len(numbers) != 3 or not all(math.isfinite(v) for v in numbers):  # noqa: PLR2004
         raise ValueError(f"{owner}: `{name}` must be three finite numbers (metres), got {values!r}.")
+    return numbers[0], numbers[1], numbers[2]
 
 
-def _check_positive(owner: str, name: str, value: float) -> None:
-    if not (math.isfinite(value) and value > 0):
+def _positive(owner: str, name: str, value: object) -> float:
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        number = math.nan
+    if not (math.isfinite(number) and number > 0):
         raise ValueError(f"{owner}: `{name}` must be a positive number of metres, got {value!r}.")
+    return number
+
+
+def _inset(value: float) -> float:
+    if not (math.isfinite(value) and value >= 0):
+        raise ValueError(f"contains: `inset` must be zero or a positive number of metres, got {value!r}.")
+    return float(value)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -193,19 +153,28 @@ class BoxRegion(_Framed):
     half_size: Vec3
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "center", tuple(float(v) for v in self.center))
-        object.__setattr__(self, "half_size", tuple(float(v) for v in self.half_size))
-        _check_vec("BoxRegion", "center", self.center)
-        _check_vec("BoxRegion", "half_size", self.half_size)
-        for value in self.half_size:
-            _check_positive("BoxRegion", "half_size", value)
+        object.__setattr__(self, "center", _vec("BoxRegion", "center", self.center))
+        half = _vec("BoxRegion", "half_size", self.half_size)
+        object.__setattr__(self, "half_size", tuple(_positive("BoxRegion", "half_size", v) for v in half))
 
     def contains(
-        self, model: mujoco.MjModel, data: mujoco.MjData, points: npt.ArrayLike
+        self, model: mujoco.MjModel, data: mujoco.MjData, points: npt.ArrayLike, *, inset: float = 0.0
     ) -> npt.NDArray[np.bool_]:
-        """For each world point (shape `(n, 3)` or `(3,)`), whether it lies inside or on the box."""
+        """For each world point (shape `(n, 3)` or `(3,)`), whether it lies inside or on the box.
+
+        Args:
+            model: The compiled model.
+            data: The current state (for the frame body's pose).
+            points: World positions, metres.
+            inset: Shrink the box by this much on every face first, metres: a ball of this radius around
+                a point is inside the box exactly when the point is inside the shrunk box.
+
+        Raises:
+            ValueError: If `inset` is negative or not finite, or the frame body is missing.
+        """
+        margin = _inset(inset)
         local = self.to_local(model, data, points)
-        return np.asarray(np.all(np.abs(local) <= np.asarray(self.half_size), axis=1))
+        return np.asarray(np.all(np.abs(local) <= np.asarray(self.half_size) - margin, axis=1))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -227,18 +196,30 @@ class CylinderRegion(_Framed):
     half_height: float
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "center", tuple(float(v) for v in self.center))
-        _check_vec("CylinderRegion", "center", self.center)
-        _check_positive("CylinderRegion", "radius", self.radius)
-        _check_positive("CylinderRegion", "half_height", self.half_height)
+        object.__setattr__(self, "center", _vec("CylinderRegion", "center", self.center))
+        object.__setattr__(self, "radius", _positive("CylinderRegion", "radius", self.radius))
+        object.__setattr__(self, "half_height", _positive("CylinderRegion", "half_height", self.half_height))
 
     def contains(
-        self, model: mujoco.MjModel, data: mujoco.MjData, points: npt.ArrayLike
+        self, model: mujoco.MjModel, data: mujoco.MjData, points: npt.ArrayLike, *, inset: float = 0.0
     ) -> npt.NDArray[np.bool_]:
-        """For each world point (shape `(n, 3)` or `(3,)`), whether it lies inside or on the cylinder."""
+        """For each world point (shape `(n, 3)` or `(3,)`), whether it lies inside or on the cylinder.
+
+        Args:
+            model: The compiled model.
+            data: The current state (for the frame body's pose).
+            points: World positions, metres.
+            inset: Shrink the radius and both ends by this much first, metres (see `BoxRegion.contains`).
+
+        Raises:
+            ValueError: If `inset` is negative or not finite, or the frame body is missing.
+        """
+        margin = _inset(inset)
         local = self.to_local(model, data, points)
         radial = np.hypot(local[:, 0], local[:, 1])
-        return np.asarray((radial <= self.radius) & (np.abs(local[:, 2]) <= self.half_height))
+        return np.asarray(
+            (radial <= self.radius - margin) & (np.abs(local[:, 2]) <= self.half_height - margin)
+        )
 
 
 type PlacementRegion = BoxRegion | CylinderRegion
@@ -254,13 +235,17 @@ def in_region(
         data: The current state, after `mj_forward`, `mj_kinematics` or `mj_step`.
         obj: Name of the object's body.
         region: The target region.
-        whole: `False` tests the object's centre; `True` its whole bounding box.
+        whole: `False` tests the object's centre; `True` every geom of the object (its extents).
 
     Raises:
         ValueError: If `obj` or the region's frame body is not in the model.
     """
-    points = object_points(model, data, obj) if whole else object_position(model, data, obj)
-    return bool(region.contains(model, data, points).all())
+    if not whole:
+        return bool(region.contains(model, data, object_position(model, data, obj)).all())
+    return all(
+        bool(region.contains(model, data, extent.points, inset=extent.radius).all())
+        for extent in object_extents(model, data, obj)
+    )
 
 
 class RestingTracker:
@@ -287,6 +272,10 @@ class RestingTracker:
     ) -> None:
         if not (math.isfinite(max_speed_mps) and max_speed_mps > 0):
             raise ValueError(f"RestingTracker: `max_speed_mps` must be positive, got {max_speed_mps!r}.")
+        if not HoldWindow.valid_steps(steps):
+            raise ValueError(
+                f"RestingTracker: `steps` must be a positive whole number of steps, got {steps!r}."
+            )
         self.obj = obj
         self.max_speed_mps = float(max_speed_mps)
         self._window = HoldWindow(steps)

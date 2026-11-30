@@ -29,6 +29,7 @@ from benchtop_sim.contacts import (
     Selector,
     body,
     contact_indices,
+    contact_normals,
     geom,
     normal_force,
     resolve,
@@ -245,3 +246,32 @@ def test_resolution_is_cached_and_follows_changed_collision_flags(own_model: muj
     own_model.geom_contype[cube] = own_model.geom_conaffinity[cube] = 0
     with pytest.raises(ValueError, match="no geom that can collide"):
         resolve(own_model, "cube")
+
+
+def test_flex_contacts_and_contacts_excluded_by_the_gap_are_ignored(
+    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
+) -> None:
+    resting = contact_indices(scene_model, scene_data, "cube", TABLE)
+    assert resting.size >= 2
+    first, second = int(resting[0]), int(resting[1])
+    # A flex contact has geom == -1; MuJoCo marks contacts inside the gap with exclude == 1.
+    scene_data.contact.geom1[first] = -1
+    scene_data.contact.exclude[second] = 1
+    left = contact_indices(scene_model, scene_data, "cube", TABLE)
+    assert first not in left
+    assert second not in left
+    assert left.size == resting.size - 2
+    for index in resting[2:]:
+        scene_data.contact.exclude[index] = 1
+    assert not touching(scene_model, scene_data, "cube", TABLE)
+    assert touching_geoms(scene_model, scene_data, "cube").size == 0
+
+
+def test_contact_normals_point_from_the_pusher_into_the_pushed(
+    scene_model: mujoco.MjModel, scene_data: mujoco.MjData
+) -> None:
+    up = contact_normals(scene_model, scene_data, "cube", TABLE)
+    assert up.shape[1] == 3
+    np.testing.assert_allclose(up, np.tile((0.0, 0.0, 1.0), (up.shape[0], 1)), atol=1e-9)
+    np.testing.assert_allclose(contact_normals(scene_model, scene_data, TABLE, "cube"), -up)
+    assert contact_normals(scene_model, scene_data, "cube", ROBOT).shape == (0, 3)

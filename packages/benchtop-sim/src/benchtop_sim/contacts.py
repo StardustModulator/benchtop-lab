@@ -7,11 +7,12 @@ the cube?". This module answers them from the contacts MuJoCo computed for the c
 them after `mujoco.mj_forward` or `mujoco.mj_step` (`BenchtopEnv.step` runs `mj_forward` after its
 substeps, so `env.data` is always ready).
 
-**What counts as touching.** A pair of geoms touches when MuJoCo reports a contact between them with a
-signed distance of zero or less (surfaces meeting or interpenetrating). Contacts MuJoCo reports only
-because the geoms are within a positive `margin` are ignored, so a check never fires before the surfaces
-meet. Geoms that cannot collide (`contype` and `conaffinity` both 0, such as visual meshes and reach
-markers) are never part of a query.
+**What counts as touching.** A pair of geoms touches when MuJoCo reports an active contact between them
+(not excluded from the solver, `exclude == 0`) with a signed distance of zero or less (surfaces meeting or
+interpenetrating). Contacts MuJoCo reports only because the geoms are within a positive `margin`, or
+excludes because they lie in the `gap`, are ignored, so a check never fires before the surfaces meet.
+Geoms that cannot collide (`contype` and `conaffinity` both 0, such as visual meshes and reach markers)
+are never part of a query.
 
 **Naming geoms.** A query side is a `Selector` (`geom("table")`, `body("cube")`, `subtree("gripper")`), a
 plain string (the name of a body: task objects are bodies whose single geom has the same name) or an
@@ -53,6 +54,8 @@ __all__ = [
     "Selector",
     "body",
     "contact_indices",
+    "contact_normals",
+    "contacts_with",
     "geom",
     "normal_force",
     "resolve",
@@ -241,12 +244,26 @@ def _subtree_bodies(model: mujoco.MjModel, root: int) -> npt.NDArray[np.intp]:
     return np.flatnonzero(inside)
 
 
+def _touching_pairs(
+    data: mujoco.MjData,
+) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.intp], npt.NDArray[np.intp]]:
+    """Indices, geom1 and geom2 of the contacts that count as touching (module docstring)."""
+    ncon = int(data.ncon)
+    contacts = data.contact
+    g1 = np.asarray(contacts.geom1[:ncon], dtype=np.intp)
+    g2 = np.asarray(contacts.geom2[:ncon], dtype=np.intp)
+    # A contact with geom == -1 involves a flex, not a geom: never part of a geom query.
+    keep = (g1 >= 0) & (g2 >= 0)
+    keep &= np.asarray(contacts.dist[:ncon]) <= 0.0
+    keep &= np.asarray(contacts.exclude[:ncon]) == 0
+    index = np.flatnonzero(keep)
+    return index, g1[index], g2[index]
+
+
 def contact_indices(
     model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery, b: GeomQuery
 ) -> npt.NDArray[np.intp]:
     """Indices into `data.contact` of the touching contacts between `a` and `b` (either order).
-
-    A geom that belongs to both sides (overlapping selections) never counts as touching itself.
 
     Args:
         model: The compiled model.
@@ -259,19 +276,60 @@ def contact_indices(
     """
     side_a = _resolve_one(model, a)
     side_b = _resolve_one(model, b)
-    ncon = int(data.ncon)
-    if ncon == 0:
-        return np.empty(0, dtype=np.intp)
-    contacts = data.contact
-    g1 = np.asarray(contacts.geom1[:ncon], dtype=np.intp)
-    g2 = np.asarray(contacts.geom2[:ncon], dtype=np.intp)
-    dist = np.asarray(contacts.dist[:ncon])
-    # A contact with geom == -1 involves a flex, not a geom: never part of a geom query.
-    valid = (g1 >= 0) & (g2 >= 0)
-    g1c = np.where(valid, g1, 0)
-    g2c = np.where(valid, g2, 0)
-    pair = (side_a.mask[g1c] & side_b.mask[g2c]) | (side_a.mask[g2c] & side_b.mask[g1c])
-    return np.flatnonzero(valid & pair & (dist <= 0.0))
+    index, g1, g2 = _touching_pairs(data)
+    pair = (side_a.mask[g1] & side_b.mask[g2]) | (side_a.mask[g2] & side_b.mask[g1])
+    return index[pair]
+
+
+def contact_normals(
+    model: mujoco.MjModel, data: mujoco.MjData, onto: GeomQuery, by: GeomQuery
+) -> npt.NDArray[np.float64]:
+    """Unit normals of the touching contacts between `by` and `onto`, each pointing from `by` into `onto`.
+
+    This is the direction in which `by` pushes `onto` at each contact: for a cube resting on the table,
+    `contact_normals(model, data, "cube", TABLE)` points up.
+
+    Args:
+        model: The compiled model.
+        data: The current state, after `mj_forward` or `mj_step`.
+        onto: The side being pushed, e.g. `"cube"`.
+        by: The side pushing, e.g. `FIXED_JAW`.
+
+    Returns:
+        Shape `(k, 3)`, one row per contact; `(0, 3)` when they do not touch.
+    """
+    target = _resolve_one(model, onto)
+    index = contact_indices(model, data, onto, by)
+    normals = np.asarray(data.contact.frame[index, :3], dtype=np.float64).reshape(-1, 3)
+    # MuJoCo's normal points from geom1 to geom2; flip it where `onto` is geom1.
+    flip = target.mask[np.asarray(data.contact.geom1[index], dtype=np.intp)]
+    normals[flip] *= -1.0
+    return normals
+
+
+def contacts_with(
+    model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery
+) -> tuple[npt.NDArray[np.intp], npt.NDArray[np.float64]]:
+    """Every touching contact between `a` and a geom outside it: the other geom and the contact normal.
+
+    Args:
+        model: The compiled model.
+        data: The current state, after `mj_forward` or `mj_step`.
+        a: The side to look at, e.g. `"cube"`.
+
+    Returns:
+        The other geom of each contact (shape `(k,)`), and each contact's unit normal pointing from the
+        other geom into `a` (shape `(k, 3)`, the direction the other geom pushes `a`).
+    """
+    side = _resolve_one(model, a)
+    index, g1, g2 = _touching_pairs(data)
+    in1, in2 = side.mask[g1], side.mask[g2]
+    keep = in1 ^ in2
+    others = np.where(in1, g2, g1)[keep]
+    normals = np.asarray(data.contact.frame[index[keep], :3], dtype=np.float64).reshape(-1, 3)
+    # MuJoCo's normal points from geom1 to geom2; flip it where `a` is geom1.
+    normals[in1[keep]] *= -1.0
+    return np.asarray(others, dtype=np.intp), normals
 
 
 def touching_geoms(model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery) -> npt.NDArray[np.intp]:
@@ -285,16 +343,7 @@ def touching_geoms(model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery) -> 
     Returns:
         Geom ids, ascending and without repeats; empty when nothing touches `a`.
     """
-    side = _resolve_one(model, a)
-    ncon = int(data.ncon)
-    if ncon == 0:
-        return np.empty(0, dtype=np.intp)
-    g1 = np.asarray(data.contact.geom1[:ncon], dtype=np.intp)
-    g2 = np.asarray(data.contact.geom2[:ncon], dtype=np.intp)
-    keep = (g1 >= 0) & (g2 >= 0) & (np.asarray(data.contact.dist[:ncon]) <= 0.0)
-    g1, g2 = g1[keep], g2[keep]
-    in1, in2 = side.mask[g1], side.mask[g2]
-    return np.asarray(np.unique(np.concatenate([g2[in1 & ~in2], g1[in2 & ~in1]])), dtype=np.intp)
+    return np.asarray(np.unique(contacts_with(model, data, a)[0]), dtype=np.intp)
 
 
 def touching(model: mujoco.MjModel, data: mujoco.MjData, a: GeomQuery, b: GeomQuery) -> bool:
