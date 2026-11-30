@@ -102,6 +102,11 @@ def test_select_only_and_skip(clean: DoctorDataset) -> None:
         "D8",
         "D9",
         "D12",
+        "D13",
+        "D14",
+        "D15",
+        "D16",
+        "D17",
     ]
     report = diagnose(clean, only=["D3"], skip=[])
     assert [c.check_id for c in report.checks] == ["D3"]

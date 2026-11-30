@@ -114,6 +114,7 @@ class DatasetView:
         self.root = root
         self._repo_id = repo_id
         self._readers: dict[bool, Any] = {}
+        self._timestamps: npt.NDArray[np.float64] | None = None
         raw = metadata.info
         self.info = DatasetInfo(
             codebase_version=str(raw.codebase_version),
@@ -200,6 +201,61 @@ class DatasetView:
         info = self.episodes[episode]
         for index in range(info.start, info.stop):
             yield self.frame(index, images=images)
+
+    def camera_frames(self, episode: int, camera: str, *, batch: int = 32) -> Iterator[npt.NDArray[np.uint8]]:
+        """Decode one camera's frames of one episode, in order, a batch at a time.
+
+        Much faster than `episode_frames(..., images=True)` for `video` features: each batch of frames is
+        decoded in one pass, and only this camera is decoded. A Hub dataset's videos are downloaded first.
+
+        Args:
+            episode: Episode index in `range(info.total_episodes)`.
+            camera: A camera feature, e.g. `observation.images.front`.
+            batch: Frames decoded per call to the video decoder (bounds the memory in use).
+
+        Yields:
+            Each frame as an HWC `uint8` array.
+
+        Raises:
+            IndexError: If `episode` is out of range.
+            KeyError: If `camera` is not a camera feature of the dataset.
+            BenchtopError: If the video cannot be found or decoded.
+        """
+        spec = self.features.get(camera)
+        if spec is None or not spec.is_camera:
+            raise KeyError(
+                f"{camera!r} is not a camera of {self.source!r}; its cameras are {self.camera_keys}"
+            )
+        if isinstance(episode, bool) or not 0 <= episode < len(self.episodes):
+            raise IndexError(
+                f"episode {episode} is out of range for a dataset of {len(self.episodes)} episodes"
+            )
+        info = self.episodes[episode]
+        if spec.dtype != "video":
+            for index in range(info.start, info.stop):
+                image = self.frame(index, images=True)[camera]
+                yield np.asarray(image, np.uint8)
+            return
+        from lerobot.datasets.video_utils import (  # noqa: PLC0415  (lazy: imports torch)
+            decode_video_frames,
+            get_safe_default_video_backend,
+        )
+
+        reader = self._reader(images=True)
+        with _translated_errors(self.source):
+            if self._timestamps is None:
+                self._timestamps = np.asarray(self.columns(["timestamp"])["timestamp"], np.float64).ravel()
+            entry = reader.meta.episodes[episode]
+            offset = float(entry[f"videos/{camera}/from_timestamp"])
+            path = Path(reader.root) / reader.meta.get_video_file_path(episode, camera)
+        backend = getattr(reader, "_video_backend", None) or get_safe_default_video_backend()
+        timestamps = self._timestamps[info.start : info.stop]
+        for first in range(0, len(timestamps), max(1, batch)):
+            chunk = [offset + float(t) for t in timestamps[first : first + max(1, batch)]]
+            with _translated_errors(self.source):
+                frames = decode_video_frames(path, chunk, reader.tolerance_s, backend, return_uint8=True)
+            for frame in np.asarray(frames):
+                yield _hwc_uint8(frame, spec.shape)
 
     def columns(self, names: Sequence[str]) -> dict[str, npt.NDArray[Any]]:
         """Read whole non-camera columns at once, in dataset order (much faster than frame by frame).
