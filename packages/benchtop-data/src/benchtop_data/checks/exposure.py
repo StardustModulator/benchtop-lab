@@ -139,7 +139,7 @@ class ExposureCheck(Check):
             steps = np.abs(np.nan_to_num(track.gain, nan=0.0))
             if len(steps) and float(steps.max()) > jump:
                 frame = int(np.argmax(steps))
-                jumps[episode.index] = (frame, math.exp(float(steps[frame])))
+                jumps[episode.index] = (frame, math.exp(float(np.nan_to_num(track.gain, nan=0.0)[frame])))
         findings = []
         if hunting:
             worst = max(hunting, key=lambda index: hunting[index][0])
@@ -160,15 +160,20 @@ class ExposureCheck(Check):
                 )
             )
         if jumps:
-            worst = max(jumps, key=lambda index: jumps[index][1])
+            worst = max(jumps, key=lambda index: abs(math.log(jumps[index][1])))
             frame, ratio = jumps[worst]
+            change = (
+                f"{number((1 - ratio) * 100, 0)}% darker"
+                if ratio < 1
+                else f"{number((ratio - 1) * 100, 0)}% brighter"
+            )
             findings.append(
                 self.finding(
                     Severity.WARNING,
                     f"The {label} camera's brightness jumps",
                     detail=f"In {episode_list(list(jumps))} the {label} camera's brightness changes by more "
                     f"than {number((settings.jump_ratio - 1) * 100, 0)}% from one frame to the next "
-                    f"(episode {worst}, frame {frame}: by a factor of {number(ratio)}): a light switched or "
+                    f"(episode {worst}, frame {frame}: {change}): a light switched or "
                     "the auto-exposure stepped.",
                     fix="keep the lighting steady and the exposure fixed while recording; re-record these "
                     "episodes if the jump hides what the arm is doing.",

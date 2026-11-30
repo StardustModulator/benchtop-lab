@@ -4,7 +4,7 @@
 
 A seeded procedural scene (a textured table: rectangles of many shades on a soft gradient) is filmed by a
 static camera whose pose can be nudged per episode, while a two-segment "arm" driven by the episode's
-`observation.state` (shoulder pan and elbow flex) moves across it. Sensor noise is added per frame. Tests
+`observation.state` (shoulder pan, shoulder lift, elbow and wrist flex) moves across it. Sensor noise is added per frame. Tests
 break the frames with the helpers here (`with_gain`, `blurred`, `frozen`) and attach the measurements with
 `attach_frames`; `with_cameras` films every episode of a dataset.
 """
@@ -22,11 +22,14 @@ from benchtop_data.dataset import STATE, DoctorDataset
 from benchtop_data.vision import CameraTrack, measure_frames
 
 __all__ = [
+    "FRONT",
     "CameraPose",
+    "Filmed",
     "Scene",
     "attach_frames",
     "attach_tracks",
     "blurred",
+    "film_dataset",
     "film_episode",
     "frozen",
     "with_cameras",
@@ -36,11 +39,15 @@ __all__ = [
 type UInt8Array = npt.NDArray[np.uint8]
 type FloatArray = npt.NDArray[np.float64]
 
+FRONT: Final = "observation.images.front"
+"""LeRobot's name for the SO-101's front camera."""
+
 _RECTANGLES: Final = 60
 _ARM_SHADE: Final = 35.0
 _ARM_WIDTH: Final = 0.035  # of the image width
 _UPPER: Final = 0.32
 _LOWER: Final = 0.26
+_HAND: Final = 0.08
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,7 +94,8 @@ class Scene:
         """Film one frame of the arm at joint positions `state` (degrees) from a camera at `pose`.
 
         Args:
-            state: One row of `observation.state` (shoulder pan is component 0, elbow flex component 2).
+            state: One row of `observation.state` (SO-101 order, degrees): the pan turns the arm, the lift
+                stretches its upper segment (seen from above), the elbow and wrist flex bend the others.
             pose: Where the camera is.
             rng: Source of the sensor noise.
 
@@ -104,9 +112,12 @@ class Scene:
         base = np.array([0.5, aspect * 0.95])
         pan = np.radians(90.0 + float(state[0]))
         elbow = pan + np.radians(float(state[2]) - 60.0)
-        joint = base + _UPPER * np.array([np.cos(pan), -np.sin(pan)])
+        wrist = elbow + np.radians(float(state[3]) - 35.0)
+        upper = _UPPER * (1.0 + (float(state[1]) + 60.0) / 90.0)
+        joint = base + upper * np.array([np.cos(pan), -np.sin(pan)])
         tip = joint + _LOWER * np.array([np.cos(elbow), -np.sin(elbow)])
-        for start, stop in ((base, joint), (joint, tip)):
+        hand = tip + _HAND * np.array([np.cos(wrist), -np.sin(wrist)])
+        for start, stop in ((base, joint), (joint, tip), (tip, hand)):
             image = np.where(_near(world_x, world_y, start, stop) <= _ARM_WIDTH / 2, _ARM_SHADE, image)
         image = image + rng.normal(0.0, self.noise, image.shape)
         luma = np.clip(np.rint(image), 0, 255).astype(np.uint8)
@@ -258,3 +269,33 @@ def with_cameras(
             for offset, camera in enumerate(cameras)
         }
     return attach_tracks(dataset, tracks)
+
+
+@dataclass(frozen=True, slots=True)
+class Filmed:
+    """A dataset filmed by one camera, keeping the frames so tests can break them.
+
+    Attributes:
+        dataset: The dataset, with a measured track of `camera` on every episode.
+        frames: Each episode's frames, by position.
+        camera: The camera feature name.
+    """
+
+    dataset: DoctorDataset
+    frames: tuple[list[UInt8Array], ...]
+    camera: str = FRONT
+
+    def with_frames(self, position: int, frames: Sequence[UInt8Array]) -> DoctorDataset:
+        """The dataset with one episode's camera re-measured from other frames."""
+        return attach_tracks(self.dataset, {position: {self.camera: measure_frames(frames)}})
+
+
+def film_dataset(
+    dataset: DoctorDataset, *, camera: str = FRONT, scene: Scene | None = None, seed: int = 0
+) -> Filmed:
+    """Film every episode with one static camera and keep the frames (see `Filmed`)."""
+    frames = tuple(
+        film_episode(dataset, position, scene=scene, seed=seed) for position in range(len(dataset.episodes))
+    )
+    tracks = {position: {camera: measure_frames(frames[position])} for position in range(len(frames))}
+    return Filmed(dataset=attach_tracks(dataset, tracks), frames=frames, camera=camera)
