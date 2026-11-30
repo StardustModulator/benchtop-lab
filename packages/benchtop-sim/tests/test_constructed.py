@@ -103,6 +103,17 @@ def test_grasp_in_air_leaves_the_other_objects_where_they_were(scene_model: mujo
     np.testing.assert_array_equal(data.xpos[ball], before)
 
 
+def test_grasp_in_air_can_hold_the_object_towards_the_fingertips(scene_model: mujoco.MjModel) -> None:
+    centred, towards_tips = mujoco.MjData(scene_model), mujoco.MjData(scene_model)
+    grasp_in_air(scene_model, centred, "cube")
+    grasp_in_air(scene_model, towards_tips, "cube", offset=(0.008, 0.0, 0.0))
+    site = scene_model.site("gripperframe").id
+    axis = centred.site_xmat[site].reshape(3, 3)[:, 0]  # +x: out between the fingertips
+    cube = scene_model.body("cube").id
+    shift = float((towards_tips.xpos[cube] - centred.xpos[cube]) @ axis)
+    assert shift == pytest.approx(0.008, abs=0.003)
+
+
 def test_grasp_in_air_explains_an_object_the_jaws_cannot_hold() -> None:
     bead = ObjectSpec("bead", "sphere", (0.0005,), pos=(0.3, 0.2, 0.0005))  # slips between the fingertips
     model = SceneSpec(objects=(bead,)).build()

@@ -6,16 +6,20 @@
 
 1. *both* jaws touch it (`FIXED_JAW` and `MOVING_JAW` from `benchtop_sim.contacts`);
 2. the jaws *pinch* it: some contact of each jaw pushes the object in nearly opposite directions (the
-   angle between the two contact normals is more than 135°, `MIN_PINCH_ANGLE_DEG`). A cube perched on the
+   angle between the two contact normals is more than 135°, `MIN_PINCH_ANGLE_DEG`). Flat-sided objects
+   held between the jaw faces measure 180°; a ball held off-centre measured about 140–175° in S10's
+   probes, and below 135° only once it was already slipping out. A cube perched on the
    outside of the gripper, resting on the palm and leaning on the moving jaw's hinge, touches both jaws but
    is pushed the same way by both, so it is not held;
 3. it is off the table: it does not touch the table top and its lowest point is more than
    `min_clearance_m` above the table's top surface.
 
-Pinning a cube against the table with one jaw, balancing it on a fingertip, carrying it on top of the
-gripper, pushing it with the closed gripper, or squeezing it while it still rests on (or has tunnelled
-through) the table are therefore not grasps. An object squeezed by both jaws while it also rests on *another
-object* (stacking) still counts: the check is about the gripper holding it, not about what else it touches.
+What counts as held is therefore an object squeezed between the moving jaw and any part of the fixed jaw's
+body, the palm included (`FIXED_JAW` is the whole `gripper` body). Pinning a cube against the table with
+one jaw, balancing it on a fingertip, carrying it on top of the gripper, pushing it with the closed
+gripper, or squeezing it while it still rests on (or has tunnelled through) the table are not grasps. An
+object squeezed by both jaws while it also rests on *another object* (stacking) still counts: the check is
+about the gripper holding it, not about what else it touches.
 
 **Released.** An object is released when no collision geom of the arm touches it (`ROBOT`, the whole arm,
 not only the jaws), so a cube "placed" while the wrist or the jaws still press on it does not count.
@@ -62,7 +66,6 @@ __all__ = ["MIN_PINCH_ANGLE_DEG", "GraspCheck", "grasp_check", "is_grasped", "re
 
 MIN_PINCH_ANGLE_DEG: Final[float] = 135.0
 """Smallest angle between a fixed-jaw and a moving-jaw contact normal that counts as a pinch, degrees."""
-_PINCH_COS: Final[float] = math.cos(math.radians(MIN_PINCH_ANGLE_DEG))
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +105,7 @@ def grasp_check(
     moving_jaw: GeomQuery = MOVING_JAW,
     table: GeomQuery = TABLE,
     min_clearance_m: float = 0.0,
+    min_pinch_angle_deg: float = MIN_PINCH_ANGLE_DEG,
 ) -> GraspCheck:
     """Check whether `obj` is grasped (see the module docstring), with the details.
 
@@ -114,25 +118,34 @@ def grasp_check(
         table: The surface the object must be lifted off (default: the table top); the clearance is
             measured from the highest point of its geoms.
         min_clearance_m: How far the object's lowest point must be above that surface, metres.
+        min_pinch_angle_deg: Smallest angle between a fixed-jaw and a moving-jaw contact normal that counts
+            as a pinch, degrees (90 to 180).
 
     Returns:
         The details of the check; `.grasped` is the verdict.
 
     Raises:
         ValueError: If `obj` is not a body of the model or has no geom that can collide, a selection names
-            nothing in the model, or `min_clearance_m` is negative or not finite.
+            nothing in the model, `min_clearance_m` is negative or not finite, or `min_pinch_angle_deg`
+            is outside 90 to 180.
     """
     if not (math.isfinite(min_clearance_m) and min_clearance_m >= 0.0):
         raise ValueError(
             "grasp_check: `min_clearance_m` must be zero or a positive number of metres, "
             f"got {min_clearance_m!r}."
         )
+    if not 90.0 <= min_pinch_angle_deg <= 180.0:  # noqa: PLR2004
+        raise ValueError(
+            "grasp_check: `min_pinch_angle_deg` must be between 90 and 180 degrees, "
+            f"got {min_pinch_angle_deg!r}."
+        )
+    pinch_cos = math.cos(math.radians(min_pinch_angle_deg))
     object_body(model, obj)
     others, normals = contacts_with(model, data, obj)
     by_fixed = resolve(model, fixed_jaw).mask[others]
     by_moving = resolve(model, moving_jaw).mask[others]
     fixed, moving = bool(by_fixed.any()), bool(by_moving.any())
-    pinched = fixed and moving and bool((normals[by_fixed] @ normals[by_moving].T).min() < _PINCH_COS)
+    pinched = fixed and moving and bool((normals[by_fixed] @ normals[by_moving].T).min() < pinch_cos)
     on_table = bool(resolve(model, table).mask[others].any())
     clearance = lowest_point_z(model, data, obj) - surface_top_z(model, data, table)
     grasped = pinched and not on_table and clearance > min_clearance_m

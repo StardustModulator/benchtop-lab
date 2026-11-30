@@ -287,7 +287,8 @@ def contact_normals(
     """Unit normals of the touching contacts between `by` and `onto`, each pointing from `by` into `onto`.
 
     This is the direction in which `by` pushes `onto` at each contact: for a cube resting on the table,
-    `contact_normals(model, data, "cube", TABLE)` points up.
+    `contact_normals(model, data, "cube", TABLE)` points up. Contacts between two geoms of `onto` are left
+    out, so geoms that belong to both sides never count.
 
     Args:
         model: The compiled model.
@@ -298,13 +299,8 @@ def contact_normals(
     Returns:
         Shape `(k, 3)`, one row per contact; `(0, 3)` when they do not touch.
     """
-    target = _resolve_one(model, onto)
-    index = contact_indices(model, data, onto, by)
-    normals = np.asarray(data.contact.frame[index, :3], dtype=np.float64).reshape(-1, 3)
-    # MuJoCo's normal points from geom1 to geom2; flip it where `onto` is geom1.
-    flip = target.mask[np.asarray(data.contact.geom1[index], dtype=np.intp)]
-    normals[flip] *= -1.0
-    return normals
+    others, normals = contacts_with(model, data, onto)
+    return normals[_resolve_one(model, by).mask[others]]
 
 
 def contacts_with(

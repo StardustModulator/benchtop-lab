@@ -217,12 +217,13 @@ def control_steps(model: mujoco.MjModel, data: mujoco.MjData, count: int = 1) ->
         mujoco.mj_forward(model, data)
 
 
-def _other_free_joints(model: mujoco.MjModel, obj: str) -> list[tuple[int, int]]:
-    """`(qpos address, dof address)` of every free joint except the one named `obj`."""
+def _other_free_qpos(model: mujoco.MjModel, obj: str) -> list[int]:
+    """The `qpos` addresses of the free joints of every body except `obj`'s."""
+    body_id = int(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, obj))
     return [
-        (int(model.jnt_qposadr[j]), int(model.jnt_dofadr[j]))
+        int(model.jnt_qposadr[j])
         for j in range(model.njnt)
-        if model.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE and model.joint(j).name != obj
+        if model.jnt_type[j] == mujoco.mjtJoint.mjJNT_FREE and model.jnt_bodyid[j] != body_id
     ]
 
 
@@ -232,6 +233,7 @@ def grasp_in_air(
     obj: str,
     arm: Sequence[float] = HOME,
     *,
+    offset: Sequence[float] = (0.0, 0.0, 0.0),
     seconds: float = 1.5,
 ) -> None:
     """Close the gripper on an object held between the open jaws, producing a real two-jaw grasp.
@@ -247,6 +249,8 @@ def grasp_in_air(
         data: The state to change.
         obj: Name of a movable object small enough to fit between the jaws (a 3 cm cube does).
         arm: Arm pose in LeRobot units; the gripper value is ignored.
+        offset: Where to put the object relative to the tool-centre point, in the tool frame, metres;
+            `+x` points out between the fingertips, so `(0.015, 0, 0)` makes a fingertip grasp.
         seconds: Simulated time to close the gripper over.
 
     Raises:
@@ -259,11 +263,13 @@ def grasp_in_air(
     site = int(mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_SITE, TOOL_SITE))
     quat = np.zeros(4)
     mujoco.mju_mat2Quat(quat, data.site_xmat[site])
-    set_object_pose(model, data, obj, data.site_xpos[site].copy(), quat)
+    rotation = data.site_xmat[site].reshape(3, 3)
+    position = data.site_xpos[site] + rotation @ np.asarray(offset, dtype=np.float64)
+    set_object_pose(model, data, obj, position, quat)
     joints[NUM_JOINTS - 1] = _CLOSED
     data.ctrl[:NUM_JOINTS] = lerobot_to_ctrl(joints)
-    others = _other_free_joints(model, obj)
-    saved = [data.qpos[adr : adr + 7].copy() for adr, _ in others]
+    others = _other_free_qpos(model, obj)
+    saved = [data.qpos[adr : adr + 7].copy() for adr in others]
     gravity = model.opt.gravity.copy()
     try:
         model.opt.gravity[:] = 0.0
@@ -272,7 +278,7 @@ def grasp_in_air(
     finally:
         model.opt.gravity[:] = gravity
     # Without gravity, resting objects would drift off the table: put them back where they were.
-    for (adr, _), pose in zip(others, saved, strict=True):
+    for adr, pose in zip(others, saved, strict=True):
         data.qpos[adr : adr + 7] = pose
     data.qvel[:] = 0.0
     data.qacc_warmstart[:] = 0.0

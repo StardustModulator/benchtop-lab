@@ -33,6 +33,7 @@ from benchtop_sim.contacts import (
 )
 from benchtop_sim.extent import lowest_point_z, surface_top_z
 from benchtop_sim.grasp import GraspCheck, grasp_check, is_grasped, released
+from benchtop_sim.scene import ObjectSpec, SceneSpec
 from benchtop_sim.so101 import HOME
 from benchtop_sim.units import lerobot_to_ctrl
 
@@ -245,6 +246,23 @@ def test_a_rolled_ball_held_one_centimetre_up_is_grasped(
     assert check.grasped
 
 
+def test_an_off_centre_ball_pinched_at_an_angle_still_counts_and_the_threshold_is_adjustable() -> None:
+    # A ball closed on 5 mm towards the fingertips, then a second under gravity: the jaw normals are about
+    # 142 degrees apart (a centred grasp measures about 180); it is still held, and slips out later.
+    ball = ObjectSpec("ball", "sphere", (0.015,), pos=(0.3, 0.2, 0.05))
+    model = SceneSpec(objects=(ball,)).build()
+    data = mujoco.MjData(model)
+    grasp_in_air(model, data, "ball", offset=(0.005, 0.0, 0.0))
+    control_steps(model, data, 30)
+    by_fixed = contact_normals(model, data, "ball", FIXED_JAW)
+    by_moving = contact_normals(model, data, "ball", MOVING_JAW)
+    angle = math.degrees(math.acos(float((by_fixed @ by_moving.T).min())))
+    assert 138.0 < angle < 147.0
+    assert grasp_check(model, data, "ball").grasped
+    assert not grasp_check(model, data, "ball", min_pinch_angle_deg=150.0).grasped
+    assert grasp_check(model, data, "ball", min_pinch_angle_deg=90.0).grasped
+
+
 def test_grasp_check_validates_its_arguments(scene_model: mujoco.MjModel, scene_data: mujoco.MjData) -> None:
     with pytest.raises(ValueError, match="min_clearance_m"):
         grasp_check(scene_model, scene_data, "cube", min_clearance_m=-0.001)
@@ -252,6 +270,9 @@ def test_grasp_check_validates_its_arguments(scene_model: mujoco.MjModel, scene_
         grasp_check(scene_model, scene_data, "cube", min_clearance_m=math.nan)
     with pytest.raises(ValueError, match="min_clearance_m"):
         is_grasped(scene_model, scene_data, "cube", min_clearance_m=math.inf)
+    for angle in (89.0, 181.0, math.nan):
+        with pytest.raises(ValueError, match="min_pinch_angle_deg"):
+            grasp_check(scene_model, scene_data, "cube", min_pinch_angle_deg=angle)
     with pytest.raises(ValueError, match=r"No object \(body\) named 'cueb'"):
         grasp_check(scene_model, scene_data, "cueb")
     with pytest.raises(ValueError, match="no geom that can collide"):

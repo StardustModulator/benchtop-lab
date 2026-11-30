@@ -101,29 +101,41 @@ def test_heights_are_exact_at_any_orientation(shapes: mujoco.MjModel, name: str)
         assert lowest_point_z(shapes, data, f"s_{name}") == low
 
 
+# How much further than the shape an extent may reach in any direction, metres (sampling accuracy included).
+OVERREACH = {
+    "sphere": 2e-4,
+    "capsule": 2e-4,
+    "box": 1e-12,
+    "cylinder": 0.02 * (1 / math.cos(math.pi / 32) - 1) + 2e-4,  # the 32-gon's corners
+    "ellipsoid": math.inf,  # its bounding box: tight only along its own axes (checked below)
+}
+
+
+def _support(points: npt.NDArray[np.float64], radius: float, u: npt.NDArray[np.float64]) -> float:
+    return float((points @ u).max()) + radius
+
+
 @pytest.mark.parametrize("name", sorted(SHAPES))
-def test_extents_enclose_the_shape_and_are_exact_where_they_say_so(shapes: mujoco.MjModel, name: str) -> None:
+def test_extents_enclose_the_shape_with_the_stated_room(shapes: mujoco.MjModel, name: str) -> None:
+    # Convex sets: A contains B exactly when A's support function dominates B's in every direction.
     data = mujoco.MjData(shapes)
     kind, size = SHAPES[name]
     local = _surface_samples(int(kind), np.asarray(size, dtype=float))
+    directions = np.random.default_rng(7).normal(size=(200, 3))
+    directions /= np.linalg.norm(directions, axis=1, keepdims=True)
     for quat in _random_quats(10):
         set_object_pose(shapes, data, f"s_{name}", (-0.3, 0.0, 0.3), quat)
         (extent,) = object_extents(shapes, data, f"s_{name}")
         g = shapes.geom(f"s_{name}").id
-        world = local @ data.geom_xmat[g].reshape(3, 3).T + data.geom_xpos[g]
-        # Distance of each surface sample from the extent's points (a segment or a point; boxes: corners).
-        if extent.points.shape[0] == 2:
-            a, b = extent.points
-            t = np.clip((world - a) @ (b - a) / np.dot(b - a, b - a), 0.0, 1.0)
-            gap = np.linalg.norm(world - (a + t[:, None] * (b - a)), axis=1)
-        elif extent.points.shape[0] == 1:
-            gap = np.linalg.norm(world - extent.points[0], axis=1)
-        else:
-            np.testing.assert_allclose(np.sort(extent.points, axis=0), np.sort(world, axis=0), atol=1e-12)
-            continue
-        assert gap.max() <= extent.radius + 1e-12
-        if extent.exact:
-            np.testing.assert_allclose(gap, extent.radius, atol=1e-9)
+        rot = data.geom_xmat[g].reshape(3, 3)
+        world = local @ rot.T + data.geom_xpos[g]
+        for u in [*directions, *rot.T, *(-rot.T)]:
+            shape_reach = float((world @ u).max())
+            extent_reach = _support(extent.points, extent.radius, u)
+            assert extent_reach >= shape_reach - 1e-12
+            assert extent_reach - shape_reach <= OVERREACH[name]
+        for axis in [*rot.T, *(-rot.T)]:  # along the geom's own axes every extent is tight
+            assert _support(extent.points, extent.radius, axis) - float((world @ axis).max()) < 2e-4
     expected_exact = {"sphere": True, "capsule": True, "box": True, "cylinder": False, "ellipsoid": False}
     assert extent.exact is expected_exact[name]
 
