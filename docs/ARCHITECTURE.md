@@ -330,7 +330,9 @@ erDiagram
 n_frames, features}, config, score, checks[{check_id, title, weight, status, penalty, skipped_reason}],
 findings[{check_id, severity, title, detail, episodes[], fix, docs_url}], plots[]}`, validated by
 `benchtop_data.models.DoctorReport`. Statuses, penalties and the score are recomputed on load; the scoring rule
-is ADR-019.
+is ADR-019. Success labels for real datasets (D9) come from a hand-written
+`DatasetAnnotations{schema_version, dataset, episodes[{episode_index, success, note}]}` file (ADR-021); S33 may
+extend it with annotated start frames for D11.
 
 ### 5.4 Real evaluation log
 
