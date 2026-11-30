@@ -123,7 +123,7 @@ Template for each entry (newest first):
 -->
 
 ### S31 · Doctor framework and D1–D5 — DONE
-- Date (IST): 2026-11-30 09:45–12:30 (lane 3, in parallel with S08 and S10)
+- Date (IST): 2026-11-30 09:45–11:40 (lane 3, in parallel with S08 and S10; S10 took ADR-018, so this is ADR-019)
 - Branch / PR: `session/S31-doctor-framework` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - `benchtop_data` framework: `Check` base class and ordered `CheckRegistry` (ids D1–D99, select/skip with
@@ -157,7 +157,8 @@ Template for each entry (newest first):
 - Acceptance: each check is tested against synthetic good and broken datasets (every finding has a positive and
   an adversarial test); a clean dataset written by LeRobot's own writer scores 100 and is not modified; a
   radians dataset written by LeRobot scores 50 with the two D5 errors.
-- Tests: 1,941/1,941 passed (default markers), coverage 99.02%; slow 13/13; render 20/20; 174 tests in
+- Tests (after rebasing onto S10): 2,078/2,078 passed (default markers), coverage 99.11%; slow 13/13; render
+  20/20; 174 tests in
   `benchtop-data` and the cross-package SO-101 table test; ruff, `mypy --strict`, import-linter (4/4 kept),
   `mkdocs build --strict` + `check_site`, schema `--check` and `uv lock --check` clean. axe-core (WCAG 2.0–2.2
   A/AA): 0 violations and no horizontal scroll on 10 pages at 320/375/768/1280 px in light and dark.
