@@ -17,8 +17,11 @@ import numpy as np
 import numpy.typing as npt
 
 from benchtop_core.compat import DatasetView, FeatureSpec, open_dataset
+from benchtop_core.errors import BenchtopError
 from benchtop_data.annotations import DatasetAnnotations, load_annotations
+from benchtop_data.calibration import CalibrationFingerprint, load_fingerprint
 from benchtop_data.models import DatasetSummary, FeatureSummary
+from benchtop_data.vision import CameraTrack, measure_frames
 
 __all__ = [
     "ACTION",
@@ -29,6 +32,7 @@ __all__ = [
     "EpisodeData",
     "from_view",
     "load_dataset",
+    "measure_video",
 ]
 
 type FloatArray = npt.NDArray[np.float64]
@@ -53,7 +57,9 @@ class EpisodeData:
         timestamp: Seconds since the episode started, one per row, or `None` without a `timestamp` column.
         frame_index: Row number within the episode as recorded, or `None` without a `frame_index` column.
         values: Numeric feature name → `float64` array of shape `(rows, components)`; scalar features have
-            one component. Camera features are not loaded.
+            one component.
+        cameras: Camera feature name → what was measured on its frames (`benchtop_data.vision`); empty unless
+            the dataset was loaded with `video=True`.
     """
 
     index: int
@@ -61,6 +67,7 @@ class EpisodeData:
     timestamp: FloatArray | None
     frame_index: IntArray | None
     values: Mapping[str, FloatArray] = field(default_factory=dict)
+    cameras: Mapping[str, CameraTrack] = field(default_factory=dict)
 
     @property
     def length(self) -> int:
@@ -92,6 +99,10 @@ class DoctorDataset:
         declared_frames: `total_frames` from the metadata.
         episodes: The episodes found in the data files, ordered by episode index.
         annotations: Labels a person added after recording (e.g. which episodes succeeded), or `None`.
+        stats: `meta/stats.json` as LeRobot loaded it (feature → statistic → array; empty when the file is
+            missing), or `None` when unknown (an in-memory dataset built without it).
+        calibration_reference: The joint-offset signature of a reference dataset recorded with the same arm
+            (D17), or `None`.
     """
 
     source: str
@@ -105,6 +116,8 @@ class DoctorDataset:
     declared_frames: int
     episodes: tuple[EpisodeData, ...]
     annotations: DatasetAnnotations | None = None
+    stats: Mapping[str, Mapping[str, npt.NDArray[np.float64]]] | None = None
+    calibration_reference: CalibrationFingerprint | None = None
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.fps):
@@ -122,6 +135,16 @@ class DoctorDataset:
             name in self.features and all(episode.get(name) is not None for episode in self.episodes)
             for name in names
         )
+
+    @property
+    def camera_names(self) -> tuple[str, ...]:
+        """Names of the declared camera features, in column order."""
+        return tuple(name for name, spec in self.features.items() if spec.is_camera)
+
+    @property
+    def has_video(self) -> bool:
+        """Whether camera frames were measured for at least one episode."""
+        return any(episode.cameras for episode in self.episodes)
 
     def summary(self) -> DatasetSummary:
         """Describe the dataset for a report."""
@@ -145,25 +168,74 @@ def load_dataset(
     *,
     revision: str | None = None,
     annotations: str | Path | DatasetAnnotations | None = None,
+    video: bool = False,
+    calibration_reference: str | Path | CalibrationFingerprint | None = None,
 ) -> DoctorDataset:
     """Read a LeRobot dataset (local folder or Hub id) for the doctor. Nothing is written to it.
 
-    Only metadata and the numeric columns are read; camera frames and videos are not downloaded.
+    By default only metadata, statistics and the numeric columns are read; camera frames and videos are not
+    downloaded, and the vision checks (D13–D15) are skipped.
 
     Args:
         repo_or_path: A dataset folder (containing `meta/info.json`) or a Hub dataset id.
         revision: Hub branch, tag or commit; defaults to the dataset's `v3.0` tag.
         annotations: An annotations file (see `benchtop_data.annotations`) or already loaded annotations.
+        video: Also decode every camera's frames and measure them (`benchtop_data.vision`) for D13–D15. This
+            downloads a Hub dataset's videos and takes about as long as playing them at a few hundred fps.
+        calibration_reference: A calibration fingerprint file of the same arm (see
+            `benchtop_data.calibration`) or a loaded fingerprint, for D17.
 
     Returns:
         The dataset, grouped into episodes.
 
     Raises:
-        BenchtopError: If the dataset cannot be opened or read (see `benchtop_core.compat.open_dataset`), or
-            the annotations file is unreadable or invalid.
+        BenchtopError: If the dataset cannot be opened or read (see `benchtop_core.compat.open_dataset`), its
+            videos cannot be decoded, or the annotations or fingerprint file is unreadable or invalid.
     """
     labels = load_annotations(annotations) if isinstance(annotations, str | Path) else annotations
-    return replace(from_view(open_dataset(repo_or_path, revision=revision)), annotations=labels)
+    reference = (
+        load_fingerprint(calibration_reference)
+        if isinstance(calibration_reference, str | Path)
+        else calibration_reference
+    )
+    view = open_dataset(repo_or_path, revision=revision)
+    dataset = from_view(view)
+    if video:
+        dataset = measure_video(view, dataset)
+    return replace(dataset, annotations=labels, calibration_reference=reference)
+
+
+def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
+    """Decode and measure every camera's frames of every episode that the metadata lists.
+
+    Args:
+        view: The open dataset.
+        dataset: The dataset read from it (by `from_view`).
+
+    Returns:
+        The dataset with a `CameraTrack` per camera on each episode.
+
+    Raises:
+        BenchtopError: If a video cannot be found or decoded.
+    """
+    listed = {episode.index for episode in view.episodes}
+    episodes = []
+    for episode in dataset.episodes:
+        if episode.index not in listed or not view.camera_keys:
+            episodes.append(episode)
+            continue
+        cameras = {}
+        for camera in view.camera_keys:
+            try:
+                cameras[camera] = measure_frames(view.camera_frames(episode.index, camera))
+            except ValueError as error:  # no frames, or frames of changing size
+                raise BenchtopError(
+                    f"Cannot measure the {camera} frames of episode {episode.index} in {view.source}.",
+                    cause=str(error),
+                    fix="check the video files under videos/, or diagnose without video=True.",
+                ) from error
+        episodes.append(replace(episode, cameras=MappingProxyType(cameras)))
+    return replace(dataset, episodes=tuple(episodes))
 
 
 def from_view(view: DatasetView) -> DoctorDataset:
@@ -209,6 +281,12 @@ def from_view(view: DatasetView) -> DoctorDataset:
         declared_episodes=view.info.total_episodes,
         declared_frames=view.info.total_frames,
         episodes=tuple(episodes),
+        stats=MappingProxyType(
+            {
+                name: MappingProxyType({key: np.asarray(value, np.float64) for key, value in values.items()})
+                for name, values in view.stats.items()
+            }
+        ),
     )
 
 

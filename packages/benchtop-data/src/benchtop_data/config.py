@@ -7,14 +7,19 @@ from pydantic import Field
 from benchtop_core.schema import StrictModel
 
 __all__ = [
+    "CalibrationConfig",
+    "CameraConfig",
     "ChatterConfig",
     "DoctorConfig",
+    "ExposureConfig",
+    "FrozenConfig",
     "IdleConfig",
     "JointConfig",
     "LagConfig",
     "LengthConfig",
     "SmoothnessConfig",
     "StartPoseConfig",
+    "StatsConfig",
     "SuccessConfig",
     "TimingConfig",
 ]
@@ -195,6 +200,123 @@ class StartPoseConfig(StrictModel):
     min_episodes: int = Field(default=3, ge=2)
 
 
+class CameraConfig(StrictModel):
+    """D13 · Camera stability.
+
+    Attributes:
+        max_shift: A camera moved when the image points of an episode sit farther than this from where they
+            are in most episodes, as a fraction of the image width (0.02 = 13 px on a 640 px image).
+        min_inliers: Fewest background features that must agree on a camera pose for it to count as measured.
+        arm_mounted: Cameras whose name contains one of these words ride on the arm, so their view moves by
+            design; D13 leaves them out.
+    """
+
+    max_shift: float = Field(default=0.02, gt=0, lt=1)
+    min_inliers: int = Field(default=12, ge=3)
+    arm_mounted: tuple[str, ...] = ("wrist", "gripper", "hand")
+
+
+class ExposureConfig(StrictModel):
+    """D14 · Exposure and blur.
+
+    Attributes:
+        max_brightness_ratio: An episode whose median brightness differs from most episodes' by more than
+            this factor (either way) was lit or exposed differently.
+        max_clipped: An episode whose typical frame has more than this fraction of its pixels crushed to
+            black (or clipped to white) is too dark (or overexposed).
+        jump_ratio: A brightness change by more than this factor from one frame to the next is a jump.
+        hunt_ratio: Exposure swings of at least this factor count towards hunting.
+        min_hunt_swings: At least this many swings within `hunt_window_s` seconds is exposure hunting.
+        hunt_window_s: The window, in seconds, that `min_hunt_swings` swings must fit in.
+        blur_ratio: A frame is blurred when its contrast-normalised sharpness is below this fraction of the
+            camera's median over the dataset.
+        max_blurred_fraction: An episode with more than this fraction of blurred frames is flagged.
+        focus_ratio: An episode whose median sharpness is below this fraction of most episodes' is out of
+            focus (or the lens is dirty).
+        min_episodes: Fewest episodes to compare episodes with each other.
+    """
+
+    max_brightness_ratio: float = Field(default=1.35, gt=1)
+    max_clipped: float = Field(default=0.5, gt=0, le=1)
+    jump_ratio: float = Field(default=1.2, gt=1)
+    hunt_ratio: float = Field(default=1.1, gt=1)
+    min_hunt_swings: int = Field(default=4, ge=2)
+    hunt_window_s: float = Field(default=2.0, gt=0)
+    blur_ratio: float = Field(default=0.4, gt=0, lt=1)
+    max_blurred_fraction: float = Field(default=0.1, ge=0, lt=1)
+    focus_ratio: float = Field(default=0.5, gt=0, lt=1)
+    min_episodes: int = Field(default=3, ge=2)
+
+
+class FrozenConfig(StrictModel):
+    """D15 · Frozen frames.
+
+    Attributes:
+        max_change: A frame is a copy of the previous one when at most this fraction of its pixels changed
+            (by more than 12 of 255 luma levels).
+        min_speed_deg: The arm is moving when some arm joint moved at least this many degrees since the
+            previous frame; a copy while it moves is a repeated frame.
+        relative_speed: The same for robots other than the SO-101, as a fraction of each component's range.
+        min_travel_deg: A run of copies is a stall when some arm joint travelled at least this many degrees
+            while the picture stood still.
+        relative_travel: The same for robots other than the SO-101, as a fraction of each component's range.
+        min_run_frames: A stall lasts at least this many repeated frames.
+        max_fraction: An episode in which more than this fraction of the moving frames are copies repeats
+            frames (the camera delivers fewer frames than the dataset's fps).
+        min_response: A camera whose picture changes in fewer than this fraction of the moving frames does
+            not see the arm, so its copies cannot be told from a still scene; D15 leaves it out.
+    """
+
+    max_change: float = Field(default=0.001, ge=0, lt=1)
+    min_speed_deg: float = Field(default=1.0, gt=0)
+    relative_speed: float = Field(default=0.01, gt=0, lt=1)
+    min_travel_deg: float = Field(default=2.0, gt=0)
+    relative_travel: float = Field(default=0.02, gt=0, lt=1)
+    min_run_frames: int = Field(default=3, ge=2)
+    max_fraction: float = Field(default=0.1, gt=0, lt=1)
+    min_response: float = Field(default=0.2, ge=0, lt=1)
+
+
+class StatsConfig(StrictModel):
+    """D16 · Statistics sanity.
+
+    Attributes:
+        tolerance: Largest accepted difference between a statistic in `meta/stats.json` and the same
+            statistic recomputed from the data (min, max, mean), as a fraction of the component's range.
+        std_tolerance: Largest accepted relative difference of the standard deviation.
+    """
+
+    tolerance: float = Field(default=1e-3, gt=0, lt=1)
+    std_tolerance: float = Field(default=0.01, gt=0, lt=1)
+
+
+class CalibrationConfig(StrictModel):
+    """D17 · Calibration fingerprint.
+
+    Attributes:
+        max_offset_deg: A joint's offset (state − action, while still) that differs from the rest of the
+            dataset, or from the reference, by more than this many degrees means a different calibration.
+        relative_offset: The same for robots other than the SO-101, as a fraction of each component's range.
+        still_deg: A frame is still for a joint when its action and its state each stay within this many
+            degrees over `still_window` frames.
+        relative_still: The same for robots other than the SO-101, as a fraction of each component's range.
+        still_window: Frames in the stillness window, centred on the frame.
+        min_still_frames: Fewest still frames a joint needs in an episode for its offset to be measured.
+        robust_z: Within one dataset, an episode's offset must also differ from the rest by more than this
+            many robust standard deviations of the episode-to-episode change.
+        min_episodes: Fewest measured episodes to compare episodes with each other (without a reference).
+    """
+
+    max_offset_deg: float = Field(default=3.0, gt=0)
+    relative_offset: float = Field(default=0.02, gt=0, lt=1)
+    still_deg: float = Field(default=0.5, gt=0)
+    relative_still: float = Field(default=0.005, gt=0, lt=1)
+    still_window: int = Field(default=5, ge=1)
+    min_still_frames: int = Field(default=10, ge=1)
+    robust_z: float = Field(default=4.0, gt=0)
+    min_episodes: int = Field(default=3, ge=2)
+
+
 class DoctorConfig(StrictModel):
     """Thresholds for every check, grouped by check.
 
@@ -208,6 +330,11 @@ class DoctorConfig(StrictModel):
         chatter: D8 · Gripper chatter.
         success: D9 · Success labels.
         start_pose: D12 · Start-pose diversity.
+        camera: D13 · Camera stability.
+        exposure: D14 · Exposure and blur.
+        frozen: D15 · Frozen frames.
+        stats: D16 · Statistics sanity.
+        calibration: D17 · Calibration fingerprint.
     """
 
     timing: TimingConfig = TimingConfig()
@@ -219,3 +346,8 @@ class DoctorConfig(StrictModel):
     chatter: ChatterConfig = ChatterConfig()
     success: SuccessConfig = SuccessConfig()
     start_pose: StartPoseConfig = StartPoseConfig()
+    camera: CameraConfig = CameraConfig()
+    exposure: ExposureConfig = ExposureConfig()
+    frozen: FrozenConfig = FrozenConfig()
+    stats: StatsConfig = StatsConfig()
+    calibration: CalibrationConfig = CalibrationConfig()

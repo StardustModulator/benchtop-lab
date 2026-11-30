@@ -18,14 +18,19 @@ from pathlib import Path
 
 from benchtop_data import checks  # noqa: F401  (registers D1 onwards)
 from benchtop_data.annotations import DatasetAnnotations, EpisodeAnnotation, load_annotations
+from benchtop_data.calibration import CalibrationFingerprint, JointOffset, load_fingerprint
+from benchtop_data.checks.offsets import fingerprint
 from benchtop_data.config import DoctorConfig
-from benchtop_data.dataset import DoctorDataset, EpisodeData, from_view, load_dataset
+from benchtop_data.dataset import DoctorDataset, EpisodeData, from_view, load_dataset, measure_video
 from benchtop_data.models import CheckOutcome, DatasetSummary, DoctorReport, Finding
 from benchtop_data.registry import REGISTRY, Check, CheckRegistry, run_checks
 from benchtop_data.scoring import CheckStatus, Severity
+from benchtop_data.vision import CameraTrack, measure_frames
 
 __all__ = [
     "REGISTRY",
+    "CalibrationFingerprint",
+    "CameraTrack",
     "Check",
     "CheckOutcome",
     "CheckRegistry",
@@ -38,12 +43,17 @@ __all__ = [
     "EpisodeAnnotation",
     "EpisodeData",
     "Finding",
+    "JointOffset",
     "Severity",
     "__version__",
     "diagnose",
+    "fingerprint",
     "from_view",
     "load_annotations",
     "load_dataset",
+    "load_fingerprint",
+    "measure_frames",
+    "measure_video",
     "run_checks",
 ]
 
@@ -56,6 +66,8 @@ def diagnose(
     skip: Sequence[str] = (),
     revision: str | None = None,
     annotations: str | Path | DatasetAnnotations | None = None,
+    video: bool = False,
+    calibration_reference: str | Path | CalibrationFingerprint | None = None,
 ) -> DoctorReport:
     """Run the dataset doctor.
 
@@ -67,18 +79,36 @@ def diagnose(
         revision: Hub branch, tag or commit when `dataset` is a Hub id.
         annotations: Labels a person added (an annotations file or loaded annotations), e.g. which real
             episodes succeeded (D9). They replace any annotations an in-memory dataset already carries.
+        video: Decode and measure the camera frames, so the vision checks (D13–D15) run; slower, and a Hub
+            dataset's videos are downloaded. Ignored for an in-memory dataset (it carries its own).
+        calibration_reference: A calibration fingerprint of the same arm (a file or a loaded one) to compare
+            with (D17). It replaces any reference an in-memory dataset already carries.
 
     Returns:
         The report: score, per-check outcomes and findings.
 
     Raises:
-        BenchtopError: If the dataset or the annotations cannot be read, or a check id is unknown.
+        BenchtopError: If the dataset, its videos, the annotations or the fingerprint cannot be read, or a
+            check id is unknown.
     """
     if isinstance(dataset, DoctorDataset):
         loaded = dataset
         if annotations is not None:
             labels = load_annotations(annotations) if isinstance(annotations, str | Path) else annotations
-            loaded = replace(dataset, annotations=labels)
+            loaded = replace(loaded, annotations=labels)
+        if calibration_reference is not None:
+            reference = (
+                load_fingerprint(calibration_reference)
+                if isinstance(calibration_reference, str | Path)
+                else calibration_reference
+            )
+            loaded = replace(loaded, calibration_reference=reference)
     else:
-        loaded = load_dataset(dataset, revision=revision, annotations=annotations)
+        loaded = load_dataset(
+            dataset,
+            revision=revision,
+            annotations=annotations,
+            video=video,
+            calibration_reference=calibration_reference,
+        )
     return run_checks(loaded, config=config, only=only, skip=skip)
