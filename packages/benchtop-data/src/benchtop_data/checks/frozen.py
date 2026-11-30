@@ -79,7 +79,9 @@ class FrozenCheck(Check):
         components = layout(dataset, STATE)
         if components is None:  # pragma: no cover - skip_reason rules this out
             return []
-        speed_limit, travel_limit = self._limits(dataset, components, config.frozen)
+        named = [k for k in components.arm if components.names[k] in config.frozen.joints]
+        joints = tuple(named) or components.arm
+        speed_limit, travel_limit = self._limits(dataset, components, joints, config.frozen)
         findings: list[Finding] = []
         for camera in dataset.camera_names:
             measured = tracks(dataset, camera)
@@ -89,7 +91,7 @@ class FrozenCheck(Check):
                 state = episode.get(STATE)
                 if state is None or len(state) != track.n_frames or track.n_frames < _MIN_FRAMES:
                     continue
-                arm = state[:, list(components.arm)]
+                arm = state[:, list(joints)]
                 step = np.abs(np.diff(arm, axis=0)) / speed_limit
                 moving = np.concatenate([[False], np.nanmax(step, axis=1) >= 1.0])
                 copies = np.concatenate([[False], track.change[1:] <= config.frozen.max_change])
@@ -113,13 +115,13 @@ class FrozenCheck(Check):
         return findings
 
     def _limits(
-        self, dataset: DoctorDataset, components: Layout, settings: FrozenConfig
+        self, dataset: DoctorDataset, components: Layout, joints: tuple[int, ...], settings: FrozenConfig
     ) -> tuple[FloatArray, FloatArray]:
-        """Per arm joint: the step that counts as moving, and the travel that makes copies a stall."""
-        count = len(components.arm)
+        """Per joint: the step that counts as moving, and the travel that makes copies a stall."""
+        count = len(joints)
         if components.so101:
             return np.full(count, settings.min_speed_deg), np.full(count, settings.min_travel_deg)
-        spans = component_span(dataset, STATE, components.arm)
+        spans = component_span(dataset, STATE, joints)
         spans = np.where(spans > 0, spans, np.inf)  # a joint that never moves never counts as moving
         return spans * settings.relative_speed, spans * settings.relative_travel
 

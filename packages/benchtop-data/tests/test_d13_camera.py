@@ -1,0 +1,116 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""D13 · Camera stability: a bumped camera is caught; sensor noise and the moving arm are not mistaken for it."""
+
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
+from benchtop_data.checks._video import NOT_READ
+from benchtop_data.synthetic import synthetic_dataset
+from benchtop_data.synthetic_video import FRONT, CameraPose, Filmed, Scene, film_episode, with_cameras
+
+WRIST = "observation.images.wrist"
+
+
+def _findings(dataset: DoctorDataset, config: DoctorConfig | None = None) -> list[Finding]:
+    return list(run_checks(dataset, only=["D13"], config=config).findings)
+
+
+def _moved(filmed: Filmed, position: int, pose: CameraPose) -> DoctorDataset:
+    return filmed.with_frames(position, film_episode(filmed.dataset, position, pose=pose, seed=5))
+
+
+def test_a_steady_camera_passes(filmed: Filmed) -> None:
+    report = run_checks(filmed.dataset, only=["D13"])
+    assert report.checks[0].status == "passed"
+    assert not report.findings
+
+
+@pytest.mark.parametrize(
+    "pose",
+    [
+        CameraPose(shift_x=0.04),
+        CameraPose(shift_y=0.035),
+        CameraPose(rotation_deg=2.5),
+        CameraPose(zoom=1.06),
+    ],
+)
+def test_a_bumped_camera_is_found(filmed: Filmed, pose: CameraPose) -> None:
+    (finding,) = _findings(_moved(filmed, 4, pose))
+    assert finding.severity is Severity.WARNING
+    assert finding.title == "The front camera moved"
+    assert finding.episodes == (4,)
+    assert "episode 4" in finding.detail
+    assert "delete_episodes" in finding.fix
+    assert finding.docs_url.endswith("#d13")
+
+
+def test_a_shift_within_the_tolerance_passes(filmed: Filmed) -> None:
+    assert not _findings(_moved(filmed, 4, CameraPose(shift_x=0.01, rotation_deg=0.3)))
+
+
+def test_the_tolerance_is_configurable(filmed: Filmed) -> None:
+    moved = _moved(filmed, 4, CameraPose(shift_x=0.01))
+    strict = DoctorConfig.model_validate({"camera": {"max_shift": 0.005}})
+    assert [f.episodes for f in _findings(moved, strict)] == [(4,)]
+
+
+def test_the_first_episode_is_not_the_yardstick(filmed: Filmed) -> None:
+    """When episode 0 is the odd one out, it is the one reported, not all the others."""
+    (finding,) = _findings(_moved(filmed, 0, CameraPose(shift_x=-0.05)))
+    assert finding.episodes == (0,)
+
+
+def test_a_camera_moved_for_the_second_half_is_reported_once_per_episode() -> None:
+    dataset = synthetic_dataset(6, seed=8)
+    moved = with_cameras(dataset, poses={k: CameraPose(shift_x=0.04) for k in (3, 4, 5)}, seed=8)
+    (finding,) = _findings(moved)
+    assert finding.episodes == (3, 4, 5)  # an even split is judged against where the recording started
+    assert "episodes 3, 4 and 5" in finding.detail
+
+
+def test_an_unrecognisable_view_is_reported(filmed: Filmed) -> None:
+    other = film_episode(filmed.dataset, 2, scene=Scene(seed=77), seed=5)
+    (finding,) = _findings(filmed.with_frames(2, other))
+    assert finding.title == "The front camera's view changed beyond recognition"
+    assert finding.episodes == (2,)
+
+
+def test_a_featureless_scene_is_an_info_not_a_warning() -> None:
+    filmed = with_cameras(synthetic_dataset(4, seed=3))
+    episodes = tuple(  # a scene without texture: every plate a flat grey picture
+        replace(
+            e, cameras={FRONT: replace(e.cameras[FRONT], plate=np.full_like(e.cameras[FRONT].plate, 128))}
+        )
+        for e in filmed.episodes
+    )
+    blank = replace(filmed, episodes=episodes)
+    (finding,) = _findings(blank)
+    assert finding.severity is Severity.INFO
+    assert "Could not measure" in finding.title
+    assert run_checks(blank, only=["D13"]).score == 100
+
+
+def test_arm_mounted_cameras_are_left_out() -> None:
+    dataset = synthetic_dataset(3, seed=1)
+    wrist = with_cameras(dataset, cameras=(WRIST,), poses={1: CameraPose(shift_x=0.2)})
+    outcome = run_checks(wrist, only=["D13"]).checks[0]
+    assert outcome.status == "skipped"
+    assert outcome.skipped_reason is not None
+    assert "rides on the arm" in outcome.skipped_reason
+    named = DoctorConfig.model_validate({"camera": {"arm_mounted": ["gripper"]}})
+    assert [f.title for f in _findings(wrist, named)] == ["The wrist camera moved"]
+
+
+def test_skip_reasons(filmed: Filmed) -> None:
+    def reason(dataset: DoctorDataset) -> str | None:
+        return run_checks(dataset, only=["D13"]).checks[0].skipped_reason
+
+    assert reason(synthetic_dataset(3)) == "the dataset has no cameras"
+    unread = replace(filmed.dataset, episodes=tuple(replace(e, cameras={}) for e in filmed.dataset.episodes))
+    assert reason(unread) == NOT_READ
+    one = with_cameras(synthetic_dataset(1, seed=2))
+    assert reason(one) == "comparing camera poses needs at least 2 episodes with frames"
