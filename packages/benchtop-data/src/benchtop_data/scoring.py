@@ -2,20 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 """How findings become a 0 to 100 score (ADR-018). Pure functions, shared by the runner and the report model.
 
-The score starts at 100. Each check that ran owns a share of it proportional to its `weight`. A finding costs
-part of its check's share (its `penalty`, a fraction from 0 to 1):
+The score starts at 100. Each check that ran owns a share of it proportional to its `weight`, and loses a
+fraction of that share, its *penalty*, decided by its findings as a whole:
 
-- an **error** costs the whole share: the data are wrong and a policy trained on them inherits the problem;
-- a **warning** costs `0.2 + 0.8 × extent`, where `extent` is the fraction of episodes it affects (1 for a
-  dataset-wide warning), so one odd episode costs a little and a habit costs a lot;
-- an **info** costs nothing.
+- any **error** costs the whole share: the data are wrong and a policy trained on them inherits the problem;
+- otherwise any **warning** costs `0.2 + 0.8 × extent`, where `extent` is the fraction of episodes named by
+  at least one of the check's warnings. One odd episode costs a little, a habit costs a lot, and a
+  dataset-wide warning (one that names no episodes) costs the floor. Splitting a problem into several
+  findings, or reporting an episode twice, changes nothing;
+- **infos** cost nothing.
 
-A check never loses more than its share. The score is rounded down, so 100 means no warning or error at all,
-and any error caps the score at `ERROR_CAP`: a dataset with an error is never "mostly fine".
+The score is rounded down, so 100 means no warning or error at all, and any error caps the score at
+`ERROR_CAP`: a dataset with an error is never "mostly fine".
 """
 
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from enum import StrEnum
 from typing import Final
 
@@ -25,7 +27,6 @@ __all__ = [
     "CheckStatus",
     "Severity",
     "check_penalty",
-    "finding_penalty",
     "overall_score",
     "status_for",
 ]
@@ -34,7 +35,7 @@ ERROR_CAP: Final = 50
 """The highest score a dataset with at least one error finding can get."""
 
 WARNING_FLOOR: Final = 0.2
-"""The smallest penalty of a warning (one affected episode in a very large dataset)."""
+"""The smallest penalty of a check with a warning (a dataset-wide warning, or one episode of very many)."""
 
 _TOLERANCE: Final = 1e-9
 
@@ -74,32 +75,30 @@ class CheckStatus(StrEnum):
     SKIPPED = "skipped"
 
 
-def finding_penalty(severity: Severity, extent: float) -> float:
-    """Return the fraction of its check's share that a finding costs.
+def check_penalty(findings: Iterable[tuple[Severity, Sequence[int]]], n_episodes: int) -> float:
+    """Return the fraction of its share a check loses, from its findings.
 
     Args:
-        severity: The finding's severity.
-        extent: Fraction of episodes affected, in `[0, 1]`; 1 for a dataset-wide finding.
+        findings: `(severity, episodes)` of each of the check's findings; `episodes` is empty for a
+            dataset-wide finding.
+        n_episodes: Number of episodes in the dataset.
 
     Returns:
-        1 for an error, `WARNING_FLOOR + (1 - WARNING_FLOOR) * extent` for a warning, 0 for an info.
-
-    Raises:
-        ValueError: If `extent` is outside `[0, 1]`.
+        1 with any error; otherwise `WARNING_FLOOR + (1 - WARNING_FLOOR) × extent` with any warning, where
+        `extent` is the share of episodes named by at least one warning (at most 1); otherwise 0.
     """
-    if not 0.0 <= extent <= 1.0 or math.isnan(extent):
-        msg = f"extent must be a fraction of episodes in [0, 1], got {extent}"
-        raise ValueError(msg)
-    if severity is Severity.ERROR:
-        return 1.0
-    if severity is Severity.WARNING:
-        return WARNING_FLOOR + (1.0 - WARNING_FLOOR) * extent
-    return 0.0
-
-
-def check_penalty(penalties: Iterable[float]) -> float:
-    """Combine the penalties of one check's findings: their sum, capped at the whole share (1)."""
-    return min(1.0, math.fsum(penalties))
+    warned: set[int] = set()
+    any_warning = False
+    for severity, episodes in findings:
+        if severity is Severity.ERROR:
+            return 1.0
+        if severity is Severity.WARNING:
+            any_warning = True
+            warned.update(episodes)
+    if not any_warning:
+        return 0.0
+    extent = min(1.0, len(warned) / n_episodes) if n_episodes > 0 else 0.0
+    return WARNING_FLOOR + (1.0 - WARNING_FLOOR) * extent
 
 
 def status_for(severities: Iterable[Severity]) -> CheckStatus:

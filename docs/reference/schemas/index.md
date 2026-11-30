@@ -109,8 +109,8 @@ A truncated file, or an edit to any of these numbers, is refused instead of prod
 
 The [dataset doctor](../dataset-doctor.md) describes the dataset it examined (Hub id or folder, format version,
 fps, robot type, episode and frame counts, features), the thresholds it used, one outcome per check (`passed`,
-`warned`, `failed` or `skipped` with its reason) and every finding with its severity, evidence, affected episodes,
-fix and penalty.
+`warned`, `failed` or `skipped` with its reason) and every finding with its severity, evidence, affected episodes
+and fix.
 
 As with `results.json`, the summary must agree with what it summarises. When a report loads, each check's status
 and penalty are recomputed from its findings, and the score from the checks; a skipped check may have no findings,

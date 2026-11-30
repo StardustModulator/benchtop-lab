@@ -19,7 +19,6 @@ from benchtop_data.scoring import (
     CheckStatus,
     Severity,
     check_penalty,
-    finding_penalty,
     overall_score,
     status_for,
 )
@@ -103,17 +102,15 @@ class Finding(StrictModel):
         episodes: Affected episode indices, sorted; empty for a dataset-wide finding.
         fix: What to do about it.
         docs_url: Where the check is explained.
-        penalty: Fraction of the check's share of the score this finding costs (see `benchtop_data.scoring`).
     """
 
     check_id: str = Field(pattern=CHECK_ID.pattern)
     severity: Severity
     title: str = Field(min_length=1)
-    detail: str
+    detail: str = Field(min_length=1)
     episodes: tuple[int, ...] = ()
     fix: str = Field(min_length=1)
     docs_url: str = Field(min_length=1)
-    penalty: float = Field(ge=0, le=1)
 
     @field_validator("episodes")
     @classmethod
@@ -121,18 +118,6 @@ class Finding(StrictModel):
         if any(index < 0 for index in episodes) or list(episodes) != sorted(set(episodes)):
             raise ValueError("episodes must be distinct non-negative indices in increasing order")
         return episodes
-
-    @model_validator(mode="after")
-    def _penalty_follows_severity(self) -> Self:
-        if self.severity is Severity.ERROR and self.penalty != 1.0:
-            raise ValueError("an error finding costs its check's whole share: penalty must be 1")
-        if self.severity is Severity.INFO and self.penalty != 0.0:
-            raise ValueError("an info finding costs nothing: penalty must be 0")
-        if self.severity is Severity.WARNING and not finding_penalty(Severity.WARNING, 0.0) <= self.penalty:
-            raise ValueError(
-                f"a warning costs at least {finding_penalty(Severity.WARNING, 0.0)} of its check's share"
-            )
-        return self
 
 
 class CheckOutcome(StrictModel):
@@ -143,7 +128,7 @@ class CheckOutcome(StrictModel):
         title: Check name, e.g. `Schema and features`.
         weight: The check's share of the score, relative to the other checks that ran.
         status: `passed`, `warned`, `failed` or `skipped`.
-        penalty: Fraction of the share lost: the sum of the findings' penalties, at most 1 (0 when skipped).
+        penalty: Fraction of the share lost, from the findings (see `benchtop_data.scoring`); 0 when skipped.
         skipped_reason: Why the check did not run; set exactly when `status` is `skipped`.
     """
 
@@ -197,7 +182,7 @@ class DoctorReport(VersionedModel):
     schema_version: Literal[1] = 1
     generator: str = Field(min_length=1)
     dataset: DatasetSummary
-    config: DoctorConfig = DoctorConfig()
+    config: DoctorConfig
     score: int | None = Field(ge=0, le=100)
     checks: tuple[CheckOutcome, ...] = Field(min_length=1)
     findings: tuple[Finding, ...] = ()
@@ -266,8 +251,8 @@ class DoctorReport(VersionedModel):
             if check.status is not expected_status:
                 message = f"is {check.status}, but its findings make it {expected_status}"
                 problems.append((("checks", position, "status"), message))
-            expected_penalty = check_penalty(f.penalty for f in own)
+            expected_penalty = check_penalty(((f.severity, f.episodes) for f in own), self.dataset.n_episodes)
             if not math.isclose(check.penalty, expected_penalty, abs_tol=_TOLERANCE):
-                message = f"is {check.penalty}, but its findings add up to {expected_penalty}"
+                message = f"is {check.penalty:.4g}, but its findings give {expected_penalty:.4g}"
                 problems.append((("checks", position, "penalty"), message))
         return problems

@@ -108,3 +108,23 @@ def test_bimodal_lengths_are_not_outliers(findings_of: FindingsOf) -> None:
     dataset = synthetic_dataset(12, seed=5)
     halves = {e.index: (90 if e.index % 2 else 150) for e in dataset.episodes}
     assert findings_of(_lengths(dataset, halves), "D3") == []
+
+
+def test_detail_numbers_and_lengths_match_the_episodes_named(
+    clean: DoctorDataset, findings_of: FindingsOf
+) -> None:
+    """Review S31: whole numbers lost their zeros; the short-episode text listed a brief episode's length."""
+    findings = findings_of(_lengths(clean, {3: 12, 4: 40, 11: 900}), "D3")
+    by_title = {f.title: f for f in findings}
+    brief = by_title["Episodes shorter than 1 s"]
+    assert brief.episodes == (3,)
+    assert brief.detail.startswith("episode 3 lasts fewer than 30 frames")
+    short = by_title["Unusually short episodes (abandoned?)"]
+    assert short.episodes == (4,)
+    assert short.detail.startswith("episode 4: 40 frames; the median is ")
+    median = int(
+        np.median([e.length for e in _lengths(clean, {3: 12, 4: 40, 11: 900}).episodes if e.length >= 2])
+    )
+    assert f"the median is {median} frames" in short.detail
+    assert "lerobot-edit-dataset --repo_id local/" in short.fix
+    assert '--operation.episode_indices "[4]"' in short.fix

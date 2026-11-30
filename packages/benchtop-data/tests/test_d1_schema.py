@@ -165,4 +165,14 @@ def test_non_finite_values_are_errors(clean: DoctorDataset, findings_of: Finding
     findings = findings_of(replace_episode(clean, 4, action=action), "D1")
     assert _titles(findings) == ["action contains NaN or infinite values"]
     assert findings[0].episodes == (4,)
-    assert findings[0].penalty == 1.0
+
+
+def test_non_finite_timestamps_are_errors(clean: DoctorDataset, findings_of: FindingsOf) -> None:
+    """Review S31: a NaN timestamp made every D2 comparison false and the dataset scored 100."""
+    stamps = clean.episodes[2].timestamp
+    assert stamps is not None
+    broken = stamps.copy()
+    broken[7] = np.nan
+    findings = findings_of(replace_episode(clean, 2, timestamp=broken), "D1")
+    assert _titles(findings) == ["timestamp contains NaN or infinite values"]
+    assert findings[0].episodes == (2,)

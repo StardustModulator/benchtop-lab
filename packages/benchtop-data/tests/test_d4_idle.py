@@ -112,3 +112,15 @@ def test_skipped_when_it_cannot_run(clean: DoctorDataset, missing: str) -> None:
     broken = replace(clean, fps=0.0) if missing == "fps" else replace(clean, features=MappingProxyType({}))
     report = run_checks(broken, only=["D4"])
     assert report.checks[0].status == "skipped"
+
+
+def test_single_frame_episodes_are_left_to_d3(clean: DoctorDataset, findings_of: FindingsOf) -> None:
+    episode = clean.episodes[3]
+    one = replace(
+        episode,
+        declared_length=1,
+        timestamp=np.zeros(1),
+        frame_index=np.zeros(1, np.int64),
+        values=MappingProxyType({k: v[:1] for k, v in episode.values.items()}),
+    )
+    assert findings_of(_with(clean, {3: one}), "D4") == []

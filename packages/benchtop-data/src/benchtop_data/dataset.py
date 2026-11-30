@@ -6,6 +6,7 @@ Checks are pure functions of a `DoctorDataset`, so tests build good and broken d
 `load_dataset` reads a real LeRobot dataset through `benchtop_core.compat` (read-only) into the same shape.
 """
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -102,6 +103,11 @@ class DoctorDataset:
     declared_frames: int
     episodes: tuple[EpisodeData, ...]
 
+    def __post_init__(self) -> None:
+        if not math.isfinite(self.fps):
+            msg = f"fps must be a finite number of frames per second, got {self.fps} (from {self.source})"
+            raise ValueError(msg)
+
     @property
     def n_frames(self) -> int:
         """Number of rows found in the data files."""
@@ -172,16 +178,14 @@ def from_view(view: DatasetView) -> DoctorDataset:
     episode_of_row = (
         np.zeros(total, np.int64) if episode_column is None else np.asarray(episode_column, np.int64).ravel()
     )
-    order = (
-        np.argsort(np.asarray(columns["index"]).ravel(), kind="stable")
-        if "index" in columns
-        else np.arange(total)
-    )
+    position = np.asarray(columns["index"]).ravel() if "index" in columns else np.arange(total)
+    order = np.lexsort((position, episode_of_row))  # by episode, then by dataset index; one sort in all
+    starts = np.flatnonzero(np.diff(episode_of_row[order])) + 1
     declared = {episode.index: episode.length for episode in view.episodes}
     episodes = []
-    for index in np.unique(episode_of_row).tolist():
-        rows = order[episode_of_row[order] == index]
-        episodes.append(_episode(int(index), declared.get(int(index)), columns, rows))
+    for rows in np.split(order, starts) if total else []:
+        index = int(episode_of_row[rows[0]])
+        episodes.append(_episode(index, declared.get(index), columns, rows))
     local = view.root is not None
     return DoctorDataset(
         source=view.source,

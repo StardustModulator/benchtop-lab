@@ -12,31 +12,40 @@ from benchtop_data.scoring import (
     CheckStatus,
     Severity,
     check_penalty,
-    finding_penalty,
     overall_score,
     status_for,
 )
 
-
-def test_finding_penalties() -> None:
-    assert finding_penalty(Severity.ERROR, 0.0) == 1.0
-    assert finding_penalty(Severity.ERROR, 0.5) == 1.0
-    assert finding_penalty(Severity.INFO, 1.0) == 0.0
-    assert finding_penalty(Severity.WARNING, 0.0) == WARNING_FLOOR
-    assert finding_penalty(Severity.WARNING, 1.0) == 1.0
-    assert finding_penalty(Severity.WARNING, 0.5) == pytest.approx(0.6)
+E, W, INFO = Severity.ERROR, Severity.WARNING, Severity.INFO
 
 
-@pytest.mark.parametrize("extent", [-0.01, 1.01, math.nan, math.inf])
-def test_extent_must_be_a_fraction(extent: float) -> None:
-    with pytest.raises(ValueError, match="fraction of episodes"):
-        finding_penalty(Severity.WARNING, extent)
+def test_no_findings_or_infos_cost_nothing() -> None:
+    assert check_penalty([], 20) == 0.0
+    assert check_penalty([(INFO, ()), (INFO, (1, 2))], 20) == 0.0
 
 
-def test_check_penalty_is_capped_at_the_whole_share() -> None:
-    assert check_penalty([]) == 0.0
-    assert check_penalty([0.2, 0.3]) == pytest.approx(0.5)
-    assert check_penalty([1.0, 0.2]) == 1.0
+def test_any_error_costs_the_whole_share() -> None:
+    assert check_penalty([(E, (3,))], 20) == 1.0
+    assert check_penalty([(W, ()), (E, ())], 20) == 1.0
+
+
+def test_warnings_cost_the_floor_plus_the_share_of_episodes_they_name() -> None:
+    assert check_penalty([(W, ())], 20) == WARNING_FLOOR  # dataset-wide: the floor only
+    assert check_penalty([(W, (0, 1))], 20) == pytest.approx(0.2 + 0.8 * 2 / 20)
+    assert check_penalty([(W, tuple(range(20)))], 20) == pytest.approx(1.0)
+
+
+def test_splitting_a_problem_into_findings_changes_nothing() -> None:
+    """ADR-018: one episode idle at both ends costs the same as one finding naming it once."""
+    once = check_penalty([(W, (4,))], 20)
+    assert check_penalty([(W, (4,)), (W, (4,))], 20) == once
+    assert check_penalty([(W, (4,)), (W, ()), (INFO, (5,))], 20) == once
+    assert check_penalty([(W, (4,)), (W, (5,))], 20) == check_penalty([(W, (4, 5))], 20)
+
+
+def test_extent_is_capped_and_safe_without_episodes() -> None:
+    assert check_penalty([(W, (0, 1, 2))], 2) == 1.0
+    assert check_penalty([(W, (0,))], 0) == WARNING_FLOOR
 
 
 def test_status_follows_the_worst_finding() -> None:

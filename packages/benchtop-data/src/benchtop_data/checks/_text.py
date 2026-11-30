@@ -5,7 +5,7 @@
 from collections.abc import Sequence
 from typing import Final
 
-__all__ = ["episode_list", "number", "plural"]
+__all__ = ["delete_command", "episode_list", "number", "plural", "verb"]
 
 _LISTED: Final = 8
 
@@ -30,7 +30,34 @@ def episode_list(episodes: Sequence[int], *, limit: int = _LISTED) -> str:
 
 def number(value: float, digits: int = 2) -> str:
     """Format a measurement without trailing zeros: `30.0` → `30`, `0.125` → `0.12` (true minus sign)."""
-    text = f"{value:.{digits}f}".rstrip("0").rstrip(".")
+    text = f"{value:.{digits}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
     if text in {"-0", ""}:
         text = "0"
     return text.replace("-", "\N{MINUS SIGN}")
+
+
+def verb(count: int, one: str, many: str) -> str:
+    """`verb(1, "lasts", "last")` → `lasts`: agree a verb with a count."""
+    return one if count == 1 else many
+
+
+def delete_command(repo_id: str | None, path: str | None, episodes: Sequence[int]) -> str:
+    """The LeRobot 0.7 command that deletes episodes from a dataset (into a copy: add `--new_repo_id`).
+
+    Args:
+        repo_id: Hub id of the dataset, or `None` for a local folder.
+        path: Local folder, or `None` for a Hub dataset.
+        episodes: Episode indices to delete.
+    """
+    source = (
+        f"--repo_id {repo_id}"
+        if repo_id
+        else f"--repo_id local/{(path or 'dataset').rstrip('/').rsplit('/', 1)[-1]} --root {path}"
+    )
+    indices = ", ".join(map(str, sorted(episodes)))
+    return (
+        f"lerobot-edit-dataset {source} --operation.type delete_episodes "
+        f'--operation.episode_indices "[{indices}]"'
+    )
