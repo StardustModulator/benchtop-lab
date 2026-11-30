@@ -137,11 +137,14 @@ class Task(ABC):
         name: Short identifier, e.g. `"reach"`. Also `env.task`, the name LeRobot reports.
         stages: Ordered stage names, e.g. `("reach", "hold")`; the last one is reached on success.
         episode_length: Default step limit at 30 fps; the episode is truncated when it runs out.
+        metric_help: One plain sentence per metric that `metrics` reports, with its unit; shown by
+            `benchtop envs show`. Every reported metric must have one (the task contract tests check it).
     """
 
     name: ClassVar[str]
     stages: ClassVar[tuple[str, ...]]
     episode_length: ClassVar[int]
+    metric_help: ClassVar[Mapping[str, str]] = MappingProxyType({})
 
     @abstractmethod
     def scene_spec(self) -> SceneSpec:

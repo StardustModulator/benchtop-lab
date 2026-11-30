@@ -5,11 +5,9 @@
 from __future__ import annotations
 
 import dataclasses
-import inspect
-import re
-import sys
 from typing import TYPE_CHECKING, Final
 
+from benchtop_sim.describe import task_summary
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.so101 import JOINT_LIMITS, LEROBOT_SIM
 from benchtop_sim.task import Task
@@ -19,7 +17,6 @@ if TYPE_CHECKING:
 
 __all__ = ["OPTION_HELP", "as_json", "task_card"]
 
-_REPO_REFERENCE: Final = re.compile(r" \((?:PLAN|ARCHITECTURE|ADR)[^)]*\)|\s*\(see the module docstring\)")
 _TAGS: Final = ("lerobot", "envhub", "robotics", "simulation", "mujoco", "so101", "benchtop-lab")
 
 OPTION_HELP: Final[Mapping[str, str]] = {
@@ -48,8 +45,7 @@ def task_card(task: Task, *, version: str, pins: Mapping[str, str]) -> str:
     config = EnvConfig()
     fps = int(str(LEROBOT_SIM["fps"]))
     seconds = task.episode_length / fps
-    lead, _, details = _task_doc(task).partition("\n\n")
-    lead = _sentence(lead.removeprefix(f"`{task.name}`: "))
+    lead, details = task_summary(task)
     height, width = config.image_size
     sections = [
         _front_matter(task),
@@ -113,19 +109,6 @@ def _front_matter(task: Task) -> str:
         f"---\ntitle: Benchtop Lab {task.name} (SO-101, MuJoCo)\nlicense: apache-2.0\n"
         f"library_name: lerobot\ntags:\n{tags}---"
     )
-
-
-def _task_doc(task: Task) -> str:
-    """The task module's docstring (the fullest description of a task), else the class docstring."""
-    module = sys.modules.get(type(task).__module__)
-    doc = inspect.getdoc(module) if module is not None else None
-    text = (doc or inspect.getdoc(type(task)) or f"The `{task.name}` task.").strip()
-    # Cross-references into the planning docs mean nothing outside the repository.
-    return _REPO_REFERENCE.sub("", text)
-
-
-def _sentence(text: str) -> str:
-    return text[:1].upper() + text[1:]
 
 
 def _instruction(task: Task) -> str:

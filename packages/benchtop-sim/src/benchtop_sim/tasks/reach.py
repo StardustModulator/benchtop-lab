@@ -27,6 +27,7 @@ from __future__ import annotations
 import dataclasses
 import math
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Final
 
 import mujoco
@@ -161,6 +162,14 @@ class ReachTask(Task):
     name: ClassVar[str] = "reach"
     stages: ClassVar[tuple[str, ...]] = ("reach", "hold")
     episode_length: ClassVar[int] = 150
+    metric_help: ClassVar[Mapping[str, str]] = MappingProxyType(
+        {
+            "final_object_error_m": "Distance from the gripper tip to the target centre now, metres.",
+            "min_distance_m": "Closest the tip has come to the target centre so far, metres.",
+            "path_length_m": "Distance the tip has travelled so far, metres.",
+            "joint_jerk": "RMS jerk of the arm joints so far, degrees per second cubed (lower is smoother).",
+        }
+    )
 
     def __init__(
         self,
