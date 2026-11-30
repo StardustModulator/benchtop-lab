@@ -31,7 +31,7 @@
         },
         "penalty": {
           "default": 0.0,
-          "description": "Fraction of the share lost: the sum of the findings' penalties, at most 1 (0 when skipped).",
+          "description": "Fraction of the share lost, from the findings (see `benchtop_data.scoring`); 0 when skipped.",
           "maximum": 1,
           "minimum": 0,
           "title": "Penalty",
@@ -274,6 +274,7 @@
         },
         "detail": {
           "description": "The evidence: which values, how many, where.",
+          "minLength": 1,
           "title": "Detail",
           "type": "string"
         },
@@ -297,13 +298,6 @@
           "minLength": 1,
           "title": "Docs Url",
           "type": "string"
-        },
-        "penalty": {
-          "description": "Fraction of the check's share of the score this finding costs (see `benchtop_data.scoring`).",
-          "maximum": 1,
-          "minimum": 0,
-          "title": "Penalty",
-          "type": "number"
         }
       },
       "required": [
@@ -312,8 +306,7 @@
         "title",
         "detail",
         "fix",
-        "docs_url",
-        "penalty"
+        "docs_url"
       ],
       "title": "Finding",
       "type": "object"
@@ -536,32 +529,6 @@
     },
     "config": {
       "$ref": "#/$defs/DoctorConfig",
-      "default": {
-        "timing": {
-          "fps_tolerance": 0.05,
-          "gap_factor": 1.5,
-          "jitter_tolerance": 0.1,
-          "start_tolerance_s": 0.001
-        },
-        "lengths": {
-          "min_episodes": 5,
-          "min_length_s": 1.0,
-          "min_relative_deviation": 0.25,
-          "robust_z": 3.5
-        },
-        "idle": {
-          "max_idle_s": 1.0,
-          "relative_tolerance": 0.01,
-          "tolerance_deg": 1.0
-        },
-        "joints": {
-          "flip_correlation": -0.5,
-          "grasp_gap_percent": 5.0,
-          "margin_deg": 5.0,
-          "margin_percent": 5.0,
-          "min_motion": 1.0
-        }
-      },
       "description": "The thresholds the checks used."
     },
     "score": {
@@ -610,6 +577,7 @@
     "schema_version",
     "generator",
     "dataset",
+    "config",
     "score",
     "checks"
   ],

@@ -250,10 +250,16 @@ name = "benchtop-data"
 source = { editable = "packages/benchtop-data" }
 dependencies = [
     { name = "benchtop-core" },
+    { name = "numpy" },
+    { name = "pydantic" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "benchtop-core", editable = "packages/benchtop-core" }]
+requires-dist = [
+    { name = "benchtop-core", editable = "packages/benchtop-core" },
+    { name = "numpy", specifier = ">=2.0" },
+    { name = "pydantic", specifier = ">=2.9" },
+]
 
 [[package]]
 name = "benchtop-grade"

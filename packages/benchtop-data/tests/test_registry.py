@@ -51,7 +51,7 @@ class _Fixed(Check):
     @override
     def run(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
         return [
-            self.finding(dataset, severity, f"{severity} found", detail="d", fix="f", episodes=self._episodes)
+            self.finding(severity, f"{severity} found", detail="d", fix="f", episodes=self._episodes)
             for severity in self._severities
         ]
 
@@ -133,7 +133,7 @@ def test_runner_scores_statuses_and_skips(clean: DoctorDataset) -> None:
     assert report.checks[3].skipped_reason == "not applicable"
     warning = report.findings_for("D3")[0]
     assert warning.episodes == (0, 1)
-    assert warning.penalty == pytest.approx(0.2 + 0.8 * 2 / 20)
+    assert report.checks[2].penalty == pytest.approx(0.2 + 0.8 * 2 / 20)
     # D4 is skipped, so the score is shared by D1-D3 only: 30 points, 0.28 x 10 lost
     assert report.score == 90
 

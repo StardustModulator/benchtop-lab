@@ -19,7 +19,6 @@ from benchtop_data.scoring import (
     CheckStatus,
     Severity,
     check_penalty,
-    finding_penalty,
     overall_score,
     status_for,
 )
@@ -70,7 +69,6 @@ class Check(ABC):
 
     def finding(
         self,
-        dataset: DoctorDataset,
         severity: Severity,
         title: str,
         *,
@@ -78,10 +76,9 @@ class Check(ABC):
         fix: str,
         episodes: Iterable[int] = (),
     ) -> Finding:
-        """Build a finding of this check, with its penalty derived from the episodes it affects.
+        """Build a finding of this check.
 
         Args:
-            dataset: The dataset (its episode count sets the extent).
             severity: How serious it is.
             title: One line saying what is wrong.
             detail: The evidence.
@@ -91,18 +88,14 @@ class Check(ABC):
         Returns:
             The finding.
         """
-        affected = tuple(sorted(set(episodes)))
-        total = len(dataset.episodes)
-        extent = min(1.0, len(affected) / total) if affected and total else 1.0
         return Finding(
             check_id=self.id,
             severity=severity,
             title=title,
             detail=detail,
-            episodes=affected,
+            episodes=tuple(sorted(set(episodes))),
             fix=fix,
             docs_url=self.docs_url,
-            penalty=finding_penalty(severity, extent),
         )
 
 
@@ -245,7 +238,7 @@ def run_checks(
                 title=check.title,
                 weight=check.weight,
                 status=status_for(f.severity for f in own),
-                penalty=check_penalty(f.penalty for f in own),
+                penalty=check_penalty(((f.severity, f.episodes) for f in own), len(dataset.episodes)),
             )
         )
         findings.extend(own)

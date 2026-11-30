@@ -100,7 +100,6 @@ def test_gaps_are_warnings_with_the_largest_gap(clean: DoctorDataset, findings_o
     assert findings[0].episodes == (2, 9)
     assert "2 steps" in findings[0].detail
     assert "200 ms" in findings[0].detail
-    assert findings[0].penalty == pytest.approx(0.2 + 0.8 * 2 / 20)
 
 
 def test_jitter(clean: DoctorDataset, findings_of: FindingsOf) -> None:
@@ -136,3 +135,15 @@ def test_skipped_without_timestamps(clean: DoctorDataset) -> None:
     report = run_checks(replace(clean, episodes=episodes), only=["D2"])
     assert report.checks[0].status == "skipped"
     assert "timestamp" in (report.checks[0].skipped_reason or "")
+
+
+@pytest.mark.parametrize(("scale", "unit"), [(1e3, "milliseconds"), (1e9, "nanoseconds")])
+def test_timestamps_in_another_unit_are_named(
+    clean: DoctorDataset, findings_of: FindingsOf, scale: float, unit: str
+) -> None:
+    episodes = tuple(
+        replace(e, timestamp=None if e.timestamp is None else e.timestamp * scale) for e in clean.episodes
+    )
+    findings = findings_of(replace(clean, episodes=episodes), "D2")
+    assert findings[0].severity is Severity.ERROR
+    assert f"the timestamps look like {unit}" in findings[0].fix

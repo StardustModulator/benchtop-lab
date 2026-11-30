@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """D2 · FPS and timestamps: the metadata frame rate matches the timestamps, which step evenly without gaps."""
 
+import math
 from typing import Final, override
 
 import numpy as np
@@ -22,6 +23,7 @@ type FloatArray = npt.NDArray[np.float64]
 _SAME_INSTANT_S: Final = 1e-6
 _BENCHTOP_FPS: Final = 30
 _MIN_STEPS_FOR_JITTER: Final = 2
+_UNITS: Final = (("milliseconds", 1e3), ("microseconds", 1e6), ("nanoseconds", 1e9))
 
 
 class TimingCheck(Check):
@@ -42,10 +44,9 @@ class TimingCheck(Check):
 
     @override
     def run(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
-        if not dataset.fps > 0:
+        if not (math.isfinite(dataset.fps) and dataset.fps > 0):
             return [
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     f"The metadata frame rate is {number(dataset.fps)} fps",
                     detail="meta/info.json must give a positive fps; LeRobot uses it to step through frames.",
@@ -61,7 +62,6 @@ class TimingCheck(Check):
         if is_so101(dataset.robot_type) and dataset.fps != _BENCHTOP_FPS:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.INFO,
                     f"Recorded at {number(dataset.fps)} fps",
                     detail=f"Benchtop Lab's simulator and reference policies run at {_BENCHTOP_FPS} fps.",
@@ -80,7 +80,6 @@ class TimingCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.ERROR,
                 "frame_index does not count 0, 1, 2, … within each episode",
                 detail=f"Skipped, repeated or shuffled frame indices in {episode_list(bad)}.",
@@ -101,7 +100,6 @@ class TimingCheck(Check):
         if duplicates:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "Duplicate timestamps",
                     detail=f"Two frames share a timestamp in {episode_list(duplicates)}; video frames are "
@@ -113,7 +111,6 @@ class TimingCheck(Check):
         if backwards:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "Timestamps go backwards",
                     detail=f"A frame is earlier than the one before it in {episode_list(backwards)}.",
@@ -129,18 +126,27 @@ class TimingCheck(Check):
         if steps.size == 0:
             return []
         measured = 1.0 / float(np.median(steps))
-        if abs(measured / dataset.fps - 1.0) <= config.timing.fps_tolerance:
+        tolerance = config.timing.fps_tolerance
+        if abs(measured / dataset.fps - 1.0) <= tolerance:
             return []
+        unit = next(
+            (name for name, scale in _UNITS if abs(measured * scale / dataset.fps - 1.0) <= tolerance), None
+        )
+        if unit is not None:
+            fix = f"the timestamps look like {unit}: divide them by the factor to get seconds and re-export."
+        else:
+            fix = (
+                f"set fps in meta/info.json to {round(measured)} if that is the true rate; otherwise fix the "
+                "converter or recorder that wrote the timestamps (LeRobot writes frame_index / fps)."
+            )
         return [
             self.finding(
-                dataset,
                 Severity.ERROR,
                 f"Metadata says {number(dataset.fps)} fps, timestamps advance at {number(measured, 1)} fps",
                 detail="The typical step between frames is "
                 f"{number(1000 / measured, 1)} ms instead of {number(1000 / dataset.fps, 1)} ms, so a policy "
                 "trained on it acts at the wrong speed and video frames are matched to the wrong states.",
-                fix=f"set fps in meta/info.json to {round(measured)} if that is the true rate, or fix the "
-                "recording loop's timing.",
+                fix=fix,
             )
         ]
 
@@ -167,27 +173,26 @@ class TimingCheck(Check):
         if gappy:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     "Gaps between frames (dropped frames)",
                     detail=f"{plural(gaps, 'step')} longer than {number(config.timing.gap_factor)} frame "
                     f"periods in {episode_list(gappy)}; the largest is {number(largest * 1000, 1)} ms "
                     f"(expected {number(period * 1000, 1)} ms).",
-                    fix="lower the camera resolution or close other programs while recording; drop the "
-                    "affected episodes if the gaps are long.",
+                    fix="lerobot-record writes timestamps as frame_index / fps, so gaps come from a "
+                    "converter or a custom recorder: fix its timestamps, or drop the affected episodes.",
                     episodes=gappy,
                 )
             )
         if jittery:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     "Uneven frame timing (jitter)",
                     detail=f"The frame period varies by up to {number(worst_jitter * 100, 1)}% (standard "
                     f"deviation; tolerance {number(config.timing.jitter_tolerance * 100, 1)}%) in "
                     f"{episode_list(jittery)}.",
-                    fix="record on a less loaded machine, or check the camera's own frame rate setting.",
+                    fix="check the converter or recorder that wrote these timestamps (lerobot-record "
+                    "writes frame_index / fps); timing problems while recording show as frozen frames (D15).",
                     episodes=jittery,
                 )
             )
@@ -203,7 +208,6 @@ class TimingCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.WARNING,
                 "Episodes do not start at timestamp 0",
                 detail=f"The first timestamp is not 0 in {episode_list(late)}; LeRobot measures time from "

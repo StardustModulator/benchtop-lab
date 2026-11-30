@@ -343,16 +343,21 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     in-memory `DoctorDataset` (metadata plus each episode's numeric columns as NumPy arrays), so tests build
     datasets directly; `load_dataset` fills it read-only through a new `DatasetView.columns()` bulk read in the
     compat layer. Weights: D1 20, D2 15, D3 10, D4 10, D5 20; later checks add theirs.
-  - **Penalties.** An error costs its check's whole share; a warning `0.2 + 0.8 × extent` (fraction of episodes
-    affected, 1 when dataset-wide); an info nothing. A check's penalty is the sum, capped at 1.
+  - **Penalties are decided per check, from all its findings together.** Any error costs the check's whole
+    share; otherwise any warning costs `0.2 + 0.8 × extent`, where `extent` is the fraction of episodes named by
+    at least one of the check's warnings (a dataset-wide warning names none and costs the 0.2 floor); infos cost
+    nothing. So splitting one problem into several findings, or naming an episode twice, changes nothing. (The
+    first draft charged every finding separately, with extent 1 for dataset-wide warnings: one missing
+    `robot_type` cost D1 its whole share, and an episode idle at both ends cost twice. Review caught it.)
   - **Score** = `floor(100 × Σ w(1 − p) / Σ w)` over the checks that ran; a skipped check (not applicable, or
     missing the data it needs, with the reason in the report) is left out. Any error caps the score at 50.
     Rounding down makes 100 mean "no warning or error". `null` when no check ran.
   - **`DoctorReport` v1** (`VersionedModel`, JSON Schema `doctor-report.schema.json`) extends §5.3 with
-    `generator`, the `config` (thresholds) used, one `CheckOutcome` per requested check (status `passed`,
-    `warned`, `failed` or `skipped`, penalty, skip reason) and a `penalty` per finding. Like ADR-013, loading a
-    report recomputes every check's status and penalty from its findings and the score from the checks, and
-    refuses findings for skipped or unknown checks and out-of-order lists.
+    `generator`, the required `config` (thresholds) used, `robot_type`, `n_frames` and one `CheckOutcome` per
+    requested check (status `passed`, `warned`, `failed` or `skipped`, penalty, skip reason). Like ADR-013,
+    loading a report recomputes every check's status and penalty from its findings and the dataset's episode
+    count, and the score from the checks; it refuses findings for skipped or unknown checks and out-of-order
+    lists, so an edited finding, penalty or score does not load.
   - D5's ranges live in `benchtop_data.so101` (the package may not import `benchtop_sim`); a cross-package test
     checks they contain the simulator's limits. The wrist roll is widened to ±180° for real arms.
 - Consequences: scores are comparable only between reports that ran the same checks (each report lists them and

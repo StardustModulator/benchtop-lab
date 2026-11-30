@@ -157,7 +157,8 @@ def test_grasp_gaps() -> None:
     ("changes", "reason"),
     [
         ({"robot_type": "koch_follower"}, "is not an SO-101"),
-        ({"robot_type": None}, "is not an SO-101"),
+        ({"robot_type": None}, "no robot_type"),
+        ({"fps": 0.0}, "frame rate"),
         ({"episodes": ()}, "no episodes"),
     ],
 )
@@ -174,3 +175,31 @@ def test_skipped_without_so101_names(clean: DoctorDataset) -> None:
     missing = {k: v for k, v in clean.features.items() if k != STATE}
     report = run_checks(replace(clean, features=MappingProxyType(missing)), only=["D5"])
     assert "no observation.state" in (report.checks[0].skipped_reason or "")
+
+
+def test_a_gripper_that_stays_nearly_closed_is_not_a_fraction(
+    clean: DoctorDataset, findings_of: FindingsOf
+) -> None:
+    """Review S31: a push task holds the gripper closed; readings of 0.2 to 0.9 are noise, not a fraction."""
+    rng = np.random.default_rng(3)
+
+    def closed(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        values[:, 5] = rng.uniform(0.2, 0.9, len(values))
+        return values
+
+    assert findings_of(_mapped(clean, closed), "D5") == []
+
+
+def test_a_fraction_gripper_is_a_warning_and_the_arm_range_is_still_checked(
+    clean: DoctorDataset, findings_of: FindingsOf
+) -> None:
+    def fraction_and_far(values: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+        values[:, 5] = np.clip(values[:, 5], 0, 100) / 100
+        values[:10, 0] = 150.0
+        return values
+
+    findings = findings_of(_mapped(clean, fraction_and_far, (ACTION,)), "D5")
+    assert [(f.severity, f.title) for f in findings] == [
+        (Severity.ERROR, "action: values outside the SO-101's range"),
+        (Severity.WARNING, "action: the gripper looks like a 0 to 1 fraction, not 0 to 100"),
+    ]

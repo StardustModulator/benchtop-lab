@@ -42,6 +42,8 @@ _MIN_GRASPS: Final = 3
 _MIN_ROWS: Final = 3
 _FRACTION_LOW: Final = -0.05
 _FRACTION_HIGH: Final = 1.05
+_FRACTION_MIN_SPAN: Final = 0.5
+_SMOOTH_STEP: Final = 0.05
 _FLIPPED_SHARE: Final = 0.8
 
 
@@ -93,10 +95,9 @@ class JointCheck(Check):
 
     @override
     def skip_reason(self, dataset: DoctorDataset, config: DoctorConfig) -> str | None:
-        if not is_so101(dataset.robot_type):
-            return f"robot type {dataset.robot_type!r} is not an SO-101, so its joint ranges are unknown"
-        if not dataset.episodes:
-            return "the dataset has no episodes (see D1)"
+        reason = _dataset_skip_reason(dataset)
+        if reason is not None:
+            return reason
         for name in (STATE, ACTION):
             spec = dataset.features.get(name)
             if spec is None or not dataset.has(name):
@@ -110,64 +111,60 @@ class JointCheck(Check):
         settings = config.joints
         features = [_stack(dataset, name) for name in (STATE, ACTION)]
         findings: list[Finding] = []
-        scaled: set[str] = set()
+        any_scaled = False
         for feature in features:
-            units = self._units(dataset, feature)
-            if units:
-                scaled.add(feature.name)
-            findings += units
-            findings += self._range(dataset, feature, settings, gripper_only=feature.name in scaled)
+            arm, gripper = self._arm_units(feature), self._gripper_units(feature)
+            findings += [finding for finding in (arm, gripper) if finding is not None]
+            any_scaled = any_scaled or arm is not None or gripper is not None
+            findings += self._range(feature, settings, arm_scaled=arm is not None)
         state, action = features
-        flipped = self._opposite(dataset, state, action, settings)
+        flipped = self._opposite(state, action, settings)
         findings += flipped
-        if not flipped and not scaled:
+        if not flipped and not any_scaled:
             findings += self._gripper_orientation(dataset, settings)
         return findings
 
-    def _units(self, dataset: DoctorDataset, feature: _Feature) -> list[Finding]:
+    def _arm_units(self, feature: _Feature) -> Finding | None:
         values = feature.values[np.isfinite(feature.values).all(axis=1)]
         if len(values) < _MIN_ROWS:
-            return []
-        findings = []
+            return None
         arm = values[:, _ARM]
         span = float((arm.max(axis=0) - arm.min(axis=0)).max())
-        if float(np.abs(arm).max()) <= _RADIAN_BOUND and span >= _RADIAN_MIN_SPAN:
-            findings.append(
-                self.finding(
-                    dataset,
-                    Severity.ERROR,
-                    f"{feature.name}: arm joints look like radians, not degrees",
-                    detail=f"Every arm joint stays within ±{number(_RADIAN_BOUND, 1)} although the arm moves "
-                    f"(by up to {number(span)}); in degrees that is a motion of a few degrees at most.",
-                    fix="convert with numpy.degrees before saving, or record with LeRobot's degree "
-                    "calibration (so_follower with use_degrees=True).",
-                )
-            )
-        grip = values[:, _GRIPPER]
-        if (
-            float(grip.min()) >= _FRACTION_LOW
-            and float(grip.max()) <= _FRACTION_HIGH
-            and float(np.ptp(grip)) >= _RADIAN_MIN_SPAN
-        ):
-            findings.append(
-                self.finding(
-                    dataset,
-                    Severity.ERROR,
-                    f"{feature.name}: the gripper looks like a 0 to 1 fraction, not 0 to 100",
-                    detail=f"gripper.pos moves between {number(float(grip.min()))} and "
-                    f"{number(float(grip.max()))}; the SO-101 convention is 0 = closed, 100 = open.",
-                    fix="multiply gripper.pos by 100 before saving.",
-                )
-            )
-        return findings
+        if float(np.abs(arm).max()) > _RADIAN_BOUND or span < _RADIAN_MIN_SPAN:
+            return None
+        return self.finding(
+            Severity.ERROR,
+            f"{feature.name}: arm joints look like radians, not degrees",
+            detail=f"Every arm joint stays within ±{number(_RADIAN_BOUND, 1)} although the arm moves "
+            f"(by up to {number(span)}); in degrees that is a motion of a few degrees at most.",
+            fix="convert with numpy.degrees before saving, or record with LeRobot's degree calibration "
+            "(lerobot-record --robot.use_degrees=true, the default since LeRobot 0.7).",
+        )
 
-    def _range(
-        self, dataset: DoctorDataset, feature: _Feature, settings: JointConfig, *, gripper_only: bool
-    ) -> list[Finding]:
+    def _gripper_units(self, feature: _Feature) -> Finding | None:
+        grip = feature.values[:, _GRIPPER]
+        grip = grip[np.isfinite(grip)]
+        if len(grip) < _MIN_ROWS:
+            return None
+        low, high = float(grip.min()), float(grip.max())
+        if low < _FRACTION_LOW or high > _FRACTION_HIGH or high - low < _FRACTION_MIN_SPAN:
+            return None
+        # A gripper driven in 0-1 units moves smoothly; a closed gripper's sensor noise jumps between frames.
+        if float(np.median(np.abs(np.diff(grip)))) > _SMOOTH_STEP * (high - low):
+            return None
+        return self.finding(
+            Severity.WARNING,
+            f"{feature.name}: the gripper looks like a 0 to 1 fraction, not 0 to 100",
+            detail=f"gripper.pos moves between {number(low)} and {number(high)}; the SO-101 convention is "
+            "0 = closed, 100 = open. (If the gripper really stays almost closed, ignore this warning.)",
+            fix="multiply gripper.pos by 100 before saving.",
+        )
+
+    def _range(self, feature: _Feature, settings: JointConfig, *, arm_scaled: bool) -> list[Finding]:
         lines, episodes = [], set()
         for column, joint in enumerate(JOINT_RANGES):
-            if gripper_only and column != _GRIPPER:
-                continue
+            if arm_scaled and column != _GRIPPER:
+                continue  # already reported as radians
             margin = settings.margin_percent if joint.unit == "percent" else settings.margin_deg
             values = feature.values[:, column]
             outside = (values < joint.low - margin) | (values > joint.high + margin)
@@ -184,19 +181,17 @@ class JointCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.ERROR,
                 f"{feature.name}: values outside the SO-101's range",
                 detail="; ".join(lines) + f", in {episode_list(sorted(episodes))}.",
-                fix="recalibrate the arm (lerobot-calibrate) and re-record; values past the joint stops are "
+                fix="recalibrate the arm (lerobot-calibrate --robot.type=so101_follower --robot.port=… "
+                "--robot.id=…) and re-record; values past the joint stops are "
                 "calibration offsets or a different unit.",
                 episodes=episodes,
             )
         ]
 
-    def _opposite(
-        self, dataset: DoctorDataset, state: _Feature, action: _Feature, settings: JointConfig
-    ) -> list[Finding]:
+    def _opposite(self, state: _Feature, action: _Feature, settings: JointConfig) -> list[Finding]:
         rows = np.isfinite(state.values).all(axis=1) & np.isfinite(action.values).all(axis=1)
         inverted = []
         for column, name in enumerate(JOINT_NAMES):
@@ -210,13 +205,12 @@ class JointCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.ERROR,
                 f"Action and state move in opposite directions for {plural(len(inverted), 'joint')}",
                 detail=f"{', '.join(inverted)}: when the command goes up, the measured position goes "
                 "down, so one of them is inverted.",
-                fix="recalibrate the leader arm (lerobot-calibrate --teleop.type=so101_leader) and check the "
-                "joint's drive direction, then re-record.",
+                fix="recalibrate the leader arm (lerobot-calibrate --teleop.type=so101_leader "
+                "--teleop.port=… --teleop.id=…) and check the joint's drive direction, then re-record.",
             )
         ]
 
@@ -238,7 +232,6 @@ class JointCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.WARNING,
                 "The gripper may be recorded the wrong way round (0 should be closed)",
                 detail=f"In {opener} of {plural(len(gaps), 'stretch', 'stretches')} where the gripper is "
@@ -248,6 +241,18 @@ class JointCheck(Check):
                 "recalibrate the gripper); if the grasps really push outwards, ignore this warning.",
             )
         ]
+
+
+def _dataset_skip_reason(dataset: DoctorDataset) -> str | None:
+    if dataset.robot_type is None:
+        return "meta/info.json has no robot_type, so the joint ranges are unknown (see D1)"
+    if not is_so101(dataset.robot_type):
+        return f"robot type {dataset.robot_type!r} is not an SO-101, so its joint ranges are unknown"
+    if not (math.isfinite(dataset.fps) and dataset.fps > 0):
+        return "the metadata frame rate is not a positive number (see D2)"
+    if not dataset.episodes:
+        return "the dataset has no episodes (see D1)"
+    return None
 
 
 def _stack(dataset: DoctorDataset, name: str) -> _Feature:

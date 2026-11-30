@@ -90,7 +90,7 @@ def test_the_dataset_is_not_modified(written: Path) -> None:
     assert {p: p.stat().st_mtime_ns for p in written.rglob("*") if p.is_file()} == before
 
 
-def test_a_wrong_fps_written_by_lerobot_is_found(tmp_path: Path, offline: None) -> None:
+def test_lerobot_timestamps_follow_its_fps_so_only_the_info_remains(tmp_path: Path, offline: None) -> None:
     root = _write(tmp_path / "fast", synthetic_dataset(N_EPISODES, seed=11), fps=60)
     # LeRobot stamps frames at 1/60 s, so the data agree with the metadata; only the info remains
     report = diagnose(root, only=["D2"])
@@ -117,3 +117,66 @@ def test_a_broken_lerobot_dataset_is_diagnosed(tmp_path: Path, offline: None) ->
         "action: arm joints look like radians, not degrees",
     ]
     assert report.score == 50
+
+
+class _FakeView:
+    """Enough of `DatasetView` for `from_view`: rows out of order, one episode missing from the metadata."""
+
+    source = "user/fake"
+    root = None
+
+    def __init__(self) -> None:
+        from types import SimpleNamespace
+
+        from benchtop_core.compat import EpisodeInfo, FeatureSpec
+
+        joint = FeatureSpec("float32", (6,), JOINT_NAMES)
+        counter = FeatureSpec("int64", (1,), None)
+        self.features = {
+            "observation.state": joint,
+            "timestamp": FeatureSpec("float32", (1,), None),
+            "frame_index": counter,
+            "episode_index": counter,
+            "index": counter,
+            "observation.images.front": FeatureSpec("video", (8, 8, 3), None),
+            "language": FeatureSpec("string", (1,), None),
+        }
+        self.episodes = (EpisodeInfo(0, 2, ("t",), 0, 2), EpisodeInfo(1, 3, ("t",), 2, 5))
+        self.info = SimpleNamespace(
+            codebase_version="v3.0", fps=30, robot_type="so_follower", total_episodes=3, total_frames=6
+        )
+        self.asked: list[str] = []
+
+    def columns(self, names: list[str]) -> dict[str, np.ndarray[tuple[int, ...], np.dtype[np.generic]]]:
+        self.asked = list(names)
+        episode = np.array([1, 0, 2, 1, 0, 1])
+        index = np.array([4, 1, 5, 2, 0, 3])
+        frame = np.array([2, 1, 0, 0, 0, 1])
+        table = {
+            "observation.state": np.repeat(index[:, None], 6, axis=1).astype(np.float32),
+            "timestamp": (frame / 30).astype(np.float32),
+            "frame_index": frame,
+            "episode_index": episode,
+            "index": index,
+        }
+        return {name: table[name] for name in names}
+
+
+def test_from_view_groups_rows_by_episode_in_index_order() -> None:
+    from benchtop_data import from_view
+
+    view = _FakeView()
+    dataset = from_view(view)  # type: ignore[arg-type]
+    assert "observation.images.front" not in view.asked
+    assert "language" not in view.asked
+    assert dataset.repo_id == "user/fake"
+    assert dataset.path is None
+    assert [(e.index, e.length, e.declared_length) for e in dataset.episodes] == [
+        (0, 2, 2),
+        (1, 3, 3),
+        (2, 1, None),
+    ]
+    assert dataset.episodes[1].values["observation.state"][:, 0].tolist() == [2.0, 3.0, 4.0]
+    frames = dataset.episodes[1].frame_index
+    assert frames is not None
+    assert frames.tolist() == [0, 1, 2]

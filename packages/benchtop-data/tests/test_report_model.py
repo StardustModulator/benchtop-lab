@@ -89,8 +89,20 @@ def test_dropping_a_finding_is_refused(broken_report: DoctorReport) -> None:
 def test_edited_penalty_is_refused(broken_report: DoctorReport) -> None:
     doc = _doc(broken_report)
     doc["checks"][0]["penalty"] = 0.5
+    with pytest.raises(BenchtopError, match=r"checks\[0\]\.penalty: is 0\.5, but its findings give 1"):
+        _parse(doc)
+
+
+def test_an_edited_warning_is_refused(broken_report: DoctorReport) -> None:
+    """Review S31: making a warning name fewer episodes must not quietly raise the score."""
+    doc = _doc(broken_report)
+    position = next(i for i, f in enumerate(doc["findings"]) if f["severity"] == "warning")
+    check = next(
+        i for i, c in enumerate(doc["checks"]) if c["check_id"] == doc["findings"][position]["check_id"]
+    )
+    doc["findings"][position]["episodes"] = []
     with pytest.raises(
-        BenchtopError, match=r"checks\[0\]\.penalty: is 0\.5, but its findings add up to 1\.0"
+        BenchtopError, match=rf"checks\[{check}\]\.penalty: is 0\.24, but its findings give 0\.2"
     ):
         _parse(doc)
 
@@ -139,7 +151,6 @@ def _finding(**changes: Any) -> dict[str, Any]:
         "detail": "d",
         "fix": "f",
         "docs_url": "u",
-        "penalty": 0.2,
         "episodes": [1, 4],
     }
     return base | changes
@@ -148,15 +159,13 @@ def _finding(**changes: Any) -> dict[str, Any]:
 @pytest.mark.parametrize(
     ("changes", "message"),
     [
-        ({"severity": "error", "penalty": 0.5}, "penalty must be 1"),
-        ({"severity": "info", "penalty": 0.2}, "penalty must be 0"),
-        ({"penalty": 0.1}, "a warning costs at least 0.2"),
         ({"episodes": [4, 1]}, "increasing order"),
         ({"episodes": [1, 1]}, "increasing order"),
         ({"episodes": [-1]}, "increasing order"),
         ({"check_id": "D01"}, "String should match pattern"),
         ({"check_id": "X1"}, "String should match pattern"),
-        ({"penalty": 1.5}, "less than or equal to 1"),
+        ({"penalty": 0.2}, "Extra inputs are not permitted"),
+        ({"detail": ""}, "at least 1 character"),
         ({"title": ""}, "at least 1 character"),
         ({"bogus": 1}, "Extra inputs are not permitted"),
     ],

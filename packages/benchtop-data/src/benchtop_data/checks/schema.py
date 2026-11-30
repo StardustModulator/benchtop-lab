@@ -44,12 +44,11 @@ class SchemaCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.ERROR,
                 f"Unsupported dataset format {dataset.codebase_version}",
                 detail="Benchtop Lab and LeRobot 0.7 read LeRobotDataset v3 (codebase_version v3.x).",
-                fix="convert the dataset with LeRobot's v3.0 conversion script, or re-record it with "
-                "lerobot 0.7.",
+                fix="convert it: python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=<id>, or "
+                "re-record it with lerobot 0.7.",
             )
         ]
 
@@ -60,7 +59,6 @@ class SchemaCheck(Check):
             if spec is None:
                 findings.append(
                     self.finding(
-                        dataset,
                         Severity.ERROR,
                         f"Missing feature {name}",
                         detail=f"Policies read {STATE} and predict {ACTION}; this dataset has "
@@ -76,7 +74,6 @@ class SchemaCheck(Check):
             if spec.dtype not in _FLOAT_DTYPES or len(spec.shape) != 1:
                 findings.append(
                     self.finding(
-                        dataset,
                         Severity.ERROR,
                         f"{name} is not a flat vector of floats",
                         detail=f"It is declared as {spec.dtype} with shape {list(spec.shape)}; policies "
@@ -90,7 +87,6 @@ class SchemaCheck(Check):
         if dataset.robot_type is None:
             return [
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     "No robot_type in meta/info.json",
                     detail="Without it the doctor cannot tell an SO-101 dataset from another robot's, so the "
@@ -101,7 +97,6 @@ class SchemaCheck(Check):
         if not is_so101(dataset.robot_type):
             return [
                 self.finding(
-                    dataset,
                     Severity.INFO,
                     f"Robot type {dataset.robot_type!r} is not an SO-101",
                     detail=f"SO-101 checks (joint names, ranges and units) look for robot_type "
@@ -117,7 +112,6 @@ class SchemaCheck(Check):
             if spec.names is None:
                 findings.append(
                     self.finding(
-                        dataset,
                         Severity.WARNING,
                         f"{name} has no joint names",
                         detail="The order of the six values cannot be verified.",
@@ -128,7 +122,6 @@ class SchemaCheck(Check):
                 order = " (same names, different order)" if sorted(spec.names) == sorted(JOINT_NAMES) else ""
                 findings.append(
                     self.finding(
-                        dataset,
                         Severity.ERROR,
                         f"{name} does not have the SO-101 joint names{order}",
                         detail=f"Expected {list(JOINT_NAMES)}, found {list(spec.names)} "
@@ -145,7 +138,6 @@ class SchemaCheck(Check):
             return []
         return [
             self.finding(
-                dataset,
                 Severity.ERROR,
                 f"Missing bookkeeping column{'s' if len(missing) > 1 else ''} {', '.join(missing)}",
                 detail="LeRobot writes timestamp, frame_index and episode_index for every frame; without "
@@ -158,7 +150,6 @@ class SchemaCheck(Check):
         if not dataset.episodes:
             return [
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "The dataset has no episodes",
                     detail="No frames were found in the data files.",
@@ -170,7 +161,6 @@ class SchemaCheck(Check):
         if (found_episodes, found_frames) != (dataset.declared_episodes, dataset.declared_frames):
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "meta/info.json does not match the data files",
                     detail=f"It declares {plural(dataset.declared_episodes, 'episode')} and "
@@ -184,7 +174,6 @@ class SchemaCheck(Check):
         if mismatched:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "Episode lengths in meta/episodes do not match the data",
                     detail="The recorded length differs from the frames found in "
@@ -196,7 +185,6 @@ class SchemaCheck(Check):
         if unlisted:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "Episodes missing from meta/episodes",
                     detail=f"Frames of {episode_list(unlisted)} have no entry in the episode metadata, so "
@@ -209,16 +197,16 @@ class SchemaCheck(Check):
 
     def _non_finite(self, dataset: DoctorDataset) -> list[Finding]:
         findings = []
-        for name in (*_REQUIRED, ENVIRONMENT_STATE):
+        for name in ("timestamp", *_REQUIRED, ENVIRONMENT_STATE):
             bad = [
                 e.index
                 for e in dataset.episodes
-                if (values := e.get(name)) is not None and not bool(np.isfinite(values).all())
+                if (values := e.timestamp if name == "timestamp" else e.get(name)) is not None
+                and not bool(np.isfinite(values).all())
             ]
             if bad:
                 findings.append(
                     self.finding(
-                        dataset,
                         Severity.ERROR,
                         f"{name} contains NaN or infinite values",
                         detail=f"Non-finite values in {episode_list(bad)}; normalisation statistics and "

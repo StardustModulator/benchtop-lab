@@ -7,7 +7,8 @@ tolerance of the episode's first frame (the idle end: of its last frame). Compar
 rather than the previous one ignores sensor noise without missing a slow creep.
 """
 
-from typing import override
+import math
+from typing import Final, override
 
 import numpy as np
 import numpy.typing as npt
@@ -23,6 +24,8 @@ from benchtop_data.so101 import is_so101
 __all__ = ["IdleCheck", "idle_run"]
 
 type FloatArray = npt.NDArray[np.float64]
+
+_MIN_FRAMES: Final = 2
 
 
 def idle_run(values: FloatArray, tolerance: FloatArray) -> int:
@@ -56,8 +59,8 @@ class IdleCheck(Check):
             return "the dataset has no episodes (see D1)"
         if not dataset.has(STATE) and not dataset.has(ACTION):
             return f"the dataset has neither {STATE} nor {ACTION} (see D1)"
-        if not dataset.fps > 0:
-            return "the metadata frame rate is not positive (see D2)"
+        if not (math.isfinite(dataset.fps) and dataset.fps > 0):
+            return "the metadata frame rate is not a positive number (see D2)"
         return None
 
     @override
@@ -70,8 +73,8 @@ class IdleCheck(Check):
         still: list[int] = []
         for episode in dataset.episodes:
             motion = _motion(episode)
-            if motion is None or len(motion) == 0:
-                continue
+            if motion is None or len(motion) < _MIN_FRAMES:
+                continue  # D3 reports empty and single-frame episodes
             lead = idle_run(motion, tolerance)
             if lead == len(motion):
                 still.append(episode.index)
@@ -85,7 +88,6 @@ class IdleCheck(Check):
         if still:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     "Episodes where the arm never moves",
                     detail=f"State and action stay within {self._unit(dataset, config)} of the first frame "
@@ -102,7 +104,6 @@ class IdleCheck(Check):
             share = frames / max(1, dataset.n_frames)
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     f"Idle frames at the {where} of episodes",
                     detail=f"{episode_list(list(runs))} {'is' if len(runs) == 1 else 'are'} still for "

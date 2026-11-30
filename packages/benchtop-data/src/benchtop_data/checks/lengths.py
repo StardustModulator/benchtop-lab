@@ -13,7 +13,7 @@ from typing import Final, override
 
 import numpy as np
 
-from benchtop_data.checks._text import episode_list, number, plural
+from benchtop_data.checks._text import delete_command, episode_list, number, plural, verb
 from benchtop_data.config import DoctorConfig
 from benchtop_data.dataset import DoctorDataset, EpisodeData
 from benchtop_data.models import Finding
@@ -68,39 +68,38 @@ class LengthCheck(Check):
     @override
     def run(self, dataset: DoctorDataset, config: DoctorConfig) -> list[Finding]:
         settings = config.lengths
+        fps = dataset.fps if math.isfinite(dataset.fps) and dataset.fps > 0 else None
         findings = []
         empty = [e.index for e in dataset.episodes if e.length < _MIN_FRAMES]
         if empty:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.ERROR,
                     "Empty or single-frame episodes",
-                    detail=f"{episode_list(empty)} {'has' if len(empty) == 1 else 'have'} fewer than "
+                    detail=f"{episode_list(empty)} {verb(len(empty), 'has', 'have')} fewer than "
                     f"{_MIN_FRAMES} frames, so no action has a following state.",
-                    fix="delete those episodes (lerobot-edit-dataset --operation.type delete_episodes).",
+                    fix=f"delete them: {delete_command(dataset.repo_id, dataset.path, empty)}",
                     episodes=empty,
                 )
             )
         usable = [e for e in dataset.episodes if e.length >= _MIN_FRAMES]
-        min_frames = settings.min_length_s * dataset.fps if dataset.fps > 0 else 0.0
+        min_frames = settings.min_length_s * fps if fps else 0.0
         brief = [e.index for e in usable if e.length < min_frames]
         if brief:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     f"Episodes shorter than {number(settings.min_length_s)} s",
-                    detail=f"{episode_list(brief)} last fewer than {number(min_frames, 0)} frames; usually a "
-                    "recording that was stopped by accident.",
-                    fix="watch them (lerobot-dataset-viz) and delete the ones that were abandoned.",
+                    detail=f"{episode_list(brief)} {verb(len(brief), 'lasts', 'last')} fewer than "
+                    f"{number(math.ceil(min_frames), 0)} frames; usually a recording stopped by accident.",
+                    fix="watch them (lerobot-dataset-viz) and delete the abandoned ones: "
+                    f"{delete_command(dataset.repo_id, dataset.path, brief)}",
                     episodes=brief,
                 )
             )
         if len(usable) < settings.min_episodes:
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.INFO,
                     "Too few episodes to look for length outliers",
                     detail=f"Outliers need at least {plural(settings.min_episodes, 'episode')}; this dataset "
@@ -114,30 +113,32 @@ class LengthCheck(Check):
             lengths, robust_z=settings.robust_z, min_relative_deviation=settings.min_relative_deviation
         )
         median = float(np.median(lengths))
-        seconds = median / dataset.fps if dataset.fps > 0 else math.nan
-        typical = f"the median is {number(median, 0)} frames ({number(seconds, 1)} s)"
-        flagged_short = [i for i in (usable[p].index for p in short) if i not in brief]
-        if flagged_short:
+        typical = f"the median is {number(median, 0)} frames" + (
+            f" ({number(median / fps, 1)} s)" if fps else ""
+        )
+        short = [p for p in short if usable[p].index not in brief]  # already reported as too short
+        if short:
+            episodes = [usable[p].index for p in short]
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     "Unusually short episodes (abandoned?)",
-                    detail=f"{episode_list(flagged_short)}: {_lengths(usable, short)}; {typical}.",
-                    fix="watch them and delete the ones where the task was not finished.",
-                    episodes=flagged_short,
+                    detail=f"{episode_list(episodes)}: {_lengths(usable, short)}; {typical}.",
+                    fix="watch them and delete the ones where the task was not finished: "
+                    f"{delete_command(dataset.repo_id, dataset.path, episodes)}",
+                    episodes=episodes,
                 )
             )
         if long:
+            episodes = [usable[p].index for p in long]
             findings.append(
                 self.finding(
-                    dataset,
                     Severity.WARNING,
                     "Unusually long episodes",
-                    detail=f"{episode_list([usable[p].index for p in long])}: {_lengths(usable, long)}; "
-                    f"{typical}. Long episodes often contain retries or a forgotten stop.",
-                    fix="watch them; trim or delete episodes with retries or idle time at the end.",
-                    episodes=[usable[p].index for p in long],
+                    detail=f"{episode_list(episodes)}: {_lengths(usable, long)}; {typical}. Long episodes "
+                    "often contain retries or a forgotten stop.",
+                    fix="watch them (lerobot-dataset-viz); trim or delete those with retries or idle time.",
+                    episodes=episodes,
                 )
             )
         return findings
