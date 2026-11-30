@@ -28,4 +28,6 @@ subsets; each directory keeps its upstream OFL.txt and an UPSTREAM.md record):
   All licensed under the SIL Open Font License, Version 1.1 (LICENSES/OFL-1.1.txt).
 
 Runtime dependencies (not vendored), all Apache-2.0 unless noted:
-LeRobot, MuJoCo, mink, PyTorch (BSD-style), Gymnasium (MIT).
+LeRobot, MuJoCo, PyTorch (BSD-style), Gymnasium (MIT). Optional extra `benchtop-sim[mink]`: mink
+(Apache-2.0) and through it qpsolvers (LGPL-3.0-or-later, installed unmodified; see ADR-016), DAQP (MIT) and
+SciPy (BSD-3-Clause).

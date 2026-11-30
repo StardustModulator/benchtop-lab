@@ -65,7 +65,7 @@ flowchart TD
     data --> core
     real --> core
     cli --> core
-    sim --> mj[mujoco, gymnasium, mink, numpy]
+    sim --> mj[mujoco, gymnasium, numpy<br/>optional: mink]
     core -. the only import surface .-> lerobot[(lerobot 0.7.x)]
 ```
 
@@ -160,9 +160,9 @@ classDiagram
   joints, perturbation) with `SeedSequence.spawn`, so adding a perturbation does not change object placement.
 - **EnvHub export.** `benchtop envs export <task> --out envhub/<task>` writes a **self-contained** folder by default:
   `env.py` (a `make_env` that imports a vendored copy of the `benchtop_sim` runtime placed next to it), the assets,
-  `requirements.txt` (only `mujoco`, `gymnasium`, `numpy` and `mink`, pinned), and a generated `README.md` task card
-  with licenses. This works locally (`--env.hub_path=./envhub/<task>`) and as a Space without `benchtop-sim` being on
-  PyPI. Once `benchtop-sim` is published (decision D4), a `--slim` export pins it instead.
+  `requirements.txt` (only `mujoco`, `gymnasium` and `numpy`, pinned; no `mink`, see ADR-016), and a generated
+  `README.md` task card with licenses. This works locally (`--env.hub_path=./envhub/<task>`) and as a Space
+  without `benchtop-sim` being on PyPI. Once `benchtop-sim` is published (decision D4), a `--slim` export pins it instead.
 - **Perturbation application.** In-place `MjModel` edits are restored from a pristine copy at each `reset()`;
   geometry/texture variants are pre-compiled and cached; step-level perturbations implement `reset()` (see PLAN §6.4).
 

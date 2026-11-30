@@ -218,3 +218,39 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: state-only projects and the grader's state-based checks are fast today. Pixel-based recording and
   evaluation on CPU stay slow (~3.6 rendered steps/s, so a 150-step `reach` episode takes ~40 s) until the meshes are
   decimated. `benchmark --check` fails on the render budget until then, so it is not yet in CI.
+
+## ADR-016 · Kinematics: our own FK and DLS IK by default; mink only as an optional extra (LGPL question open)
+- Status: Proposed — 2026-11-30 (S17). The technical structure below is in place; the licence point (keeping
+  LGPL-3.0 `qpsolvers` in `uv.lock` through the optional extra) awaits the owner as decision D10.
+- Context: PLAN §11 (tech stack) and the P1 project pick mink 1.4 (Apache-2.0) for IK, and ARCHITECTURE §2
+  listed it as a `benchtop_sim` dependency. mink cannot run without `qpsolvers` (LGPL-3.0-or-later), which it
+  imports unconditionally, plus a QP backend (DAQP, MIT) and SciPy (BSD-3-Clause). CLAUDE.md admits
+  "permissive or weak-copyleft" licences with Apache-2.0, MIT, BSD, ISC, PSF and MPL-2.0 as its examples;
+  `SECURITY.md`, the pull-request template and ADR-010 (every package in `uv.lock`) read as that exact list, so
+  LGPL-3.0 needs an explicit owner decision. The SO-101 has five arm joints, so a full 6-D pose target is
+  usually over-determined.
+- Decision:
+  - `benchtop_sim.kinematics` computes FK and the geometric Jacobian itself from the frames of the compiled
+    `MjModel` (no `MjData`), and `benchtop_sim.ik.DampedLeastSquaresIK` is the solver for experts, teleop and
+    graders. Neither needs mink.
+  - mink is an **optional extra**, `benchtop-sim[mink]`, used only by `benchtop_sim.ik_mink.MinkIK` (the P1
+    comparison solver, same `IKSolver` interface, measured with the same FK). The default install of every
+    Benchtop package contains no LGPL code. Importing `ik_mink` without the extra raises an `ImportError` that
+    names the checkout install command and the DLS alternative. uv locks every extra of every workspace
+    member, so declaring the extra alone puts `qpsolvers` in `uv.lock` (the dev dependency group also installs
+    it so the tests run): this is the exception to ADR-010's lock clause that D10 asks the owner to accept.
+    `SECURITY.md` says so until D10 is decided.
+  - Nothing Benchtop distributes bundles mink: the EnvHub export's `requirements.txt` lists only `mujoco`,
+    `gymnasium` and `numpy` (ARCHITECTURE §3, amended here). A vendored `benchtop_sim` runtime in an export
+    may include `ik_mink.py` (Apache-2.0 code whose mink import is guarded), but nothing in it imports that
+    module. If a later artefact (for example the planned
+    Docker image) installs the extra, it must ship the GPL-3.0 and LGPL-3.0 texts and keep `qpsolvers` a
+    separately replaceable, unmodified installed package (LGPL-3.0 §4).
+  - IK targets state how much of the pose they fix: position (3 equations), position plus one tool axis
+    (`AxisAlignment`, 5 equations, exact for this arm) or the full pose (6, least squares). The tool frame is
+    the Menagerie `gripperframe` site; its `+x` axis (`APPROACH_AXIS`) points out between the fingertips.
+    Joint limits come from the model's `jnt_range` (equal to the actuator ranges to within 3 × 10⁻⁶ rad).
+- Consequences: graders, experts and exports never depend on a QP solver or on LGPL code. If the owner
+  declines D10, delete `ik_mink.py`, its tests and the extra (nothing else imports them) and record mink as
+  dropped in PLAN §11; if the owner accepts, mark this ADR Accepted and add LGPL-3.0 (installed, unmodified
+  libraries only) to the lists in `SECURITY.md`, `CONTRIBUTING.md` and the pull-request template.

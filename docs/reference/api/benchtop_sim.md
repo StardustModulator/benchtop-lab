@@ -10,3 +10,39 @@ description: API reference for the benchtop_sim package.
 ::: benchtop_sim
     options:
       show_root_heading: false
+
+## Poses and rotations
+
+::: benchtop_sim.geometry
+    options:
+      heading_level: 3
+
+## Forward kinematics
+
+::: benchtop_sim.kinematics
+    options:
+      heading_level: 3
+
+## Inverse kinematics (damped least squares)
+
+::: benchtop_sim.ik
+    options:
+      heading_level: 3
+
+## Inverse kinematics with mink
+
+::: benchtop_sim.ik_mink
+    options:
+      heading_level: 3
+
+## Workspace reachability
+
+::: benchtop_sim.reachability
+    options:
+      heading_level: 3
+
+## Workspace reachability command
+
+::: benchtop_sim.reachability_cli
+    options:
+      heading_level: 3
