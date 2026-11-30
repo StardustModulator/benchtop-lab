@@ -1,0 +1,224 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""The doctor's in-memory view of a dataset: metadata plus every episode's numeric columns as NumPy arrays.
+
+Checks are pure functions of a `DoctorDataset`, so tests build good and broken datasets directly in memory.
+`load_dataset` reads a real LeRobot dataset through `benchtop_core.compat` (read-only) into the same shape.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+from types import MappingProxyType
+from typing import Any, Final
+
+import numpy as np
+import numpy.typing as npt
+
+from benchtop_core.compat import DatasetView, FeatureSpec, open_dataset
+from benchtop_data.models import DatasetSummary, FeatureSummary
+
+__all__ = [
+    "ACTION",
+    "ENVIRONMENT_STATE",
+    "INDEX_COLUMNS",
+    "STATE",
+    "DoctorDataset",
+    "EpisodeData",
+    "from_view",
+    "load_dataset",
+]
+
+type FloatArray = npt.NDArray[np.float64]
+type IntArray = npt.NDArray[np.int64]
+
+STATE: Final = "observation.state"
+ACTION: Final = "action"
+ENVIRONMENT_STATE: Final = "observation.environment_state"
+INDEX_COLUMNS: Final[tuple[str, ...]] = ("timestamp", "frame_index", "episode_index", "index", "task_index")
+"""Bookkeeping columns LeRobot writes for every frame."""
+
+_NUMERIC_KINDS: Final = frozenset("biuf")
+
+
+@dataclass(frozen=True, slots=True)
+class EpisodeData:
+    """The rows of one episode, in recording order.
+
+    Attributes:
+        index: The episode's `episode_index`.
+        declared_length: The length recorded in `meta/episodes`, or `None` when the metadata has no entry.
+        timestamp: Seconds since the episode started, one per row, or `None` without a `timestamp` column.
+        frame_index: Row number within the episode as recorded, or `None` without a `frame_index` column.
+        values: Numeric feature name → `float64` array of shape `(rows, components)`; scalar features have
+            one component. Camera features are not loaded.
+    """
+
+    index: int
+    declared_length: int | None
+    timestamp: FloatArray | None
+    frame_index: IntArray | None
+    values: Mapping[str, FloatArray] = field(default_factory=dict)
+
+    @property
+    def length(self) -> int:
+        """Number of rows actually present."""
+        if self.timestamp is not None:
+            return len(self.timestamp)
+        if self.frame_index is not None:
+            return len(self.frame_index)
+        return max((len(array) for array in self.values.values()), default=0)
+
+    def get(self, name: str) -> FloatArray | None:
+        """Return one feature's `(rows, components)` array, or `None` if the dataset does not have it."""
+        return self.values.get(name)
+
+
+@dataclass(frozen=True, slots=True)
+class DoctorDataset:
+    """Everything the checks look at.
+
+    Attributes:
+        source: The folder or Hub id the dataset came from (or a label for an in-memory dataset).
+        repo_id: Hub repository id, or `None` for a local folder.
+        path: Local folder, or `None` for a Hub dataset.
+        codebase_version: LeRobotDataset format version from `meta/info.json`, e.g. `v3.0`.
+        fps: Frame rate recorded in the metadata.
+        robot_type: `robot_type` from the metadata, or `None` when missing.
+        features: Feature name → specification, as declared in `meta/info.json`.
+        declared_episodes: `total_episodes` from the metadata.
+        declared_frames: `total_frames` from the metadata.
+        episodes: The episodes found in the data files, ordered by episode index.
+    """
+
+    source: str
+    repo_id: str | None
+    path: str | None
+    codebase_version: str
+    fps: float
+    robot_type: str | None
+    features: Mapping[str, FeatureSpec]
+    declared_episodes: int
+    declared_frames: int
+    episodes: tuple[EpisodeData, ...]
+
+    @property
+    def n_frames(self) -> int:
+        """Number of rows found in the data files."""
+        return sum(episode.length for episode in self.episodes)
+
+    def has(self, *names: str) -> bool:
+        """Whether every named feature is declared and loaded for every episode."""
+        return all(
+            name in self.features and all(episode.get(name) is not None for episode in self.episodes)
+            for name in names
+        )
+
+    def summary(self) -> DatasetSummary:
+        """Describe the dataset for a report."""
+        return DatasetSummary(
+            repo_id=self.repo_id,
+            path=self.path,
+            codebase_version=self.codebase_version,
+            fps=self.fps,
+            robot_type=self.robot_type,
+            n_episodes=len(self.episodes),
+            n_frames=self.n_frames,
+            features=tuple(
+                FeatureSummary(name=name, dtype=spec.dtype, shape=spec.shape, names=spec.names)
+                for name, spec in self.features.items()
+            ),
+        )
+
+
+def load_dataset(repo_or_path: str | Path, *, revision: str | None = None) -> DoctorDataset:
+    """Read a LeRobot dataset (local folder or Hub id) for the doctor. Nothing is written to it.
+
+    Only metadata and the numeric columns are read; camera frames and videos are not downloaded.
+
+    Args:
+        repo_or_path: A dataset folder (containing `meta/info.json`) or a Hub dataset id.
+        revision: Hub branch, tag or commit; defaults to the dataset's `v3.0` tag.
+
+    Returns:
+        The dataset, grouped into episodes.
+
+    Raises:
+        BenchtopError: If the dataset cannot be opened or read (see `benchtop_core.compat.open_dataset`).
+    """
+    return from_view(open_dataset(repo_or_path, revision=revision))
+
+
+def from_view(view: DatasetView) -> DoctorDataset:
+    """Group a `DatasetView`'s numeric columns into episodes.
+
+    Rows are grouped by their `episode_index` column (not by the ranges in `meta/episodes`), so a dataset
+    whose metadata disagrees with its data is diagnosed rather than misread.
+
+    Args:
+        view: An open dataset.
+
+    Returns:
+        The dataset, grouped into episodes.
+    """
+    numeric = [
+        name
+        for name, spec in view.features.items()
+        if not spec.is_camera and np.dtype(_numpy_dtype(spec.dtype)).kind in _NUMERIC_KINDS
+    ]
+    columns = view.columns(numeric)
+    total = max((len(array) for array in columns.values()), default=0)
+    episode_column = columns.get("episode_index")
+    episode_of_row = (
+        np.zeros(total, np.int64) if episode_column is None else np.asarray(episode_column, np.int64).ravel()
+    )
+    order = (
+        np.argsort(np.asarray(columns["index"]).ravel(), kind="stable")
+        if "index" in columns
+        else np.arange(total)
+    )
+    declared = {episode.index: episode.length for episode in view.episodes}
+    episodes = []
+    for index in np.unique(episode_of_row).tolist():
+        rows = order[episode_of_row[order] == index]
+        episodes.append(_episode(int(index), declared.get(int(index)), columns, rows))
+    local = view.root is not None
+    return DoctorDataset(
+        source=view.source,
+        repo_id=None if local else view.source,
+        path=str(view.root) if local else None,
+        codebase_version=view.info.codebase_version,
+        fps=float(view.info.fps),
+        robot_type=view.info.robot_type,
+        features=view.features,
+        declared_episodes=view.info.total_episodes,
+        declared_frames=view.info.total_frames,
+        episodes=tuple(episodes),
+    )
+
+
+def _numpy_dtype(dtype: str) -> str:
+    try:
+        return np.dtype(dtype).str
+    except TypeError:
+        return "O"  # `string`, `image`, ... are not numeric
+
+
+def _episode(
+    index: int, declared: int | None, columns: Mapping[str, npt.NDArray[Any]], rows: npt.NDArray[np.intp]
+) -> EpisodeData:
+    values: dict[str, FloatArray] = {}
+    for name, column in columns.items():
+        if name in INDEX_COLUMNS:
+            continue
+        array = np.asarray(column[rows], np.float64)
+        values[name] = array.reshape(len(rows), -1)
+    timestamp = columns.get("timestamp")
+    frame_index = columns.get("frame_index")
+    return EpisodeData(
+        index=index,
+        declared_length=declared,
+        timestamp=None if timestamp is None else np.asarray(timestamp[rows], np.float64).ravel(),
+        frame_index=None if frame_index is None else np.asarray(frame_index[rows], np.int64).ravel(),
+        values=MappingProxyType(values),
+    )
