@@ -283,6 +283,24 @@ def test_env_contract_through_make_env(hub_folder: Path) -> None:
         vector.close()
 
 
+def test_make_hub_env_builds_lerobot_vector_envs_with_make_env_kwargs(hub_folder: Path) -> None:
+    """`compat.make_hub_env` gives LeRobot's own vector env (with a descriptor) and forwards the options."""
+    from benchtop_core.compat import make_hub_env
+
+    envs = make_hub_env(hub_folder, n_envs=2, trust_remote_code=True, succeed_at=1)
+    vector = envs["toy"][0]
+    try:
+        names = {feature.name for feature in vector.descriptor.features}
+        assert names == {"observation.images.front", "observation.state", "observation.environment_state"}
+        assert vector.descriptor.robot_type == "so_follower"
+        vector.reset(seed=[0, 1])
+        _, _, terminated, _, info = vector.step(np.zeros((2, 6), np.float32))
+        assert terminated.all()
+        assert list(info["is_success"]) == [True, True]
+    finally:
+        vector.close()
+
+
 def test_sim_robot_and_so101_devices_are_registered() -> None:
     from lerobot.robots.config import RobotConfig
     from lerobot.robots.sim_robot.config_sim_robot import SimRobotConfig
