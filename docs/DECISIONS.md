@@ -276,3 +276,44 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   exact one), criteria such as `success_lb95 >= 0.60` are evaluated on the recomputed bounds, never on stored,
   possibly rounded ones (S28). A future change of interval method or confidence level is a schema change
   (new version and migration), not a silent edit.
+
+## ADR-018 · Success primitives: what counts as touching, grasped, released, inside and resting
+- Status: Accepted — 2026-11-30 (S10)
+- Context: PLAN §6.3 asks for success checks that cannot be faked: a grasp needs both jaws in contact and the
+  object off the table; a placement needs the object in the region, below a height threshold, slower than
+  1 cm/s for 10 consecutive steps and not touching the gripper. Every later task (S11–S16) and the experts
+  (S18) build on one shared definition of these words, so the edge cases are decided once, here.
+- Decision:
+  - **Touching** (`benchtop_sim.contacts`) is a MuJoCo contact between two collision geoms with signed distance
+    ≤ 0. Contacts reported only because geoms are within a positive `margin` do not count, and geoms that
+    cannot collide (visual meshes, reach markers) are never part of a query; selecting only such geoms is an
+    error, since no contact with them is possible. Queries name a `geom`, a `body` or a `subtree`; a bare
+    string is a body (task objects are bodies whose geom has the same name). Resolution is cached per
+    compiled model and recomputed when its collision flags change.
+  - **Jaws** are bodies: the fixed jaw is the Menagerie `gripper` body (all its collision geoms, the palm box
+    included), the moving jaw is `moving_jaw_so101_v1`. Defining them by body rather than by geom-name
+    prefix keeps every upstream collision primitive, including the unnamed collision meshes.
+  - **Grasped** (`benchtop_sim.grasp`): both jaws touch the object, it does not touch the table top, and its
+    lowest point is above the table surface by more than `min_clearance_m` (default 0). The height test is
+    what rejects an object that tunnelled below the table while still between the jaws.
+  - **Released** means no collision geom of the *whole arm* (`subtree("base")`) touches the object, stricter
+    than "not touching the gripper": a cube pinned by the forearm or wrist is not placed. Tasks may pass
+    `by=GRIPPER` when only the jaws matter.
+  - **Regions** (`benchtop_sim.placement`) are boxes or upright cylinders in the world frame or in a named
+    body's frame (a randomised bin or goal marker). Their height limits are the placement's height
+    threshold. Containment tests the object's centre, or with `whole=True` the corners of every geom's
+    local bounding box: exact for boxes, conservative for round shapes; correct because regions are convex.
+    Regions that sit on a surface should reach slightly below it, since soft contacts sink a resting object
+    by a fraction of a millimetre.
+  - **Resting** counts consecutive control steps in which *both* the instantaneous linear speed and the
+    displacement since the previous step divided by the elapsed time are strictly below 1 cm/s; the default
+    window is 10 steps. The displacement speed catches motion that a velocity sample misses: the top of a
+    throw, motion in step with the control rate, or a pose written into `qpos`.
+  - **Stages** (`benchtop_sim.stages.StageMachine`) advance strictly in order, possibly several in one step,
+    and are never un-reached in an episode; a cube knocked into the bin without a grasp stays before
+    `grasp`. Tasks flag regressions such as drops themselves.
+- Consequences: the checks are pure functions of `(MjModel, MjData)` after `mj_forward`, except the resting
+  window and the stage machine, which keep explicit per-episode state with `reset`. A grasp check costs about
+  40 µs and a release check about 17 µs on the S10 build machine, well inside the step budget of PLAN §6.6.
+  An object resting exactly at 1 cm/s is not still (strict limit). Tests build states by hand with
+  `benchtop_sim.constructed`, including a physical two-jaw grasp made by closing the gripper with gravity off.

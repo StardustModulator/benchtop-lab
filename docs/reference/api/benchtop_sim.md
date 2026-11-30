@@ -46,3 +46,33 @@ description: API reference for the benchtop_sim package.
 ::: benchtop_sim.reachability_cli
     options:
       heading_level: 3
+
+## Contact queries
+
+::: benchtop_sim.contacts
+    options:
+      heading_level: 3
+
+## Grasp and release checks
+
+::: benchtop_sim.grasp
+    options:
+      heading_level: 3
+
+## Regions, containment and resting
+
+::: benchtop_sim.placement
+    options:
+      heading_level: 3
+
+## Hold windows and stages
+
+::: benchtop_sim.stages
+    options:
+      heading_level: 3
+
+## Constructed states for tests
+
+::: benchtop_sim.constructed
+    options:
+      heading_level: 3
