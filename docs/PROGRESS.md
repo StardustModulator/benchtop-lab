@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M1 Sim core and M4 Grader (parallel lanes; M0 Foundations complete) |
-| Next session | **S08 · LeRobot integration proof** (sim lane) and **S24 · Statistics** (grader lane) |
-| Sessions done | 8 / 70 (S01–S07, S23; + 0 contingency used of ~7) |
-| Percent complete | 11.4% |
-| Estimated sessions remaining | 62 |
-| Estimated build time remaining | ~13 five-hour usage windows (62 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~13 windows ≈ 65% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S07 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Current milestone | M1 Sim core, M3 Experts and demos and M4 Grader (parallel lanes; M0 Foundations complete) |
+| Next session | **S08 · LeRobot integration proof** (sim lane) and **S24 · Statistics** (grader lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
+| Sessions done | 9 / 70 (S01–S07, S17, S23; + 0 contingency used of ~7) |
+| Percent complete | 12.9% |
+| Estimated sessions remaining | 61 |
+| Estimated build time remaining | ~12 five-hour usage windows (61 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S17 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 3/5 | in progress |
 | M2 Task suite | S10–S16 | 0/7 | not started |
-| M3 Experts and demos | S17–S22 | 0/6 | not started |
+| M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 1/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 0/5 | not started |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -39,6 +39,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D1 | Confirm the name "Benchtop Lab". S04 proceeded with it: the docs site, logo and URLs now carry the name, so a rename now touches the site too (still a search-and-replace, before any publishing) | before publishing |
 | D7 | Allow branch protection on `main` (no force-push, require the **CI passed** check) and drop the unused `delete_repo` scope from the build machine's GitHub login. **Still pending after S02**: not applied without approval; the exact command is in the S02 log entry | now |
 | D9 | Enable GitHub Pages for the docs site (publishes it at https://stardustmodulator.github.io/benchtop-lab/): Settings → Pages → Source "GitHub Actions", then `gh variable set PAGES_ENABLED --body true --repo StardustModulator/benchtop-lab`. Until then `docs.yml` builds and checks the site on every PR and push but skips the deploy job. Not done by S04: publishing needs the owner's approval | when the owner wants the site public |
+| D10 | Accept LGPL-3.0-or-later `qpsolvers` in `uv.lock`? mink (PLAN's IK library) cannot run without it. S17 made mink an optional extra `benchtop-sim[mink]` (only the P1 comparison solver `MinkIK` uses it; the default install and EnvHub exports contain no LGPL code) and installs it in the dev group for tests; uv locks every extra, so declaring it at all puts `qpsolvers` in `uv.lock` (SECURITY.md notes this until decided). Yes: ADR-016 becomes Accepted and SECURITY.md, CONTRIBUTING.md and the PR template list LGPL for unmodified installed libraries. No: delete `ik_mink.py`, its tests and the extra (see ADR-016) | before publishing (S70) |
 | D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form | S41 |
 | D2 | Free Kaggle account for GPU reference runs (optional) | S40 |
 | D3 | Hugging Face account/org for EnvHub Spaces, datasets, checkpoints (optional) | S36 |
@@ -108,6 +109,92 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S17 · Forward and inverse kinematics — DONE
+- Date (IST): 2026-11-30 07:39–(see PR) (lane 2, in parallel with S07 in lane 1). Resumed from the runner's
+  checkpoint of a paused earlier attempt, which had only added the `mink` dependency.
+- Branch / PR: `session/S17-kinematics` → PR (see below), landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_sim.geometry`: `Pose`, `rotation_log`, `rotation_angle` and small helpers.
+  - `benchtop_sim.kinematics`: `KinematicChain.from_model` reads bodies and hinge joints from the world to a
+    site (default `gripperframe`, the tool-centre point) out of the compiled `MjModel`; FK is a product of
+    rigid transforms (one configuration, or a numpy batch), plus the world-frame geometric Jacobian;
+    `so101_chain(model)`, `APPROACH_AXIS` (`+x` of `gripperframe` points out between the fingertips), and
+    `arm_radians`/`arm_lerobot` (through `benchtop_sim.units` only).
+  - `benchtop_sim.ik`: `IKTarget` (position; position + `AxisAlignment` of one tool axis, exact for the
+    5-joint arm; or full pose), `IKOptions`, `IKResult` (`.lerobot(gripper)` gives an action), the `IKSolver`
+    protocol and `DampedLeastSquaresIK`: Levenberg-Marquardt steps with adaptive damping, an active-set step
+    that clamps a joint onto its limit and re-solves the rest, and seeded restarts (a solve is a pure function
+    of target, start and options).
+  - `benchtop_sim.ik_mink.MinkIK`: mink's QP differential IK (DAQP backend) behind the same interface, with
+    every non-arm DoF frozen and errors measured by the same chain. mink is the optional extra
+    `benchtop-sim[mink]` (ADR-016); without it the import error names the install command.
+  - `benchtop_sim.reachability`: seeded voxel map of the tool workspace (`ReachabilityMap`: `contains`,
+    `bounds`, `horizontal_reach`, `.npz` save/load), `sample_reachable_targets` (targets reachable by
+    construction, for tests and the P1 grader), and `python -m benchtop_sim.reachability` (in
+    `benchtop_sim.reachability_cli`; plain 72-column
+    summary, no colour, ASCII fallback for narrow encodings, optional `--out map.npz`; bad flags, a missing
+    output directory or a too-fine grid exit 2 with a usage line and the fix).
+  - Docs: API reference sections for the six new modules (`geometry`, `kinematics`, `ik`, `ik_mink`,
+    `reachability`, `reachability_cli`; the DLS step in KaTeX; page checked by screenshot at
+    780 px). ADR-016 (Proposed: own FK/DLS by default; mink optional; the LGPL point waits on D10). NOTICE,
+    SECURITY.md (the one LGPL package in the lock) and ARCHITECTURE §2/§3 (mink optional, not in the EnvHub
+    `requirements.txt`).
+- Measured (all from tests in the repo; `test_ik_benchmark.py -m slow -s` prints the table): FK matches
+  `mj_kinematics` and `mj_jacSite` to 1e-15 m on 1,000 random configurations (also with a moved and yawed
+  mount). On 200 reachable targets per kind, from `HOME`: DLS median error 0.007 mm (position), 0.013 mm
+  (axis), 0.012 mm (pose), 100 % within 1 cm, median solve 1.6 / 6.4 / 2.5 ms; mink 0.002 / 0.022 / 0.008 mm,
+  ≥ 99.5 % within 1 cm, median 1.2 / 3.7 / 2.0 ms. Converged 98–100 %. Workspace (200,000 samples, 1 cm
+  voxels): 91 litres above the table, x −0.34 to 0.48 m, y −0.45 to 0.44 m, z up to 0.53 m; horizontal reach
+  up to about 0.48 m.
+- Dependencies added: optional extra `benchtop-sim[mink]` = `mink` 1.4.x (Apache-2.0), which brings
+  `qpsolvers` (LGPL-3.0-or-later, see ADR-016 and D10), `daqp` (MIT) and `scipy` (BSD-3-Clause); the root dev
+  group installs the extra. Required dependencies are unchanged.
+- Tests (after rebasing onto S07): 1521/1521 passed, coverage 99.0% (new modules 97–100%); slow 13/13 (incl.
+  the 6 IK benchmark cases); render 20/20 (`MUJOCO_GL=egl`); ruff, ruff format, mypy --strict, lint-imports (4/4 kept),
+  `mkdocs build --strict` + `check_site`, `uv lock --check` and pre-commit over the branch clean. A clean
+  venv with only `benchtop-sim` installed has no mink or qpsolvers, DLS IK works, and `import
+  benchtop_sim.ik_mink` explains how to add the extra.
+- Acceptance: FK vs MuJoCo < 1 mm (1e-15 m measured); IK median error < 5 mm on reachable targets (< 0.03 mm
+  for both solvers and all three target kinds); property tests FK∘IK (Hypothesis, derandomised); IK speed
+  benchmark (`slow`).
+- Reviewer: one pass, CHANGES REQUIRED: 2 Must fix, 9 Should fix, 8 nits. Must fix: (1) a converged restart
+  could lose to an earlier near miss with lower weighted cost; now a converged attempt always wins
+  (regression test with a scripted solver). (2) ADR-016's licence reasoning: now Proposed, mink moved to an
+  optional extra, EnvHub `requirements.txt` without mink, distribution duties and the ADR-010 exception
+  spelled out, owner decision D10 added. Should fix, all done: general-chain FK/Jacobian test (anchors,
+  `ref`, two hinges on one body, rotated site); voxel-origin rounding (regression test); grid-size cap and
+  voxel range; `--out` directory checked before sampling; ASCII fallback on narrow encodings; benchmark
+  budget raised to 100 ms (gross regressions only); `kinematics.py` split (`geometry.py`); `load`
+  validates shapes and keys; `MinkIK` documented as one-per-thread. Nits done: errors use parameter names in
+  the library and flags in the CLI, prefixed with the program name; row label; `summary` exported; docstring
+  sections; the top-down test checks the documented heights; `RestartingSolver` is an ABC; mink continues
+  from the clipped configuration. Declined: reading `MinkIK`'s private configuration in one test (the only
+  way to check frozen DoFs) and the DLS/mink same-branch test (kept; it documents that both start-follow).
+  Second, focused pass on the fixes: both Must fixes confirmed; 1 new Must fix (the missing-extra hint named
+  an unpublished PyPI package; now the checkout command) and 4 Should fix, all done: a converged iterate also
+  wins inside a mink attempt and a converged DLS candidate is always accepted (regression test); ADR-016/D10
+  say why `qpsolvers` is in the lock; SECURITY.md notes it; the CLI moved to `reachability_cli.py`. Nits
+  done: `--out` naming a directory, quoted `mkdir -p` hint, `load` checks sample counts and a malformed
+  version, no extra copy in `voxelise`, memory note corrected, `python -m` covered by a subprocess test.
+- Next: S08 (sim lane) and S24 (grader lane); S18 Expert framework builds on this.
+- Blockers: none. New owner decision D10 (LGPL `qpsolvers` via the optional mink extra); not blocking, since
+  nothing but `MinkIK` uses it.
+- Notes for next session:
+  - Experts (S18): use `DampedLeastSquaresIK(so101_chain(env.model))` (pass the env's model so the mount pose
+    is included), start each solve from the current arm angles (`arm_radians(obs["agent_pos"])`) for the
+    nearest solution, and turn results into actions with `result.lerobot(gripper)`. Always check `converged`.
+  - A straight-down approach (`AxisAlignment(APPROACH_AXIS, (0, 0, -1))`) solves only close to the table: at
+    15–30 cm reach it works 5 cm above the table top but not 10 cm (`wrist_flex` hits its limit). Pre-grasp
+    poses higher up should tilt the approach axis (see
+    `test_ik.py::test_top_down_grasp_high_above_the_table_hits_the_wrist_limit`).
+  - Orientation targets whose only solutions sit on several joint limits at once (the arm folded back over
+    itself) can end in a local minimum; the solver then reports `converged=False` honestly. Uniform reachable
+    targets converge 98–100 % of the time.
+  - Joint limits come from `jnt_range`, which matches the actuator `ctrlrange` to 3e-6 rad.
+  - The reachability map checks only the tool height (no collisions); "nearest" reach near 0 m means the
+    gripper folded onto the base, which the real arm cannot do.
+- Usage: stopped early due to usage limit? no
 
 ### S07 · `reach` task, seed splits, performance — DONE
 - Date (IST): 2026-11-30 07:39–08:40 (resumed the branch after earlier runs were paused; their WIP checkpoints are
