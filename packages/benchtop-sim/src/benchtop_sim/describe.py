@@ -60,7 +60,9 @@ ENV_METRIC_HELP: Final[Mapping[str, str]] = MappingProxyType(
 )
 """One sentence for each metric the environment adds to every task's (`ENV_METRICS`)."""
 
-_REPO_REFERENCE: Final = re.compile(r" \((?:PLAN|ARCHITECTURE|ADR)[^)]*\)|\s*\(see the module docstring\)")
+_REPO_REFERENCE: Final = re.compile(
+    r" \((?:see )?(?:PLAN|ARCHITECTURE|ADR)[^)]*\)|\s*\(see the module docstring\)"
+)
 _REGION_HELP: Final[Mapping[Region, str]] = MappingProxyType(
     {
         "in_distribution": "Where demonstrations and the training and validation seeds start.",

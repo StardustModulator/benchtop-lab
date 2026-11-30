@@ -127,10 +127,11 @@ def joint_sweep(
     """
     if fps <= 0:
         raise ValueError(f"joint_sweep: `fps` must be positive, got {fps}.")
-    origin = np.clip(np.asarray(start, dtype=np.float64), LEROBOT_MIN, LEROBOT_MAX)
+    origin = np.asarray(start, dtype=np.float64)
+    if origin.shape != (NUM_JOINTS,):
+        raise ValueError(f"joint_sweep: `start` must have {NUM_JOINTS} values, got shape {origin.shape}.")
+    origin = np.clip(origin, LEROBOT_MIN, LEROBOT_MAX)
     pose = origin
-    if pose.shape != (NUM_JOINTS,):
-        raise ValueError(f"joint_sweep: `start` must have {NUM_JOINTS} values, got shape {pose.shape}.")
     if not keyframes:
         raise ValueError("joint_sweep: give at least one keyframe.")
     segments = []
