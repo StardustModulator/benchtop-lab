@@ -3,6 +3,9 @@
 """MuJoCo tasks, scenes, success checks, perturbations and scripted experts for the SO-101 arm."""
 
 from benchtop_sim.env import BenchtopEnv, EnvConfig
+from benchtop_sim.geometry import Pose
+from benchtop_sim.ik import AxisAlignment, DampedLeastSquaresIK, IKOptions, IKResult, IKTarget
+from benchtop_sim.kinematics import KinematicChain, so101_chain
 from benchtop_sim.regions import REGIONS, Region, Sector, Workspace
 from benchtop_sim.rng import RngStreams
 from benchtop_sim.scene import CameraSpec, LightSpec, ObjectSpec, RobotSpec, SceneSpec, TableSpec
@@ -19,13 +22,20 @@ __all__ = [
     "LEROBOT_SIM",
     "REGIONS",
     "TASKS",
+    "AxisAlignment",
     "BenchtopEnv",
     "CameraSpec",
+    "DampedLeastSquaresIK",
     "EnvConfig",
+    "IKOptions",
+    "IKResult",
+    "IKTarget",
     "InitState",
+    "KinematicChain",
     "LightSpec",
     "ObjectPose",
     "ObjectSpec",
+    "Pose",
     "ReachTask",
     "Region",
     "RngStreams",
@@ -41,6 +51,7 @@ __all__ = [
     "ctrl_to_lerobot",
     "lerobot_to_ctrl",
     "make_task",
+    "so101_chain",
 ]
 
 __version__ = "0.1.0.dev0"

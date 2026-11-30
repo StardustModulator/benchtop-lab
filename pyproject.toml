@@ -13,6 +13,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "benchtop-sim[mink]",
     "git-cliff>=2.14",
     "hypothesis>=6.100",
     "import-linter>=2.1",
