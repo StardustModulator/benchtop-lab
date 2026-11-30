@@ -1,0 +1,4425 @@
+{
+  "spike": "A: grasp physics (S09)",
+  "question": "Does a hand-written joint-space trajectory grasp and lift a 3 cm cube in >= 9/10 seeds?",
+  "criterion": "lift >= 5 cm and grasp_check.grasped for 30 steps",
+  "result": "10/10 GO",
+  "machine": {
+    "mujoco": "4.0.1",
+    "numpy": "2.2.6",
+    "python": "3.12.16",
+    "platform": "Linux x86_64"
+  },
+  "columns": "table: min max_lift_mm, max slip_hold_mm, min final_grip_force_n over seeds",
+  "runs": [
+    {
+      "variant": "baseline",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "baseline",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.41,
+          "final_lift_mm": 66.38,
+          "final_cube_z_mm": 81.28,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.48,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.32,
+          "max_table_penetration_mm": 0.44
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.03,
+          "final_lift_mm": 65.01,
+          "final_cube_z_mm": 79.9,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.48,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.84
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.38,
+          "final_lift_mm": 66.35,
+          "final_cube_z_mm": 81.25,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.38,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.55
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.8,
+          "final_lift_mm": 64.78,
+          "final_cube_z_mm": 79.67,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.11,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.22,
+          "max_table_penetration_mm": 0.46
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.18,
+          "final_lift_mm": 66.15,
+          "final_cube_z_mm": 81.04,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.57,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.56
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.53,
+          "final_lift_mm": 64.5,
+          "final_cube_z_mm": 79.39,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.94,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.87
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.73,
+          "final_lift_mm": 65.7,
+          "final_cube_z_mm": 80.59,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.85,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.83
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.11,
+          "final_lift_mm": 66.08,
+          "final_cube_z_mm": 80.97,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.43,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 0.83
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.52,
+          "final_lift_mm": 64.49,
+          "final_cube_z_mm": 79.38,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.97,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.86
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.81,
+          "final_lift_mm": 64.78,
+          "final_cube_z_mm": 79.67,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.19,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.21,
+          "max_table_penetration_mm": 0.5
+        }
+      ]
+    },
+    {
+      "variant": "yaw_45_centre",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "yaw_45_centre",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.01,
+          0.01
+        ],
+        "yaw_range": [
+          0.7853981633974483,
+          0.7853981633974483
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.0037,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.23,
+          "final_lift_mm": 66.2,
+          "final_cube_z_mm": 81.09,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.41,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.74
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0065,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.3,
+          "final_lift_mm": 65.27,
+          "final_cube_z_mm": 80.16,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.63,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.44
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0071,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.16,
+          "final_lift_mm": 66.13,
+          "final_cube_z_mm": 81.02,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.38,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 0.82
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0024,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.051,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.81,
+          "final_lift_mm": 64.78,
+          "final_cube_z_mm": 79.67,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.08,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.55
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0052,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.17,
+          "final_lift_mm": 66.15,
+          "final_cube_z_mm": 81.04,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.37,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.77
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0051,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.063,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.1,
+          "final_lift_mm": 65.07,
+          "final_cube_z_mm": 79.96,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.77,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.53
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.006,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.65,
+          "final_lift_mm": 65.62,
+          "final_cube_z_mm": 80.52,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.94,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.17,
+          "max_table_penetration_mm": 0.84
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0089,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.59,
+          "final_lift_mm": 65.56,
+          "final_cube_z_mm": 80.46,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.0,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.84
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0039,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.051,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.75,
+          "final_lift_mm": 64.72,
+          "final_cube_z_mm": 79.61,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.14,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.55
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.001,
+            "yaw_deg": 45.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.81,
+          "final_lift_mm": 64.78,
+          "final_cube_z_mm": 79.67,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.19,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.21,
+          "max_table_penetration_mm": 0.5
+        }
+      ]
+    },
+    {
+      "variant": "near_edge",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "near_edge",
+        "x_range": [
+          0.18,
+          0.185
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1847,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.033,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.73,
+          "final_lift_mm": 64.7,
+          "final_cube_z_mm": 79.59,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.17,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.67,
+          "max_jaw_penetration_mm": 2.25,
+          "max_table_penetration_mm": 0.49
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1835,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.03,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.46,
+          "final_lift_mm": 64.43,
+          "final_cube_z_mm": 79.32,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.53,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.67,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.49
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1847,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.029,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.46,
+          "final_lift_mm": 64.43,
+          "final_cube_z_mm": 79.32,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.45,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.67,
+          "max_jaw_penetration_mm": 2.25,
+          "max_table_penetration_mm": 0.49
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1827,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.033,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.75,
+          "final_lift_mm": 64.72,
+          "final_cube_z_mm": 79.61,
+          "grasped_steps": 85,
+          "slip_lift_mm": 5.19,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.62
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1845,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.031,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.55,
+          "final_lift_mm": 64.52,
+          "final_cube_z_mm": 79.41,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.37,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.67,
+          "max_jaw_penetration_mm": 2.25,
+          "max_table_penetration_mm": 0.49
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.182,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.034,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.6,
+          "final_lift_mm": 64.57,
+          "final_cube_z_mm": 79.47,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.29,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.68,
+          "max_jaw_penetration_mm": 2.25,
+          "max_table_penetration_mm": 0.49
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.184,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.029,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.38,
+          "final_lift_mm": 64.35,
+          "final_cube_z_mm": 79.24,
+          "grasped_steps": 85,
+          "slip_lift_mm": 5.59,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.67,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.61
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.184,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.097,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.76,
+          "final_lift_mm": 64.73,
+          "final_cube_z_mm": 79.62,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.24,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.22,
+          "max_table_penetration_mm": 0.5
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1827,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.034,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.73,
+          "final_lift_mm": 64.7,
+          "final_cube_z_mm": 79.59,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.18,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.67,
+          "max_jaw_penetration_mm": 2.25,
+          "max_table_penetration_mm": 0.49
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1813,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.034,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 64.7,
+          "final_lift_mm": 64.67,
+          "final_cube_z_mm": 79.57,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.6,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.32,
+          "max_table_penetration_mm": 0.49
+        }
+      ]
+    },
+    {
+      "variant": "far_corners",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "far_corners",
+        "x_range": [
+          0.255,
+          0.26
+        ],
+        "y_range": [
+          0.05,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2597,
+            "y_m": 0.0532,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.05,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.91,
+          "final_lift_mm": 66.88,
+          "final_cube_z_mm": 81.77,
+          "grasped_steps": 87,
+          "slip_lift_mm": 2.88,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.51
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2585,
+            "y_m": 0.0517,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.05,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.58,
+          "final_lift_mm": 66.55,
+          "final_cube_z_mm": 81.44,
+          "grasped_steps": 85,
+          "slip_lift_mm": 2.99,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 0.8
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2597,
+            "y_m": 0.0515,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.095,
+            "orientation_deg": 0.105
+          },
+          "max_lift_mm": 66.24,
+          "final_lift_mm": 66.21,
+          "final_cube_z_mm": 81.1,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.32,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.76
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2577,
+            "y_m": 0.0538,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.05,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.58,
+          "final_lift_mm": 66.55,
+          "final_cube_z_mm": 81.44,
+          "grasped_steps": 85,
+          "slip_lift_mm": 2.97,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 0.8
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2595,
+            "y_m": 0.0524,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.09,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.9,
+          "final_lift_mm": 66.87,
+          "final_cube_z_mm": 81.76,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.0,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.31,
+          "max_table_penetration_mm": 0.43
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.257,
+            "y_m": 0.0575,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.047,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.67,
+          "final_lift_mm": 66.64,
+          "final_cube_z_mm": 81.53,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.23,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.32,
+          "max_table_penetration_mm": 0.41
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.259,
+            "y_m": 0.052,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.05,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.48,
+          "final_lift_mm": 66.45,
+          "final_cube_z_mm": 81.34,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.07,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.8
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.259,
+            "y_m": 0.0505,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.048,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.57,
+          "final_lift_mm": 66.54,
+          "final_cube_z_mm": 81.44,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.2,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 0.55
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2577,
+            "y_m": 0.053,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.048,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.22,
+          "final_lift_mm": 66.19,
+          "final_cube_z_mm": 81.09,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.37,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 0.76
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2563,
+            "y_m": 0.0545,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.047,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.3,
+          "final_lift_mm": 66.27,
+          "final_cube_z_mm": 81.16,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.25,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.81
+        }
+      ]
+    },
+    {
+      "variant": "wide_region",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "wide_region",
+        "x_range": [
+          0.16,
+          0.28
+        ],
+        "y_range": [
+          -0.1,
+          0.1
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2732,
+            "y_m": -0.0367,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.857,
+            "orientation_deg": 0.974
+          },
+          "max_lift_mm": 65.79,
+          "final_lift_mm": 65.77,
+          "final_cube_z_mm": 80.66,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.28,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.32,
+          "max_table_penetration_mm": 0.41
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2439,
+            "y_m": -0.0651,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.02,
+          "final_lift_mm": 65.99,
+          "final_cube_z_mm": 80.89,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.49,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.82
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2723,
+            "y_m": -0.0707,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 1.559,
+            "orientation_deg": 1.793
+          },
+          "max_lift_mm": 64.99,
+          "final_lift_mm": 64.96,
+          "final_cube_z_mm": 79.86,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.43,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.31,
+          "max_table_penetration_mm": 0.38
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.225,
+            "y_m": -0.0243,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.05,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.84,
+          "final_lift_mm": 64.82,
+          "final_cube_z_mm": 79.71,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.71,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.86
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2684,
+            "y_m": -0.0519,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.696,
+            "orientation_deg": 0.788
+          },
+          "max_lift_mm": 66.1,
+          "final_lift_mm": 66.07,
+          "final_cube_z_mm": 80.96,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.14,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.31,
+          "max_table_penetration_mm": 0.4
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2084,
+            "y_m": 0.0507,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.063,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.6,
+          "final_lift_mm": 64.57,
+          "final_cube_z_mm": 79.47,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.87,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.87
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.257,
+            "y_m": -0.0601,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.05,
+            "orientation_deg": 0.005
+          },
+          "max_lift_mm": 66.36,
+          "final_lift_mm": 66.33,
+          "final_cube_z_mm": 81.22,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.18,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.8
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2557,
+            "y_m": -0.0894,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.85,
+            "orientation_deg": 0.956
+          },
+          "max_lift_mm": 65.43,
+          "final_lift_mm": 65.41,
+          "final_cube_z_mm": 80.3,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.34,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.75
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2242,
+            "y_m": -0.0393,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.049,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.77,
+          "final_lift_mm": 64.75,
+          "final_cube_z_mm": 79.64,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.71,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.86
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.1919,
+            "y_m": -0.0102,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.098,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.83,
+          "final_lift_mm": 64.8,
+          "final_cube_z_mm": 79.69,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.1,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.22,
+          "max_table_penetration_mm": 0.5
+        }
+      ]
+    },
+    {
+      "variant": "heavy_100g",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "heavy_100g",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": 0.1,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.46,
+          "final_lift_mm": 66.42,
+          "final_cube_z_mm": 81.31,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.43,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.97,
+          "max_jaw_penetration_mm": 1.41,
+          "max_table_penetration_mm": 0.46
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.95,
+          "final_lift_mm": 65.91,
+          "final_cube_z_mm": 80.8,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.98,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.99,
+          "max_jaw_penetration_mm": 1.22,
+          "max_table_penetration_mm": 0.39
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.62,
+          "final_lift_mm": 66.58,
+          "final_cube_z_mm": 81.47,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.27,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.96,
+          "max_jaw_penetration_mm": 1.41,
+          "max_table_penetration_mm": 0.43
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.24,
+          "final_lift_mm": 65.21,
+          "final_cube_z_mm": 80.1,
+          "grasped_steps": 87,
+          "slip_lift_mm": 4.71,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.01,
+          "max_jaw_penetration_mm": 1.24,
+          "max_table_penetration_mm": 0.38
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.29,
+          "final_lift_mm": 66.26,
+          "final_cube_z_mm": 81.15,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.59,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.98,
+          "max_jaw_penetration_mm": 1.41,
+          "max_table_penetration_mm": 0.46
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.03,
+          "final_lift_mm": 65.0,
+          "final_cube_z_mm": 79.89,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.54,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.04,
+          "max_jaw_penetration_mm": 1.11,
+          "max_table_penetration_mm": 0.56
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.21,
+          "final_lift_mm": 66.18,
+          "final_cube_z_mm": 81.07,
+          "grasped_steps": 87,
+          "slip_lift_mm": 3.79,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.99,
+          "max_jaw_penetration_mm": 1.21,
+          "max_table_penetration_mm": 0.38
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.97,
+          "final_lift_mm": 65.93,
+          "final_cube_z_mm": 80.82,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.68,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.97,
+          "max_jaw_penetration_mm": 1.14,
+          "max_table_penetration_mm": 0.62
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.1,
+          "final_lift_mm": 65.07,
+          "final_cube_z_mm": 79.96,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.49,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.02,
+          "max_jaw_penetration_mm": 1.11,
+          "max_table_penetration_mm": 0.55
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.84,
+          "final_lift_mm": 64.81,
+          "final_cube_z_mm": 79.7,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.91,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.01,
+          "max_jaw_penetration_mm": 1.21,
+          "max_table_penetration_mm": 0.65
+        }
+      ]
+    },
+    {
+      "variant": "friction_0.3",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "friction_0.3",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": 0.3,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.633,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 71.38,
+          "final_lift_mm": 71.35,
+          "final_cube_z_mm": 86.24,
+          "grasped_steps": 107,
+          "slip_lift_mm": 2.94,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.76,
+          "max_jaw_penetration_mm": 2.81,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.6,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 78.03,
+          "final_lift_mm": 78.03,
+          "final_cube_z_mm": 92.92,
+          "grasped_steps": 107,
+          "slip_lift_mm": 0.61,
+          "slip_hold_mm": 0.89,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 45.81,
+          "max_jaw_penetration_mm": 2.54,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.667,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 71.07,
+          "final_lift_mm": 71.05,
+          "final_cube_z_mm": 85.94,
+          "grasped_steps": 107,
+          "slip_lift_mm": 3.05,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.75,
+          "max_jaw_penetration_mm": 2.77,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.633,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 72.35,
+          "final_lift_mm": 72.35,
+          "final_cube_z_mm": 87.24,
+          "grasped_steps": 107,
+          "slip_lift_mm": 3.98,
+          "slip_hold_mm": 0.56,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 43.45,
+          "max_jaw_penetration_mm": 2.72,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.667,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 70.94,
+          "final_lift_mm": 70.92,
+          "final_cube_z_mm": 85.81,
+          "grasped_steps": 107,
+          "slip_lift_mm": 3.18,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.74,
+          "max_jaw_penetration_mm": 2.78,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.6,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 78.03,
+          "final_lift_mm": 78.03,
+          "final_cube_z_mm": 92.92,
+          "grasped_steps": 107,
+          "slip_lift_mm": 0.47,
+          "slip_hold_mm": 0.88,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 45.59,
+          "max_jaw_penetration_mm": 2.53,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.6,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 78.03,
+          "final_lift_mm": 78.03,
+          "final_cube_z_mm": 92.92,
+          "grasped_steps": 107,
+          "slip_lift_mm": 0.71,
+          "slip_hold_mm": 0.89,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 45.63,
+          "max_jaw_penetration_mm": 2.68,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.6,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 78.02,
+          "final_lift_mm": 78.02,
+          "final_cube_z_mm": 92.91,
+          "grasped_steps": 107,
+          "slip_lift_mm": 0.61,
+          "slip_hold_mm": 0.89,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 45.63,
+          "max_jaw_penetration_mm": 2.68,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.6,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 78.03,
+          "final_lift_mm": 78.03,
+          "final_cube_z_mm": 92.93,
+          "grasped_steps": 107,
+          "slip_lift_mm": 0.56,
+          "slip_hold_mm": 0.89,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 45.8,
+          "max_jaw_penetration_mm": 2.53,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.6,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 78.05,
+          "final_lift_mm": 78.05,
+          "final_cube_z_mm": 92.94,
+          "grasped_steps": 107,
+          "slip_lift_mm": 1.31,
+          "slip_hold_mm": 0.89,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 45.82,
+          "max_jaw_penetration_mm": 2.67,
+          "max_table_penetration_mm": 0.32
+        }
+      ]
+    },
+    {
+      "variant": "weak_gripper_0.5nm",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "weak_gripper_0.5nm",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": 0.5
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.3,
+          "final_lift_mm": 66.25,
+          "final_cube_z_mm": 81.15,
+          "grasped_steps": 87,
+          "slip_lift_mm": 4.27,
+          "slip_hold_mm": 0.05,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.79,
+          "max_jaw_penetration_mm": 0.79,
+          "max_table_penetration_mm": 0.69
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.21,
+          "final_lift_mm": 65.17,
+          "final_cube_z_mm": 80.06,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.14,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.8,
+          "max_jaw_penetration_mm": 0.82,
+          "max_table_penetration_mm": 0.74
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.37,
+          "final_lift_mm": 66.33,
+          "final_cube_z_mm": 81.22,
+          "grasped_steps": 87,
+          "slip_lift_mm": 4.19,
+          "slip_hold_mm": 0.05,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.8,
+          "max_jaw_penetration_mm": 0.79,
+          "max_table_penetration_mm": 0.75
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.61,
+          "final_lift_mm": 64.57,
+          "final_cube_z_mm": 79.47,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.72,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.8,
+          "max_jaw_penetration_mm": 0.85,
+          "max_table_penetration_mm": 0.74
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.17,
+          "final_lift_mm": 66.12,
+          "final_cube_z_mm": 81.02,
+          "grasped_steps": 87,
+          "slip_lift_mm": 4.35,
+          "slip_hold_mm": 0.05,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.8,
+          "max_jaw_penetration_mm": 0.84,
+          "max_table_penetration_mm": 0.75
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.73,
+          "final_lift_mm": 64.69,
+          "final_cube_z_mm": 79.59,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.55,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.79,
+          "max_jaw_penetration_mm": 0.86,
+          "max_table_penetration_mm": 0.75
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.9,
+          "final_lift_mm": 65.85,
+          "final_cube_z_mm": 80.74,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.62,
+          "slip_hold_mm": 0.05,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.8,
+          "max_jaw_penetration_mm": 0.82,
+          "max_table_penetration_mm": 0.74
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.28,
+          "final_lift_mm": 66.24,
+          "final_cube_z_mm": 81.13,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.29,
+          "slip_hold_mm": 0.05,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.79,
+          "max_jaw_penetration_mm": 0.81,
+          "max_table_penetration_mm": 0.74
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.57,
+          "final_lift_mm": 64.53,
+          "final_cube_z_mm": 79.43,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.7,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.79,
+          "max_jaw_penetration_mm": 0.87,
+          "max_table_penetration_mm": 0.75
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.64,
+          "final_lift_mm": 64.59,
+          "final_cube_z_mm": 79.49,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.76,
+          "slip_hold_mm": 0.04,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.8,
+          "max_jaw_penetration_mm": 0.81,
+          "max_table_penetration_mm": 0.73
+        }
+      ]
+    },
+    {
+      "variant": "stress_100g_mu0.3_0.5nm",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "stress_100g_mu0.3_0.5nm",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": 0.3,
+        "cube_mass_kg": 0.1,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": 0.5
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.53,
+          "final_lift_mm": 66.4,
+          "final_cube_z_mm": 81.29,
+          "grasped_steps": 87,
+          "slip_lift_mm": 4.64,
+          "slip_hold_mm": 0.12,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.73,
+          "max_jaw_penetration_mm": 0.44,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 66.19,
+          "final_lift_mm": 66.07,
+          "final_cube_z_mm": 80.96,
+          "grasped_steps": 89,
+          "slip_lift_mm": 4.81,
+          "slip_hold_mm": 0.12,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.72,
+          "max_jaw_penetration_mm": 0.42,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.46,
+          "final_lift_mm": 66.32,
+          "final_cube_z_mm": 81.22,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.61,
+          "slip_hold_mm": 0.12,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.72,
+          "max_jaw_penetration_mm": 0.42,
+          "max_table_penetration_mm": 0.46
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.33,
+          "final_lift_mm": 65.2,
+          "final_cube_z_mm": 80.09,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.66,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.73,
+          "max_jaw_penetration_mm": 0.42,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.34,
+          "final_lift_mm": 66.21,
+          "final_cube_z_mm": 81.11,
+          "grasped_steps": 86,
+          "slip_lift_mm": 4.78,
+          "slip_hold_mm": 0.12,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.74,
+          "max_jaw_penetration_mm": 0.45,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.58,
+          "final_lift_mm": 65.44,
+          "final_cube_z_mm": 80.34,
+          "grasped_steps": 89,
+          "slip_lift_mm": 5.29,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.73,
+          "max_jaw_penetration_mm": 0.45,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.26,
+          "final_lift_mm": 66.13,
+          "final_cube_z_mm": 81.02,
+          "grasped_steps": 87,
+          "slip_lift_mm": 4.81,
+          "slip_hold_mm": 0.12,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.72,
+          "max_jaw_penetration_mm": 0.42,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 66.01,
+          "final_lift_mm": 65.87,
+          "final_cube_z_mm": 80.76,
+          "grasped_steps": 86,
+          "slip_lift_mm": 5.17,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.73,
+          "max_jaw_penetration_mm": 0.39,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.53,
+          "final_lift_mm": 65.4,
+          "final_cube_z_mm": 80.3,
+          "grasped_steps": 89,
+          "slip_lift_mm": 5.36,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.73,
+          "max_jaw_penetration_mm": 0.46,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 65.19,
+          "final_lift_mm": 65.05,
+          "final_cube_z_mm": 79.95,
+          "grasped_steps": 87,
+          "slip_lift_mm": 5.85,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 6.73,
+          "max_jaw_penetration_mm": 0.48,
+          "max_table_penetration_mm": 0.32
+        }
+      ]
+    },
+    {
+      "variant": "stress_100g_mu0.2_0.2nm",
+      "successes": 0,
+      "seeds": 10,
+      "go": false,
+      "verdict": "NO-GO",
+      "params": {
+        "name": "stress_100g_mu0.2_0.2nm",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": 0.2,
+        "cube_mass_kg": 0.1,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": 0.2
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.98,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 1,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.03,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.95,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 2,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 3,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.94,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 4,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 5,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.83,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.93,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.23,
+          "max_table_penetration_mm": 0.97
+        },
+        {
+          "seed": 6,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 7,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 8,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.64,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.94,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.62
+        },
+        {
+          "seed": 9,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.91,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        }
+      ]
+    },
+    {
+      "variant": "shallow_grasp",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "shallow_grasp",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.018,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 1.121,
+            "orientation_deg": 1.196
+          },
+          "max_lift_mm": 65.29,
+          "final_lift_mm": 65.21,
+          "final_cube_z_mm": 80.11,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.53,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.27,
+          "max_jaw_penetration_mm": 2.29,
+          "max_table_penetration_mm": 0.42
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.159,
+            "orientation_deg": 0.157
+          },
+          "max_lift_mm": 66.59,
+          "final_lift_mm": 66.51,
+          "final_cube_z_mm": 81.4,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.01,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.32,
+          "max_jaw_penetration_mm": 2.3,
+          "max_table_penetration_mm": 0.6
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 1.317,
+            "orientation_deg": 1.418
+          },
+          "max_lift_mm": 65.03,
+          "final_lift_mm": 64.96,
+          "final_cube_z_mm": 79.85,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.3,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.27,
+          "max_jaw_penetration_mm": 2.27,
+          "max_table_penetration_mm": 0.63
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 66.4,
+          "final_lift_mm": 66.32,
+          "final_cube_z_mm": 81.22,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.29,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.25,
+          "max_jaw_penetration_mm": 2.54,
+          "max_table_penetration_mm": 1.04
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.981,
+            "orientation_deg": 1.039
+          },
+          "max_lift_mm": 65.6,
+          "final_lift_mm": 65.53,
+          "final_cube_z_mm": 80.42,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.36,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.29,
+          "max_jaw_penetration_mm": 2.29,
+          "max_table_penetration_mm": 0.43
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.059,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 66.55,
+          "final_lift_mm": 66.47,
+          "final_cube_z_mm": 81.36,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.37,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.3,
+          "max_jaw_penetration_mm": 2.3,
+          "max_table_penetration_mm": 0.45
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.701,
+            "orientation_deg": 0.72
+          },
+          "max_lift_mm": 65.46,
+          "final_lift_mm": 65.38,
+          "final_cube_z_mm": 80.28,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.57,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.24,
+          "max_jaw_penetration_mm": 2.29,
+          "max_table_penetration_mm": 0.6
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.981,
+            "orientation_deg": 1.019
+          },
+          "max_lift_mm": 65.67,
+          "final_lift_mm": 65.6,
+          "final_cube_z_mm": 80.49,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.38,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.3,
+          "max_jaw_penetration_mm": 2.54,
+          "max_table_penetration_mm": 0.51
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 66.62,
+          "final_lift_mm": 66.55,
+          "final_cube_z_mm": 81.44,
+          "grasped_steps": 86,
+          "slip_lift_mm": 3.31,
+          "slip_hold_mm": 0.07,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.3,
+          "max_jaw_penetration_mm": 2.29,
+          "max_table_penetration_mm": 0.44
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.066,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 66.87,
+          "final_lift_mm": 66.78,
+          "final_cube_z_mm": 81.68,
+          "grasped_steps": 91,
+          "slip_lift_mm": 3.62,
+          "slip_hold_mm": 0.09,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.39,
+          "max_jaw_penetration_mm": 2.52,
+          "max_table_penetration_mm": 0.6
+        }
+      ]
+    },
+    {
+      "variant": "offset_5mm",
+      "successes": 10,
+      "seeds": 10,
+      "go": true,
+      "verdict": "GO",
+      "params": {
+        "name": "offset_5mm",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.005,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.35,
+          "final_lift_mm": 65.32,
+          "final_cube_z_mm": 80.22,
+          "grasped_steps": 85,
+          "slip_lift_mm": 3.9,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.65,
+          "max_jaw_penetration_mm": 2.26,
+          "max_table_penetration_mm": 0.99
+        },
+        {
+          "seed": 1,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.044,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.6,
+          "final_lift_mm": 64.58,
+          "final_cube_z_mm": 79.47,
+          "grasped_steps": 83,
+          "slip_lift_mm": 4.47,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.62,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 2.75
+        },
+        {
+          "seed": 2,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.59,
+          "final_lift_mm": 65.56,
+          "final_cube_z_mm": 80.45,
+          "grasped_steps": 84,
+          "slip_lift_mm": 3.58,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.23,
+          "max_table_penetration_mm": 1.05
+        },
+        {
+          "seed": 3,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.056,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.19,
+          "final_lift_mm": 64.16,
+          "final_cube_z_mm": 79.05,
+          "grasped_steps": 83,
+          "slip_lift_mm": 5.1,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.63,
+          "max_jaw_penetration_mm": 2.17,
+          "max_table_penetration_mm": 2.48
+        },
+        {
+          "seed": 4,
+          "success": true,
+          "time_to_success_s": 5.7,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.21,
+          "final_lift_mm": 65.18,
+          "final_cube_z_mm": 80.07,
+          "grasped_steps": 85,
+          "slip_lift_mm": 4.05,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.26,
+          "max_table_penetration_mm": 0.99
+        },
+        {
+          "seed": 5,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.072,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.28,
+          "final_lift_mm": 64.25,
+          "final_cube_z_mm": 79.15,
+          "grasped_steps": 84,
+          "slip_lift_mm": 4.89,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 1.07
+        },
+        {
+          "seed": 6,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 64.99,
+          "final_lift_mm": 64.97,
+          "final_cube_z_mm": 79.86,
+          "grasped_steps": 83,
+          "slip_lift_mm": 4.2,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.61,
+          "max_jaw_penetration_mm": 2.17,
+          "max_table_penetration_mm": 2.52
+        },
+        {
+          "seed": 7,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 65.64,
+          "final_lift_mm": 65.61,
+          "final_cube_z_mm": 80.51,
+          "grasped_steps": 84,
+          "slip_lift_mm": 3.81,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.62,
+          "max_jaw_penetration_mm": 2.08,
+          "max_table_penetration_mm": 2.16
+        },
+        {
+          "seed": 8,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.058,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.24,
+          "final_lift_mm": 64.21,
+          "final_cube_z_mm": 79.1,
+          "grasped_steps": 84,
+          "slip_lift_mm": 4.94,
+          "slip_hold_mm": 0.03,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.66,
+          "max_jaw_penetration_mm": 2.21,
+          "max_table_penetration_mm": 1.07
+        },
+        {
+          "seed": 9,
+          "success": true,
+          "time_to_success_s": 5.733,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.086,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 64.48,
+          "final_lift_mm": 64.46,
+          "final_cube_z_mm": 79.35,
+          "grasped_steps": 84,
+          "slip_lift_mm": 5.06,
+          "slip_hold_mm": 0.02,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 39.64,
+          "max_jaw_penetration_mm": 2.08,
+          "max_table_penetration_mm": 1.84
+        }
+      ]
+    },
+    {
+      "variant": "control_never_closes",
+      "successes": 0,
+      "seeds": 10,
+      "go": false,
+      "verdict": "NO-GO",
+      "params": {
+        "name": "control_never_closes",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 50.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.07,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.98,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 1,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.042,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.51,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.95,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.59
+        },
+        {
+          "seed": 2,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.043,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 3,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.052,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.34,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.94,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.38
+        },
+        {
+          "seed": 4,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.01,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.66
+        },
+        {
+          "seed": 5,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.064,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.79,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.93,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.46,
+          "max_table_penetration_mm": 1.03
+        },
+        {
+          "seed": 6,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.04,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 7,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.041,
+            "orientation_deg": 0.004
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.96,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        },
+        {
+          "seed": 8,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.053,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 1.09,
+          "final_lift_mm": 0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.94,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.11,
+          "max_table_penetration_mm": 0.6
+        },
+        {
+          "seed": 9,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.08,
+            "orientation_deg": 0.003
+          },
+          "max_lift_mm": 0.0,
+          "final_lift_mm": -0.0,
+          "final_cube_z_mm": 14.89,
+          "grasped_steps": 0,
+          "slip_lift_mm": 69.91,
+          "slip_hold_mm": 0.01,
+          "final_contacts": {
+            "fixed_jaw": false,
+            "moving_jaw": false,
+            "pinched": false
+          },
+          "final_grip_force_n": 0.0,
+          "max_jaw_penetration_mm": 0.0,
+          "max_table_penetration_mm": 0.32
+        }
+      ]
+    },
+    {
+      "variant": "control_no_lift",
+      "successes": 0,
+      "seeds": 10,
+      "go": false,
+      "verdict": "NO-GO",
+      "params": {
+        "name": "control_no_lift",
+        "x_range": [
+          0.18,
+          0.26
+        ],
+        "y_range": [
+          -0.06,
+          0.06
+        ],
+        "yaw_range": [
+          -3.141592653589793,
+          3.141592653589793
+        ],
+        "open_to": 50.0,
+        "close_to": 0.0,
+        "tcp_height_m": 0.008,
+        "jaw_offset_m": 0.0,
+        "pregrasp_m": 0.06,
+        "lift_m": 0.0,
+        "friction": null,
+        "cube_mass_kg": null,
+        "cube_solref": null,
+        "gripper_kp": null,
+        "gripper_force_nm": null
+      },
+      "per_seed": [
+        {
+          "seed": 0,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2554,
+            "y_m": -0.022,
+            "yaw_deg": 80.0
+          },
+          "ik_max_error": {
+            "position_mm": 0.073,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.4,
+          "final_lift_mm": 0.16,
+          "final_cube_z_mm": 15.05,
+          "grasped_steps": 1,
+          "slip_lift_mm": 0.17,
+          "slip_hold_mm": 0.16,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.42,
+          "max_jaw_penetration_mm": 2.32,
+          "max_table_penetration_mm": 0.58
+        },
+        {
+          "seed": 1,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2359,
+            "y_m": -0.0391,
+            "yaw_deg": 52.2
+          },
+          "ik_max_error": {
+            "position_mm": 0.009,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.29,
+          "final_lift_mm": -0.09,
+          "final_cube_z_mm": 14.8,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.22,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.1,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.87
+        },
+        {
+          "seed": 2,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2549,
+            "y_m": -0.0424,
+            "yaw_deg": -23.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.009,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.32,
+          "final_lift_mm": 0.08,
+          "final_cube_z_mm": 14.97,
+          "grasped_steps": 1,
+          "slip_lift_mm": 0.18,
+          "slip_hold_mm": 0.11,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.11,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.67
+        },
+        {
+          "seed": 3,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2233,
+            "y_m": -0.0146,
+            "yaw_deg": 143.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.011,
+            "orientation_deg": 0.001
+          },
+          "max_lift_mm": 0.3,
+          "final_lift_mm": 0.12,
+          "final_cube_z_mm": 15.01,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.14,
+          "slip_hold_mm": 0.09,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.75,
+          "max_jaw_penetration_mm": 2.22,
+          "max_table_penetration_mm": 0.65
+        },
+        {
+          "seed": 4,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2523,
+            "y_m": -0.0311,
+            "yaw_deg": 177.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.008,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.3,
+          "final_lift_mm": 0.07,
+          "final_cube_z_mm": 14.97,
+          "grasped_steps": 1,
+          "slip_lift_mm": 0.13,
+          "slip_hold_mm": 0.15,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.14,
+          "max_jaw_penetration_mm": 2.24,
+          "max_table_penetration_mm": 0.68
+        },
+        {
+          "seed": 5,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2122,
+            "y_m": 0.0304,
+            "yaw_deg": -168.5
+          },
+          "ik_max_error": {
+            "position_mm": 0.015,
+            "orientation_deg": 0.001
+          },
+          "max_lift_mm": 0.28,
+          "final_lift_mm": -0.11,
+          "final_cube_z_mm": 14.78,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.18,
+          "slip_hold_mm": 0.16,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.28,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.89
+        },
+        {
+          "seed": 6,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2447,
+            "y_m": -0.036,
+            "yaw_deg": 135.8
+          },
+          "ik_max_error": {
+            "position_mm": 0.008,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.28,
+          "final_lift_mm": -0.08,
+          "final_cube_z_mm": 14.81,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.2,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.0,
+          "max_jaw_penetration_mm": 2.18,
+          "max_table_penetration_mm": 0.86
+        },
+        {
+          "seed": 7,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2438,
+            "y_m": -0.0536,
+            "yaw_deg": 32.9
+          },
+          "ik_max_error": {
+            "position_mm": 0.008,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.26,
+          "final_lift_mm": -0.08,
+          "final_cube_z_mm": 14.81,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.18,
+          "slip_hold_mm": 0.13,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.81,
+          "max_jaw_penetration_mm": 2.2,
+          "max_table_penetration_mm": 0.86
+        },
+        {
+          "seed": 8,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2228,
+            "y_m": -0.0236,
+            "yaw_deg": -16.1
+          },
+          "ik_max_error": {
+            "position_mm": 0.012,
+            "orientation_deg": 0.001
+          },
+          "max_lift_mm": 0.29,
+          "final_lift_mm": -0.1,
+          "final_cube_z_mm": 14.79,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.21,
+          "slip_hold_mm": 0.14,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 41.24,
+          "max_jaw_penetration_mm": 2.19,
+          "max_table_penetration_mm": 0.89
+        },
+        {
+          "seed": 9,
+          "success": false,
+          "time_to_success_s": null,
+          "cube_init": {
+            "x_m": 0.2013,
+            "y_m": -0.0061,
+            "yaw_deg": 133.6
+          },
+          "ik_max_error": {
+            "position_mm": 0.02,
+            "orientation_deg": 0.002
+          },
+          "max_lift_mm": 0.34,
+          "final_lift_mm": 0.1,
+          "final_cube_z_mm": 14.99,
+          "grasped_steps": 0,
+          "slip_lift_mm": 0.12,
+          "slip_hold_mm": 0.09,
+          "final_contacts": {
+            "fixed_jaw": true,
+            "moving_jaw": true,
+            "pinched": true
+          },
+          "final_grip_force_n": 40.5,
+          "max_jaw_penetration_mm": 2.21,
+          "max_table_penetration_mm": 0.68
+        }
+      ]
+    }
+  ]
+}
