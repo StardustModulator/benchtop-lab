@@ -603,6 +603,12 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   min-width: 0;
 }
 
+/* One scroll box per table: the wrapper scrolls (and a11y.js makes it focusable), never the table inside it.
+ * Material gives the table `overflow: auto` too, so a cell a pixel too wide made a second, unreachable one. */
+.md-typeset .md-typeset__scrollwrap table:not([class]) {
+  overflow: visible;
+}
+
 /* Numbers with their uncertainty: `0.82 <span class="interval">[0.74, 0.88]</span>` */
 .md-typeset .interval {
   color: var(--color-text-muted);

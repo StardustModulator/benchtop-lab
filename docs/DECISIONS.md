@@ -329,3 +329,34 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   machine, well inside the step budget of PLAN §6.6. An object moving at exactly 1 cm/s is not still (strict
   limit). Tests build states by hand with `benchtop_sim.constructed`, including a physical two-jaw grasp
   made by closing the gripper with gravity off (other objects are put back afterwards).
+
+## ADR-019 · Dataset doctor: check registry, scoring and `DoctorReport` v1
+- Status: Accepted — 2026-11-30 (S31)
+- Context: PLAN §8 asks for checks with a severity, a "score contribution", an explanation and a fix, and a 0 to
+  100 score; ARCHITECTURE §5.3 sketches the report. It does not say how findings become a score, what a check
+  that cannot run does, or how a stored report is kept honest. The score must mean something to a learner
+  (S36: reference datasets score at least 95; P2 and P7 use it to compare their own recordings), and it must not
+  depend on how many findings one problem happens to produce.
+- Decision:
+  - **Checks** are `benchtop_data.registry.Check` subclasses with an id (`D1`–`D99`), title, one-line
+    `catches`, an integer `weight`, an optional `skip_reason` and a pure `run(dataset, config)`. They run on an
+    in-memory `DoctorDataset` (metadata plus each episode's numeric columns as NumPy arrays), so tests build
+    datasets directly; `load_dataset` fills it read-only through a new `DatasetView.columns()` bulk read in the
+    compat layer. Weights: D1 20, D2 15, D3 10, D4 10, D5 20; later checks add theirs.
+  - **Penalties.** An error costs its check's whole share; a warning `0.2 + 0.8 × extent` (fraction of episodes
+    affected, 1 when dataset-wide); an info nothing. A check's penalty is the sum, capped at 1.
+  - **Score** = `floor(100 × Σ w(1 − p) / Σ w)` over the checks that ran; a skipped check (not applicable, or
+    missing the data it needs, with the reason in the report) is left out. Any error caps the score at 50.
+    Rounding down makes 100 mean "no warning or error". `null` when no check ran.
+  - **`DoctorReport` v1** (`VersionedModel`, JSON Schema `doctor-report.schema.json`) extends §5.3 with
+    `generator`, the `config` (thresholds) used, one `CheckOutcome` per requested check (status `passed`,
+    `warned`, `failed` or `skipped`, penalty, skip reason) and a `penalty` per finding. Like ADR-013, loading a
+    report recomputes every check's status and penalty from its findings and the score from the checks, and
+    refuses findings for skipped or unknown checks and out-of-order lists.
+  - D5's ranges live in `benchtop_data.so101` (the package may not import `benchtop_sim`); a cross-package test
+    checks they contain the simulator's limits. The wrist roll is widened to ±180° for real arms.
+- Consequences: scores are comparable only between reports that ran the same checks (each report lists them and
+  names the doctor version). Adding a check changes existing datasets' scores, so S32–S34 record their weights
+  here. Severity and thresholds are part of a check's contract: tests pin each finding's severity, and S35's
+  broken-dataset fixtures must each trigger exactly their intended finding. Changing the scoring rule is a
+  schema change (new `schema_version`), because stored scores would no longer recompute.6fd3f9b (docs(data): dataset doctor reference page, report schema and ADR-018)

@@ -1,6 +1,6 @@
 ---
 title: File formats
-description: The rubric.yaml and results.json formats, their JSON Schemas, and how versions and migrations work.
+description: The rubric.yaml, results.json and doctor report formats, their JSON Schemas, and how versions and migrations work.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -16,6 +16,9 @@ those models, so the schema and the code cannot disagree.
   model: [`Rubric`](../api/benchtop_grade.md#benchtop_grade.models.Rubric); current version: 1.
 - **`results.json`**, written by `benchtop grade`. Schema: [`results.schema.json`](results.schema.json);
   model: [`Results`](../api/benchtop_grade.md#benchtop_grade.models.Results); current version: 1.
+- **The doctor report**, written by the dataset doctor. Schema:
+  [`doctor-report.schema.json`](doctor-report.schema.json); model:
+  [`DoctorReport`](../api/benchtop_data.md#benchtop_data.models.DoctorReport); current version: 1.
 
 ## `rubric.yaml`
 
@@ -102,6 +105,17 @@ only agree to within 0.0001 on suites of about a thousand episodes or more.
 
 A truncated file, or an edit to any of these numbers, is refused instead of producing a misleading report card.
 
+## The doctor report
+
+The [dataset doctor](../dataset-doctor.md) describes the dataset it examined (Hub id or folder, format version,
+fps, robot type, episode and frame counts, features), the thresholds it used, one outcome per check (`passed`,
+`warned`, `failed` or `skipped` with its reason) and every finding with its severity, evidence, affected episodes,
+fix and penalty.
+
+As with `results.json`, the summary must agree with what it summarises. When a report loads, each check's status
+and penalty are recomputed from its findings, and the score from the checks; a skipped check may have no findings,
+and every finding must belong to a check that ran. A report whose score was edited is refused.
+
 ## Versions and migrations
 
 Every file states its `schema_version`. When a format changes, its version goes up by one and a *migration*, a
@@ -111,6 +125,6 @@ newer release is refused with a message to upgrade Benchtop Lab.
 
 !!! note "For contributors"
 
-    After changing a model, regenerate the schemas with `uv run python -m benchtop_grade.schemas` and commit
-    them; a test fails while the published files are out of date. If the change can break an existing file, bump
+    After changing a model, regenerate the schemas with `uv run python -m benchtop_grade.schemas` (or
+    `benchtop_data.schemas` for the doctor report) and commit them; a test fails while the published files are out of date. If the change can break an existing file, bump
     `schema_version` and add a migration (see `benchtop_core.schema.VersionedModel`).

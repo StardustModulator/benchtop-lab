@@ -1,0 +1,618 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/doctor-report.schema.json",
+  "$comment": "Generated from benchtop_data.models.DoctorReport (schema_version 1). Do not edit: run `uv run python -m benchtop_data.schemas`.",
+  "$defs": {
+    "CheckOutcome": {
+      "additionalProperties": false,
+      "description": "What one check did.",
+      "properties": {
+        "check_id": {
+          "description": "Check identifier, e.g. `D1`.",
+          "pattern": "D[1-9][0-9]?",
+          "title": "Check Id",
+          "type": "string"
+        },
+        "title": {
+          "description": "Check name, e.g. `Schema and features`.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "weight": {
+          "description": "The check's share of the score, relative to the other checks that ran.",
+          "exclusiveMinimum": 0,
+          "title": "Weight",
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/CheckStatus",
+          "description": "`passed`, `warned`, `failed` or `skipped`."
+        },
+        "penalty": {
+          "default": 0.0,
+          "description": "Fraction of the share lost: the sum of the findings' penalties, at most 1 (0 when skipped).",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Penalty",
+          "type": "number"
+        },
+        "skipped_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why the check did not run; set exactly when `status` is `skipped`.",
+          "title": "Skipped Reason"
+        }
+      },
+      "required": [
+        "check_id",
+        "title",
+        "weight",
+        "status"
+      ],
+      "title": "CheckOutcome",
+      "type": "object"
+    },
+    "CheckStatus": {
+      "description": "The outcome of one check.\n\nAttributes:\n    PASSED: Ran and found no warning or error (infos are allowed).\n    WARNED: Ran and found at least one warning, no error.\n    FAILED: Ran and found at least one error.\n    SKIPPED: Did not run (not applicable, or the data it needs are missing); does not count in the score.",
+      "enum": [
+        "passed",
+        "warned",
+        "failed",
+        "skipped"
+      ],
+      "title": "CheckStatus",
+      "type": "string"
+    },
+    "DatasetSummary": {
+      "additionalProperties": false,
+      "description": "Which dataset was examined.",
+      "properties": {
+        "repo_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hugging Face Hub dataset id, when the dataset came from the Hub.",
+          "title": "Repo Id"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Local dataset folder, when the dataset was read from disk. Exactly one of `repo_id` and `path` is set.",
+          "title": "Path"
+        },
+        "codebase_version": {
+          "description": "LeRobotDataset format version, e.g. `v3.0`.",
+          "title": "Codebase Version",
+          "type": "string"
+        },
+        "fps": {
+          "description": "Frame rate recorded in the metadata.",
+          "title": "Fps",
+          "type": "number"
+        },
+        "robot_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`robot_type` from the metadata, or `null` when it is missing.",
+          "title": "Robot Type"
+        },
+        "n_episodes": {
+          "description": "Episodes found in the data files.",
+          "minimum": 0,
+          "title": "N Episodes",
+          "type": "integer"
+        },
+        "n_frames": {
+          "description": "Frames found in the data files.",
+          "minimum": 0,
+          "title": "N Frames",
+          "type": "integer"
+        },
+        "features": {
+          "description": "Every declared feature, in the dataset's column order.",
+          "items": {
+            "$ref": "#/$defs/FeatureSummary"
+          },
+          "title": "Features",
+          "type": "array"
+        }
+      },
+      "required": [
+        "codebase_version",
+        "fps",
+        "robot_type",
+        "n_episodes",
+        "n_frames",
+        "features"
+      ],
+      "title": "DatasetSummary",
+      "type": "object"
+    },
+    "DoctorConfig": {
+      "additionalProperties": false,
+      "description": "Thresholds for every check, grouped by check.",
+      "properties": {
+        "timing": {
+          "$ref": "#/$defs/TimingConfig",
+          "default": {
+            "fps_tolerance": 0.05,
+            "gap_factor": 1.5,
+            "jitter_tolerance": 0.1,
+            "start_tolerance_s": 0.001
+          },
+          "description": "D2 · FPS and timestamps."
+        },
+        "lengths": {
+          "$ref": "#/$defs/LengthConfig",
+          "default": {
+            "min_episodes": 5,
+            "robust_z": 3.5,
+            "min_relative_deviation": 0.25,
+            "min_length_s": 1.0
+          },
+          "description": "D3 · Episode length outliers."
+        },
+        "idle": {
+          "$ref": "#/$defs/IdleConfig",
+          "default": {
+            "tolerance_deg": 1.0,
+            "relative_tolerance": 0.01,
+            "max_idle_s": 1.0
+          },
+          "description": "D4 · Idle frames."
+        },
+        "joints": {
+          "$ref": "#/$defs/JointConfig",
+          "default": {
+            "margin_deg": 5.0,
+            "margin_percent": 5.0,
+            "min_motion": 1.0,
+            "flip_correlation": -0.5,
+            "grasp_gap_percent": 5.0
+          },
+          "description": "D5 · Joint limits and units."
+        }
+      },
+      "title": "DoctorConfig",
+      "type": "object"
+    },
+    "FeatureSummary": {
+      "additionalProperties": false,
+      "description": "One feature declared in `meta/info.json`.",
+      "properties": {
+        "name": {
+          "description": "Feature name, e.g. `observation.state`.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "dtype": {
+          "description": "`float32`, `int64`, `video`, ...",
+          "minLength": 1,
+          "title": "Dtype",
+          "type": "string"
+        },
+        "shape": {
+          "description": "Shape of one value.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Shape",
+          "type": "array"
+        },
+        "names": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Component names for a flat list of names (e.g. the six joint names), otherwise `null`.",
+          "title": "Names"
+        }
+      },
+      "required": [
+        "name",
+        "dtype",
+        "shape"
+      ],
+      "title": "FeatureSummary",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "description": "One problem (or remark) found by a check.",
+      "properties": {
+        "check_id": {
+          "description": "The check that found it, e.g. `D2`.",
+          "pattern": "D[1-9][0-9]?",
+          "title": "Check Id",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "description": "`error`, `warning` or `info`."
+        },
+        "title": {
+          "description": "One line saying what is wrong.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "detail": {
+          "description": "The evidence: which values, how many, where.",
+          "title": "Detail",
+          "type": "string"
+        },
+        "episodes": {
+          "default": [],
+          "description": "Affected episode indices, sorted; empty for a dataset-wide finding.",
+          "items": {
+            "type": "integer"
+          },
+          "title": "Episodes",
+          "type": "array"
+        },
+        "fix": {
+          "description": "What to do about it.",
+          "minLength": 1,
+          "title": "Fix",
+          "type": "string"
+        },
+        "docs_url": {
+          "description": "Where the check is explained.",
+          "minLength": 1,
+          "title": "Docs Url",
+          "type": "string"
+        },
+        "penalty": {
+          "description": "Fraction of the check's share of the score this finding costs (see `benchtop_data.scoring`).",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Penalty",
+          "type": "number"
+        }
+      },
+      "required": [
+        "check_id",
+        "severity",
+        "title",
+        "detail",
+        "fix",
+        "docs_url",
+        "penalty"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "IdleConfig": {
+      "additionalProperties": false,
+      "description": "D4 · Idle frames.",
+      "properties": {
+        "tolerance_deg": {
+          "default": 1.0,
+          "description": "A frame is idle while every joint (state and action) stays within this distance of the first (or last) frame of the episode; degrees for arm joints, percentage points for the gripper.",
+          "exclusiveMinimum": 0,
+          "title": "Tolerance Deg",
+          "type": "number"
+        },
+        "relative_tolerance": {
+          "default": 0.01,
+          "description": "The same tolerance for robots other than the SO-101, as a fraction of each component's range over the dataset (units are unknown there).",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Tolerance",
+          "type": "number"
+        },
+        "max_idle_s": {
+          "default": 1.0,
+          "description": "Idle stretches at the start or end longer than this many seconds are flagged.",
+          "minimum": 0,
+          "title": "Max Idle S",
+          "type": "number"
+        }
+      },
+      "title": "IdleConfig",
+      "type": "object"
+    },
+    "JointConfig": {
+      "additionalProperties": false,
+      "description": "D5 · Joint limits and units.",
+      "properties": {
+        "margin_deg": {
+          "default": 5.0,
+          "description": "How far beyond an arm joint's range a value may go before it is an error.",
+          "minimum": 0,
+          "title": "Margin Deg",
+          "type": "number"
+        },
+        "margin_percent": {
+          "default": 5.0,
+          "description": "How far beyond 0 to 100 the gripper may go before it is an error.",
+          "minimum": 0,
+          "title": "Margin Percent",
+          "type": "number"
+        },
+        "min_motion": {
+          "default": 1.0,
+          "description": "A joint must move at least this much (in its recorded units) for the direction and unit heuristics to look at it.",
+          "exclusiveMinimum": 0,
+          "title": "Min Motion",
+          "type": "number"
+        },
+        "flip_correlation": {
+          "default": -0.5,
+          "description": "Action and state of a joint whose correlation is below this move in opposite directions (one of them is flipped).",
+          "exclusiveMaximum": 0,
+          "minimum": -1,
+          "title": "Flip Correlation",
+          "type": "number"
+        },
+        "grasp_gap_percent": {
+          "default": 5.0,
+          "description": "A held gripper whose state and action differ by at least this many percentage points is gripping something (or flipped).",
+          "exclusiveMinimum": 0,
+          "title": "Grasp Gap Percent",
+          "type": "number"
+        }
+      },
+      "title": "JointConfig",
+      "type": "object"
+    },
+    "LengthConfig": {
+      "additionalProperties": false,
+      "description": "D3 · Episode length outliers.",
+      "properties": {
+        "min_episodes": {
+          "default": 5,
+          "description": "Fewest episodes to look for outliers in; with fewer, only the absolute rules apply.",
+          "minimum": 3,
+          "title": "Min Episodes",
+          "type": "integer"
+        },
+        "robust_z": {
+          "default": 3.5,
+          "description": "An episode is an outlier when its robust z-score (median and MAD of the log length) exceeds this ...",
+          "exclusiveMinimum": 0,
+          "title": "Robust Z",
+          "type": "number"
+        },
+        "min_relative_deviation": {
+          "default": 0.25,
+          "description": "... and its length differs from the median by more than this fraction.",
+          "minimum": 0,
+          "title": "Min Relative Deviation",
+          "type": "number"
+        },
+        "min_length_s": {
+          "default": 1.0,
+          "description": "Episodes shorter than this many seconds are flagged whatever the others look like.",
+          "minimum": 0,
+          "title": "Min Length S",
+          "type": "number"
+        }
+      },
+      "title": "LengthConfig",
+      "type": "object"
+    },
+    "Plot": {
+      "additionalProperties": false,
+      "description": "A figure attached to the report.",
+      "properties": {
+        "check_id": {
+          "description": "The check the figure illustrates.",
+          "pattern": "D[1-9][0-9]?",
+          "title": "Check Id",
+          "type": "string"
+        },
+        "title": {
+          "description": "Figure title.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "path": {
+          "description": "File path relative to the report.",
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "alt": {
+          "description": "Text alternative describing what the figure shows.",
+          "minLength": 1,
+          "title": "Alt",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check_id",
+        "title",
+        "path",
+        "alt"
+      ],
+      "title": "Plot",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "How serious a finding is.\n\nAttributes:\n    ERROR: The data are wrong or unusable as they are; fix before training.\n    WARNING: Likely to hurt training or evaluation; look before training.\n    INFO: Worth knowing; costs no points.",
+      "enum": [
+        "error",
+        "warning",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "TimingConfig": {
+      "additionalProperties": false,
+      "description": "D2 · FPS and timestamps.",
+      "properties": {
+        "fps_tolerance": {
+          "default": 0.05,
+          "description": "Largest accepted relative difference between the metadata fps and the frame rate the timestamps advance at (0.05 = 5%).",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Fps Tolerance",
+          "type": "number"
+        },
+        "gap_factor": {
+          "default": 1.5,
+          "description": "A step longer than this many frame periods is a gap (dropped frames).",
+          "exclusiveMinimum": 1,
+          "title": "Gap Factor",
+          "type": "number"
+        },
+        "jitter_tolerance": {
+          "default": 0.1,
+          "description": "Largest accepted standard deviation of the frame period, as a fraction of it.",
+          "exclusiveMinimum": 0,
+          "title": "Jitter Tolerance",
+          "type": "number"
+        },
+        "start_tolerance_s": {
+          "default": 0.001,
+          "description": "Largest accepted first timestamp of an episode, in seconds (LeRobot starts at 0).",
+          "minimum": 0,
+          "title": "Start Tolerance S",
+          "type": "number"
+        }
+      },
+      "title": "TimingConfig",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The dataset doctor's verdict on one dataset (`doctor-report.json`).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of this format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "generator": {
+      "description": "The package and version that wrote the report, e.g. `benchtop-data 0.1.0`.",
+      "minLength": 1,
+      "title": "Generator",
+      "type": "string"
+    },
+    "dataset": {
+      "$ref": "#/$defs/DatasetSummary",
+      "description": "Which dataset was examined."
+    },
+    "config": {
+      "$ref": "#/$defs/DoctorConfig",
+      "default": {
+        "timing": {
+          "fps_tolerance": 0.05,
+          "gap_factor": 1.5,
+          "jitter_tolerance": 0.1,
+          "start_tolerance_s": 0.001
+        },
+        "lengths": {
+          "min_episodes": 5,
+          "min_length_s": 1.0,
+          "min_relative_deviation": 0.25,
+          "robust_z": 3.5
+        },
+        "idle": {
+          "max_idle_s": 1.0,
+          "relative_tolerance": 0.01,
+          "tolerance_deg": 1.0
+        },
+        "joints": {
+          "flip_correlation": -0.5,
+          "grasp_gap_percent": 5.0,
+          "margin_deg": 5.0,
+          "margin_percent": 5.0,
+          "min_motion": 1.0
+        }
+      },
+      "description": "The thresholds the checks used."
+    },
+    "score": {
+      "anyOf": [
+        {
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "0 to 100 (see `benchtop_data.scoring`); `null` only when no check ran.",
+      "title": "Score"
+    },
+    "checks": {
+      "description": "Every check that was asked for, in check order, including skipped ones.",
+      "items": {
+        "$ref": "#/$defs/CheckOutcome"
+      },
+      "minItems": 1,
+      "title": "Checks",
+      "type": "array"
+    },
+    "findings": {
+      "default": [],
+      "description": "Every finding, ordered by check, then severity (errors first).",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "plots": {
+      "default": [],
+      "description": "Figures that illustrate findings.",
+      "items": {
+        "$ref": "#/$defs/Plot"
+      },
+      "title": "Plots",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "generator",
+    "dataset",
+    "score",
+    "checks"
+  ],
+  "title": "DoctorReport",
+  "type": "object"
+}

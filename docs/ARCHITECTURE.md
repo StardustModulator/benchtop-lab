@@ -325,8 +325,11 @@ erDiagram
 
 ### 5.3 Dataset doctor report
 
-`DoctorReport{schema_version, dataset{repo_id|path, codebase_version, fps, n_episodes, features}, score,
-findings[{check_id, severity, title, detail, episodes[], fix, docs_url}], plots[]}`.
+`DoctorReport{schema_version, generator, dataset{repo_id|path, codebase_version, fps, robot_type, n_episodes,
+n_frames, features}, config, score, checks[{check_id, title, weight, status, penalty, skipped_reason}],
+findings[{check_id, severity, title, detail, episodes[], fix, docs_url, penalty}], plots[]}`, validated by
+`benchtop_data.models.DoctorReport`. Statuses, penalties and the score are recomputed on load; the scoring rule
+is ADR-018.
 
 ### 5.4 Real evaluation log
 
