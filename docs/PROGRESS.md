@@ -110,8 +110,10 @@ Template for each entry (newest first):
 -->
 
 ### S07 · `reach` task, seed splits, performance — DONE
-- Date (IST): 2026-11-30 07:39–TBD (resumed the branch after two runs were paused; their WIP checkpoints are kept)
-- Branch / PR: `session/S07-reach-task` → PR TBD, landed by `land-pr.sh` after green CI (ADR-008).
+- Date (IST): 2026-11-30 07:39–08:40 (resumed the branch after earlier runs were paused; their WIP checkpoints are
+  folded into the logical commits)
+- Branch / PR: `session/S07-reach-task` → [PR #12](https://github.com/StardustModulator/benchtop-lab/pull/12), landed by
+  `land-pr.sh` after green CI (ADR-008).
 - Done:
   - `Task.sample_init(rng, region)` (ARCHITECTURE §3) and `EnvConfig.region`; `validate_task` moved to `task.py`,
     object addressing (`free_qpos_adr`, `mocap_id`) to `builder.py` (the S06 follow-up), so `env.py` stays ~440 lines.
@@ -137,7 +139,11 @@ Template for each entry (newest first):
   tests); performance: steps 9,789/s (≥ 2,000 ✓), `reset()` p95 6.0 ms (< 20 ms ✓), rendering 3.6 steps/s with two
   128×128 cameras against 60: **gap recorded** in ADR-015 with its cause (401k-triangle visual meshes) and fix.
 - New dependencies: none.
-- Tests: TBD
+- Tests: 1406/1406 fast (coverage 98.94%), render 20/20 (EGL), slow 7/7; `ruff`, `ruff format`, `mypy --strict`,
+  `lint-imports`, pre-commit hooks and `mkdocs build --strict` clean. Reviewer: 2 Must fix (stale post-step
+  state, a failing usage example), 6 Should fix, 9 nits; all fixed except the `env.py` size nit (445 lines, kept
+  together) and the decimated-mesh work, which ADR-015 defers. The branch was rebuilt as logical commits on
+  `main` (the runner's WIP checkpoints are folded in).
 - Next: S08 LeRobot integration proof (sim lane); S24 Statistics (grader lane).
 - Blockers: none.
 - Notes for next session:
