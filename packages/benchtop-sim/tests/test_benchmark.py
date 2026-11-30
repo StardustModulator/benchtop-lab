@@ -129,6 +129,21 @@ def test_sweep_rows_carry_one_note(monkeypatch: pytest.MonkeyPatch) -> None:
     assert rows[1].detail == ""
 
 
+def test_the_table_fits_80_columns_on_a_very_fast_machine() -> None:
+    # Regression: CI's faster runner measured 12,345.6 steps/s, which pushed a row to 81 columns.
+    rows = (
+        Measurement("State-only step", 999_999.4, "steps/s", "≥ 2,000 steps/s", passed=True),
+        Measurement("reset(), median", 999.994, "ms"),
+        Measurement("reset(), first", 999.994, "ms", detail="builds one-off caches; outside the budget"),
+        Measurement("Render, 2 cameras 128×128", 99_999.0, "steps/s", "≥ 60 steps/s", True, detail="x"),
+        Measurement("Render, 2 cameras 640×480", None, "steps/s", detail="skipped, no OpenGL: reason"),
+        Measurement("Sweep", 999_999.0, "pairs/s", detail="y"),
+    )
+    lines = format_report(BenchmarkReport("reach", rows, {"python": "3.12.16"})).splitlines()
+    assert max(len(line) for line in lines) <= 80
+    assert "999,999" in lines[4]
+
+
 def test_numbers_are_formatted_for_reading() -> None:
     rows = (
         Measurement("a", 12_345.65, "steps/s"),
@@ -139,7 +154,7 @@ def test_numbers_are_formatted_for_reading() -> None:
     )
     lines = format_report(BenchmarkReport("reach", rows)).splitlines()
     table = lines[4:9]
-    assert [line.split()[1] for line in table] == ["12,345.6", "42.26", "3.14", "[1]", "1.0"]
+    assert [line.split()[1] for line in table] == ["12,346", "42.26", "3.14", "[1]", "1.0"]
     assert table[0].endswith("• no budget")
     assert table[3].endswith("• skipped")
     assert table[4].endswith("✕ misses")

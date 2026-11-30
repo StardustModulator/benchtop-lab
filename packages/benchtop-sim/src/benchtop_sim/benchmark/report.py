@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 __all__ = ["format_report"]
 
 _WIDTH: Final[int] = 80
-_DECIMALS: Final[dict[str, int]] = {"ms": 2}  # rates get one decimal
+_DECIMALS: Final[dict[str, int]] = {"ms": 2}  # rates get one decimal below 1,000 and none from there on
 _HEADER: Final[tuple[str, ...]] = ("Measurement", "Result", "Unit", "Budget (PLAN §6.6)", "Status")
 
 
@@ -29,7 +29,10 @@ def _wrap(text: str, indent: str = "") -> list[str]:
 def _number(value: float | None, unit: str) -> str:
     if value is None:
         return "–"
-    return f"{value:,.{_DECIMALS.get(unit, 1)}f}"
+    # Whole numbers from 1,000 up keep the Result column at most 7 wide ("999,999"), so the table fits in
+    # 80 columns on fast machines too; a tenth of a step per second is noise at that size anyway.
+    decimals = _DECIMALS.get(unit, 0 if abs(value) >= 1_000 else 1)  # noqa: PLR2004
+    return f"{value:,.{decimals}f}"
 
 
 def _status(m: Measurement) -> str:
@@ -53,9 +56,9 @@ def format_report(report: BenchmarkReport) -> str:
         Benchtop throughput benchmark · task reach · one process
         mujoco 4.0.1
         <BLANKLINE>
-        Measurement          Result  Unit     Budget (PLAN §6.6)  Status
-        State-only step     2,500.0  steps/s  ≥ 2,000 steps/s     ✓ meets
-        reset(), first [1]   101.25  ms                           • no budget
+        Measurement         Result  Unit     Budget (PLAN §6.6)  Status
+        State-only step      2,500  steps/s  ≥ 2,000 steps/s     ✓ meets
+        reset(), first [1]  101.25  ms                           • no budget
         <BLANKLINE>
         [1] one-off
     """
