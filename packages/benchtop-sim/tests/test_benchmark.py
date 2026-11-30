@@ -5,8 +5,11 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar, Self
 
+import mujoco
+import numpy as np
+import numpy.typing as npt
 import pytest
 
 from benchtop_sim import benchmark
@@ -196,6 +199,50 @@ def test_a_failed_json_write_is_explained(
     target.mkdir()  # a folder where the file should go
     assert main(["--json", str(target)]) == 2
     assert "could not write the JSON report" in capsys.readouterr().err
+
+
+class _FakeRenderer:
+    """Stands in for `mujoco.Renderer` so the timing code runs without OpenGL; records shadow flags."""
+
+    shadow_flags: ClassVar[list[bool]] = []
+
+    def __init__(self, model: mujoco.MjModel, height: int, width: int) -> None:
+        self.height, self.width = height, width
+        self.scene = mujoco.MjvScene(model, maxgeom=10)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def update_scene(self, data: mujoco.MjData, camera: str) -> None:
+        del data, camera
+
+    def render(self) -> npt.NDArray[np.uint8]:
+        _FakeRenderer.shadow_flags.append(bool(self.scene.flags[mujoco.mjtRndFlag.mjRND_SHADOW]))
+        return np.zeros((self.height, self.width, 3), dtype=np.uint8)
+
+    def close(self) -> None:
+        pass
+
+
+def test_render_timing_and_the_sweep_with_a_stand_in_renderer(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(mujoco, "Renderer", _FakeRenderer)
+    _FakeRenderer.shadow_flags = []
+    report = run_benchmark("reach", steps=5, resets=1, render_steps=3, sizes=[(32, 32)], sweep=True)
+    names = [m.name for m in report.measurements[5:]]
+    assert names == [
+        "Render, 2 cameras 32×32",
+        "Sweep: MSAA, shadows",
+        "Sweep: MSAA, no shadows",
+        "Sweep: no MSAA, shadows",
+        "Sweep: no MSAA, no shadows",
+    ]
+    assert all(m.value is not None and m.value > 0 for m in report.measurements[5:])
+    # Each sweep setting renders warm-up + 30 frame pairs with its shadow flag; the env renders with defaults.
+    sweep_flags = _FakeRenderer.shadow_flags[-4 * 31 * 2 :]
+    assert sweep_flags == ([True] * 62 + [False] * 62) * 2
 
 
 @pytest.mark.render
