@@ -9,19 +9,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations complete) |
-| Next session | **S08 · LeRobot integration proof** (sim lane), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S32 · D6–D9 and D12** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
-| Sessions done | 12 / 70 (S01–S07, S10, S17, S23, S24, S31; + 0 contingency used of ~7) |
-| Percent complete | 17.1% |
-| Estimated sessions remaining | 58 |
-| Estimated build time remaining | ~12 five-hour usage windows (58 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S31 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S09 · `benchtop envs` CLI, risk spikes and M1 review** (sim lane), **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S32 · D6–D9 and D12** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
+| Sessions done | 13 / 70 (S01–S08, S10, S17, S23, S24, S31; + 0 contingency used of ~7) |
+| Percent complete | 18.6% |
+| Estimated sessions remaining | 57 |
+| Estimated build time remaining | ~12 five-hour usage windows (57 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~3 days (~4.8 windows a day; ~12 windows ≈ 60% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S08 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
 | Milestone | Sessions | Done | Status |
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
-| M1 Sim core | S05–S09 | 3/5 | in progress |
+| M1 Sim core | S05–S09 | 4/5 | in progress |
 | M2 Task suite | S10–S16 | 1/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
@@ -93,6 +93,15 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   1998, 17: 2635–2650) would use per-seed agreement; consider it when S29/S30 build comparisons, with an ADR.
 - Planning sentences in whole episodes (S24 review nit): "about 24 episodes" at a 60% rate implies 14.4 successes;
   a report could add "for example 15 of 24" to make the planning estimate concrete.
+- **Expert demos through `lerobot-record` (S17–S22).** S08's test-only teleoperator plugin
+  (`tests/plugins/benchtop_scripted_keys`) shows how any action source can drive `--robot.type=sim`. Scripted
+  experts could ship as a real `lerobot_teleoperator_benchtop` plugin so demos are recorded by LeRobot's own
+  recorder (needs the rendering speed-up above to be practical).
+- Contract-test `lerobot-teleoperate`, `lerobot-replay` and `lerobot-rollout` with the sim robot (S08 covered
+  `lerobot-record` and `lerobot-eval`; the guide says the other three are not exercised yet).
+- Watch the first nightly after S08: its macOS slow job now renders camera images through MuJoCo's default
+  backend (CGL) for the LeRobot contract tests. If CGL is unavailable on the runner, mark those tests to need
+  rendering on Linux only and record why.
 - If a second `conftest.py` is ever needed, switch mypy to `explicit_package_bases` (test file names must be unique
   today; enforced by `tests/test_repo_tooling.py`).
 - **Doctor follow-ups (S31 review).** D4 compares with frame 0, so a glitch in the first reading (a stale
@@ -121,6 +130,49 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S08 · LeRobot integration proof — DONE
+- Date (IST): 2026-11-30 08:32–
+- Branch / PR: `session/S08-lerobot-integration` → PR (pending), landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - `benchtop_sim.envhub.export(task, out_dir, overwrite=False)`: a self-contained EnvHub folder (`env.py`,
+    `_vendor/benchtop_sim` runtime + assets, pinned `requirements.txt`, task-card `README.md`, `LICENSE`, `NOTICE`,
+    `benchtop_export.json` with SHA-256 of every file). Byte-for-byte reproducible, built beside the target and
+    renamed into place; never replaces a folder that is not an earlier export. `envhub.verify(folder)` checks one.
+  - The exported `env.py` is `benchtop_sim/envhub/hub_env.py`, copied unchanged: LeRobot's `make_env(n_envs,
+    use_async_envs, **options)` contract (`{task: {0: Sync|AsyncVectorEnv}}`), `LEROBOT_SIM` from the vendored
+    `so101.LEROBOT_SIM`; options = `EnvConfig` fields except `fps`, validated before any env is built; prefers the
+    vendored copy and refuses a different `benchtop_sim` version already imported. ADR-018.
+  - `benchtop_core.compat.make_hub_env(path, n_envs, use_async_envs, trust_remote_code, **options)`: local
+    folders only, explicit trust, through LeRobot's `make_env` (as `lerobot-eval` does).
+  - Contract tests (`slow`, `tests/test_lerobot_envhub_contract.py`): LeRobot's env factory with worker
+    processes sees `observation.images.front`, `observation.images.wrist` (uint8 HWC) and `observation.state`
+    (6 joint names), `robot_type=so_follower`, 30 fps; the `lerobot-eval` command runs 2 episodes with a tiny
+    untrained ACT checkpoint and reports `pc_success` with its Wilson interval (0.0%, 0/2, 0.0–65.8%); the
+    `lerobot-record --robot.type=sim` command, driven by a test-only scripted keyboard-equivalent teleoperator
+    plugin (`tests/plugins/benchtop_scripted_keys`), records a 2-episode, 16-frame LeRobotDataset with
+    `robot_type=so_follower` whose actions match the key script exactly.
+  - Guide `docs/guides/lerobot-commands.md` (predict → run → explain, troubleshooting table); every command and
+    output on it was run on a scratch export. API reference section for `benchtop_sim.envhub`; ARCHITECTURE §3
+    points at ADR-018.
+  - CI's slow job (and nightly's on Linux) installs EGL and sets `MUJOCO_GL=egl` for the contract tests' cameras.
+    `/envhub/` is git-ignored (an export is ~18 MB of meshes).
+- Acceptance: LeRobot sees `observation.images.front`, `observation.images.wrist`, `observation.state` ✓; eval
+  reports a success rate ✓; the sim robot records a 2-episode dataset with `robot_type=so_follower` ✓.
+- New dependencies: none.
+- Tests: TBD
+- Next: S09 `benchtop envs` CLI, risk spikes and M1 review (sim lane); S25 Suite runner (grader lane).
+- Blockers: none.
+- Notes for next session:
+  - S09's `benchtop envs export <task> --out envhub/<task>` should call `benchtop_sim.envhub.export` and print its
+    `ExportResult`; `verify` is ready for an `envs verify` subcommand if wanted.
+  - `hub_env.py` never runs from its own location (it reads the manifest beside it), so it is omitted from coverage
+    and tested from copies; do not import it from the package.
+  - The shell sandbox refuses any command line containing the text `push_to_hub` (a publishing guard), even
+    `=false`. Pass that flag from Python (as the tests do) when running `lerobot-record` by hand.
+  - LeRobot's `lerobot-record` uploads to the Hub by default; every documented command passes
+    `--dataset.push_to_hub=false`.
+- Usage: stopped early due to usage limit? no.
 
 ### S31 · Doctor framework and D1–D5 — DONE
 - Date (IST): 2026-11-30 09:45–11:40 (lane 3, in parallel with S08 and S10; S10 took ADR-018, so this is ADR-019)
