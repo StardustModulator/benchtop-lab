@@ -120,7 +120,8 @@ def joint_sweep(
         keyframes: The moves, in order. A final `RETURN_SECONDS` move back to `start` is added.
 
     Returns:
-        `(steps, 6)` float32 actions in LeRobot units, clipped to the joint limits. The last row is `start`.
+        `(steps, 6)` float32 actions in LeRobot units, clipped to the joint limits. The last row is `start`
+        (also clipped).
 
     Raises:
         ValueError: If `fps` is not positive, `start` does not have six values, or `keyframes` is empty.

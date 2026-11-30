@@ -55,7 +55,7 @@ ENV_METRIC_HELP: Final[Mapping[str, str]] = MappingProxyType(
     {
         "success": "1 on the step the task succeeds, else 0.",
         "stage_reached": "How many of the task's stages have been reached (0 to the number of stages).",
-        "time_to_success": "Seconds to success, or the time limit if it ran out (check `success` first).",
+        "time_to_success": "Seconds to success, or the time limit if it ran out (check success first).",
     }
 )
 """One sentence for each metric the environment adds to every task's (`ENV_METRICS`)."""
@@ -305,7 +305,7 @@ def _observation_entries(
                     f"{key}.{camera}",
                     _shape(box),
                     _dtype(box),
-                    f"`{camera}` camera, RGB",
+                    f"{camera} camera, RGB",
                     optional=camera not in default_cameras,
                 )
                 for camera, box in sub.spaces.items()

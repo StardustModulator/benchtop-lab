@@ -53,6 +53,7 @@ _ASCII: Final = str.maketrans(
         "\N{LEFT DOUBLE QUOTATION MARK}": '"',
         "\N{RIGHT DOUBLE QUOTATION MARK}": '"',
         "\N{DEGREE SIGN}": " deg",
+        "\N{PLUS-MINUS SIGN}": "+/-",
     }
 )
 _ASCII_HEAD: Final = box.Box("    \n    \n -- \n    \n    \n    \n    \n    \n", ascii=True)
@@ -157,7 +158,7 @@ def print_task_list(rows: Sequence[TaskRow], console: Console) -> None:
                 Text(row.name, style="accent"),
                 look(" \N{RIGHTWARDS ARROW} ".join(row.stages)),
                 look(_seconds(row.episode_length, row.fps)),
-                look(row.summary),
+                Text(look(row.summary)),
             )
         console.print(table)
     console.print()
@@ -199,7 +200,7 @@ def print_task_info(info: TaskInfo, console: Console) -> None:
     table = look.table(("Metric", False), ("Meaning", False))
     table.columns[0].min_width = max((len(metric.name) for metric in info.metrics), default=0)
     for metric in info.metrics:
-        table.add_row(metric.name, look(metric.description or "(undocumented)"))
+        table.add_row(metric.name, Text(look(metric.description or "(undocumented)")))
     console.print(Padding(table, (0, 0, 0, 2)))
     if info.regions:
         _heading(console, "Regions", "where episodes start: EnvConfig(region=...)")
@@ -215,7 +216,7 @@ def print_task_info(info: TaskInfo, console: Console) -> None:
                     block.append(look.span(*bounds, digits, unit))
                 console.print(Padding(block, (int(index > 0), 0, 0, 2)))
         else:
-            table = look.table(("Region", False), ("Radius (m)", True), ("Yaw (\N{DEGREE SIGN})", True))
+            table = look.table(("Region", False), ("Radius (m)", True), (look("Yaw (\N{DEGREE SIGN})"), True))
             table.add_column(look("Height (m)"), justify="right")
             table.add_column("Use", overflow="fold")
             table.columns[0].min_width = max(len(region.name) for region in info.regions)
@@ -226,7 +227,7 @@ def print_task_info(info: TaskInfo, console: Console) -> None:
                     look.span(*region.yaw_deg, 0),
                     look.span(*region.height_m, 2),
                 ]
-                table.add_row(*cells, look(region.description))
+                table.add_row(*cells, Text(look(region.description)))
             console.print(Padding(table, (0, 0, 0, 2)))
     console.print()
     console.print(f"[muted]Watch it:[/muted]  benchtop envs view {info.name}", soft_wrap=True)
@@ -244,8 +245,9 @@ def _observation(info: TaskInfo, console: Console, look: _Look, *, narrow: bool)
     def shape(entry: ObservationEntry) -> str:
         return look(" \N{MULTIPLICATION SIGN} ".join(map(str, entry.shape)))
 
-    def content(entry: ObservationEntry) -> str:
-        return look(entry.description + (" (optional: environment_state=True)" if entry.optional else ""))
+    def content(entry: ObservationEntry) -> Text:  # task prose: never parsed as Rich markup
+        note = " (optional: environment_state=True)" if entry.optional else ""
+        return Text(look(entry.description + note))
 
     if narrow:  # one block per key: name and type on a line, then the prose, then LeRobot's name
         for index, entry in enumerate(info.observation):
@@ -262,7 +264,7 @@ def _observation(info: TaskInfo, console: Console, look: _Look, *, narrow: bool)
     if wide:
         table.add_column("LeRobot feature", no_wrap=True)
     for entry in info.observation:
-        cells = [entry.key, shape(entry), entry.dtype, content(entry)]
+        cells: list[str | Text] = [entry.key, shape(entry), entry.dtype, content(entry)]
         table.add_row(*cells, *([entry.lerobot_key] if wide else []))
     console.print(Padding(table, (0, 0, 0, 2)))
     if not wide:
@@ -306,5 +308,5 @@ def _overview(info: TaskInfo, console: Console, look: _Look) -> None:
     table.add_column(style="muted", no_wrap=True)
     table.add_column(overflow="fold")
     for label, value in rows:
-        table.add_row(label, look(value))
+        table.add_row(label, Text(look(value)))
     console.print(Padding(table, (0, 0, 0, 2)))
