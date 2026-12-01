@@ -518,3 +518,18 @@ def test_saturated_colours_stay_vivid_when_no_hue_is_free() -> None:
     every_hue = [k / 8 for k in range(8)]  # every hue within 22.5° of a taken one
     rgb = _saturated(every_hue, np.random.default_rng(0))
     assert colorsys.rgb_to_hsv(*rgb)[1] >= 0.6
+
+
+def test_the_documented_severity_tables_match_the_bands() -> None:
+    from benchtop_sim.perturbations import camera_pose, lighting
+
+    for severity, (gain, tilt, tint) in LIGHTING_BANDS.items():
+        row = (
+            f"| {severity} | ×{math.exp(-gain.high):.2f}–{math.exp(-gain.low):.2f} or "
+            f"×{math.exp(gain.low):.2f}–{math.exp(gain.high):.2f} | {tilt.low:g}–{tilt.high:g}° | "
+            f"{tint.low:.2f}–{tint.high:.2f} |"
+        )
+        assert row in (lighting.__doc__ or ""), row
+    for severity, (shift, turn) in CAMERA_POSE_BANDS.items():
+        row = f"| {severity} | {100 * shift.low:g}–{100 * shift.high:g} cm | {turn.low:g}–{turn.high:g}° |"
+        assert row in (camera_pose.__doc__ or ""), row

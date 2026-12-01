@@ -522,3 +522,37 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   cube-to-box line when the box centre is within 12 cm of the cube and within 45° of the radial jaw axis (ahead
   or behind), because the open moving jaw otherwise hits the wall; S18–S19 experts will meet the same
   constraint.
+
+## ADR-024 · Visual perturbations: per-field restore, material swaps, visual-only distractors
+- Status: Accepted — 2026-12-01 (S14)
+- Context: PLAN §6.4 and ARCHITECTURE §3 sketch a `Perturbation` with `apply_model(model, rng)`,
+  `restore_model(model)` and a "small set of pre-compiled model variants" for `textures` and `distractors`. The
+  milestone's acceptance asks that perturbations change only what they claim, with object placement unchanged.
+  Building S14 showed four places where the sketch needed to be precise.
+- Decision:
+  1. **Declared fields, restored from a snapshot.** Each family lists the `MjModel` fields it writes
+     (`model_fields`). The environment takes `perturbation.snapshot(model)` (copies of those fields only) when it
+     is built and calls `restore_model(model, snapshot)` before every episode. A full pristine `MjModel` copy was
+     rejected: the SO-101 scene model is ~45 MB, and vector envs hold one per worker.
+  2. **`apply_model(model, data, rng)` runs after the objects are placed** (and `mj_forward`), so a family can
+     read where they are (distractors keep clear of them); it draws from the episode's own `perturbation`
+     stream (`benchtop_sim.rng.RngStreams`, one generator per concern), so placement, joint noise, camera jitter and the instruction are
+     bitwise identical with or without a perturbation. `reset(rng)` clears per-episode state; `apply_step`
+     (identity for visual families) is applied to validated actions in LeRobot units.
+  3. **One compiled variant per (scene, family, severity), with per-episode material and pose swaps** instead
+     of several variants per severity: `textures` compiles every pattern of its severity as its own material
+     and picks one per episode through `geom_matid` and `mat_rgba`; `distractors` compiles its bodies once and
+     moves and recolours them through `body_pos`, `body_quat` and `geom_rgba`. A model swap per episode would
+     need a new renderer context each time. Variants are cached (8 most recent; models are large) and the
+     compile is paid once per process, outside `reset()`. Textures are procedural (seeded NumPy patterns
+     uploaded as texture data); no image files.
+  4. **Distractors are visual only** (no joints, no collisions, zero mass) and are placed on the table, in the
+     `front` camera's central view and clear of every task object. Physical clutter would change reachability
+     and contacts, which is a different question from "does the policy look at the right thing?". Object
+     textures only modulate the object's brightness, so colours named in instructions stay true; `camera_pose`
+     moves fixed scene cameras only (the wrist camera rides on the gripper).
+- Consequences: Tests can hold every visual family to a strict contract: the physical trajectory is bitwise
+  identical under the same actions, `apply_model` writes nothing outside `model_fields`, variants only append
+  prefixed (`perturbation_`) elements, and segmentation and depth images are unchanged by lighting and
+  textures. S15's physical and step-level families use the same base class, snapshot and `apply_step` hook;
+  the arm can pass through a distractor, which a video may show.

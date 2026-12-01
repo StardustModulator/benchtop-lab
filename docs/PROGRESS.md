@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
-| Sessions done | 17 / 70 (S01–S12, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 24.3% |
-| Estimated sessions remaining | 53 |
-| Estimated build time remaining | ~11 five-hour usage windows (53 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S12 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S15 · Physical perturbations and regions** (now unblocked: the `Perturbation` base exists), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
+| Sessions done | 18 / 70 (S01–S12, S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 25.7% |
+| Estimated sessions remaining | 52 |
+| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S14 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 3/7 | in progress |
+| M2 Task suite | S10–S16 | 4/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
@@ -128,6 +128,14 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   (Apache-2.0) to the training path's dependencies and re-time `act_tiny` there (ADR-022).
 - **`envs view` could play an expert (S09).** The sweep shows the scene, not a solution. Once S18's experts exist,
   `benchtop envs view <task> --expert` could play a solved episode, which teaches more than a sweep.
+- **Perturbation gallery on the docs site (S14).** A pre-rendered grid (nominal plus each visual family at
+  severities 1–3, front and wrist views) on a perturbations page would show learners what each severity means
+  far better than tables. Render it with a tool script (rendering is slow here) and check it at 375 px.
+- **Physical clutter (S14).** `distractors` are visual only (ADR-024). A separate family with colliding clutter
+  would test reachability and contact-rich robustness; it would not belong to the visual suite.
+- **Scene model size (S14).** A compiled SO-101 scene is ~45 MB (`nbuffer` ≈ 63 MB), and an env ~175 MB with
+  its renderer; a vector env of 8 workers needs ~1.4 GB. Worth finding what dominates (mesh resolution,
+  `narena` 14 MB) before the grader runs many envs in parallel.
 
 ## Session log
 
@@ -145,6 +153,61 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S14 · Visual perturbations — DONE
+- Date (IST): 2026-12-01 09:08–(landing) (lane 3, in parallel with S12 in lane 1 and S34 in lane 2).
+- Branch / PR: `session/S14-visual-perturbations` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **`Perturbation` base** (`benchtop_sim.perturbations.base`): family + severity 1–3 (`spec` =
+    `"lighting:2"`), declared `model_fields`, `snapshot`/`restore_model` (only those fields; a whole scene
+    model is ~45 MB), `reset(rng)`, `apply_model(model, data, rng)` after the objects are placed,
+    `apply_step(action)` and read-only `params` (what this episode drew). `compile_scene` builds variants
+    (`edit_spec`) once per (scene, family, severity) into a small cache. ADR-024 records the design.
+  - **`BenchtopEnv(..., perturbation=...)`**: restore → camera jitter → objects → `mj_forward` → perturbation
+    `reset` + `apply_model` (own RNG stream) → `mj_forward` → task `begin_episode`; `step` passes validated
+    actions through `apply_step`.
+  - **Families** (each with a severity table in its module docstring): `lighting` (gain ×0.78–0.90/1.11–1.28
+    up to ×0.50–0.64/1.57–2.01, tilt about a horizontal axis 5–45°, warm/cool tint 0.03–0.25; lights and
+    headlight), `camera_pose` (fixed scene cameras only: 1–5 cm, 1.5–8°), `textures` (table patterns at
+    12/25/45% contrast in nominal, work-surface or any colours; object patterns from severity 2 that keep
+    the object's colour), `distractors` (1–3 visual-only, massless bodies: muted cylinder; vivid cylinder +
+    sphere ≥ 45° of hue from the task and each other; plus a look-alike of the first task object with hue
+    6–15° off), placed on the table, inside the front camera's central 80% view, ≥ 3 cm from task objects.
+  - **Procedural textures** (`perturbations.procedural`): tileable NumPy patterns (`noise`, `wood`, `marble`,
+    `checker`, `stripes`, `speckle`, `weave`) from a fixed seed; no image files.
+  - Docs: API reference section "Perturbations"; ARCHITECTURE class diagram and "Perturbation application".
+- Acceptance: for every task × family × severity, the initial state, instruction and a 25-step random-action
+  trajectory (qpos, qvel, reward, info) are **bitwise identical** with and without the perturbation;
+  `apply_model` writes nothing outside `model_fields` (every `MjModel` array compared); variants only append
+  `perturbation_`-prefixed elements (all existing per-element arrays, `qpos0`, masses unchanged); no state
+  leaks between episodes. Distractor placement over 5,400 placements (3 tasks × 2 regions × 300 seeds at
+  severity 3) never broke a constraint; reset stays < 3 ms.
+- Tests: `test_perturbation_base.py` (61: contract, cache, env hook order, procedural patterns incl.
+  tileability), `test_perturbations_visual.py` (state-only: independence, declared fields, bands, exact
+  camera displacement/rotation, texture pixels from the seed, distractor placement, documented tables match
+  the bands), `test_perturbations_render.py` (9 `render` tests: brightness shifts in the drawn direction
+  and grow with severity; lighting/textures leave segmentation and depth identical in both cameras;
+  camera_pose moves the front view, more at severity 3, and leaves the wrist image bitwise identical;
+  textures repaint the table and keep the cube's hue; every distractor is visible). Gate: see below.
+- UI check: `mkdocs build --strict` and `tools/check_site.py site` clean; docstring tables render as HTML
+  tables. The API page is 3.3 MB, too heavy for a headless screenshot, so the lighting section was cut into
+  a preview copy of the page and screenshotted at 375 px (light and dark; dark inspected): the severity
+  table was overflowing, so the gain column was shortened.
+- Dependencies added: none.
+- Next: S15 · Physical perturbations and regions (adds `object_mass`, `friction`, `action_noise`,
+  `latency`, the registry and `family:severity` parsing on this base), S12, S18, S25 as the graph allows.
+- Blockers: none.
+- Notes for next session:
+  - New family: subclass `Perturbation`, set `family` and `model_fields` (everything `apply_model` writes),
+    draw only from the `rng` passed in, record draws in `self._params`; for spec edits set
+    `builds_variant = True`, prefix added names with `NAME_PREFIX`, add no joints. Add it to the
+    independence tests' family list (they are parametrized over `VISUAL_FAMILIES`; S15 will want a
+    `PHYSICAL_FAMILIES` tuple and a registry over both).
+  - Step-level families: `reset(rng)` must call `super().reset(rng)` (it clears `params`); `apply_step`
+    receives a validated `float64[6]` in LeRobot units and its result is validated again.
+  - Tests must not cache many envs: each holds ~175 MB (the first version of the tests was OOM-killed at
+    16 GB); use small `lru_cache`s.
+  - Rendering here costs ~0.15–2 s a frame (worse with two cameras at 160 px); keep render tests at 96 px.
 
 ### S12 · `pick_place` and `sort` — DONE
 - Date (IST): 2026-12-01 09:08–(landing) (lane 1, in parallel with S34 in lane 2).

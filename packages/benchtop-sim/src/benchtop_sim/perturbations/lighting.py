@@ -5,16 +5,16 @@
 Each episode draws three numbers from the severity's bands:
 
 - an **intensity gain** that scales every light (and MuJoCo's headlight, which supplies the ambient term),
-  brighter or darker with equal probability: `gain = exp(±m)`;
+  brighter or darker with equal probability (`gain = exp(±m)`, `m` drawn from `LIGHTING_BANDS`);
 - a **tilt**: every scene light turns by the same angle about one random horizontal axis, so the shadows
   move but the lights still shine down onto the table;
 - a **colour tint** `t`: red gains `1 + t` and blue `1 − t` (warm light, `t > 0`) or the reverse (cool).
 
-| Severity | Gain (`m`, natural log) | Tilt | Tint |
+| Severity | Gain | Tilt | Tint |
 | --- | --- | --- | --- |
-| 1 | 0.10–0.25 (×0.78–0.90 or ×1.11–1.28) | 5–15° | 0.03–0.08 |
-| 2 | 0.25–0.45 (×0.64–0.78 or ×1.28–1.57) | 15–30° | 0.08–0.15 |
-| 3 | 0.45–0.70 (×0.50–0.64 or ×1.57–2.01) | 30–45° | 0.15–0.25 |
+| 1 | ×0.78–0.90 or ×1.11–1.28 | 5–15° | 0.03–0.08 |
+| 2 | ×0.64–0.78 or ×1.28–1.57 | 15–30° | 0.08–0.15 |
+| 3 | ×0.50–0.64 or ×1.57–2.01 | 30–45° | 0.15–0.25 |
 
 Lighting changes only how the scene looks: geometry, cameras and physics are untouched.
 """

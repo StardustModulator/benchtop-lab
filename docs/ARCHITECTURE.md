@@ -125,9 +125,13 @@ classDiagram
         <<abstract>>
         +family: str
         +severity: int
+        +model_fields: tuple~str~
+        +params: Mapping
+        +edit_spec(spec, scene)
+        +snapshot(model) dict
+        +restore_model(model, snapshot)
         +reset(rng)
-        +apply_model(model, rng)
-        +restore_model(model)
+        +apply_model(model, data, rng)
         +apply_step(action) action
     }
     class Expert {
@@ -176,8 +180,11 @@ classDiagram
   rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
 - **Oracles.** `benchtop_sim.oracles` holds privileged, test-only policies that read true state (cube pose,
   goal) and prove each task solvable on every seed; the curriculum's experts (M3) observe only what a policy does.
-- **Perturbation application.** In-place `MjModel` edits are restored from a pristine copy at each `reset()`;
-  geometry/texture variants are pre-compiled and cached; step-level perturbations implement `reset()` (see PLAN §6.4).
+- **Perturbation application.** Each family declares the `MjModel` fields it writes; they are snapshotted when the
+  env is built and restored before every episode, then `apply_model` draws new values from the episode's
+  `perturbation` stream after the objects are placed. Families that add textures or bodies edit the `MjSpec` once
+  per (scene, family, severity) and the compiled variant is cached; per episode they only swap materials or move
+  bodies. Step-level perturbations implement `reset()` and `apply_step()` (see PLAN §6.4 and ADR-024).
 
 ## 4. `benchtop-grade` flow
 

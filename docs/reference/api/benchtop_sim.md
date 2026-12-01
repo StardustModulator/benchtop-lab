@@ -77,6 +77,49 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
+## Perturbations
+
+::: benchtop_sim.perturbations
+    options:
+      heading_level: 3
+      members: false
+
+### The `Perturbation` base class
+
+::: benchtop_sim.perturbations.base
+    options:
+      heading_level: 4
+
+### `lighting`
+
+::: benchtop_sim.perturbations.lighting
+    options:
+      heading_level: 4
+
+### `camera_pose`
+
+::: benchtop_sim.perturbations.camera_pose
+    options:
+      heading_level: 4
+
+### `textures`
+
+::: benchtop_sim.perturbations.textures
+    options:
+      heading_level: 4
+
+### `distractors`
+
+::: benchtop_sim.perturbations.distractors
+    options:
+      heading_level: 4
+
+### Procedural textures
+
+::: benchtop_sim.perturbations.procedural
+    options:
+      heading_level: 4
+
 ## Tasks: `push`, `pick_lift`, `pick_place` and `sort`
 
 Each task's full card, generated from the same code, is under [Tasks](../tasks/index.md).
