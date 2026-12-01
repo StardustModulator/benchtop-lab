@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""S08 contract: LeRobot 0.7 drives an exported Benchtop task as an EnvHub env and as a sim robot.
+"""S08 contract: LeRobot 0.7 drives every exported Benchtop task as an EnvHub env and as a sim robot.
 
-Each test uses LeRobot's real entry points on a real `benchtop_sim.envhub.export` of `reach`:
+Each test uses LeRobot's real entry points on a real `benchtop_sim.envhub.export_all`, once per task (S16):
 
 - `compat.make_hub_env` (LeRobot's `make_env`, worker processes): the features LeRobot sees;
 - the `lerobot-eval` command with an untrained policy checkpoint: a 2-episode evaluation and its success rate;
@@ -10,7 +10,7 @@ Each test uses LeRobot's real entry points on a real `benchtop_sim.envhub.export
   (`tests/plugins/benchtop_scripted_keys`): a 2-episode LeRobotDataset recorded with `robot_type=so_follower`.
 
 The commands are the ones `docs/guides/lerobot-commands.md` documents. Images are 32x32 and episodes a few
-steps long, so the suite stays within a minute on a CPU (rendering is the slow part, ADR-015).
+steps long, so each task takes about half a minute on a CPU (rendering is the slow part, ADR-015).
 """
 
 from __future__ import annotations
@@ -28,8 +28,8 @@ import pytest
 from benchtop_scripted_keys import HOME, ScriptedKeysConfig, expected_actions
 
 from benchtop_core.compat import make_hub_env, open_dataset
-from benchtop_sim import JOINT_NAMES
-from benchtop_sim.envhub import export
+from benchtop_sim import JOINT_NAMES, TASKS
+from benchtop_sim.envhub import export_all
 from benchtop_sim.so101 import HOME as SIM_HOME
 
 pytestmark = pytest.mark.slow
@@ -73,8 +73,14 @@ def rendering() -> None:
 
 
 @pytest.fixture(scope="module")
-def folder(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return export("reach", tmp_path_factory.mktemp("envhub") / "reach").path
+def folders(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    """Every task, exported once for the whole module."""
+    return {result.task: result.path for result in export_all(tmp_path_factory.mktemp("envhub"))}
+
+
+@pytest.fixture(scope="module")
+def folder(folders: dict[str, Path]) -> Path:
+    return folders["reach"]
 
 
 def run_cli(command: str, *args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -106,15 +112,18 @@ def run_cli(command: str, *args: str, cwd: Path) -> subprocess.CompletedProcess[
 
 
 @pytest.mark.usefixtures("rendering")
-def test_lerobot_sees_both_cameras_and_the_joint_state(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("task", list(TASKS))
+def test_lerobot_sees_both_cameras_and_the_joint_state(
+    folders: dict[str, Path], task: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
     for name, value in _GL.items():  # the env worker processes inherit it
         monkeypatch.setenv(name, value)
     with warnings.catch_warnings():
         # This test process imported the installed benchtop_sim before LeRobot loads the folder.
         warnings.filterwarnings("ignore", message="Using the benchtop_sim .* already imported")
-        envs = make_hub_env(folder, n_envs=2, use_async_envs=True, trust_remote_code=True, **OPTIONS)
-    assert list(envs) == ["reach"]
-    vector = envs["reach"][0]
+        envs = make_hub_env(folders[task], n_envs=2, use_async_envs=True, trust_remote_code=True, **OPTIONS)
+    assert list(envs) == [task]
+    vector = envs[task][0]
     try:
         descriptor = vector.descriptor
         features = {feature.name: feature for feature in descriptor.features}
@@ -194,8 +203,9 @@ def untrained_policy(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 @pytest.mark.usefixtures("rendering")
+@pytest.mark.parametrize("task", list(TASKS))
 def test_lerobot_eval_runs_two_episodes_and_reports_a_success_rate(
-    folder: Path, untrained_policy: Path, tmp_path: Path
+    folders: dict[str, Path], task: str, untrained_policy: Path, tmp_path: Path
 ) -> None:
     output = tmp_path / "eval"
     run_cli(
@@ -203,7 +213,7 @@ def test_lerobot_eval_runs_two_episodes_and_reports_a_success_rate(
         f"--policy.path={untrained_policy}",
         "--policy.device=cpu",
         "--env.type=envhub",
-        f"--env.hub_path={folder}",
+        f"--env.hub_path={folders[task]}",
         "--env.trust_remote_code=true",
         f"--env.make_env_kwargs={json.dumps(OPTIONS)}",
         "--eval.n_episodes=2",
@@ -218,11 +228,12 @@ def test_lerobot_eval_runs_two_episodes_and_reports_a_success_rate(
     assert 0.0 <= overall["pc_success"] <= 100.0
     low, high = overall["pc_success_ci95"]
     assert low - 1e-9 <= overall["pc_success"] <= high + 1e-9
-    assert list(info["per_group"]) == ["reach"]
-    assert [task["task_group"] for task in info["per_task"]] == ["reach"]
+    assert list(info["per_group"]) == [task]
+    assert [entry["task_group"] for entry in info["per_task"]] == [task]
     descriptions = json.loads((output / "task_descriptions.json").read_text(encoding="utf-8"))
-    assert list(descriptions) == ["reach_0"]
-    assert sorted(path.name for path in (output / "videos" / "reach_0").iterdir()) == [
+    assert list(descriptions) == [f"{task}_0"]
+    assert descriptions[f"{task}_0"], "LeRobot recorded no instruction for the task"
+    assert sorted(path.name for path in (output / "videos" / f"{task}_0").iterdir()) == [
         "eval_episode_0.mp4",
         "eval_episode_1.mp4",
     ]
@@ -269,21 +280,24 @@ def test_scripted_keys_start_from_the_simulator_home_pose() -> None:
 
 
 @pytest.mark.usefixtures("rendering")
-def test_sim_robot_records_a_two_episode_so_follower_dataset(folder: Path, tmp_path: Path) -> None:
+@pytest.mark.parametrize("name", list(TASKS))
+def test_sim_robot_records_a_two_episode_so_follower_dataset(
+    folders: dict[str, Path], name: str, tmp_path: Path
+) -> None:
     root = tmp_path / "dataset"
-    keys, step, task = "qqwwee..rrttyyhh", 1.5, "Reach the red target and hold."
+    keys, step, task = "qqwwee..rrttyyhh", 1.5, f"Benchtop {name}, scripted keys."
     run_cli(
         "lerobot-record",
         "--robot.type=sim",
         "--robot.env.type=envhub",
-        f"--robot.env.hub_path={folder}",
+        f"--robot.env.hub_path={folders[name]}",
         "--robot.env.trust_remote_code=true",
         f"--robot.env.make_env_kwargs={json.dumps(OPTIONS)}",
         "--teleop.type=benchtop_scripted_keys",
         "--teleop.discover_packages_path=benchtop_scripted_keys",
         f"--teleop.keys={keys}",
         f"--teleop.step={step}",
-        "--dataset.repo_id=local/reach-sim",
+        f"--dataset.repo_id=local/{name}-sim",
         f"--dataset.root={root}",
         f"--dataset.single_task={task}",
         "--dataset.fps=30",
