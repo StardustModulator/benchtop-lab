@@ -13,6 +13,7 @@ list fills in as the milestones land.
 
 | Guide | What it covers | Arrives in |
 | --- | --- | --- |
+| [Record demonstrations](demonstrations.md) | `benchtop demo`: scripted-expert datasets in LeRobotDataset v3, resuming, and training ACT on them | M3 (available) |
 | [LeRobot commands](lerobot-commands.md) | Exporting a task as an EnvHub folder, `lerobot-eval`, and the task as a sim robot with `lerobot-record` | M1 (available) |
 | Troubleshooting | Reading `benchtop doctor` output and fixing rendering, ffmpeg and PyTorch problems | M0 |
 | Free cloud GPUs | Running the vision projects on Kaggle and Colab | M6 |
