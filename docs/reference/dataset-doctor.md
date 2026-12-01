@@ -425,9 +425,18 @@ which they disagree most, with at least `calibration.min_episodes` = 5 episodes 
 shift stands `calibration.min_z` = 5 standard errors clear of how much rest poses vary from episode to episode.
 One odd start is not a recalibration, and starts that vary widely never look like one. The gripper is left out.
 
+A recalibration is a sudden step. Rest poses that creep across the recording are something else (a starting
+habit that changed slowly, or a servo horn slipping on its shaft), so D17 compares the step with a straight line
+through the episodes (Theil–Sen): where the line fits at least as well, it reports a drift as info, provided the
+line rises by more than the same limit and `calibration.min_z` standard errors. On simulated datasets without any
+shift (starts varying ±3°), D17 claims a step or a drift in 0.4% of datasets of 10 episodes and 0.05% of
+datasets of 20 (a seeded test re-checks this). These thresholds were set on synthetic data; S36 checks them on
+real datasets.
+
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
 | Some episodes start from a shifted rest pose | warning | A persistent shift as above; the smaller side is named, with the joints and their shifts |
+| The rest pose drifts across the recording | info | A straight line through the episodes fits at least as well as any step, and rises by more than the limit |
 | The rest pose differs from the reference arm's | warning | Given a reference fingerprint, the dataset's median rest pose differs from it beyond the tolerance and its standard error |
 | The reference fingerprint has no joints in common with this dataset | info | The reference was measured on another robot |
 
