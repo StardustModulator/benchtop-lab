@@ -243,3 +243,9 @@ def test_every_task_starts_extrapolation_episodes_in_the_ring_and_others_in_dist
         inside = definition.sample_init(rng, "in_distribution").objects
         assert all(where(np.asarray(pose.pos)) == "in_distribution" for pose in inside.values()), task
     assert farthest > 0.02  # metres: the ring reaches clearly beyond the demonstrations
+
+
+@pytest.mark.parametrize("point", [(math.nan, 0.0, 0.1), (0.2, math.inf), (0.2, 0.0, -math.inf)])
+def test_distance_refuses_non_finite_points(point: tuple[float, ...]) -> None:
+    with pytest.raises(ValueError, match="must be finite"):
+        INNER.distance(point)

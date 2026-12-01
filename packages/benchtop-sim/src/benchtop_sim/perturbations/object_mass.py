@@ -80,6 +80,9 @@ class ObjectMass(Perturbation):
     `params` after a reset: `mass_gain` (multiplier, the same for every object) and `objects` (how many
     bodies it applied to; 0 for a task without movable objects, such as `reach`).
 
+    The object keeps a scratch `MjData` for its environment's model (about 15 MB), so give every environment
+    its own `ObjectMass`; the scratch data is not pickled.
+
     Examples:
         >>> ObjectMass(severity=3).spec
         'object_mass:3'

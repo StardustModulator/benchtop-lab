@@ -727,8 +727,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      (`sigma` 0.25–0.5°, 0.5–1°, 1–2°; the gripper gets the same jaw angle) to each joint target, from a
      generator spawned off the episode's `perturbation` stream. The first bands tried (0.5–1°, 1–2°,
      2–3.5°) left the test-only `pick_lift` oracle 75% and 5% successful at severities 1 and 3, so
-     "mild" was not mild. The calibrated ladder gives roughly 95–100%, 75% and 35–65% across `pick_lift`,
-     `push`, `pick_place` and `sort` (20 seeds each).
+     "mild" was not mild. With the calibrated ladder the oracles of `pick_lift`, `push`, `pick_place` and
+     `sort` solve 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3 (a slow test pins it).
   4. **`latency` is a fixed delay of 1, 2 or 3 control steps** (33–100 ms at 30 fps). Until the first action
      arrives, the arm holds the joint targets it started the episode with (read in `apply_model`), so a
      delayed episode is bitwise the nominal episode with its actions shifted, which a test checks. Actions
@@ -740,6 +740,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      so every accepted string is the one `str(spec)` prints back, and suggests the nearest family name.
 - Consequences: Physical families keep ADR-024's contract (declared fields restored every episode; placement,
   joint noise, camera jitter and instruction identical with and without them), and the test-only oracles
-  still solve `pick_lift` under `object_mass:3`, `friction:3` and `latency:3`, which is consistent with P2's
-  70% Merit bar under mass and friction. `Workspace.distance_outside` (exact distance to the
+  still solve at least 19 of 20 seeds of every object task under `object_mass:3`, `friction:3` and
+  `latency:3`, which is consistent with P2's 70% Merit bar under mass and friction. `object_mass` also
+  rewrites the camera and light reference poses (`cam_pos0`, ...); images are unaffected because every
+  camera and light is fixed, which a test asserts so that a future tracking camera fails loudly. `Workspace.distance_outside` (exact distance to the
   in-distribution sector) lets coverage studies bin `extrapolation` episodes by how far out they start.
