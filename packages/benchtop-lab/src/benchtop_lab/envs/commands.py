@@ -306,15 +306,39 @@ def _render_with_progress(
 
 @envs_app.command("export")
 def export_task(
-    task: Annotated[str, typer.Argument(help=_TASK_HELP, show_default=False)],
+    task: Annotated[str | None, typer.Argument(help=_TASK_HELP, show_default=False)] = None,
     out: Annotated[
-        Path | None, typer.Option(help="Folder to write. Default: ./envhub/<task>", show_default=False)
+        Path | None,
+        typer.Option(
+            help="Folder to write. Default: ./envhub/<task>; with --all, the parent folder (./envhub).",
+            show_default=False,
+        ),
     ] = None,
     overwrite: Annotated[
         bool, typer.Option(help="Replace an earlier, unmodified export in that folder.")
     ] = False,
+    all_tasks: Annotated[
+        bool, typer.Option("--all", help="Export every task, each to <out>/<task>.")
+    ] = False,
 ) -> None:
     """Export a task as a self-contained LeRobot EnvHub folder (no Benchtop Lab install needed to use it)."""
+    if all_tasks:
+        if task is not None:
+            _fail(
+                f"Both a task ({task!r}) and --all were given.",
+                cause="--all exports every task; a task name exports only that one.",
+                run=f"benchtop envs export {task}  or  benchtop envs export --all",
+                code=2,
+            )
+        _export_all(out or Path("envhub"), overwrite=overwrite)
+        return
+    if task is None:
+        _fail(
+            "No task to export.",
+            cause="Name a task, or pass --all to export every task.",
+            run="benchtop envs export reach  or  benchtop envs export --all",
+            code=2,
+        )
     _check_task(task)
     from benchtop_sim import envhub  # noqa: PLC0415
 
@@ -338,15 +362,42 @@ def export_task(
         f"[muted]{len(result.files)} files, {result.total_bytes / 1e6:.1f} MB[/muted]",
         soft_wrap=True,
     )
-    hub_path = target.as_posix()
-    if not (target.is_absolute() or hub_path.startswith(("./", "../"))):
-        hub_path = f"./{hub_path}"  # LeRobot reads a bare name as a Hub repository id
+    hub_path = _hub_path(target)
     console.print(f"[muted]Check it:[/muted] benchtop envs verify {escape(hub_path)}", soft_wrap=True)
     console.print(
         f"[muted]Use it:[/muted]   lerobot-eval --env.type=envhub --env.hub_path={escape(hub_path)} "
         "--env.trust_remote_code=true --policy.path=<checkpoint>",
         soft_wrap=True,
     )
+
+
+def _hub_path(folder: Path) -> str:
+    """`folder` as LeRobot's `--env.hub_path` needs it: a relative path starts with `./`."""
+    hub_path = folder.as_posix()
+    if not (folder.is_absolute() or hub_path.startswith(("./", "../"))):
+        hub_path = f"./{hub_path}"  # LeRobot reads a bare name as a Hub repository id
+    return hub_path
+
+
+def _export_all(root: Path, *, overwrite: bool) -> None:
+    from benchtop_lab.envs.present import print_exports  # noqa: PLC0415
+    from benchtop_sim import envhub  # noqa: PLC0415
+
+    try:
+        results = envhub.export_all(root, overwrite=overwrite)
+    except FileExistsError as error:
+        if overwrite:  # a task's folder holds something other than an unmodified export: never replace it
+            _fail(
+                str(error), cause="Choose another folder.", run=f"benchtop envs export --all --out {root}-2"
+            )
+        _fail(
+            str(error),
+            cause="Nothing was written.",
+            run=f"benchtop envs export --all --out {root} --overwrite",
+        )
+    except (NotADirectoryError, ValueError) as error:
+        _fail(str(error), run="benchtop envs export --all --out envhub")
+    print_exports(results, _hub_path(root), make_console())
 
 
 @envs_app.command()

@@ -15,10 +15,12 @@ from typing import TYPE_CHECKING, Any, Final
 
 from rich import box
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
+from benchtop_lab.console import STATUS_GLYPHS
 from benchtop_lab.doctor.report import is_unicode
 
 if TYPE_CHECKING:
@@ -27,11 +29,13 @@ if TYPE_CHECKING:
     from rich.console import Console
 
     from benchtop_sim.describe import ObservationEntry, TaskInfo
+    from benchtop_sim.envhub import ExportResult
 
 __all__ = [
     "NARROW_COLUMNS",
     "TaskRow",
     "info_as_json",
+    "print_exports",
     "print_task_info",
     "print_task_list",
     "rows_as_json",
@@ -165,6 +169,43 @@ def print_task_list(rows: Sequence[TaskRow], console: Console) -> None:
     first = rows[0].name if rows else "reach"
     console.print(f"[muted]Details:[/muted] benchtop envs show {first}", soft_wrap=True)
     console.print(f"[muted]Watch:[/muted]   benchtop envs view {first}", soft_wrap=True)
+
+
+def print_exports(results: Sequence[ExportResult], hub_root: str, console: Console) -> None:
+    """Print `benchtop envs export --all`: one row per exported task, then how to check and use them.
+
+    Args:
+        results: From `benchtop_sim.envhub.export_all`.
+        hub_root: The exports' parent folder as LeRobot should be given it (starting with `./` when relative).
+        console: Where to print (`benchtop_lab.console.make_console`).
+    """
+    look = _Look(console)
+    glyph = STATUS_GLYPHS["success"] if look.unicode else "+"
+    total = sum(result.total_bytes for result in results) / 1e6
+    console.print()
+    console.print(
+        f"[success]{glyph}[/success] Exported [accent]{len(results)} tasks[/accent] to {escape(hub_root)}  "
+        f"[muted]{look.number(total)} MB[/muted]",
+        soft_wrap=True,
+    )
+    table = look.table(("Task", False), ("Files", True), ("Size (MB)", True), ("Folder", False))
+    for result in results:
+        table.add_row(
+            Text(result.task, style="accent"),
+            str(len(result.files)),
+            look.number(result.total_bytes / 1e6),
+            Text(f"{hub_root}/{result.task}"),
+        )
+    console.print(table)
+    console.print()
+    first = results[0].task if results else "reach"
+    folder = f"{escape(hub_root)}/{first}"
+    console.print(f"[muted]Check one:[/muted] benchtop envs verify {folder}", soft_wrap=True)
+    console.print(
+        f"[muted]Use one:[/muted]   lerobot-eval --env.type=envhub --env.hub_path={folder} "
+        "--env.trust_remote_code=true --policy.path=<checkpoint>",
+        soft_wrap=True,
+    )
 
 
 def print_task_info(info: TaskInfo, console: Console) -> None:

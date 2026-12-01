@@ -14,7 +14,7 @@ never moves the wall.
 the goal circle's cylinder, from 1 mm below the table to 3.5 cm above it (so on the table, not held over it),
 it has been still for 10 consecutive control steps (speed and displacement per step below 1 cm/s) and no
 part of the arm touches it. A cube lifted over the wall, or pushed through it, and placed in the goal does
-not count: the task has exactly the two routes of PLAN §6.2.
+not count: the task has exactly two routes, around one end of the wall or the other.
 
 **Route** (`benchtop_sim.route`). Which way the cube went around the wall: `left` (around the end on the
 arm's left, the counter-clockwise end), `right`, or `none`: still on the arm's side, or got to the far side

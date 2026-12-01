@@ -162,7 +162,8 @@ classDiagram
   constructor option; CPU projects default to 128×128.
 - **Determinism.** All randomness flows from `np.random.Generator(PCG64(seed))`, split per concern (objects, camera,
   joints, perturbation) with `SeedSequence.spawn`, so adding a perturbation does not change object placement.
-- **EnvHub export.** `benchtop envs export <task> --out envhub/<task>` writes a **self-contained** folder by default:
+- **EnvHub export.** `benchtop envs export <task> --out envhub/<task>` (or `--all`, one folder per task) writes a
+  **self-contained** folder by default:
   `env.py` (a `make_env` that imports a vendored copy of the `benchtop_sim` runtime placed next to it), the assets,
   `requirements.txt` (only `mujoco`, `gymnasium` and `numpy`, pinned; no `mink`, see ADR-016), and a generated
   `README.md` task card with licenses. This works locally (`--env.hub_path=./envhub/<task>`) and as a Space
