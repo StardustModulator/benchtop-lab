@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""JSON Schemas of the doctor report and the annotations file, generated from their models.
+"""JSON Schemas of the doctor report, the annotations file and the calibration fingerprint, from their models.
 
-Both are published in `docs/reference/schemas/`.
+All are published in `docs/reference/schemas/`.
 
 Regenerate after changing a model (a test fails while the committed file is stale):
 
@@ -21,6 +21,7 @@ from typing import Any, Final
 
 from benchtop_core.schema import VersionedModel, schema_version_of
 from benchtop_data.annotations import DatasetAnnotations
+from benchtop_data.calibration import CalibrationFingerprint
 from benchtop_data.models import DoctorReport
 
 __all__ = [
@@ -39,6 +40,7 @@ SCHEMA_BASE_URL: Final = "https://stardustmodulator.github.io/benchtop-lab/refer
 DOCUMENTS: Final[Mapping[str, type[VersionedModel]]] = {
     "doctor-report": DoctorReport,
     "dataset-annotations": DatasetAnnotations,
+    "calibration-fingerprint": CalibrationFingerprint,
 }
 """File stem → model. `doctor-report` → `doctor-report.schema.json`."""
 

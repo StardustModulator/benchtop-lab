@@ -7,60 +7,46 @@
       "additionalProperties": false,
       "description": "D17 · Calibration fingerprint.",
       "properties": {
-        "max_offset_deg": {
-          "default": 3.0,
-          "description": "A joint's offset (state − action, while still) that differs from the rest of the dataset, or from the reference, by more than this many degrees means a different calibration.",
+        "max_shift_deg": {
+          "default": 2.0,
+          "description": "A rest pose that moved by more than this many degrees, persistently (from some episode on) or against the reference, is a different calibration; smaller shifts are left alone.",
           "exclusiveMinimum": 0,
-          "title": "Max Offset Deg",
+          "title": "Max Shift Deg",
           "type": "number"
         },
-        "relative_offset": {
+        "relative_shift": {
           "default": 0.02,
           "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
           "exclusiveMaximum": 1,
           "exclusiveMinimum": 0,
-          "title": "Relative Offset",
+          "title": "Relative Shift",
           "type": "number"
         },
-        "still_deg": {
-          "default": 0.5,
-          "description": "A frame is still for a joint when its action and its state each stay within this many degrees over `still_window` frames.",
+        "rest_deg": {
+          "default": 1.0,
+          "description": "The arm is at rest until some arm joint leaves its first value by more than this many degrees; the rest pose is the median over those frames.",
           "exclusiveMinimum": 0,
-          "title": "Still Deg",
+          "title": "Rest Deg",
           "type": "number"
         },
-        "relative_still": {
-          "default": 0.005,
+        "relative_rest": {
+          "default": 0.01,
           "description": "The same for robots other than the SO-101, as a fraction of each component's range.",
           "exclusiveMaximum": 1,
           "exclusiveMinimum": 0,
-          "title": "Relative Still",
+          "title": "Relative Rest",
           "type": "number"
         },
-        "still_window": {
-          "default": 5,
-          "description": "Frames in the stillness window, centred on the frame.",
-          "minimum": 1,
-          "title": "Still Window",
-          "type": "integer"
-        },
-        "min_still_frames": {
-          "default": 10,
-          "description": "Fewest still frames a joint needs in an episode for its offset to be measured.",
-          "minimum": 1,
-          "title": "Min Still Frames",
-          "type": "integer"
-        },
-        "robust_z": {
-          "default": 4.0,
-          "description": "Within one dataset, an episode's offset must also differ from the rest by more than this many robust standard deviations of the episode-to-episode change.",
+        "min_z": {
+          "default": 5.0,
+          "description": "The shift must also exceed this many standard errors, given how much rest poses vary from episode to episode, so habits that vary widely are never mistaken for a recalibration.",
           "exclusiveMinimum": 0,
-          "title": "Robust Z",
+          "title": "Min Z",
           "type": "number"
         },
         "min_episodes": {
-          "default": 3,
-          "description": "Fewest measured episodes to compare episodes with each other (without a reference).",
+          "default": 5,
+          "description": "Fewest episodes on each side of a shift within one dataset (so one odd start is not a recalibration); a dataset needs twice this many to be checked without a reference.",
           "minimum": 2,
           "title": "Min Episodes",
           "type": "integer"
@@ -452,14 +438,12 @@
         "calibration": {
           "$ref": "#/$defs/CalibrationConfig",
           "default": {
-            "max_offset_deg": 3.0,
-            "relative_offset": 0.02,
-            "still_deg": 0.5,
-            "relative_still": 0.005,
-            "still_window": 5,
-            "min_still_frames": 10,
-            "robust_z": 4.0,
-            "min_episodes": 3
+            "max_shift_deg": 2.0,
+            "relative_shift": 0.02,
+            "rest_deg": 1.0,
+            "relative_rest": 0.01,
+            "min_z": 5.0,
+            "min_episodes": 5
           },
           "description": "D17 · Calibration fingerprint."
         }
