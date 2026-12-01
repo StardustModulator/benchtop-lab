@@ -12,6 +12,8 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
+from benchtop_sim.tasks.pick_lift import PickLiftTask
+from benchtop_sim.tasks.push import PushTask
 from benchtop_sim.tasks.reach import ReachTask
 
 if TYPE_CHECKING:
@@ -19,9 +21,11 @@ if TYPE_CHECKING:
 
     from benchtop_sim.task import Task
 
-__all__ = ["TASKS", "ReachTask", "make_task"]
+__all__ = ["TASKS", "PickLiftTask", "PushTask", "ReachTask", "make_task"]
 
-TASKS: Final[Mapping[str, type[Task]]] = MappingProxyType({ReachTask.name: ReachTask})
+TASKS: Final[Mapping[str, type[Task]]] = MappingProxyType(
+    {task.name: task for task in (ReachTask, PushTask, PickLiftTask)}
+)
 """Every task class by name."""
 
 

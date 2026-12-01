@@ -12,7 +12,7 @@ from benchtop_sim.scene import CameraSpec, LightSpec, ObjectSpec, RobotSpec, Sce
 from benchtop_sim.so101 import JOINT_LIMITS, JOINT_NAMES, JOINTS, LEROBOT_SIM
 from benchtop_sim.splits import SeedSplits
 from benchtop_sim.task import InitState, ObjectPose, Task, TaskStatus
-from benchtop_sim.tasks import TASKS, ReachTask, make_task
+from benchtop_sim.tasks import TASKS, PickLiftTask, PushTask, ReachTask, make_task
 from benchtop_sim.units import ctrl_to_lerobot, lerobot_to_ctrl
 
 __all__ = [
@@ -35,7 +35,9 @@ __all__ = [
     "LightSpec",
     "ObjectPose",
     "ObjectSpec",
+    "PickLiftTask",
     "Pose",
+    "PushTask",
     "ReachTask",
     "Region",
     "RngStreams",
