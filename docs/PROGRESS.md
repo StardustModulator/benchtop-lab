@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S16 · Task suite review** (task lane; S13 and S15 are in), **S18 · Expert framework** (PR 27, cross-review approved), **S25 · Suite runner** (grader lane; perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`) and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 21 / 70 (S01–S15, S17, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 30.0% |
-| Estimated sessions remaining | 49 |
-| Estimated build time remaining | ~10 five-hour usage windows (49 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day; ~10 windows ≈ 50% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S15 merge, rebase-merged by `land-pr.sh` once CI is green (see session log); before it S13 |
+| Next session | **S15 · resume to land** (PARTIAL: every task, review and cross-review fix done; re-run the gate on the branch tip, then `land-pr.sh`), **S16 · Task suite review** once S15 lands, **S18 · Expert framework** (PR 27, cross-review approved), **S25 · Suite runner** (grader lane; perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`) and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 20 / 70 (S01–S14, S17, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 28.6% |
+| Estimated sessions remaining | 50 |
+| Estimated build time remaining | ~10 five-hour usage windows (50 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~10 windows ≈ 50% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S13 merge, rebase-merged by `land-pr.sh` once CI is green (see session log); before it S34 (PR #23, `ab4d138`) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 6/7 | in progress |
+| M2 Task suite | S10–S16 | 5/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
@@ -173,7 +173,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S15 · Physical perturbations and regions — DONE
+### S15 · Physical perturbations and regions — PARTIAL (all tasks done; landing interrupted)
 - Date (IST): 2026-12-01 ~11:45–13:40 (lane 3, cut off by the 13:43 box restart), 14:05–14:37 (lane 2,
   rebase onto S14 + ADR-025), 16:05–(landing) (lane 2: review fixes, gate, landing).
 - Branch / PR: `session/S15-physical-perturbations` → PR, landed by `land-pr.sh` after green CI (ADR-008).
@@ -357,7 +357,15 @@ Template for each entry (newest first):
     the expert's own seeded generator for the 50/50 demo mix, and check the grasp pose for self-contact near the
     base as `ObstacleOracle` does.
   - `stack` experts: release with the TCP about 4 cm up and rise above the carry height before moving away.
-- Usage: stopped early due to usage limit? no.
+- RESUME HERE (PARTIAL, 2026-12-01 20:20): every Task and Acceptance item is met; the review's and grok's
+  cross-review findings are fixed in `6845f37`+. Not done: the full gate on that tip (the last full gate, on
+  `5d9e2ee` before the S13 rebase, was green: default 3244, render 31, slow 210 + 1 skip) and landing. The
+  branch tip is pushed as `origin/backup/S15-lane2-partial`; `origin/session/S15-physical-perturbations` is
+  stale (an older base; a manual force-push is not allowed). Resume: check out the local branch in lane 2
+  (or `git checkout -B session/S15-physical-perturbations origin/backup/S15-lane2-partial`), run the full
+  gate (watch `test_regions.py` and `test_perturbations_*` with S13's tasks), then `land-pr.sh` (it pushes the
+  session branch with --force-with-lease, re-runs the cross-review and waits for CI). PR #26.
+- Usage: stopped early due to usage limit? no (wall-clock cap: three rebases as S34 and S13 landed first).
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
 - Date (IST): 2026-12-01 (lanes 2, 1 then 3, in parallel with S11–S15 and S18; seven runs: the runner's
