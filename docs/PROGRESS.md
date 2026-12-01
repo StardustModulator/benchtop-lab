@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S15 · Physical perturbations and regions** (now unblocked: the `Perturbation` base exists), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
-| Sessions done | 18 / 70 (S01–S12, S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 25.7% |
-| Estimated sessions remaining | 52 |
-| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S14 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S15 · Physical perturbations and regions** (task lane), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
+| Sessions done | 19 / 70 (S01–S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 27.1% |
+| Estimated sessions remaining | 51 |
+| Estimated build time remaining | ~11 five-hour usage windows (51 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S13 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 4/7 | in progress |
+| M2 Task suite | S10–S16 | 5/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
@@ -153,6 +153,78 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S13 · `stack` and `obstacle_place` — DONE
+- Date (IST): 2026-12-01 11:43–(landing) (lane 2, in parallel with S14, S18 and S34).
+- Branch / PR: `session/S13-stack-obstacle` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **`stack`** (`tasks/stack.py`): the red cube (`cube_red`) on the blue one (`cube_blue`), both free, anywhere
+    in `STACK_WORKSPACE` (as `pick_place`), ≥ 3 cm apart at any yaw. Success = *aligned* (centres within
+    `align_tolerance_m`, default 1 cm, inclusive, a distance in the table plane; any yaw on top; option capped at
+    half an edge) and *seated* (touching, red centre one edge above ± 4 mm, both cubes flat within 10° on any
+    face, the blue cube on the table within 2 mm), resting 10 steps, released from both cubes. Pure pieces
+    `flat_tilt_deg`, `stack_pose` / `StackPose`, `stack_check`. Stages `reach → grasp → transport → align →
+    release`; drops exclude letting go over the blue cube's top face; metrics `final_object_error_m` (alignment
+    error), `min_object_error_m`, `base_displacement_m`, `drops`, `max_contact_force`, `path_length_m`,
+    `joint_jerk`; flags `dropped`, `off_table`.
+  - **`obstacle_place`** (`tasks/obstacle_place.py`, wall in `tasks/_wall.py`): a 12 × 1 × 5 cm mocap wall
+    standing across the line from the arm (centre in the region, square to the arm ± 10°), the red cube 6 cm in
+    front of its centre line and `push`'s goal circle 6 cm behind, each within 1 cm of the wall's middle, so the
+    straight line always runs through the wall and both ends are equally valid. Success = whole cube in the goal
+    circle (≤ 3.5 cm up), resting, released; independent of the route. Stages `reach → grasp → route → place`.
+    `collisions_with_obstacle` counts steps the arm or the cube touches the wall (failure flag `collision`,
+    PLAN §7.4); also `route`, `final_object_error_m`, `min_object_error_m`, `drops`, `max_contact_force`,
+    `path_length_m`, `joint_jerk`.
+  - **Route detection** (`benchtop_sim.route`, pure): `WallFrame`, `RouteTracker`, `classify_route`,
+    `ROUTE_CODES`, `route_name`. Decided where the cube's centre last crossed the wall's centre line toward the
+    far side (interpolated): beyond the left end `left` (+y, the arm's left), beyond the right end `right`,
+    along the wall (over or through it) `none`; crossing back resets to `none`. Reported as the float metric
+    `route` = +1 / −1 / 0 (metrics are floats) and as `ObstaclePlaceTask.route`.
+  - **Oracles** (`benchtop_sim.carry_oracles`, test-only, true state): `StackOracle` (grasp, carry at 6 cm, jaws
+    turned to the blue cube's faces, release at 4 cm, rise 2.5 cm higher: at the carry height the open
+    fingertips graze the top of the stack) and `ObstacleOracle(side="left"|"right")` (jaw axis along the wall,
+    moving jaw toward the route's side, opening 35, carry at 3.5 cm around the end with 5.5 cm clearance; flips
+    the jaws if the grasp pose would put the wrist camera mount into the shoulder, which happens close to the
+    base).
+  - Docs: task cards `docs/reference/tasks/{stack,obstacle_place}.md` in the nav (the task index no longer says
+    more tasks are coming: all seven PLAN §6.2 tasks exist), API reference (`route`, both tasks,
+    `carry_oracles`), ARCHITECTURE "Fixtures" bullet, ADR-024.
+- Acceptance (MILESTONES S13): route detection correct for constructed trajectories — `test_route.py` (around
+  each end, straight through, over the top near an end, never crossing, crossings decided between steps not at
+  their ends, the ends belonging to the wall, the line counting as the near side, going back, only the latest
+  crossing counting, over after around, 200 random walks against a brute-force reading) and in MuJoCo through
+  the task (teleported cube paths around each end, over the top, and back) and in physics (the oracle by each
+  side reports its own route on every one of 100 seeds per region, with zero wall contacts).
+- Tests: `test_route.py`, `test_stack.py` (alignment just inside/at/outside the tolerance, diagonal vs
+  per-axis, 1.3 cm still balanced but off, the option, any yaw on top; hovering, sunk, tilted 15° vs 8°,
+  reversed, floating stack, blue cube on its side, side by side, held on top reaches `align` but not success,
+  drops over and away, base displacement, sampling), `test_obstacle_place.py` (goal positives and four
+  adversarial placements, held in the jaws, routes, collisions by the cube and by the arm, drops, stages,
+  layouts over 200 seeds per region with the straight line through the wall, the card's numbers matching the
+  constants), `test_stack_obstacle_env.py` (oracles, determinism, doing nothing; slow: random policies < 2%,
+  oracles 100/100 per region and per side). Gate: see below.
+- Measured (MuJoCo 4.0.1, this box): oracle over seeds 0–99: `stack` 100/100 in both regions (also 100/100
+  in distribution in a separate run); `obstacle_place` 100/100 per side per region, no wall contact. Step rate
+  (state only, median of 5 × 3,000 steps): `stack` 2,860/s, `obstacle_place` 3,045/s (`pick_place` 3,074/s in
+  the same run). `reset()` median 0.17 ms / 0.20 ms.
+- UI check: `mkdocs build --strict` and `tools/check_site.py` clean (40 pages, no external requests, landmarks in
+  place). Headless Chrome screenshot of `/reference/tasks/obstacle_place/` at 375 px inspected: the stage
+  chain wraps inside the table, no horizontal scroll; it caught stale geometry in the card's prose (fixed, and a
+  test now ties the card's numbers to the constants). No axe run: Playwright is still not in the dev group.
+- Dependencies added: none.
+- Next: S15 · Physical perturbations and regions (task lane, once S14 lands), with S18 and the grader and doctor
+  lanes as the runner's graph allows.
+- Blockers: none.
+- Notes for next session:
+  - Grader (S25+): convert `info["metrics"]["route"]` with `benchtop_sim.route.route_name` into
+    `EpisodeMetrics.route`; `collisions_with_obstacle` already matches "steps in contact with the obstacle".
+    `route_share` should count successful episodes only; a success over the wall has route `none`.
+  - Experts for P5 (M3): carry with the jaw axis along the wall (the gripper reaches 2 cm past the fixed
+    fingertip and up to 6 cm past the open moving one, but only ±1.6 cm across), pick the side at random from
+    the expert's own seeded generator for the 50/50 demo mix, and check the grasp pose for self-contact near the
+    base as `ObstacleOracle` does.
+  - `stack` experts: release with the TCP about 4 cm up and rise above the carry height before moving away.
+- Usage: stopped early due to usage limit? no.
 
 ### S14 · Visual perturbations — DONE
 - Date (IST): 2026-12-01 09:08–(landing) (lane 3, in parallel with S12 in lane 1 and S34 in lane 2).
