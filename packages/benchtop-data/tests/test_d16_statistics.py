@@ -50,7 +50,9 @@ def test_fresh_statistics_pass(fresh: DoctorDataset) -> None:
 
 
 def test_statistics_from_before_episodes_were_deleted_are_stale(fresh: DoctorDataset) -> None:
-    trimmed = replace(fresh, episodes=fresh.episodes[:9])  # three episodes deleted, stats.json left alone
+    kept = fresh.episodes[:9]  # three episodes deleted (info.json updated), stats.json left alone
+    frames = sum(e.length for e in kept)
+    trimmed = replace(fresh, episodes=kept, declared_episodes=9, declared_frames=frames)
     (finding,) = _findings(trimmed)
     assert finding.severity is Severity.WARNING
     assert finding.title == "The statistics do not match the data"
@@ -61,6 +63,27 @@ def test_statistics_from_before_episodes_were_deleted_are_stale(fresh: DoctorDat
     assert "relative actions" in finding.detail  # action stats may differ on purpose
     assert "--operation.type recompute_stats" in finding.fix
     assert finding.docs_url.endswith("#d16")
+
+
+def test_statistics_of_data_files_that_are_missing_are_not_called_stale(fresh: DoctorDataset) -> None:
+    """info.json declares 12 episodes but the files hold 9 (D1): the statistics may be the right ones."""
+    report = run_checks(replace(fresh, episodes=fresh.episodes[:9]), only=["D16"])
+    (finding,) = report.findings
+    assert finding.severity is Severity.INFO
+    assert finding.title == "The statistics describe other data than the files hold"
+    assert "hold 9 episodes and" in finding.detail
+    assert "declares 12 and" in finding.detail
+    assert "(see D1)" in finding.detail
+    assert "restore the missing data files first" in finding.fix
+    assert report.score == 100
+
+
+def test_a_hub_dataset_is_told_the_recompute_is_local(fresh: DoctorDataset) -> None:
+    hub = _with(replace(fresh, repo_id="lab/so101_pick", path=None), {})
+    (finding,) = _findings(hub)
+    assert "--repo_id lab/so101_pick" in finding.fix
+    assert "rewrites only your local copy" in finding.fix
+    assert "local copy" not in _findings(_with(fresh, {}))[0].fix
 
 
 def test_an_edited_episode_makes_only_its_feature_stale(fresh: DoctorDataset) -> None:
