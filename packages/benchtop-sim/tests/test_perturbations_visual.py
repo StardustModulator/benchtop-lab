@@ -49,6 +49,7 @@ from benchtop_sim.perturbations.procedural import pattern, pattern_rgb
 from benchtop_sim.perturbations.textures import TEXTURE_LEVELS, TEXTURE_SEED, free_object_geoms
 from benchtop_sim.scene import FRONT_CAMERA, WRIST_CAMERA
 from benchtop_sim.tasks import TASKS, make_task
+from benchtop_sim.testing import changed_model_fields, model_arrays
 from benchtop_sim.units import LEROBOT_MAX, LEROBOT_MIN
 
 NO_JITTER = EnvConfig(cameras=(), camera_jitter_m=0.0)
@@ -65,31 +66,6 @@ def env_for(task: str, family: type[Perturbation] | None, severity: int, config:
 @functools.lru_cache(maxsize=4)
 def pristine_for(task: str, family: type[Perturbation], severity: int) -> mujoco.MjModel:
     return compile_scene(make_task(task).scene_spec(), family(severity))
-
-
-def array_fields(model: mujoco.MjModel) -> dict[str, npt.NDArray[Any]]:
-    fields = {name: getattr(model, name) for name in dir(model) if not name.startswith("_")}
-    arrays = {name: value for name, value in fields.items() if isinstance(value, np.ndarray)}
-    # Settings that are not arrays: physics options, statistics and every visual setting.
-    structs = {
-        "opt": model.opt,
-        "stat": model.stat,
-        **{
-            f"vis.{part}": getattr(model.vis, part)
-            for part in ("global_", "quality", "headlight", "map", "scale", "rgba")
-        },
-    }
-    for prefix, struct in structs.items():
-        for name in dir(struct):
-            value = getattr(struct, name)
-            if not name.startswith("_") and isinstance(value, int | float | np.ndarray):
-                arrays[f"{prefix}.{name}"] = np.asarray(value)
-    return arrays
-
-
-def changed_fields(model: mujoco.MjModel, reference: mujoco.MjModel) -> set[str]:
-    ours, theirs = array_fields(model), array_fields(reference)
-    return {name for name, value in ours.items() if not np.array_equal(value, theirs[name], equal_nan=True)}
 
 
 def hue_deg(rgb: Any) -> float:
@@ -148,14 +124,14 @@ def test_apply_model_writes_only_the_declared_fields(
     touched: set[str] = set()
     for seed in range(3):
         env.reset(seed=seed)
-        changed = changed_fields(env.model, pristine) - {"opt_timestep", "opt.timestep"}
+        changed = changed_model_fields(env.model, pristine) - {"opt_timestep", "opt.timestep"}
         assert changed <= set(family.model_fields), (
             f"{family.family} also wrote {changed - set(family.model_fields)}"
         )
         touched |= changed
         assert env.perturbation is not None
         env.perturbation.restore_model(env.model, env.perturbation.snapshot(pristine))
-        assert changed_fields(env.model, pristine) <= {"opt_timestep", "opt.timestep"}  # set by the env
+        assert changed_model_fields(env.model, pristine) <= {"opt_timestep", "opt.timestep"}  # set by the env
     reach_without_objects = task == "reach" and family is Textures
     assert touched or reach_without_objects, f"{family.family}:{severity} changed nothing on {task}"
 
@@ -173,7 +149,7 @@ def test_variants_add_elements_without_changing_existing_ones(
     counts = {"body": "nbody", "geom": "ngeom", "mat": "nmat", "tex": "ntex", "jnt": "njnt", "dof": "nv"}
     counts |= {"actuator": "nu", "cam": "ncam", "light": "nlight", "site": "nsite"}
     checked = 0
-    for name, value in array_fields(nominal).items():
+    for name, value in model_arrays(nominal).items():
         prefix = name.split("_")[0]
         if prefix not in counts or name in {"tex_data"}:
             continue
@@ -210,7 +186,7 @@ def test_episodes_do_not_leak_into_each_other(family: type[Perturbation], severi
     reused.reset(seed=2)
     fresh = BenchtopEnv(make_task("push"), NO_JITTER, perturbation=family(severity))
     fresh.reset(seed=2)
-    assert changed_fields(reused.model, fresh.model) <= {"opt_timestep", "opt.timestep"}
+    assert changed_model_fields(reused.model, fresh.model) <= {"opt_timestep", "opt.timestep"}
     assert dict(reused.perturbation.params) == dict(fresh.perturbation.params)  # type: ignore[union-attr]
     assert dict(reused.perturbation.params) != params_after_one  # type: ignore[union-attr]
     fresh.close()
