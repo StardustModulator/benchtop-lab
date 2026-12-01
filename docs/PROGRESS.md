@@ -187,7 +187,7 @@ Template for each entry (newest first):
 -->
 
 ### S16 · EnvHub exports for all tasks and M2 review — DONE
-- Date (IST): 2026-12-01 22:42 – 2026-12-02 (lane 1, one run).
+- Date (IST): 2026-12-01 22:42 – 2026-12-02 00:45 (lane 1, cut off by the cap with the gate running); 2026-12-02 02:02 – landing (lane 1: rebase onto S18 `9dc3bb0`, gate, land).
 - Branch / PR: `session/S16-envhub-exports` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - **Every task exported.** `benchtop_sim.envhub.export_all(root, overwrite=False) -> tuple[ExportResult, ...]`
@@ -222,7 +222,15 @@ Template for each entry (newest first):
   licences for all tasks ✓; `pick_place` conventions match the official Space's `LEROBOT_SIM` ✓ (test and
   guide); milestone review ✓ (reviewer pass over M2, below).
 - Tests: GATE_RESULTS
-- Reviewer: REVIEW_RESULTS
+- Reviewer: one `reviewer` pass over the S16 diff and the whole of M2 (with the ui-excellence checklist on the
+  CLI table and the guide). Must fix, all fixed in `fix(cli): S16 review`: `--overwrite` was suggested for
+  refusals it cannot resolve (now only for `envhub.ExportExistsError`, a `FileExistsError`); the export table
+  wrapped folder paths at narrow widths (Folder column dropped below 72 columns); the guide's differences and
+  `make_env_kwargs` example were unchecked prose (now asserted against our defaults and the Space's literals);
+  the card listed `time_to_success` as reported every step. Should fix taken: ARCHITECTURE "Metric sets",
+  guide header/code-span wording. Nits not taken are in Ideas (`reach` contact force, `commands.py` size).
+  After the rebase onto S18 the only change is the ADR number (S18 took ADR-029, so this record is ADR-030)
+  and the merged ARCHITECTURE Oracles/Experts bullets; no design change, so no second pass.
 - UI check: `benchtop envs export --all` with colour, `NO_COLOR` and 60 columns (table, glyphs, hints;
   tested without ANSI). `/guides/official-space/` built with `mkdocs build --strict`; headless Chrome
   screenshots at 375 px dark and 320 px light inspected: the first version's four-column "What differs"
