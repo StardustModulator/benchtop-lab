@@ -3,6 +3,16 @@
 """MuJoCo tasks, scenes, success checks, perturbations and scripted experts for the SO-101 arm."""
 
 from benchtop_sim.env import BenchtopEnv, EnvConfig
+from benchtop_sim.experts import (
+    CartesianPlanner,
+    ExpertError,
+    FSMExpert,
+    PickLiftExpert,
+    PlanError,
+    PushExpert,
+    ReachExpert,
+    make_expert,
+)
 from benchtop_sim.geometry import Pose
 from benchtop_sim.ik import AxisAlignment, DampedLeastSquaresIK, IKOptions, IKResult, IKTarget
 from benchtop_sim.kinematics import KinematicChain, so101_chain
@@ -35,8 +45,11 @@ __all__ = [
     "AxisAlignment",
     "BenchtopEnv",
     "CameraSpec",
+    "CartesianPlanner",
     "DampedLeastSquaresIK",
     "EnvConfig",
+    "ExpertError",
+    "FSMExpert",
     "IKOptions",
     "IKResult",
     "IKTarget",
@@ -46,10 +59,14 @@ __all__ = [
     "ObjectPose",
     "ObjectSpec",
     "ObstaclePlaceTask",
+    "PickLiftExpert",
     "PickLiftTask",
     "PickPlaceTask",
+    "PlanError",
     "Pose",
+    "PushExpert",
     "PushTask",
+    "ReachExpert",
     "ReachTask",
     "Region",
     "RngStreams",
@@ -66,6 +83,7 @@ __all__ = [
     "__version__",
     "ctrl_to_lerobot",
     "lerobot_to_ctrl",
+    "make_expert",
     "make_task",
     "so101_chain",
 ]
