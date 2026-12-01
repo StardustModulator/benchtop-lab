@@ -77,7 +77,13 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
-## Tasks: `push`, `pick_lift`, `pick_place` and `sort`
+## Routes around a wall
+
+::: benchtop_sim.route
+    options:
+      heading_level: 3
+
+## Tasks: `push`, `pick_lift`, `pick_place`, `sort`, `stack` and `obstacle_place`
 
 Each task's full card, generated from the same code, is under [Tasks](../tasks/index.md).
 
@@ -97,9 +103,21 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
     options:
       heading_level: 3
 
+::: benchtop_sim.tasks.stack
+    options:
+      heading_level: 3
+
+::: benchtop_sim.tasks.obstacle_place
+    options:
+      heading_level: 3
+
 ## Oracles for task tests
 
 ::: benchtop_sim.oracles
+    options:
+      heading_level: 3
+
+::: benchtop_sim.carry_oracles
     options:
       heading_level: 3
 
