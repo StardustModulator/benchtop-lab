@@ -379,8 +379,8 @@ moved at least `frozen.min_speed_deg` = 1.0° since the previous frame (other ro
 | The *name* camera stalls | warning | At least `frozen.min_run_frames` = 3 copies in a row while some joint travels `frozen.min_travel_deg` = 2.0° (other robots: `frozen.relative_travel` = 2% of its range) |
 | The *name* camera repeats frames | warning | More than `frozen.max_fraction` = 10% of the frames taken while the arm moves are copies: the camera delivers fewer frames than the dataset's fps (a 15 fps webcam in a 30 fps recording repeats every other frame) |
 | The *name* camera does not seem to see the arm | info | Its picture changes in fewer than `frozen.min_response` = 20% of the moving frames, so a copy cannot be told from a still scene; D15 leaves it out |
-
 | Too little arm motion to judge the *name* camera | info | The episodes with this camera's frames hold fewer than `frozen.min_moving_frames` = 30 moving frames |
+| The *name* frames and the joint rows disagree | info | The camera has another number of frames than the episode has joint rows (see D1 and D2); those episodes are not judged |
 
 D15 needs some motion to judge: when the arm moves in fewer than `frozen.min_moving_frames` frames in the
 whole dataset, D15 is skipped and says so. On a camera that rides on the arm (see D13) a close, plain surface can
@@ -439,7 +439,8 @@ real datasets.
 | Some episodes start from a shifted rest pose | warning | A persistent shift as above; the smaller side is named, with the joints and their shifts |
 | The rest pose drifts across the recording | info | A straight line through the episodes fits at least as well as any step, and rises by more than the limit |
 | The rest pose differs from the reference arm's | warning | Given a reference fingerprint, the dataset's median rest pose differs from it beyond the tolerance and its standard error |
-| The reference fingerprint has no joints in common with this dataset | info | The reference was measured on another robot |
+| The reference fingerprint is from another robot | info | Its `robot_type` differs from the dataset's, so the two are not compared |
+| The reference fingerprint has no joints in common with this dataset | info | The reference names other joints |
 
 To compare later recordings with a dataset you trust, save its fingerprint and pass it to the doctor:
 

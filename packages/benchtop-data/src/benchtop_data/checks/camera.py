@@ -208,8 +208,8 @@ class CameraCheck(Check):
             f"The {label} camera moved",
             detail=f"{evidence} A policy that learned positions from the usual view sees the scene in the "
             "wrong place.",
-            fix="fix the camera rigidly (a clamp or a printed mount) and re-record these episodes, or delete "
-            f"them: {delete}. If the change was deliberate "
-            "(to vary the viewpoint), keep them.",
+            fix="if the change was deliberate (to vary the viewpoint), keep them. Otherwise fix the camera "
+            "rigidly (a clamp or a printed mount) and re-record these episodes, or delete them: "
+            f"{delete}",
             episodes=list(moved),
         )

@@ -116,6 +116,10 @@ description: API reference for the benchtop_data package, the dataset doctor.
     options:
       heading_level: 3
 
+::: benchtop_data.changepoint
+    options:
+      heading_level: 3
+
 ## Camera measurements
 
 ::: benchtop_data.vision

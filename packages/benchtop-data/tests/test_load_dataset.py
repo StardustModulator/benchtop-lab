@@ -260,3 +260,25 @@ def test_measure_video_leaves_episodes_the_metadata_does_not_list() -> None:
     assert set(measured.episodes[0].cameras) == {"observation.images.front"}
     assert measured.episodes[0].cameras["observation.images.front"].n_frames == 2
     assert not measured.episodes[1].cameras
+    assert measured.unmeasured == (1,)
+
+
+def test_measure_video_never_reads_another_episodes_frames() -> None:
+    """meta/episodes lists 0 and 2 for data episodes 0–2: LeRobot would find episode 2 in row 1, so only
+    episode 0 (in its place) is measured; regression for an IndexError / wrong frames (S34 review)."""
+    measured = measure_video(cast("DatasetView", _ResizingView((0, 2))), synthetic_dataset(3, seed=3))
+    assert [bool(e.cameras) for e in measured.episodes] == [True, False, False]
+    assert measured.unmeasured == (1, 2)
+
+
+def test_vision_checks_say_why_no_frames_were_read() -> None:
+    from benchtop_core.compat import FeatureSpec
+
+    dataset = synthetic_dataset(3, seed=3)
+    camera = FeatureSpec("video", (8, 8, 3), ("height", "width", "channels"))
+    dataset = replace(dataset, features={**dataset.features, "observation.images.front": camera})
+    measured = measure_video(cast("DatasetView", _ResizingView((1, 2))), dataset)
+    assert not measured.has_video
+    for check in diagnose(measured, only=["D13", "D14", "D15"]).checks:
+        assert check.skipped_reason is not None
+        assert "meta/episodes does not list the episodes in order (see D1)" in check.skipped_reason
