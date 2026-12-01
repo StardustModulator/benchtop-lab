@@ -8,11 +8,13 @@ import math
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from benchtop_sim.regions import REGIONS, Sector, Workspace
+from benchtop_sim.tasks import TASKS, make_task
 from benchtop_sim.tasks.reach import REACH_WORKSPACE
 
 INNER = Sector(radius=(0.16, 0.28), yaw_deg=(-35.0, 35.0), height=(0.04, 0.14))
@@ -146,3 +148,98 @@ def test_reach_workspace_sits_in_front_of_the_arm_above_the_table() -> None:
     assert REACH_WORKSPACE.outer == OUTER
     assert REACH_WORKSPACE.outer.height[0] > 0  # never inside the table top
     assert REGIONS == ("in_distribution", "extrapolation")
+
+
+# ------------------------------------------------------------------------------- distance outside a region
+
+
+def _dense_sector_points(sector: Sector) -> npt.NDArray[np.float64]:
+    """A fine grid over the whole sector (boundaries included), for a brute-force nearest distance."""
+    r = np.linspace(*sector.radius, 41)
+    yaw = np.radians(np.linspace(*sector.yaw_deg, 181))
+    z = np.linspace(*sector.height, 21)
+    rr, yy, zz = np.meshgrid(r, yaw, z, indexing="ij")
+    return np.stack(
+        [sector.origin[0] + rr * np.cos(yy), sector.origin[1] + rr * np.sin(yy), zz], axis=-1
+    ).reshape(-1, 3)
+
+
+@settings(derandomize=True, max_examples=60, deadline=None)
+@given(
+    st.floats(-0.45, 0.45, allow_nan=False),
+    st.floats(-0.45, 0.45, allow_nan=False),
+    st.floats(-0.1, 0.3, allow_nan=False),
+)
+def test_sector_distance_matches_a_brute_force_nearest_point(x: float, y: float, z: float) -> None:
+    grid = _dense_sector_points(INNER)
+    brute = float(np.min(np.linalg.norm(grid - np.array([x, y, z]), axis=1)))
+    exact = INNER.distance((x, y, z))
+    assert exact <= brute + 1e-12  # the grid's points are in the sector, so never nearer than exact
+    assert brute - exact < 0.004  # and the grid is fine enough to come within 4 mm of it
+    assert (exact == 0.0) == INNER.contains((x, y, z))
+
+
+EDGE = math.radians(35.0)
+
+
+@pytest.mark.parametrize(
+    ("point", "expected"),
+    [
+        ((0.22, 0.0, 0.08), 0.0),  # inside
+        ((0.33, 0.0, 0.08), 0.05),  # beyond the outer radius
+        ((0.10, 0.0, 0.08), 0.06),  # in the inner hole
+        ((0.22, 0.0, 0.20), 0.06),  # above the height band
+        ((0.31, 0.0, 0.19), math.hypot(0.03, 0.05)),  # beyond the radius and above: Pythagoras
+        ((0.0, 0.0, 0.08), 0.16),  # on the axis: the inner radius in any direction
+        # Behind the arm: the nearest point is the inner end of a yaw edge.
+        (
+            (-0.2, 0.0, 0.08),
+            math.hypot(0.2 + 0.16 * math.cos(math.radians(35)), 0.16 * math.sin(math.radians(35))),
+        ),
+        ((0.22, 0.0), 0.0),  # a 2-D point ignores the height band
+    ],
+)
+def test_sector_distance_examples(point: tuple[float, ...], expected: float) -> None:
+    assert INNER.distance(point) == pytest.approx(expected, abs=1e-12)
+
+
+def test_distance_to_a_yaw_edge_is_perpendicular_when_the_foot_lies_on_it() -> None:
+    edge = math.radians(35)
+    foot = 0.22 * np.array([math.cos(edge), math.sin(edge)])
+    normal = np.array([-math.sin(edge), math.cos(edge)])
+    assert INNER.distance((*(foot + 0.03 * normal), 0.08)) == pytest.approx(0.03, abs=1e-12)
+
+
+@settings(derandomize=True, max_examples=40)
+@given(SEEDS)
+def test_distance_outside_is_zero_in_distribution_and_positive_in_the_ring(seed: int) -> None:
+    rng = np.random.default_rng(seed)
+    for _ in range(10):
+        assert WS.distance_outside(WS.sample("in_distribution", rng)) == 0.0
+        ring_point = WS.sample("extrapolation", rng)
+        assert WS.distance_outside(ring_point) == INNER.distance(ring_point) > 0.0
+        # The ring lies inside `outer`, so it is never farther out than outer's own extent allows.
+        assert WS.distance_outside(ring_point) <= math.hypot(0.33 + 0.28, 0.18)
+
+
+@pytest.mark.parametrize("task", sorted(TASKS))
+def test_every_task_starts_extrapolation_episodes_in_the_ring_and_others_in_distribution(task: str) -> None:
+    """In `extrapolation` something the task is about starts in the ring and nothing beyond `outer`."""
+    definition = make_task(task)
+    workspace: Workspace = definition.workspace  # type: ignore[attr-defined]
+    flat = workspace.outer.height[0] == workspace.outer.height[1]  # objects on the table: compare (x, y)
+
+    def where(pos: npt.NDArray[np.float64]) -> str | None:
+        return workspace.region_of(pos[:2] if flat else pos)
+
+    rng = np.random.default_rng(0)
+    farthest = 0.0
+    for _ in range(40):
+        ring = definition.sample_init(rng, "extrapolation").objects
+        regions = [where(np.asarray(pose.pos)) for pose in ring.values()]
+        assert "extrapolation" in regions, (task, regions)
+        assert None not in regions, (task, regions)
+        farthest = max(farthest, *(workspace.distance_outside(pose.pos) for pose in ring.values()))
+        inside = definition.sample_init(rng, "in_distribution").objects
+        assert all(where(np.asarray(pose.pos)) == "in_distribution" for pose in inside.values()), task
+    assert farthest > 0.02  # metres: the ring reaches clearly beyond the demonstrations
