@@ -33,6 +33,7 @@ from benchtop_sim.experts import (
     FSMExpert,
     PickLiftExpert,
     PlanError,
+    PlaybackExpert,
     PushExpert,
     ReachExpert,
     Trajectory,
@@ -239,6 +240,7 @@ def test_fsm_changes_phase_after_the_action_and_refuses_to_act_early() -> None:
         machine.act({}, {})
     machine.reset({}, {})
     assert machine.phase == "a"
+    assert repr(machine) == "_TwoPhase(phase='a', step=0)"
     assert machine.steps_for(1.5) == 45
     first = machine.act({}, {})
     assert machine.phase == "a"
@@ -325,8 +327,16 @@ def test_make_expert_reads_the_task_and_refuses_a_blind_environment() -> None:
         made_lift = make_expert(lift)
         assert isinstance(made_lift, PickLiftExpert)
         assert made_lift.lift_m == pytest.approx(0.10)
+        # A non-numeric required lift is not a height, so the script keeps the 7 cm grasp clearance.
+        object.__setattr__(lift.task_def, "min_lift_m", "high")
+        fallback = make_expert(lift)
+        assert isinstance(fallback, PickLiftExpert)
+        assert fallback.lift_m == pytest.approx(0.07)
+        reach.task = "push"
+        with pytest.raises(ExpertError, match="goal_radius_m"):
+            make_expert(reach)
         reach.task = "stack"
-        with pytest.raises(ExpertError, match="stack"):
+        with pytest.raises(ExpertError, match=r"stack.*cameras=\(\)"):
             make_expert(reach)
     finally:
         reach.close()
@@ -379,6 +389,118 @@ def test_push_keeps_a_short_inverse_kinematics_step_and_reaims_if_it_may() -> No
     held, stay = expert.tick(short, {})
     assert stay is None
     np.testing.assert_allclose(held, expert._action)
+
+
+def test_malformed_plans_name_the_field_and_a_line_that_leaves_the_workspace() -> None:
+    planner = CartesianPlanner(CHAIN)
+    with pytest.raises(ValueError, match="3 finite"):
+        planner.solve((0.2, 0.0))
+    with pytest.raises(ValueError, match="track_tolerance_m"):
+        CartesianPlanner(CHAIN, track_tolerance_m=0.0)
+    with pytest.raises(ValueError, match="shape"):
+        Trajectory(np.zeros(NUM_JOINTS))
+    with pytest.raises(ValueError, match="finite"):
+        Trajectory(np.full((1, NUM_JOINTS), math.nan))
+    with pytest.raises(ValueError, match="Tool positions"):
+        Trajectory(np.zeros((1, NUM_JOINTS)), np.zeros((1, 2)))
+    bare = Trajectory(np.ones((1, NUM_JOINTS)))
+    bare.pop()
+    with pytest.raises(RuntimeError, match="no planned"):
+        bare.last_position()
+    with pytest.raises(ValueError, match="3 finite"):
+        Trajectory.hold(np.zeros(NUM_JOINTS), 1, position=(0.1, 0.2))
+    with pytest.raises(ValueError, match="non-empty"):
+        SegmentPlayback([("", Trajectory(np.zeros((1, NUM_JOINTS))))])
+    with pytest.raises(ValueError, match="end_q"):
+        planner.interpolate_joints(HOME_Q, np.zeros(4), gripper=OPEN, steps=2)
+    solved = planner.solve((0.22, 0.0, 0.08), start_q=arm_radians(HOME_Q))
+    linear = planner.interpolate_joints(HOME_Q, solved.q, gripper=OPEN, steps=4, timing="linear")
+    np.testing.assert_allclose(linear.actions[-1][:5], np.rad2deg(solved.q), atol=1e-6)
+    _tip, rotation = CHAIN.site_pose(solved.q)
+    same = planner.interpolate_cartesian(
+        solved.lerobot(OPEN),
+        (0.23, 0.0, 0.08),
+        steps=3,
+        gripper=OPEN,
+        rotation=rotation,
+    )
+    assert len(same) == 3
+    with pytest.raises(PlanError, match="cannot reach"):
+        planner.interpolate_cartesian(HOME_Q, (2.0, 2.0, 2.0), steps=3, gripper=OPEN)
+
+
+def test_a_machine_rejects_a_bad_phase_a_bad_number_and_an_empty_hold() -> None:
+    class _Missing(FSMExpert):
+        start_phase: ClassVar[str] = "missing"
+        phases: ClassVar[tuple[str, ...]] = ("a",)
+
+        def on_reset(self, obs: Mapping[str, object], info: Mapping[str, object]) -> None:
+            del obs, info
+
+        def tick(
+            self, obs: Mapping[str, object], info: Mapping[str, object]
+        ) -> tuple[npt.NDArray[np.float64], str | None]:
+            del obs, info
+            return np.zeros(NUM_JOINTS), None
+
+    class _Short(_TwoPhase):
+        def tick(
+            self, obs: Mapping[str, object], info: Mapping[str, object]
+        ) -> tuple[npt.NDArray[np.float64], str | None]:
+            del obs, info
+            return np.zeros(3), None
+
+    class _Ghost(_TwoPhase):
+        def tick(
+            self, obs: Mapping[str, object], info: Mapping[str, object]
+        ) -> tuple[npt.NDArray[np.float64], str | None]:
+            del obs, info
+            return self.row, "ghost"
+
+    class _HoldEmpty(PlaybackExpert):
+        start_phase: ClassVar[str] = "hold"
+        phases: ClassVar[tuple[str, ...]] = ("hold",)
+
+        def script(
+            self, obs: Mapping[str, object], info: Mapping[str, object]
+        ) -> list[tuple[str, Trajectory]]:
+            del obs, info
+            return [("hold", Trajectory(np.zeros((1, NUM_JOINTS))))]
+
+    with pytest.raises(TypeError, match="start_phase"):
+        _Missing(CHAIN, fps=30, object_names=("cube",))
+    with pytest.raises(ValueError, match="positive finite"):
+        _TwoPhase(CHAIN, fps=cast("float", True), object_names=("cube",))
+    short = _Short(CHAIN, fps=30, object_names=("cube",))
+    short.reset({}, {})
+    with pytest.raises(RuntimeError, match="finite"):
+        short.act({}, {})
+    ghost = _Ghost(CHAIN, fps=30, object_names=("cube",))
+    ghost.reset({}, {})
+    with pytest.raises(RuntimeError, match="ghost"):
+        ghost.act({}, {})
+    empty = _HoldEmpty(CHAIN, fps=30, object_names=("cube",))
+    empty.reset({}, {})
+    with pytest.raises(RuntimeError, match="nothing to hold"):
+        empty.act({}, {})
+    with pytest.raises(ValueError, match="cube"):
+        PickLiftExpert(CHAIN, fps=30, object_names=("block",))
+    with pytest.raises(ValueError, match="grasp_height_m"):
+        PickLiftExpert(CHAIN, fps=30, object_names=("cube",), grasp_height_m=cast("float", "low"))
+    with pytest.raises(ValueError, match="attempts"):
+        PushExpert(CHAIN, fps=30, object_names=("cube", "goal"), attempts=cast("int", True))
+    with pytest.raises(ValueError, match="speed_mps"):
+        PushExpert(CHAIN, fps=30, object_names=("cube", "goal"), speed_mps=cast("float", "fast"))
+    with pytest.raises(ValueError, match="speed_mps"):
+        PushExpert(CHAIN, fps=30, object_names=("cube", "goal"), speed_mps=-1.0)
+    expert = PushExpert(CHAIN, fps=30, object_names=("cube", "goal"))
+    obs = _obs(HOME_Q, _pose(0.22, 0.0, 0.015), _pose(0.30, 0.0, 0.0))
+    expert.reset(obs, {})
+    tool = expert._tool.copy()
+    expert.on_enter("settle", obs, {})
+    np.testing.assert_allclose(expert._tool, tool)
+    expert.on_enter("retreat", obs, {})
+    assert expert._play.phase == "retreat"
 
 
 def test_experts_do_not_import_the_oracles_or_the_simulator() -> None:
