@@ -13,7 +13,7 @@ This module supports Benchtop Lab's own tests and is not a stable API; it is not
 from __future__ import annotations
 
 import hashlib
-from typing import TYPE_CHECKING, ClassVar, Final
+from typing import TYPE_CHECKING, Any, ClassVar, Final
 
 import numpy as np
 
@@ -36,8 +36,10 @@ __all__ = [
     "PROBE_CUBE",
     "JointSpaceOracle",
     "ProbeTask",
+    "changed_model_fields",
     "make_probe_env",
     "make_reach_env",
+    "model_arrays",
     "rollout_digests",
 ]
 
@@ -205,6 +207,42 @@ def rollout_digests(env: BenchtopEnv, seed: int, actions: Sequence[npt.ArrayLike
         if terminated or truncated:
             break
     return digests
+
+
+def model_arrays(model: mujoco.MjModel) -> dict[str, npt.NDArray[Any]]:
+    """Every numeric field of a model by name: its arrays and the settings of `opt`, `stat` and `vis.*`.
+
+    Tests compare two models field by field with it (`changed_model_fields`); scalar settings come back as
+    0-d arrays under dotted names such as `"stat.meaninertia"`.
+
+    Args:
+        model: A compiled model.
+
+    Returns:
+        `{field name: array}` (views of the model's arrays; copy them to keep a snapshot).
+    """
+    fields = {name: getattr(model, name) for name in dir(model) if not name.startswith("_")}
+    arrays = {name: value for name, value in fields.items() if isinstance(value, np.ndarray)}
+    structs = {
+        "opt": model.opt,
+        "stat": model.stat,
+        **{
+            f"vis.{part}": getattr(model.vis, part)
+            for part in ("global_", "quality", "headlight", "map", "scale", "rgba")
+        },
+    }
+    for prefix, struct in structs.items():
+        for name in dir(struct):
+            value = getattr(struct, name)
+            if not name.startswith("_") and isinstance(value, int | float | np.ndarray):
+                arrays[f"{prefix}.{name}"] = np.asarray(value)
+    return arrays
+
+
+def changed_model_fields(model: mujoco.MjModel, reference: mujoco.MjModel) -> set[str]:
+    """Names (as in `model_arrays`) of the fields whose values differ bitwise between two models."""
+    ours, theirs = model_arrays(model), model_arrays(reference)
+    return {name for name, value in ours.items() if not np.array_equal(value, theirs[name], equal_nan=True)}
 
 
 def _digest(obs: Mapping[str, object]) -> str:
