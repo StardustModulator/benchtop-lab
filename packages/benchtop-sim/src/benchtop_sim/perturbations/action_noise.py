@@ -18,9 +18,10 @@ enough to spoil an open-loop grasp of a 3 cm cube. The test-only oracles of `pic
 `pick_place` and `sort` solve 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3 (all 20
 nominally); `tests/test_perturbations_oracles.py` pins these numbers.
 
-The environment clips the noisy targets to the joint limits, as a real servo refuses to go further, so a
-target at a limit is only ever pushed back inside. The noise comes from its own generator, split off the
-episode's `perturbation` stream, so it is the same for the same seed and actions.
+A target beyond a joint limit is first clipped to the limit (a servo commanded past its stop sits at the
+stop), then noised; the environment clips the noisy target to the limits again, so a target at or beyond a
+limit is only ever pushed back inside, never stuck there without noise. The noise comes from its own
+generator, split off the episode's `perturbation` stream, so it is the same for the same seed and actions.
 """
 
 from __future__ import annotations
@@ -33,7 +34,7 @@ import numpy.typing as npt
 
 from benchtop_sim.perturbations.base import Band, Perturbation
 from benchtop_sim.so101 import NUM_JOINTS
-from benchtop_sim.units import CTRL_MAX, CTRL_MIN
+from benchtop_sim.units import CTRL_MAX, CTRL_MIN, LEROBOT_MAX, LEROBOT_MIN
 
 __all__ = ["ACTION_NOISE_BANDS", "GRIPPER_UNITS_PER_DEG", "ActionNoise"]
 
@@ -71,7 +72,7 @@ class ActionNoise(Perturbation):
         self._params.update(sigma_deg=self._sigma)
 
     def apply_step(self, action: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
-        """Return `action` plus fresh noise (a new array; `action` is not changed).
+        """Return `action` clipped to the joint range plus fresh noise (a new array; `action` is unchanged).
 
         Raises:
             RuntimeError: If `reset()` has not been called (there is no noise level yet).
@@ -81,4 +82,5 @@ class ActionNoise(Perturbation):
                 f"{self!r}.apply_step() before reset(): the noise level is drawn per episode. "
                 "Pass the perturbation to BenchtopEnv, which resets it, or call reset(rng) first."
             )
-        return action + self._noise.normal(0.0, self._sigma, NUM_JOINTS) * _SCALE
+        target = np.clip(action, LEROBOT_MIN, LEROBOT_MAX)
+        return target + self._noise.normal(0.0, self._sigma, NUM_JOINTS) * _SCALE
