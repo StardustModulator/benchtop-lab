@@ -192,6 +192,7 @@ nav:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md
       - Record demonstrations: guides/demonstrations.md
+      - The official SO-101 Space: guides/official-space.md
   - Reference:
       - reference/index.md
       - Command line: reference/cli.md
