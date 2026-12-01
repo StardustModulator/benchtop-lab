@@ -494,13 +494,23 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     one camera at a time through `benchtop_core.compat` (`DatasetView.camera_frames`), and each frame is reduced
     at once to a few numbers and a small background plate (`benchtop_data.vision.CameraTrack`), so memory stays
     flat. Without frames D13–D15 are skipped with the reason and the flag to pass.
+  - **Cameras on the arm** (a name containing a word of `camera.arm_mounted`): their view moves with the arm,
+    so D13 leaves them out, D14 does not judge their frame-to-frame exposure or single-frame blur and reports
+    their brightness and focus between episodes as info, and D15 reports their stalls and repeats as info. D13
+    judges a camera pose only when the agreeing features cover `camera.min_spread` = 25% of a 4 × 4 grid
+    (one moved object is not a moved camera) and falls back to the second or third episode as the reference.
   - **D17 signature**: per arm joint, the episode's *rest pose* (the median over the frames before any arm joint
     leaves its first value by `calibration.rest_deg`), read from the state (the action without one). Within a
     dataset D17 looks for one persistent shift: the least-absolute-deviation change point over episodes in
     recording order, with at least `calibration.min_episodes` = 5 episodes on each side, a change larger than
     `calibration.max_shift_deg` = 2° held by 90% of each side, and at least `calibration.min_z` = 5 standard
-    errors (spread from the larger of the within-side and successive-difference estimates). On null data with
-    starts varying ±3° the false-positive rate is ≤ 0.4% at 10 episodes and about 0 from 20. A reference
+    errors (spread from the larger of the within-side and successive-difference estimates). A steady drift is
+    not a step: where a Theil–Sen line through the episodes fits each moved joint at least as well as the step,
+    no step is claimed, and a drift (the line's rise beyond the limit and `min_z` standard errors, from the
+    largest of three robust spreads) is an info. On null data with starts varying ±3° D17 claims a step or a
+    drift in 8 of 2000 seeded datasets of 10 episodes (0.4%) and 1 of 2000 of 20 (0.05%);
+    `test_null_false_positive_rate_backs_adr_023` re-runs this. The step stays a warning (not an info until
+    S36): its evidence bar is high and a mixed calibration is a real defect. A reference
     fingerprint (`CalibrationFingerprint` v1, `calibration-fingerprint.schema.json`: per joint `rest`,
     `spread`, `episodes`) is compared by medians and their standard errors. The finding says that a changed
     starting habit looks the same, and that recalibrating only the follower is invisible to joint data.
