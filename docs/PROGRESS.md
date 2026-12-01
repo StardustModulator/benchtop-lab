@@ -236,6 +236,19 @@ Template for each entry (newest first):
   after the rebase (`test-runner`): default 3101/3101 (S14's perturbation tests now also cover `stack` and
   `obstacle_place`), coverage 98.67%; render 31/31; slow 45 passed, 1 skipped (spike B needs `accelerate`);
   `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site` (40 pages) clean.
+- Cross-review (grok, after the rebase): CHANGES, 1 Must fix, 4 Should fix, 3 nits, all done. Must fix: a
+  stack whose blue cube has sunk into the table (or fallen below it) no longer counts: `seated()` now needs
+  the base's lowest point within `BASE_ON_TABLE_M` (2 mm) of the table top on both sides, as ADR-026 says;
+  tests sink a stack 3 mm and 1 cm. Should fix: the oracle helpers moved verbatim to the internal
+  `benchtop_sim/_oracle_geometry.py`, so `carry_oracles` no longer imports `oracles`' private names
+  (`oracles.py` keeps them as private aliases; new `test_oracle_geometry.py` covers the box-avoiding jaw
+  turn); a table test of every part of `seated()` (the blue cube's tilt included) and a stack tilted 15°;
+  the S25 note fixed (every success is `left` or `right`); light and dark screenshots of both task cards at
+  1280 px inspected (clean; stage chains and code chips legible in both themes). Nits: `obstacle_place`
+  stages tested through `place`; the drop definition says releasing against the wall is not a drop (it is a
+  collision); `WALL_HALF_EXTENTS[1]` names the wall's half-length. Gate after the fixes (`test-runner`):
+  default 3117/3117, coverage 98.67%; render 31/31; slow 45 passed, 1 skipped (spike B); `ruff`, `mypy
+  --strict`, import-linter, `mkdocs build --strict` and `check_site` clean.
 - Dependencies added: none.
 - Next: S15 · Physical perturbations and regions (task lane), with S18 and the grader and doctor
   lanes as the runner's graph allows.
