@@ -127,6 +127,17 @@ class EnvConfig:
         object.__setattr__(self, "camera_jitter_m", float(self.camera_jitter_m))
 
 
+def _perturbed_action(perturbation: Perturbation, action: npt.ArrayLike) -> npt.NDArray[np.float64]:
+    """Pass a validated action through the perturbation's `apply_step` and check what comes back."""
+    changed = np.asarray(perturbation.apply_step(np.asarray(action, dtype=np.float64)), dtype=np.float64)
+    if changed.shape != (NUM_JOINTS,) or not np.all(np.isfinite(changed)):
+        raise RuntimeError(
+            f"{perturbation!r}.apply_step() returned {changed!r}, not {NUM_JOINTS} finite joint targets. "
+            "The policy's action was valid; this is a bug in the perturbation."
+        )
+    return changed
+
+
 def _is_int(value: object) -> TypeGuard[int]:
     return isinstance(value, int | np.integer) and not isinstance(value, bool)
 
@@ -335,7 +346,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         if target.shape != (NUM_JOINTS,):
             raise ValueError(f"An action must have shape ({NUM_JOINTS},), got {target.shape}.")
         if self.perturbation is not None:
-            target = lerobot_to_ctrl(self.perturbation.apply_step(np.asarray(action, dtype=np.float64)))
+            target = lerobot_to_ctrl(_perturbed_action(self.perturbation, action))
         self._data.ctrl[:NUM_JOINTS] = target
         mujoco.mj_step(self._model, self._data, nstep=self.substeps)
         # mj_step leaves positions, sites and contacts from before its last integration; recompute them so

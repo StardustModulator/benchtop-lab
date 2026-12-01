@@ -6,7 +6,8 @@ The variant adds a few procedural textures (see `benchtop_sim.perturbations.proc
 fixed seed when the variant is built, so every run sees the same pixels) and a material for each. Each
 episode then picks one table material and gives it a colour, and picks one pattern for every movable
 object. Object patterns only darken the object's own colour in places, so a red cube stays a red cube:
-instructions that name colours stay true.
+instructions that name colours stay true. They are drawn large (half a pattern per face, with MuJoCo's
+default shine) so that they still show on a cube a few pixels wide in a 96 px image.
 
 | Severity | Table patterns (contrast) | Table colour | Object patterns (contrast) |
 | --- | --- | --- | --- |
@@ -42,6 +43,7 @@ TEXTURE_SEED: Final[int] = 20261201
 _TABLE_SIZE: Final[int] = 256
 _OBJECT_SIZE: Final[int] = 64
 _TABLE_REPEAT: Final[tuple[float, float]] = (2.5, 2.5)  # tiles per metre of table
+_OBJECT_REPEAT: Final[tuple[float, float]] = (0.5, 0.5)  # half a texture per face: coarse enough to show
 _NOMINAL_GREY: Final[tuple[float, float, float, float]] = (0.5, 0.5, 0.5, 1.0)  # MuJoCo's default rgba
 
 _SURFACES: Final[tuple[tuple[float, float, float], ...]] = (
@@ -85,13 +87,31 @@ TEXTURE_LEVELS: Final[dict[int, TextureLevel]] = {
 
 
 def free_object_geoms(model: mujoco.MjModel) -> tuple[int, ...]:
-    """Geoms of the bodies that have a free joint: the task's movable objects (the arm has hinges only)."""
+    """Find the geoms of the task's movable objects: the bodies with a free joint (the arm has hinges only).
+
+    Args:
+        model: A compiled scene.
+
+    Returns:
+        Their geom ids, in model order.
+    """
     bodies = {int(model.jnt_bodyid[j]) for j in np.flatnonzero(model.jnt_type == mujoco.mjtJoint.mjJNT_FREE)}
     return tuple(int(g) for g in range(model.ngeom) if int(model.geom_bodyid[g]) in bodies)
 
 
 def hex_colour(rgb: FloatArray | tuple[float, ...]) -> str:
-    """Format an RGB colour in `[0, 1]` as `#rrggbb` (for `params`)."""
+    """Format a colour for `params`.
+
+    Args:
+        rgb: Red, green and blue in `[0, 1]` (values outside are clipped; a fourth value is ignored).
+
+    Returns:
+        The colour as `#rrggbb`.
+
+    Examples:
+        >>> hex_colour((1.0, 0.5, 0.0))
+        '#ff8000'
+    """
     values = np.clip(np.asarray(rgb, dtype=np.float64)[:3], 0.0, 1.0)
     return "#" + "".join(f"{round(float(v) * 255):02x}" for v in values)
 
@@ -143,11 +163,12 @@ class Textures(Perturbation):
                 material = spec.add_material(
                     name=_name(kind, index),
                     rgba=_NOMINAL_GREY,
-                    specular=0.1,
-                    shininess=0.1,
+                    # The table keeps its own matte finish; objects keep MuJoCo's default shine.
+                    specular=0.1 if kind == "table" else 0.5,
+                    shininess=0.1 if kind == "table" else 0.5,
                     reflectance=0.0,
                     texuniform=kind == "table",
-                    texrepeat=_TABLE_REPEAT if kind == "table" else (1.0, 1.0),
+                    texrepeat=_TABLE_REPEAT if kind == "table" else _OBJECT_REPEAT,
                 )
                 material.textures[mujoco.mjtTextureRole.mjTEXROLE_RGB] = texture.name
 

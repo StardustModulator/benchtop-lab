@@ -543,14 +543,20 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      of several variants per severity: `textures` compiles every pattern of its severity as its own material
      and picks one per episode through `geom_matid` and `mat_rgba`; `distractors` compiles its bodies once and
      moves and recolours them through `body_pos`, `body_quat` and `geom_rgba`. A model swap per episode would
-     need a new renderer context each time. Variants are cached (8 most recent; models are large) and the
-     compile is paid once per process, outside `reset()`. Textures are procedural (seeded NumPy patterns
+     need a new renderer context each time. Variants are cached per (scene, class, family, severity): the 3
+     most recent, about 135 MB of memory held after their envs close, which a suite runner working through
+     one task at a time reuses; the compile (~0.5 s) is paid outside `reset()`. Textures are procedural (seeded NumPy patterns
      uploaded as texture data); no image files.
   4. **Distractors are visual only** (no joints, no collisions, zero mass) and are placed on the table, in the
      `front` camera's central view and clear of every task object. Physical clutter would change reachability
      and contacts, which is a different question from "does the policy look at the right thing?". Object
      textures only modulate the object's brightness, so colours named in instructions stay true; `camera_pose`
-     moves fixed scene cameras only (the wrist camera rides on the gripper).
+     moves fixed scene cameras only (the wrist camera rides on the gripper), by 2–5 cm and 3–8° as PLAN §6.4
+     says, in adjacent bands per severity so that even severity 1 clearly exceeds the ±1 cm nominal jitter.
+  5. **Severity 3 of `distractors` adds a look-alike** of the first task object (same shape and size, hue
+     6–15° off) next to two unrelated objects. PLAN §6.4 says "1 to 3 unrelated objects"; a near-twin is
+     the hardest visual distraction a policy meets on a real bench (two red-ish blocks), and severities 1
+     and 2 stay unrelated. Reports name the family and severity, so results remain comparable.
 - Consequences: Tests can hold every visual family to a strict contract: the physical trajectory is bitwise
   identical under the same actions, `apply_model` writes nothing outside `model_fields`, variants only append
   prefixed (`perturbation_`) elements, and segmentation and depth images are unchanged by lighting and

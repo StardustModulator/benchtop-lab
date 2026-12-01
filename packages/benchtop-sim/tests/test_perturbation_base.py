@@ -149,15 +149,26 @@ def test_variants_compile_once_and_hand_out_independent_copies(monkeypatch: pyte
     assert len(calls) == 3
 
 
+def test_subclasses_with_the_same_family_get_their_own_variant() -> None:
+    class Plainer(Textures):
+        def edit_spec(self, spec: mujoco.MjSpec, scene: SceneSpec) -> None:
+            del spec, scene  # same family and severity, but adds nothing
+
+    scene = make_task("reach").scene_spec()
+    assert Plainer(2).variant_key == Textures(2).variant_key
+    assert compile_scene(scene, Plainer(2)).nmat == scene.build().nmat
+    assert compile_scene(scene, Textures(2)).nmat > scene.build().nmat
+
+
 def test_the_variant_cache_is_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
     clear_variant_cache()
     monkeypatch.setattr(base_module, "_VARIANT_CACHE_SIZE", 2)
     scene = make_task("reach").scene_spec()
     for severity in SEVERITIES:
         compile_scene(scene, Textures(severity))
-    assert [key[1] for key in base_module._VARIANTS] == [("textures", 2), ("textures", 3)]
+    assert [key[2] for key in base_module._VARIANTS] == [("textures", 2), ("textures", 3)]
     compile_scene(scene, Textures(2))  # a hit moves the entry to the back
-    assert [key[1] for key in base_module._VARIANTS] == [("textures", 3), ("textures", 2)]
+    assert [key[2] for key in base_module._VARIANTS] == [("textures", 3), ("textures", 2)]
     clear_variant_cache()
 
 
@@ -235,6 +246,20 @@ def test_env_passes_each_action_through_apply_step_in_lerobot_units() -> None:
     assert len(recorder.actions) == 1  # invalid actions are rejected before the perturbation sees them
     env.close()
     plain.close()
+
+
+def test_a_broken_apply_step_is_blamed_on_the_perturbation_not_the_policy() -> None:
+    class Broken(Perturbation):
+        family: ClassVar[str] = "broken"
+
+        def apply_step(self, action: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
+            return np.append(action, np.nan)
+
+    env = BenchtopEnv(make_task("reach"), STATE_ONLY, perturbation=Broken())
+    env.reset(seed=0)
+    with pytest.raises(RuntimeError, match=r"Broken\(severity=1\)\.apply_step\(\) returned .*perturbation"):
+        env.step(np.zeros(6, dtype=np.float32))
+    env.close()
 
 
 def test_env_rejects_objects_that_are_not_perturbations() -> None:
