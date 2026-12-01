@@ -243,7 +243,7 @@ Template for each entry (newest first):
 - Notes for next session:
   - Grader (S25+): convert `info["metrics"]["route"]` with `benchtop_sim.route.route_name` into
     `EpisodeMetrics.route`; `collisions_with_obstacle` already matches "steps in contact with the obstacle".
-    `route_share` should count successful episodes only; a success over the wall has route `none`.
+    `route_share` should count successful episodes only; every success is already `left` or `right`.
   - Experts for P5 (M3): carry with the jaw axis along the wall (the gripper reaches 2 cm past the fixed
     fingertip and up to 6 cm past the open moving one, but only ±1.6 cm across), pick the side at random from
     the expert's own seeded generator for the 50/50 demo mix, and check the grasp pose for self-contact near the

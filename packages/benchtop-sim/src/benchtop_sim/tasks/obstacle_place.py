@@ -33,7 +33,8 @@ the far side (route `left` or `right`); `place` on success. Each stage counts on
 to `collisions_with_obstacle` and reports the failure flag `collision` (contact is read once per control
 step, so a bump that begins and ends within one step's physics substeps is not counted). A drop is the jaws
 letting go of the grasped cube in the air with its centre outside the goal circle; it adds one to `drops`
-and reports `dropped` for that step. Setting the cube down first is not a drop.
+and reports `dropped` for that step. Setting the cube down first is not a drop, and neither is letting go
+while the cube touches anything but the arm, the wall included (that contact already counts as a collision).
 
 **Metrics** (after every step; the final step's values describe the episode): `route`,
 `collisions_with_obstacle`, `final_object_error_m` (the cube's centre to the goal's centre in the table plane

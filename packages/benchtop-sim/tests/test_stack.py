@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import mujoco
 import numpy as np
@@ -23,10 +24,12 @@ from benchtop_sim.tasks._box import CUBE_HALF_DIAGONAL
 from benchtop_sim.tasks._shared import CUBE_HALF_EDGE, horizontal_distance
 from benchtop_sim.tasks.stack import (
     BASE_CUBE,
+    BASE_ON_TABLE_M,
     MAX_TILT_DEG,
     SEAT_TOLERANCE_M,
     STACK_WORKSPACE,
     TOP_CUBE,
+    StackPose,
     flat_tilt_deg,
     stack_check,
     stack_pose,
@@ -209,6 +212,63 @@ def test_a_stack_floating_off_the_table_does_not_count(bench: Bench) -> None:
     pose = stack_pose(bench.model, bench.data, TOP, BASE)
     assert pose.touching
     assert pose.base_clearance_m > 0.009
+    assert not bench.succeeds_after_settling()
+
+
+@pytest.mark.parametrize("sink", [0.003, 0.01])
+def test_a_stack_sunk_into_the_table_does_not_count(bench: Bench, sink: float) -> None:
+    # Tunnelling never counts (PLAN §6.3): the blue cube must stand on the table, not in it.
+    set_object_pose(bench.model, bench.data, BASE, (BASE_AT[0], BASE_AT[1], BASE_AT[2] - sink))
+    bench.on_base(dz=-sink)
+    pose = stack_pose(bench.model, bench.data, TOP, BASE)
+    assert pose.touching
+    assert pose.base_clearance_m < -BASE_ON_TABLE_M
+    assert not pose.seated()
+    assert not bench.succeeds_after_settling()
+
+
+SEATED_POSE = StackPose(
+    offset_m=0.0, height_m=2 * H, top_tilt_deg=0.0, base_tilt_deg=0.0, base_clearance_m=0.0, touching=True
+)
+
+
+@pytest.mark.parametrize(
+    ("change", "seated"),
+    [
+        ({}, True),
+        ({"touching": False}, False),
+        ({"height_m": 2 * H + SEAT_TOLERANCE_M - 1e-6}, True),
+        ({"height_m": 2 * H - SEAT_TOLERANCE_M - 1e-4}, False),
+        ({"top_tilt_deg": MAX_TILT_DEG}, True),
+        ({"top_tilt_deg": 15.0}, False),
+        ({"base_tilt_deg": MAX_TILT_DEG}, True),
+        ({"base_tilt_deg": 15.0}, False),
+        ({"base_clearance_m": BASE_ON_TABLE_M}, True),
+        ({"base_clearance_m": -BASE_ON_TABLE_M}, True),
+        ({"base_clearance_m": BASE_ON_TABLE_M + 1e-4}, False),
+        ({"base_clearance_m": -BASE_ON_TABLE_M - 1e-4}, False),
+    ],
+)
+def test_each_part_of_seated_matters(change: dict[str, float | bool], seated: bool) -> None:
+    pose = replace(SEATED_POSE, **change)  # type: ignore[arg-type]
+    assert pose.seated() is seated
+
+
+def test_a_blue_cube_tilted_15_degrees_is_not_a_base(bench: Bench) -> None:
+    # Tilt the whole stack 15 degrees about the blue cube's lowest edge: the cubes still touch face to face,
+    # but neither lies flat, so it is not a stack.
+    angle = math.radians(15.0)
+    pivot = np.array([BASE_AT[0], BASE_AT[1] - H, BASE_AT[2] - H])
+    rot = np.array([[1, 0, 0], [0, math.cos(angle), -math.sin(angle)], [0, math.sin(angle), math.cos(angle)]])
+    quat = tilt("x", 15.0)
+    for name, centre in ((BASE, BASE_AT), (TOP, (BASE_AT[0], BASE_AT[1], SEATED_Z))):
+        moved = pivot + rot @ (np.asarray(centre) - pivot)
+        set_object_pose(bench.model, bench.data, name, tuple(moved), quat)
+    pose = stack_pose(bench.model, bench.data, TOP, BASE)
+    assert pose.touching
+    assert pose.base_tilt_deg == pytest.approx(15.0, abs=1e-6)
+    assert abs(pose.base_clearance_m) <= BASE_ON_TABLE_M
+    assert not pose.seated()
     assert not bench.succeeds_after_settling()
 
 
