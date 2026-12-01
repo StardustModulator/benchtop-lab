@@ -9,10 +9,11 @@ A perturbation belongs to a *family* (`lighting`, `camera_pose`, ...) and has a 
    edit the scene's `mujoco.MjSpec` once. `compile_scene` caches the compiled variant per (scene, family,
    severity), so the compile cost is paid once per process and never inside `reset()`.
 2. **Reset** (`restore_model`, `reset`, `apply_model`): before every episode each `MjModel` field the family
-   lists in `model_fields` is copied back from a pristine model; then `apply_model` draws this episode's
-   parameters from the episode's own `perturbation` random stream and edits those fields in place. Nothing
-   leaks from one episode into the next, and since the stream is separate, a seed's object placement, joint
-   noise, camera jitter and instruction are the same with or without a perturbation.
+   lists in `model_fields` is copied back from a snapshot taken when the environment was built; then
+   `apply_model` draws this episode's parameters from the episode's own `perturbation` random stream and
+   edits those fields in place. Nothing leaks from one episode into the next, and since the stream is
+   separate, a seed's object placement, joint noise, camera jitter and instruction are the same with or
+   without a perturbation.
 3. **Step** (`apply_step`): step-level families (`action_noise`, `latency`) transform each action.
 
 `model_fields` is a contract: a family writes those fields and nothing else, and tests compare every
@@ -60,7 +61,7 @@ NAME_PREFIX: Final[str] = "perturbation_"
 ParamValue = float | int | str
 """Type of one recorded episode parameter (see `Perturbation.params`)."""
 
-_VARIANT_CACHE_SIZE: Final[int] = 32
+_VARIANT_CACHE_SIZE: Final[int] = 8  # a compiled SO-101 scene holds tens of megabytes
 _VARIANTS: OrderedDict[tuple[SceneSpec, tuple[object, ...]], mujoco.MjModel] = OrderedDict()
 
 
@@ -182,7 +183,7 @@ class Perturbation(ABC):
 
         Called after the task has placed its objects and `mj_forward` has run, so `data` holds the
         episode's initial state (read it, do not change it). Write only the fields in `model_fields`; they
-        were just restored from the pristine model.
+        were just restored from the snapshot.
 
         Args:
             model: The environment's model.
@@ -190,15 +191,28 @@ class Perturbation(ABC):
             rng: The episode's `perturbation` random stream.
         """
 
-    def restore_model(self, model: mujoco.MjModel, pristine: mujoco.MjModel) -> None:
-        """Copy every field in `model_fields` back from `pristine`, undoing the last `apply_model`.
+    def snapshot(self, model: mujoco.MjModel) -> dict[str, npt.NDArray[np.generic]]:
+        """Copy the fields in `model_fields` (taken once, from the untouched model, to restore from later).
+
+        Only the declared fields are copied: a whole `MjModel` of the SO-101 scene is tens of megabytes.
+
+        Args:
+            model: A model no perturbation has touched yet.
+
+        Returns:
+            `{field name: copy of the array}`.
+        """
+        return {name: model_field(model, name).copy() for name in self.model_fields}
+
+    def restore_model(self, model: mujoco.MjModel, snapshot: Mapping[str, npt.NDArray[np.generic]]) -> None:
+        """Write every field in `model_fields` back from `snapshot`, undoing the last `apply_model`.
 
         Args:
             model: The environment's model.
-            pristine: An untouched copy of the same compiled model.
+            snapshot: What `snapshot` returned for the untouched model.
         """
         for name in self.model_fields:
-            model_field(model, name)[...] = model_field(pristine, name)
+            model_field(model, name)[...] = snapshot[name]
 
     def apply_step(self, action: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """Transform one action (six joint targets in LeRobot units) before the arm receives it.
@@ -237,7 +251,7 @@ def model_field(model: mujoco.MjModel, name: str) -> npt.NDArray[np.generic]:
 def compile_scene(scene: SceneSpec, perturbation: Perturbation | None = None) -> mujoco.MjModel:
     """Compile `scene`, including the perturbation's spec edits when its family builds a variant.
 
-    Variants are compiled once and cached per `(scene, perturbation.variant_key)` (the 32 most recently
+    Variants are compiled once and cached per `(scene, perturbation.variant_key)` (the 8 most recently
     used); every call returns a fresh copy, so callers may edit their model in place.
 
     Args:

@@ -20,7 +20,6 @@
 
 from __future__ import annotations
 
-import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, Literal, TypeGuard
 
@@ -203,7 +202,9 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         self._scene_cameras = tuple(
             mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, name) for name in scene.cameras
         )
-        self._pristine = copy.copy(self._model)  # what perturbations restore their fields from each reset
+        self._pristine_cam_pos = self._model.cam_pos.copy()
+        # What the perturbation restores its fields from each reset (only those fields: models are large).
+        self._pristine = {} if perturbation is None else perturbation.snapshot(self._model)
         self._free = {obj.name: free_qpos_adr(self._model, obj.name) for obj in scene.objects if obj.movable}
         self._mocap = {obj.name: mocap_id(self._model, obj.name) for obj in scene.objects if obj.mocap}
         self._placeable = tuple(obj.name for obj in scene.objects if obj.placeable)
@@ -289,7 +290,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         perturbation = self.perturbation
         if perturbation is not None:
             perturbation.restore_model(model, self._pristine)
-        model.cam_pos[:] = self._pristine.cam_pos
+        model.cam_pos[:] = self._pristine_cam_pos
         if self.config.camera_jitter_m > 0:
             jitter = self.config.camera_jitter_m
             for cam in self._scene_cameras:
