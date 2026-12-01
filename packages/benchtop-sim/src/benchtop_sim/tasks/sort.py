@@ -16,9 +16,11 @@ scene and the named cube depend only on the seed, not on the template set.
 
 **Success.** The named cube is placed exactly as in `pick_place`: wholly inside the box (within its inner
 walls, from the floor up to `max_height_m`, 4 cm above it), still for 10 consecutive control steps, and not
-touched by the arm; *and every other cube is outside the box*. A cube is in the box once its centre is over
-the inside of the box and its lowest point is below the rim, so a second cube in the box, one leaning in
-over a wall or one stacked on the named cube all fail the episode until it is taken out again.
+touched by the arm; *and every other cube is outside the box*. A cube is in the box when its centre is over
+the inside of the box and either its lowest point is below the rim or it touches the box or a cube in the
+box. A second cube in the box, one leaning in over a wall or one stacked on the named cube therefore fails
+the episode until it is taken out again; a cube merely carried over the box, touching nothing there, does
+not.
 
 **Stages.** `reach` once the gripper tip comes within `reach_radius_m` (3 cm) of the named cube's centre or a
 jaw touches it; `grasp` once the *named* cube is grasped (grasping another cube does not count); `transport`
@@ -57,7 +59,7 @@ from benchtop_sim.regions import Sector, Workspace
 from benchtop_sim.scene import SceneSpec
 from benchtop_sim.stages import StageMachine
 from benchtop_sim.task import InitState, ObjectPose, Task, TaskStatus
-from benchtop_sim.tasks._box import BOX, DropCounter, box_region, entered_box, over_box, sample_layout
+from benchtop_sim.tasks._box import BOX, DropCounter, box_contents, box_region, over_box, sample_layout
 from benchtop_sim.tasks._shared import (
     CUBE_HALF_EDGE,
     OFF_TABLE_Z,
@@ -119,6 +121,7 @@ SORT_HELD_OUT_INSTRUCTIONS: Final[tuple[str, ...]] = (
 )
 """The `held_out` paraphrases: never in demonstrations, for testing language generalisation (P6)."""
 
+_CUBE_NAMES: Final[tuple[str, ...]] = tuple(spec.name for spec in SORT_CUBES.values())
 _TEMPLATES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
     {"train": SORT_INSTRUCTIONS, "held_out": SORT_HELD_OUT_INSTRUCTIONS}
 )
@@ -336,7 +339,8 @@ class SortTask(Task):
         target = self.target_body
         cube = data.xpos[self._bodies[self.target]]
         tip = data.site_xpos[self._tip_site]
-        self._in_box = {colour: entered_box(model, data, SORT_CUBES[colour].name) for colour in SORT_COLOURS}
+        contents = box_contents(model, data, _CUBE_NAMES)
+        self._in_box = {colour: SORT_CUBES[colour].name in contents for colour in SORT_COLOURS}
         wrong = tuple(colour for colour in SORT_COLOURS if colour != self.target and self._in_box[colour])
         grasp = grasp_check(model, data, target)
         above = over_box(model, data, target)
@@ -356,8 +360,7 @@ class SortTask(Task):
             flags.add("off_table")
         self._error = horizontal_distance(cube, data.mocap_pos[self._box_mocap])
         self._min_error = min(self._min_error, self._error)
-        objects = (*(spec.name for spec in SORT_CUBES.values()), BOX.name)
-        self._max_force = max(self._max_force, arm_contact_force(model, data, objects))
+        self._max_force = max(self._max_force, arm_contact_force(model, data, (*_CUBE_NAMES, BOX.name)))
         self._motion.update(tip, arm_degrees(data), float(data.time))
         reached = math.dist(tip, cube) <= self.reach_radius_m or grasp.fixed_jaw or grasp.moving_jaw
         stage = self._stages.update(

@@ -11,10 +11,11 @@ walls, from 1 mm below the top of its floor up to `max_height_m` (4 cm) above it
 walls (2.6 cm inside) because a 3 cm cube standing on the floor sticks out over the rim; it is short
 enough that a cube held above the box, or stacked on another cube in the box, is not in it.
 
-**Entered the box** (`entered_box`, for the cubes that must stay out): the cube's centre is over the inside
-of the box and its lowest point is below the rim. This is deliberately looser than "placed": a cube
-resting partly in the box, tilted against a wall or stacked on another cube in the box has entered it; a
-cube carried over the box above the rim has not.
+**In the box** (`box_contents`, for the cubes that must stay out): a cube is in the box when its centre is
+over the inside of the box and either its lowest point is below the rim (`entered_box`) or it touches the
+box or another cube that is in the box. This is deliberately looser than "placed": a cube tilted against a
+wall, or stacked on a cube in the box (whose top is above the 2.6 cm rim), is in the box; a cube carried
+over the box above the rim, touching nothing there, is not.
 
 **Drops** (`DropCounter`): the jaws letting go of a grasped cube in the air, unless its centre is over the
 inside of the box (that is how a cube is put in the box). Setting it down on the table first is not a drop.
@@ -26,12 +27,15 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
+from benchtop_sim.contacts import touching
 from benchtop_sim.extent import lowest_point_z
 from benchtop_sim.placement import BoxRegion, object_position
 from benchtop_sim.scene import ObjectSpec
 from benchtop_sim.tasks._shared import CUBE_HALF_EDGE, horizontal_distance
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     import mujoco
     import numpy as np
     import numpy.typing as npt
@@ -112,6 +116,22 @@ def entered_box(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> bool:
     """Whether the object has entered the box: centre over its inside and lowest point below its rim."""
     rim = float(data.body(BOX.name).xpos[2]) + BOX_RIM
     return over_box(model, data, obj) and lowest_point_z(model, data, obj) < rim
+
+
+def box_contents(model: mujoco.MjModel, data: mujoco.MjData, objects: Sequence[str]) -> frozenset[str]:
+    """Which of `objects` are in the box (see the module docstring), including ones stacked on each other."""
+    inside = {obj for obj in objects if entered_box(model, data, obj)}
+    candidates = [obj for obj in objects if obj not in inside and over_box(model, data, obj)]
+    changed = True
+    while changed:
+        changed = False
+        for obj in candidates:
+            if obj not in inside and (
+                touching(model, data, obj, BOX.name) or any(touching(model, data, obj, o) for o in inside)
+            ):
+                inside.add(obj)
+                changed = True
+    return frozenset(inside)
 
 
 @dataclass(frozen=True, slots=True)
