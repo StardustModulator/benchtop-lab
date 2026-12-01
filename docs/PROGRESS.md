@@ -202,7 +202,11 @@ Template for each entry (newest first):
   `tests/test_grade_perturbations_match_sim.py`. Gate on the pre-review-fix head `14b19da`: ruff, format,
   mypy (232 files), import-linter clean; default 3058 passed, coverage 99% (perturbations and regions 100%
   of lines); render 31 passed; slow 207 passed, 1 skipped (spike B needs `accelerate`, unchanged);
-  `mkdocs build --strict` and `check_site` (38 pages) clean. Final gate after the review fixes: see below.
+  `mkdocs build --strict` and `check_site` (38 pages) clean. Final gate after the review fixes (head
+  `2cd24ed`, `test-runner`): all clean; default 3090 passed, coverage 98.65%; render 31 passed; slow 207
+  passed, 1 skipped (same spike B skip). Oracle successes under `action_noise:1/2/3`: `pick_lift` 20/15/8,
+  `push` 18/16/12, `pick_place` 18/14/7, `sort` 19/16/8; the test pins the ADR's ladder exactly, so any
+  change to MuJoCo, the oracles or the bands that moves one seed must update ADR-026 item 3 with it.
 - Reviewer: lane 3's pass (fixed in `f7d4825`: full product moved to slow, camera/light pose checks, YAML
   hint, pinned calibration); lane 2's pass on the final diff: CHANGES REQUIRED, 1 Must fix (this entry),
   3 Should fix, 6 nits. Done: specific hints for `camera-pose:2`, `1lighting:2`, `lighting:-1`; clip before
