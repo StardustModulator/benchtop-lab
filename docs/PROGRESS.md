@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S15 · Physical perturbations and regions** (now unblocked: the `Perturbation` base exists), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
-| Sessions done | 18 / 70 (S01–S12, S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 25.7% |
-| Estimated sessions remaining | 52 |
-| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S14 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S16 · EnvHub exports for all tasks and M2 review** (after S13), **S18 · Expert framework**, **S25 · Suite runner** (grader lane; perturbation specs now parse via `benchtop_sim.perturbations.PerturbationSpec`) and the next doctor session, as the runner's dependency graph allows |
+| Sessions done | 19 / 70 (S01–S12, S14, S15, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 27.1% |
+| Estimated sessions remaining | 51 |
+| Estimated build time remaining | ~11 five-hour usage windows (51 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S15 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 4/7 | in progress |
+| M2 Task suite | S10–S16 | 5/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
