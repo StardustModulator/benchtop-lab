@@ -599,3 +599,47 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: The docs site, and later the report cards, charts and landing page (ui-excellence §1, §2 and §4),
   take on the reference's look with no licence change: every vendored font is OFL-1.1 (NOTICE, REUSE.toml). A
   future font change reruns `tools/subset-fonts.sh` with new pins.
+
+## ADR-026 · Dataset doctor D13–D17: weights, frame measurements and a rest-pose calibration fingerprint
+- Status: Accepted — 2026-12-01 (S34)
+- Context: ADR-019 asks S32–S34 to record the weights of the checks they add. PLAN §8 describes D17 as a
+  "joint-offset signature vs a reference dataset from the same arm". Read literally (per joint, `state − action`
+  while the arm is still), that signature cannot see a recalibration: in leader–follower teleoperation both
+  arms read through their own calibration and the follower settles where its own reading equals the command,
+  so the difference stays the same when either arm is recalibrated. What a recalibration changes is which
+  numbers the same physical pose reads as. D13–D15 also need camera frames, which are slow to decode.
+- Decision:
+  - **Weights**: D13 10, D14 10, D15 10, D16 10, D17 10 (with ADR-019 and ADR-021: 180 in all). Cameras, stats
+    and calibration hurt training as much as D3/D4/D7/D8 problems; none is as basic as D1 or D5.
+  - **Frames**: camera videos are decoded only on request (`diagnose(..., video=True)`; S35's CLI exposes it),
+    one camera at a time through `benchtop_core.compat` (`DatasetView.camera_frames`), and each frame is reduced
+    at once to a few numbers and a small background plate (`benchtop_data.vision.CameraTrack`), so memory stays
+    flat. Without frames D13–D15 are skipped with the reason and the flag to pass.
+  - **Cameras on the arm** (a name containing a word of `camera.arm_mounted`): their view moves with the arm,
+    so D13 leaves them out, D14 does not judge their frame-to-frame exposure or single-frame blur and reports
+    their brightness and focus between episodes as info, and D15 reports their stalls and repeats as info. D13
+    judges a camera pose only when the agreeing features cover `camera.min_spread` = 25% of a 4 × 4 grid
+    (one moved object is not a moved camera) and falls back to the second or third episode as the reference.
+  - **D17 signature**: per arm joint, the episode's *rest pose* (the median over the frames before any arm joint
+    leaves its first value by `calibration.rest_deg`), read from the state (the action without one). Within a
+    dataset D17 looks for one persistent shift: the least-absolute-deviation change point over episodes in
+    recording order, with at least `calibration.min_episodes` = 5 episodes on each side, a change larger than
+    `calibration.max_shift_deg` = 2° held by 90% of each side, and at least `calibration.min_z` = 5 standard
+    errors (spread from the larger of the within-side and successive-difference estimates). A steady drift is
+    not a step: where a Theil–Sen line through the episodes fits each moved joint at least as well as the step,
+    no step is claimed, and a drift (the line's rise beyond the limit and `min_z` standard errors, from the
+    largest of three robust spreads) is an info. On null data with starts varying ±3° D17 claims a step or a
+    drift in 8 of 2000 seeded datasets of 10 episodes (0.4%) and 1 of 2000 of 20 (0.05%);
+    `test_null_false_positive_rate_backs_adr_024` re-runs this. The step stays a warning (not an info until
+    S36): its evidence bar is high and a mixed calibration is a real defect. A reference
+    fingerprint (`CalibrationFingerprint` v1, `calibration-fingerprint.schema.json`: per joint `rest`,
+    `spread`, `episodes`) is compared by medians and their standard errors. The finding says that a changed
+    starting habit looks the same, and that recalibrating only the follower is invisible to joint data.
+  - **D16** recommends `lerobot-edit-dataset … --operation.type recompute_stats --operation.overwrite true`
+    (with `--new_root` for a local folder, otherwise LeRobot writes a copy under its cache), which in LeRobot
+    0.7 also writes the quantiles; never `augment_dataset_quantile_stats`, which pushes to the Hub. LeRobot 0.7
+    does not recompute camera statistics and training replaces them with ImageNet's by default, so off-scale
+    camera statistics are an info.
+- Consequences: scores change again for every dataset (new total weight). D17 needs operators who start from a
+  habitual rest pose; datasets whose starts vary widely pass without a claim either way. Thresholds were
+  calibrated on synthetic data and are provisional until S36 runs the doctor on real reference datasets.
