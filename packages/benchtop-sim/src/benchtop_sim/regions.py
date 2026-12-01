@@ -133,6 +133,7 @@ class Sector:
         dx, dy = float(p[0]) - self.origin[0], float(p[1]) - self.origin[1]
         r = math.hypot(dx, dy)
         r_lo, r_hi = self.radius
+        # At exactly ±180° atan2's sign is arbitrary; the edge-segment branch then gives the same distance.
         if r > 0.0 and self.yaw_deg[0] <= math.degrees(math.atan2(dy, dx)) <= self.yaw_deg[1]:
             planar = max(r_lo - r, r - r_hi, 0.0)
         elif r == 0.0:
