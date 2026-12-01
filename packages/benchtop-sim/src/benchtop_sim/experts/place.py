@@ -14,14 +14,12 @@ was drawn. `make_expert` hands it `env.task_description`.
 
 from __future__ import annotations
 
-import math
 import re
 from typing import TYPE_CHECKING, Final
 
-from benchtop_sim.experts.carry import CarryExpert, CarryPlan
+from benchtop_sim.experts.carry import CarryExpert, CarryPlan, expect_objects, onto
 from benchtop_sim.experts.errors import ExpertError
-from benchtop_sim.experts.frames import clear_heading, jaw_heading
-from benchtop_sim.experts.observe import ObservedObject, read_objects
+from benchtop_sim.experts.observe import read_objects
 from benchtop_sim.tasks._box import BOX
 from benchtop_sim.tasks.pick_lift import PICK_CUBE
 from benchtop_sim.tasks.sort import SORT_COLOURS, SORT_CUBES
@@ -49,7 +47,7 @@ def named_colour(instruction: str) -> str:
         `"red"`, `"green"`, `"blue"` or `"yellow"`.
 
     Raises:
-        ExpertError: If the text names no colour, or more than one.
+        ExpertError: If the text is not a string, or names no colour or more than one.
 
     Examples:
         >>> named_colour("Put the blue cube in the box.")
@@ -57,26 +55,21 @@ def named_colour(instruction: str) -> str:
         >>> named_colour("Find the Yellow one and set it inside the tray.")
         'yellow'
     """
-    found = sorted({str(match).lower() for match in _COLOUR_WORD.findall(instruction)})
+    text: object = instruction
+    if not isinstance(text, str):
+        raise ExpertError(
+            f"The sort instruction must be text, got {text!r}. Next: check that env.task_description (or "
+            "the `instruction` callable you gave SortExpert) returns the episode's instruction string."
+        )
+    found = sorted({str(match).lower() for match in _COLOUR_WORD.findall(text)})
     if len(found) != 1:
         what = "no colour" if not found else f"several colours ({', '.join(found)})"
         raise ExpertError(
-            f"The sort instruction {instruction!r} names {what}, so the expert cannot tell which cube to "
-            f"move. A sort instruction names exactly one of {', '.join(SORT_COLOURS)}. "
-            "Next: build the expert with make_expert(env), which reads env.task_description."
+            f"The sort instruction {text!r} names {what}, so the expert cannot tell which cube to move. A "
+            f"sort instruction names exactly one of {', '.join(SORT_COLOURS)}. Next: make "
+            "env.task_description (or your `instruction` callable) name one colour before expert.reset."
         )
     return found[0]
-
-
-def _box_plan(cube: ObservedObject, box: ObservedObject) -> CarryPlan:
-    """Grasp `cube` clear of the box and release it over the box centre, jaws turned to its walls."""
-    box_xy = (float(box.position[0]), float(box.position[1]))
-    return CarryPlan(
-        pick_xy=(float(cube.position[0]), float(cube.position[1])),
-        grasp_heading=clear_heading(cube.yaw, cube.position[:2], box.position[:2]),
-        place_xy=box_xy,
-        place_heading=jaw_heading(box.yaw, math.atan2(box_xy[1], box_xy[0])),
-    )
 
 
 class PickPlaceExpert(CarryExpert):
@@ -112,13 +105,13 @@ class PickPlaceExpert(CarryExpert):
             release_height_m=release_height_m,
             timing=timing,
         )
-        _expect(self, _PICK_PLACE_OBJECTS)
+        expect_objects(self, _PICK_PLACE_OBJECTS, "pick_place")
 
     def plan_carry(self, obs: Mapping[str, object], info: Mapping[str, object]) -> CarryPlan:
         """Grasp the cube and release it over the box, from the first observation."""
         del info
         poses = read_objects(obs, self.object_names)
-        return _box_plan(poses[PICK_CUBE.name], poses[BOX.name])
+        return onto(poses[PICK_CUBE.name], poses[BOX.name])
 
 
 class SortExpert(CarryExpert):
@@ -161,7 +154,7 @@ class SortExpert(CarryExpert):
             release_height_m=release_height_m,
             timing=timing,
         )
-        _expect(self, _SORT_OBJECTS)
+        expect_objects(self, _SORT_OBJECTS, "sort")
         if not callable(instruction):
             raise ValueError(
                 f"SortExpert: `instruction` must be a callable returning the episode's instruction, got "
@@ -173,13 +166,7 @@ class SortExpert(CarryExpert):
     def plan_carry(self, obs: Mapping[str, object], info: Mapping[str, object]) -> CarryPlan:
         """Find the named cube in the instruction, then grasp it and release it over the box."""
         del info
+        self.target = ""
         self.target = named_colour(self._instruction())
         poses = read_objects(obs, self.object_names)
-        return _box_plan(poses[SORT_CUBES[self.target].name], poses[BOX.name])
-
-
-def _expect(expert: CarryExpert, names: tuple[str, ...]) -> None:
-    if expert.object_names != names:
-        raise ValueError(
-            f"{type(expert).__name__} expects environment_state to list {names}. Got {expert.object_names}."
-        )
+        return onto(poses[SORT_CUBES[self.target].name], poses[BOX.name])

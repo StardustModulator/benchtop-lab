@@ -63,7 +63,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   that picks the turned heading only when the planned pose self-collides could recover it; re-measure all
   three carrying experts over 200 seeds per region if you try it.
 
-- **Expert robustness before S19/S20 (S18 cross-review, not blocking the ≥ 95% bar).** On `push`, a mid-episode `PlanError` from a re-aim or retreat still escapes `act` (seeds 0–199 never hit it). The 2 cm / 20° usable IK tolerance also applies to position-only solves, so a `reach` miss of that size executes instead of raising. `push` and `pick_lift` step counts are fixed numbers, not `steps_for` durations, so they assume 30 fps. The planner docstring still says `solve` stays on the strict IK tolerance. Fix these without changing the recorded 200-seed results, and re-measure if a timing change can move a miss.
+- **Expert robustness before S19/S20 (S18 cross-review, not blocking the ≥ 95% bar).** On `push`, a mid-episode `PlanError` from a re-aim or retreat still escapes `act` (seeds 0–199 never hit it). The 2 cm / 20° usable IK tolerance also applies to position-only solves, so a `reach` miss of that size executes instead of raising. `push` and `pick_lift` step counts are fixed numbers, not `steps_for` durations, so they assume 30 fps (the S19 carrying experts already time their script in seconds). The planner docstring still says `solve` stays on the strict IK tolerance. Fix these without changing the recorded 200-seed results, and re-measure if a timing change can move a miss.
 
 - **Task cards: non-breaking spaces in prose (from S12 review).** Docstring prose renders "3 cm", "20 g" with
   ordinary spaces; `taskdocs` could insert U+00A0 between a number and a unit when it builds a card, so every
@@ -200,8 +200,12 @@ Template for each entry (newest first):
 - Done:
   - `benchtop_sim.experts.CarryExpert`: one open-loop script (approach, descend, close, lift, carry, lower,
     release, retreat, hold) planned at `reset` from a `CarryPlan` (pick point, grasp heading, release point,
-    heading there). Durations are seconds (`CarryTiming`), so 30&nbsp;fps gives the oracles' step counts and
-    60&nbsp;fps lasts as long. Heights and headings are the ones `PlaceOracle` and `StackOracle` validated.
+    heading there), built by `onto(item, destination)`. Durations are seconds (`CarryTiming`); the defaults
+    are `PlaceOracle`'s step counts at 30&nbsp;fps and 60&nbsp;fps lasts as long. `stack` uses them too, so it
+    lowers in 25 steps where `StackOracle` takes 33. Heights and headings are the ones `PlaceOracle` and
+    `StackOracle` validated.
+  - `FSMExpert.reset` (S18 code) now leaves the expert unready when planning raises, so `act` refuses instead
+    of replaying the previous episode's plan (found in review; regression test with a `sort` instruction).
   - `PickPlaceExpert` and `SortExpert` (`experts/place.py`) release over the box centre with the jaws turned
     to its walls; `StackExpert` (`experts/stack.py`) releases over the blue cube and rises 2.5&nbsp;cm higher.
     `clear_heading` and `NEAR_OBSTACLE_M` (`experts/frames.py`) turn the grasp off a nearby box or blue cube;

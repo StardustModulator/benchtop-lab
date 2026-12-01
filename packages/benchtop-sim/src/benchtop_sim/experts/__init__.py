@@ -30,7 +30,7 @@ import math
 from typing import TYPE_CHECKING, Final
 
 from benchtop_sim.experts.base import FSMExpert, PlaybackExpert
-from benchtop_sim.experts.carry import CarryExpert, CarryPlan, CarryTiming
+from benchtop_sim.experts.carry import CarryExpert, CarryPlan, CarryTiming, onto
 from benchtop_sim.experts.errors import ExpertError, PlanError
 from benchtop_sim.experts.frames import (
     NEAR_OBSTACLE_M,
@@ -78,6 +78,7 @@ __all__ = [
     "jaw_heading",
     "make_expert",
     "named_colour",
+    "onto",
     "read_agent",
     "read_objects",
     "tool_down_rotation",

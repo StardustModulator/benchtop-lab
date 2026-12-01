@@ -17,6 +17,7 @@ import pytest
 
 from benchtop_sim import BenchtopEnv, EnvConfig, PickPlaceTask, SortTask, StackTask
 from benchtop_sim._oracle_geometry import clear_heading as oracle_clear_heading
+from benchtop_sim.carry_oracles import StackOracle
 from benchtop_sim.experts import (
     EXPERT_TASKS,
     NEAR_OBSTACLE_M,
@@ -31,7 +32,9 @@ from benchtop_sim.experts import (
     jaw_heading,
     make_expert,
     named_colour,
+    onto,
 )
+from benchtop_sim.experts.observe import read_objects
 from benchtop_sim.kinematics import arm_radians, so101_chain
 from benchtop_sim.oracles import PlaceOracle
 from benchtop_sim.tasks.sort import SORT_COLOURS, SORT_HELD_OUT_INSTRUCTIONS, SORT_INSTRUCTIONS
@@ -89,6 +92,12 @@ def test_named_colour_refuses_an_instruction_without_exactly_one_colour(instruct
         named_colour(instruction)
 
 
+@pytest.mark.parametrize("instruction", [None, 3, b"Put the red cube in the box."])
+def test_named_colour_refuses_what_is_not_text(instruction: object) -> None:
+    with pytest.raises(ExpertError, match="must be text"):
+        named_colour(instruction)  # type: ignore[arg-type]
+
+
 def test_named_colour_accepts_a_repeated_colour() -> None:
     assert named_colour("The red cube, the red one, goes in the box.") == "red"
 
@@ -136,6 +145,8 @@ def test_clear_heading_matches_the_validated_oracle_rule() -> None:
         {"grasp_heading": math.nan},
         {"place_heading": -math.inf},
         {"pick_xy": (0.2,)},
+        {"pick_xy": ("a", "b")},
+        {"grasp_heading": "north"},
     ],
 )
 def test_carry_plan_refuses_non_finite_or_malformed_values(fields: dict[str, Any]) -> None:
@@ -165,6 +176,17 @@ def test_pick_place_expert_refuses_bad_heights_and_timings(kwargs: dict[str, Any
         PickPlaceExpert(CHAIN, fps=30, object_names=PLACE_NAMES, **kwargs)
 
 
+@pytest.mark.parametrize("value", [0.0, -0.5, math.inf, math.nan, True, "1"])
+def test_carry_timing_names_the_bad_duration(value: object) -> None:
+    with pytest.raises(ValueError, match=r"CarryTiming: `lower` must be a positive finite duration.*Next"):
+        CarryTiming(lower=value)  # type: ignore[arg-type]
+
+
+def test_a_timing_shorter_than_a_step_names_the_field() -> None:
+    with pytest.raises(ValueError, match=r"`timing\.settle_low` is 0\.01 s.*Next: CarryTiming\(settle_low="):
+        StackExpert(CHAIN, fps=30, object_names=STACK_NAMES, timing=CarryTiming(settle_low=0.01))
+
+
 def test_stack_expert_retreat_may_be_zero_but_not_negative() -> None:
     assert StackExpert(CHAIN, fps=30, object_names=STACK_NAMES, retreat_m=0.0).retreat_m == 0.0
     with pytest.raises(ValueError, match="non-negative"):
@@ -185,7 +207,7 @@ def test_stack_expert_retreat_may_be_zero_but_not_negative() -> None:
     ],
 )
 def test_carry_experts_refuse_another_tasks_objects(make: Any, wrong: tuple[str, ...]) -> None:
-    with pytest.raises(ValueError, match="expects environment_state to list"):
+    with pytest.raises(ValueError, match=r"expects environment_state to list.*Next: make_expert\(env\)"):
         make(wrong)
 
 
@@ -212,6 +234,23 @@ def test_the_script_at_30_fps_is_the_oracle_timing_and_lasts_as_long_at_60_fps()
     assert at_30 == lagged
     doubled = [2 * steps for steps in oracle]
     assert at_60 == [doubled[0] + 1, *doubled[1:-1], doubled[-1] - 1]
+
+
+def test_stack_uses_the_place_timing_which_lowers_faster_than_stack_oracle() -> None:
+    """ADR-030: `StackExpert` keeps the default timing (200/200), not `StackOracle`'s slower lower."""
+    env = _env(StackTask())
+    try:
+        obs, info = env.reset(seed=0)
+        lengths = _phase_lengths(StackExpert(CHAIN, fps=30, object_names=STACK_NAMES), obs, info)
+    finally:
+        env.close()
+    place, stack = PlaceOracle.SEGMENTS, StackOracle.SEGMENTS
+    lower = lengths[5]
+    assert lower == place[9] + place[10] == 25
+    assert stack[9] + stack[10] == 33
+    # Everything else matches StackOracle step for step (the lag moves one step from the last phase).
+    assert lengths[:5] == [stack[0] + stack[1] + 1, stack[2] + stack[3], stack[4] + stack[5], stack[6], 70]
+    assert lengths[6:] == [stack[11], stack[12] - 1]
 
 
 # --- make_expert and the observation-only contract --------------------------------------------------------
@@ -247,6 +286,51 @@ def test_the_sort_expert_moves_the_cube_the_instruction_names(instructions: str)
     finally:
         env.close()
     assert seen == set(SORT_COLOURS)
+
+
+def _first_tip(
+    expert: CarryExpert, obs: Mapping[str, object], info: Mapping[str, Any], wanted: str
+) -> npt.NDArray[Any]:
+    """The tool position of the first action the script plays in phase `wanted`."""
+    expert.reset(obs, info)
+    while True:
+        phase = expert.phase
+        action = expert.act(obs, info)
+        if phase == wanted:
+            tip, _rotation = CHAIN.site_pose(arm_radians(action))
+            return tip
+        assert phase != "hold"
+
+
+def test_the_grasp_follows_the_observed_cube() -> None:
+    """Move the cube in `environment_state` only: the jaws close where the expert was shown it."""
+    env = _env(PickPlaceTask())
+    expert = make_expert(env)
+    assert isinstance(expert, CarryExpert)
+    try:
+        obs, info = env.reset(seed=4)
+        real = np.asarray(obs["environment_state"], dtype=np.float64)
+        true_xy = real[:2].copy()
+        shown_state = real.copy()
+        shown_state[:2] = true_xy + 0.03 * np.array([0.0, 1.0])
+        tip_true = _first_tip(expert, obs, info, "close")
+        tip_shown = _first_tip(expert, {**obs, "environment_state": shown_state}, info, "close")
+    finally:
+        env.close()
+    assert np.linalg.norm(tip_true[:2] - true_xy) < 5e-3
+    assert np.linalg.norm(tip_shown[:2] - shown_state[:2]) < 5e-3
+
+
+def test_onto_is_the_plan_both_place_experts_use() -> None:
+    env = _env(StackTask())
+    try:
+        obs, info = env.reset(seed=2)
+        expert = make_expert(env)
+        assert isinstance(expert, StackExpert)
+        poses = read_objects(obs, STACK_NAMES)
+        assert expert.plan_carry(obs, info) == onto(poses["cube_red"], poses["cube_blue"])
+    finally:
+        env.close()
 
 
 def _release_tip(expert: CarryExpert, obs: Mapping[str, object], info: Mapping[str, Any]) -> npt.NDArray[Any]:
@@ -329,8 +413,17 @@ def test_the_sort_expert_refuses_an_instruction_that_names_no_cube() -> None:
     expert = make_expert(env)
     try:
         obs, info = env.reset(seed=0)
+        expert.reset(obs, info)  # a good episode first, so there is a plan that must not survive
+        for _ in range(5):
+            obs, _reward, _terminated, _truncated, info = env.step(expert.act(obs, info))
+        obs, info = env.reset(seed=1)
         env.task_description = "Tidy up the table."
         with pytest.raises(ExpertError, match="names no colour"):
             expert.reset(obs, info)
+        # A failed reset leaves no plan behind: act refuses instead of replaying the last episode.
+        assert isinstance(expert, SortExpert)
+        assert expert.target == ""
+        with pytest.raises(RuntimeError, match="before reset"):
+            expert.act(obs, info)
     finally:
         env.close()

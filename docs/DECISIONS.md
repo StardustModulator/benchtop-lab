@@ -910,8 +910,12 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      4 cm over the blue cube then a 2.5 cm higher retreat (`stack`). The grasp takes the cube faces nearest the
      radial direction unless an obstacle (the box, the blue cube) is within 12 cm and within 45° of that axis
      (`clear_heading`, the ADR-023 rule); over the destination the jaws turn to its faces. Durations are
-     seconds in `CarryTiming` and convert with `fps`, so at 30 fps they are the oracles' step counts and at
-     60 fps the script lasts as long.
+     seconds in `CarryTiming` and convert with `fps`; the defaults are `PlaceOracle`'s step counts at 30 fps,
+     and at 60 fps the script lasts as long. `stack` uses the same defaults, so it lowers and settles in 25
+     steps where `StackOracle` takes 33; measured 200/200 in both regions, so the faster lower stays.
+     `onto(item, destination)` builds the plan for all three, so they cannot drift apart. A `reset` whose
+     planning raises (for example an instruction with no colour) leaves the expert unready, so `act` refuses
+     instead of replaying the previous episode's plan.
   3. **No wrist-camera flip.** `pick_place` seed 167 in the extrapolation ring misses for the expert and the
      oracle alike: the cube is 16 cm from the base, and the folded elbow swings the wrist camera mount into the
      shoulder, so the descent stalls 4 cm above the cube. Turning the jaws 180° (same faces, camera facing

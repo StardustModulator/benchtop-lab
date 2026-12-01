@@ -3,7 +3,8 @@
 """Scripted expert for `stack`: put the red cube on the blue one.
 
 The cube poses come from `environment_state`. The motion is the `CarryExpert` script with the heights
-`StackOracle` validated (ADR-027): grasp the red cube (the jaws take the faces across the line to the blue
+`StackOracle` validated (ADR-027) and the default `CarryTiming`, which lowers a little faster than
+`StackOracle` does (ADR-030): grasp the red cube (the jaws take the faces across the line to the blue
 cube when it is close behind along the radial axis), carry it at 6 cm, high enough to clear the blue cube,
 turn the jaws to the blue cube's faces so the red cube lands square on it, lower to 4 cm, open, and rise
 2.5 cm above the carry height so the open fingertips do not graze the top of the stack.
@@ -11,11 +12,9 @@ turn the jaws to the blue cube's faces so the red cube lands square on it, lower
 
 from __future__ import annotations
 
-import math
 from typing import TYPE_CHECKING, Final
 
-from benchtop_sim.experts.carry import CarryExpert, CarryPlan
-from benchtop_sim.experts.frames import clear_heading, jaw_heading
+from benchtop_sim.experts.carry import CarryExpert, CarryPlan, expect_objects, onto
 from benchtop_sim.experts.observe import read_objects
 from benchtop_sim.tasks.stack import BASE_CUBE, TOP_CUBE
 
@@ -66,20 +65,10 @@ class StackExpert(CarryExpert):
             retreat_m=retreat_m,
             timing=timing,
         )
-        if self.object_names != _OBJECTS:
-            raise ValueError(
-                f"StackExpert expects environment_state to list {_OBJECTS}. Got {self.object_names}."
-            )
+        expect_objects(self, _OBJECTS, "stack")
 
     def plan_carry(self, obs: Mapping[str, object], info: Mapping[str, object]) -> CarryPlan:
         """Grasp the red cube and release it over the blue one, from the first observation."""
         del info
         poses = read_objects(obs, self.object_names)
-        top, base = poses[TOP_CUBE.name], poses[BASE_CUBE.name]
-        base_xy = (float(base.position[0]), float(base.position[1]))
-        return CarryPlan(
-            pick_xy=(float(top.position[0]), float(top.position[1])),
-            grasp_heading=clear_heading(top.yaw, top.position[:2], base.position[:2]),
-            place_xy=base_xy,
-            place_heading=jaw_heading(base.yaw, math.atan2(base_xy[1], base_xy[0])),
-        )
+        return onto(poses[TOP_CUBE.name], poses[BASE_CUBE.name])
