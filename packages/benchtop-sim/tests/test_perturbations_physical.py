@@ -179,16 +179,18 @@ def test_episodes_do_not_leak_into_each_other(family: type[Perturbation], severi
         reused.step(action)
     reused.reset(seed=2)
     fresh = BenchtopEnv(make_task("push"), JITTER, perturbation=family(severity))
-    fresh.reset(seed=2)
-    assert changed_model_fields(reused.model, fresh.model) <= SET_BY_ENV
-    assert reused.perturbation is not None
-    assert fresh.perturbation is not None
-    assert dict(reused.perturbation.params) == dict(fresh.perturbation.params)
-    for action in actions:  # step-level buffers and noise start afresh too
-        reused.step(action)
-        fresh.step(action)
-    np.testing.assert_array_equal(reused.data.qpos, fresh.data.qpos)
-    fresh.close()
+    try:
+        fresh.reset(seed=2)
+        assert changed_model_fields(reused.model, fresh.model) <= SET_BY_ENV
+        assert reused.perturbation is not None
+        assert fresh.perturbation is not None
+        assert dict(reused.perturbation.params) == dict(fresh.perturbation.params)
+        for action in actions:  # step-level buffers and noise start afresh too
+            reused.step(action)
+            fresh.step(action)
+        np.testing.assert_array_equal(reused.data.qpos, fresh.data.qpos)
+    finally:
+        fresh.close()
 
 
 @pytest.mark.parametrize("family", FAMILIES)
@@ -416,6 +418,44 @@ def test_action_noise_spread_grows_with_severity_and_matches_the_documented_grip
 def test_action_noise_needs_a_reset_first() -> None:
     with pytest.raises(RuntimeError, match=r"before reset\(\)"):
         ActionNoise(1).apply_step(np.zeros(NUM_JOINTS))
+
+
+def test_action_noise_centres_targets_beyond_a_limit_on_the_limit() -> None:
+    """A target past a stop is clipped first, so the noise jitters around the stop, not around the request."""
+    noise = ActionNoise(3)
+    noise.reset(np.random.default_rng(0))
+    beyond = np.array([*(LEROBOT_MAX[:3] + 30.0), *(LEROBOT_MIN[3:5] - 30.0), 120.0])
+    offsets = np.array([noise.apply_step(beyond) for _ in range(2000)]) - np.concatenate(
+        [LEROBOT_MAX[:3], LEROBOT_MIN[3:5], LEROBOT_MAX[5:]]
+    )
+    sigma = float(noise.params["sigma_deg"])
+    np.testing.assert_allclose(offsets.mean(axis=0), 0.0, atol=4 * 2 * sigma / math.sqrt(2000))
+
+
+@pytest.mark.parametrize(
+    "limit",
+    [
+        pytest.param(np.array([*LEROBOT_MAX[:5], 100.0]), id="at-upper-limits"),
+        pytest.param(np.array([*LEROBOT_MIN[:5], 0.0]), id="at-lower-limits"),
+        pytest.param(np.array([*(LEROBOT_MAX[:5] + 45.0), 120.0]), id="beyond-upper-limits"),
+        pytest.param(np.array([*(LEROBOT_MIN[:5] - 45.0), -20.0]), id="beyond-lower-limits"),
+    ],
+)
+def test_action_noise_at_or_beyond_a_limit_only_moves_targets_inward(limit: npt.NDArray[np.float64]) -> None:
+    """In the env, noisy targets never leave the actuator range, and a target at a stop still jitters."""
+    env = env_for("reach", ActionNoise, 3, NO_JITTER)
+    env.reset(seed=3)
+    stop = lerobot_to_ctrl(limit)  # the clipped stop each joint is held at
+    inward = np.sign((CTRL_MIN + CTRL_MAX)[:NUM_JOINTS] / 2 - stop)
+    targets = []
+    for _ in range(40):
+        env.step(limit)
+        targets.append(env.data.ctrl[:NUM_JOINTS].copy())
+    ctrl = np.array(targets)
+    assert np.all(ctrl >= CTRL_MIN[:NUM_JOINTS])
+    assert np.all(ctrl <= CTRL_MAX[:NUM_JOINTS])
+    assert np.all((ctrl - stop) * inward >= 0.0), "noise only pushes a target at a stop back inside"
+    assert np.all((ctrl != stop).any(axis=0)), "every joint at a stop still gets noise"
 
 
 def test_action_noise_jitters_the_arm_and_the_jitter_grows_with_severity() -> None:

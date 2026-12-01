@@ -72,30 +72,37 @@ def _unknown_family(family: str, given: object) -> ValueError:
     if not close and family:  # a part of a name: "mass", "noise", "camera"
         close = [name for name in FAMILIES if family in name.split("_")]
     hint = f" Did you mean {close[0]!r}?" if close else ""
+    where = "" if given == family else f" in {given!r}"
     return ValueError(
-        f"Unknown perturbation family {family!r} in {given!r}.{hint} Families: {', '.join(FAMILIES)}."
+        f"Unknown perturbation family {family!r}{where}.{hint} Families: {', '.join(FAMILIES)}."
     )
 
 
+_FAMILY_NAME = re.compile(r"[a-z][a-z0-9_]*")
+
+
 def _example(text: str) -> str:
-    family = text.strip().split(":", 1)[0].strip().lower()
+    family = text.strip().split(":", 1)[0].strip().lower().replace("-", "_")
     return f"{family}:2" if family in FAMILIES else "lighting:2"
 
 
 def _why_unreadable(text: str) -> str:
     """The most likely mistake in a spec that does not match `family:severity`."""
     family, colon, severity = text.partition(":")
-    if not text:
-        return "it is empty"
-    if not colon:
-        return "there is no ':severity' part"
-    if family != family.strip() or severity != severity.strip():
-        return "there is a space around the colon"
-    if family != family.lower():
-        return "family names are lower case"
-    if severity.isdigit() and severity.startswith("0"):
-        return "the severity has a leading zero"
-    return "the severity must be a whole number" if severity else "the severity is missing"
+    mistakes = (  # checked in order; the first that applies is the most likely cause
+        (not text, "it is empty"),
+        (not colon, "there is no ':severity' part"),
+        (family != family.strip() or severity != severity.strip(), "there is a space around the colon"),
+        (family != family.lower(), "family names are lower case"),
+        (
+            not _FAMILY_NAME.fullmatch(family),
+            "family names use lower-case letters, digits and underscores, starting with a letter",
+        ),
+        (severity.isdigit() and severity.startswith("0"), "the severity has a leading zero"),
+        (severity.startswith("-") and severity[1:].isdigit(), "the severity is negative"),
+        (not severity, "the severity is missing"),
+    )
+    return next((why for applies, why in mistakes if applies), "the severity must be a whole number")
 
 
 @dataclass(frozen=True, slots=True)
