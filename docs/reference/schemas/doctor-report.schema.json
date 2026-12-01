@@ -74,13 +74,21 @@
           "title": "Min Inliers",
           "type": "integer"
         },
+        "min_spread": {
+          "default": 0.25,
+          "description": "Smallest share of a 4 × 4 grid over the picture that the agreeing features must cover; a pose that only one part of the picture agrees on may be an object that moved, so it is not judged.",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Min Spread",
+          "type": "number"
+        },
         "arm_mounted": {
           "default": [
             "wrist",
             "gripper",
             "hand"
           ],
-          "description": "Cameras whose name contains one of these words ride on the arm, so their view moves by design; D13 leaves them out.",
+          "description": "Cameras whose name contains one of these words ride on the arm, so their view moves by design: D13 leaves them out; D14 skips their frame-to-frame exposure and blur and reports their brightness and focus between episodes as notes; D15 reports their frozen frames as notes (a close, plain surface can look still).",
           "items": {
             "type": "string"
           },
@@ -384,6 +392,7 @@
           "default": {
             "max_shift": 0.02,
             "min_inliers": 12,
+            "min_spread": 0.25,
             "arm_mounted": [
               "wrist",
               "gripper",
@@ -419,6 +428,7 @@
             "min_run_frames": 3,
             "max_fraction": 0.1,
             "min_response": 0.2,
+            "min_moving_frames": 30,
             "joints": [
               "shoulder_pan.pos",
               "shoulder_lift.pos",
@@ -705,6 +715,13 @@
           "minimum": 0,
           "title": "Min Response",
           "type": "number"
+        },
+        "min_moving_frames": {
+          "default": 30,
+          "description": "Fewest frames in which the arm moves (over the whole dataset) that D15 needs to judge a camera; with fewer it is skipped.",
+          "minimum": 1,
+          "title": "Min Moving Frames",
+          "type": "integer"
         },
         "joints": {
           "default": [
