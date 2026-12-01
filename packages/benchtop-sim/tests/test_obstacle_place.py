@@ -241,6 +241,9 @@ def test_stages_run_reach_grasp_route_place(bench: Bench) -> None:
     assert bench.tick()[0][1] == "grasp"
     bench.move((START[0], 0.12, 0.05), (GOAL_AT[0], 0.12, 0.05))
     assert bench.tick()[0][1] == "route"
+    results = bench.move((GOAL_AT[0], 0.0, LOW)) + bench.tick(SETTLED - 1)  # set down in the goal
+    assert [stage for _, stage, _ in results[:-1]] == ["route"] * (SETTLED - 1)
+    assert results[-1][:2] == (True, "place")
 
 
 def test_a_cube_off_the_table_is_flagged(bench: Bench) -> None:

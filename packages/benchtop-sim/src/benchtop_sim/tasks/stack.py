@@ -8,12 +8,13 @@
 knocked over like any other object.
 
 **Success.** The red cube sits on the blue one: its centre is within `align_tolerance_m` (1 cm) of the blue
-cube's centre in the table plane (*aligned*), one cube edge above it give or take 4 mm, both cubes lie flat
-(a face within 10° of level), they touch, and the blue cube stands on the table (*seated*). The red cube has
-been still for 10 consecutive control steps (speed and displacement per step below 1 cm/s) and no part of
-the arm touches either cube (*released*). Alignment is measured between the centres only: the red cube may
-be turned to any yaw on top. A red cube held over the blue one, still in the jaws, hovering, leaning on its
-edge, sunk into it, offset by more than the tolerance, or under the blue one does not count.
+cube's centre in the table plane (*aligned*), one cube edge above it give or take 4 mm, both cubes lie flat (a
+face within 10° of level), they touch, and the blue cube stands on the table, its lowest point within 2 mm of
+the table top, neither raised nor sunk into it (*seated*). The red cube has been still for 10 consecutive
+control steps (speed and displacement per step below 1 cm/s) and no part of the arm touches either cube
+(*released*). Alignment is measured between the centres only: the red cube may be turned to any yaw on top. A
+red cube held over the blue one, still in the jaws, hovering, leaning on its edge, sunk into it, offset by
+more than the tolerance, or under the blue one does not count.
 
 **Stages.** `reach` once the gripper tip (the `gripperframe` site, between the fingertips) comes within
 `reach_radius_m` (3 cm) of the red cube's centre or a jaw touches it; `grasp` once the red cube is grasped
@@ -106,7 +107,11 @@ MAX_TILT_DEG: Final[float] = 10.0
 """Largest tilt of a cube that still lies flat: the angle from level of its most nearly level face."""
 
 BASE_ON_TABLE_M: Final[float] = 0.002
-"""The blue cube stands on the table when its lowest point is at most this far above the table top."""
+"""The blue cube stands on the table when its lowest point is within this far of the table top, metres.
+
+Either way: above it the cube hovers or rests on something else; below it the cube has sunk into the table
+or fallen past it (PLAN §6.3: tunnelling never counts). MuJoCo's contact softness sinks a resting cube by
+about 0.1 mm, well inside the band."""
 
 _MAX_TRIES: Final[int] = 2_000
 
@@ -146,7 +151,8 @@ class StackPose:
         height_m: Red centre's height above the blue centre, metres (one cube edge when stacked).
         top_tilt_deg: The red cube's tilt from lying flat (`flat_tilt_deg`).
         base_tilt_deg: The blue cube's tilt from lying flat.
-        base_clearance_m: Height of the blue cube's lowest point above the table top, metres.
+        base_clearance_m: Height of the blue cube's lowest point above the table top, metres (negative
+            when it has sunk into the table or fallen below it).
         touching: Whether the two cubes touch.
     """
 
@@ -162,13 +168,13 @@ class StackPose:
         return self.offset_m <= CUBE_HALF_EDGE
 
     def seated(self) -> bool:
-        """Whether the red cube rests flat on the blue one, which stands flat on the table."""
+        """Whether the red cube rests flat on the blue one, which stands flat on (not in) the table."""
         return (
             self.touching
             and abs(self.height_m - 2.0 * CUBE_HALF_EDGE) <= SEAT_TOLERANCE_M
             and self.top_tilt_deg <= MAX_TILT_DEG
             and self.base_tilt_deg <= MAX_TILT_DEG
-            and self.base_clearance_m <= BASE_ON_TABLE_M
+            and abs(self.base_clearance_m) <= BASE_ON_TABLE_M
         )
 
 
