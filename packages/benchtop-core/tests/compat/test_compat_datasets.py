@@ -329,6 +329,37 @@ def test_camera_frames_match_frame_by_frame_reads(view: compat.DatasetView) -> N
     assert all(np.array_equal(a, b) for a, b in zip(batched, single, strict=True))
 
 
+def _rewrite_episode_rows(source: Path, target: Path, rows: list[int]) -> Path:
+    """Copy a dataset and rewrite its `meta/episodes` table with `rows` of the original, in that order."""
+    import shutil
+
+    import pyarrow.parquet as pq  # type: ignore[import-untyped]  # (LeRobot's own dependency, untyped)
+
+    shutil.copytree(source, target)
+    (table_path,) = sorted((target / "meta" / "episodes").rglob("*.parquet"))
+    pq.write_table(pq.read_table(table_path).take(rows), table_path)
+    return target
+
+
+def test_camera_frames_find_each_episodes_row_when_rows_are_not_in_order(
+    tiny_dataset: Path, tmp_path: Path
+) -> None:
+    """Regression (S34 cross-review): rows 1, 0 used to give episode 0 the offset of episode 1's film."""
+    view = compat.open_dataset(_rewrite_episode_rows(tiny_dataset, tmp_path / "reversed", [1, 0]))
+    assert [episode.index for episode in view.episodes] == [0, 1]
+    for episode, (length, level) in enumerate(zip(EPISODE_LENGTHS, (40, 200), strict=True)):
+        frames = list(view.camera_frames(episode, CAMERA))
+        assert len(frames) == length
+        assert all(abs(float(frame.mean()) - level) < 6 for frame in frames)
+
+
+def test_camera_frames_refuse_an_episode_listed_twice(tiny_dataset: Path, tmp_path: Path) -> None:
+    view = compat.open_dataset(_rewrite_episode_rows(tiny_dataset, tmp_path / "twice", [0, 0, 1]))
+    with pytest.raises(BenchtopError, match="lists episode 0 2 times") as caught:
+        next(view.camera_frames(0, CAMERA))
+    assert "meta/episodes" in caught.value.fix
+
+
 def test_camera_frames_of_image_features(image_view: compat.DatasetView) -> None:
     frames = list(image_view.camera_frames(0, CAMERA))
     assert [frame[0, 0].tolist() for frame in frames] == [[step, 0, 255] for step in range(len(frames))]
