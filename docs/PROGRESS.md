@@ -205,8 +205,13 @@ Template for each entry (newest first):
   drops over and away, base displacement, sampling), `test_obstacle_place.py` (goal positives and four
   adversarial placements, held in the jaws, routes, collisions by the cube and by the arm, drops, stages,
   layouts over 200 seeds per region with the straight line through the wall, the card's numbers matching the
-  constants), `test_stack_obstacle_env.py` (oracles, determinism, doing nothing; slow: random policies < 2%,
-  oracles 100/100 per region and per side). Gate: see below.
+  constants; after review: lifted over the wall at four spots including just inside the margin, pushed through
+  it, the margin at both ends, a wall turned ±40°), `test_stack_obstacle_env.py` (oracles, determinism, doing
+  nothing; slow: random policies < 2%, oracles 100/100 per region and per side). The `benchtop envs` CLI tests
+  now expect seven tasks. Final gate (`test-runner`, commit `dea9a68`): default 2727/2727, coverage 98.6%
+  (`route.py`, `carry_oracles.py`, `stack.py`, `obstacle_place.py`, `_wall.py` 100% line and branch); slow 45
+  passed, 1 skipped (spike B needs `accelerate`); render 21/21; `ruff`, `mypy --strict`, import-linter,
+  `mkdocs build --strict` and `check_site` clean. The first gate run found the two stale CLI tests (fixed).
 - Measured (MuJoCo 4.0.1, this box): oracle over seeds 0–99: `stack` 100/100 in both regions (also 100/100
   in distribution in a separate run); `obstacle_place` 100/100 per side per region, no wall contact. Step rate
   (state only, median of 5 × 3,000 steps): `stack` 2,860/s, `obstacle_place` 3,045/s (`pick_place` 3,074/s in
@@ -215,6 +220,16 @@ Template for each entry (newest first):
   place). Headless Chrome screenshot of `/reference/tasks/obstacle_place/` at 375 px inspected: the stage
   chain wraps inside the table, no horizontal scroll; it caught stale geometry in the card's prose (fixed, and a
   test now ties the card's numbers to the constants). No axe run: Playwright is still not in the dev group.
+- Reviewer (one pass): CHANGES REQUIRED, 2 Must fix, 4 Should fix, 7 nits. Must fix done: `obstacle_place`
+  success now needs route `left` or `right` (a cube lifted over the 5 cm wall or pushed through it no longer
+  succeeds: PLAN §6.2's "two routes" and §6.3's no tunnelling), and a crossing must clear the wall's end by
+  `ROUTE_MARGIN_M` = 1 cm (closer, the 3 cm cube must have overlapped the wall). Should fix done: collisions
+  documented as control steps that *end* in contact (substep counting is a follow-up in Ideas); a test of the
+  arm touching only the blue cube; `max_contact_force > 0` in the arm-collision test; a turned-wall test.
+  Nits done: wording (left = the counter-clockwise end, `none` = over or through, route is a category, "the
+  furthest" for `base_displacement_m`, real minus signs), each not-seated case asserts its own failing part.
+  Not done: `carry_oracles` imports private helpers from `oracles.py` (renaming them would touch a module the
+  experts lane may be editing; worth tidying once S18 lands).
 - Dependencies added: none.
 - Next: S15 · Physical perturbations and regions (task lane, once S14 lands), with S18 and the grader and doctor
   lanes as the runner's graph allows.
