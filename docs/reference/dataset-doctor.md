@@ -53,7 +53,8 @@ command that prints and saves it arrives in session S35.
 | **info** | Worth knowing. | Nothing |
 
 Each check owns a share of the score proportional to its *weight* (D1 and D5: 20; D2, D6 and D9: 15; D3, D4, D7,
-D8, D13, D14, D15, D16 and D17: 10; D12: 5), and its findings, taken together, decide what fraction of that share it loses, its *penalty* $p_c$:
+D8, D13, D14, D15, D16 and D17: 10; D12: 5), and its findings, taken together, decide what fraction of that
+share it loses, its *penalty* $p_c$:
 
 - any error: the whole share, $p_c = 1$;
 - otherwise any warning: $p_c = 0.2 + 0.8 \times \text{extent}$, where *extent* is the fraction of episodes
