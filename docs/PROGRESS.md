@@ -154,8 +154,8 @@ Template for each entry (newest first):
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
 - Date (IST): 2026-12-01 (lane 2, in parallel with S11, then S12 and S14; three runs: the runner's paused WIP
-  checkpoint, a PARTIAL stopped at the runner's cap after one review, and this run, which fixed the review and
-  landed it). S09 took ADR-022 and S12 ADR-023, so this is ADR-024.
+  checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, and this run,
+  which linearised the branch onto `main`, re-ran the gate and landed it). S09 took ADR-022 and S12 ADR-023, so this is ADR-024.
 - Branch / PR: `session/S34-doctor-vision-stats` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - **D13 · Camera stability** (`checks/camera.py`, weight 10): each static camera's background plate is
@@ -198,7 +198,9 @@ Template for each entry (newest first):
   tests); a broken D15 docs table; fix commands now end the fix text; D16's incomplete-data note is worded by
   direction; D15 notes frame/row mismatches; the change-point statistics moved to `benchtop_data.changepoint`;
   D17 does not compare a reference of another robot type and keeps an episode with one missing reading.
-- Tests: GATE_RESULTS. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
+- Tests (full gate after the review fixes and the rebase onto S12's `main`): ruff, ruff format, mypy --strict
+  (232 files), import-linter (4 contracts kept), default pytest 2740/2740 at 98.29% coverage, render 21/21,
+  slow 38/39 (1 skipped: the CPU-training spike needs `accelerate`), `mkdocs build --strict`. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
   `test_d16_statistics.py`, `test_d17_calibration.py`, `test_vision.py`, `test_video_path.py` (slow), and the
   `measure_video` tests in `test_load_dataset.py`.
 - New dependencies: none.
