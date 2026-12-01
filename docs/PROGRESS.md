@@ -148,7 +148,7 @@ Template for each entry (newest first):
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
 - Date (IST): 2026-12-01 (lane 2, in parallel with S11; resumed the runner's paused WIP checkpoint 24a4e07, then
-  stopped at 08:10 under the runner's 30-minutes-before-the-cap rule)
+  stopped past the runner's cap after the full gate and one review pass)
 - Branch / PR: `session/S34-doctor-vision-stats` (pushed; no PR yet).
 - Done (all on the branch, hooks green):
   - **D13 · Camera stability** (`checks/camera.py`, 10), **D14 · Exposure and blur** (`checks/exposure.py`,
@@ -166,20 +166,28 @@ Template for each entry (newest first):
     Tests: `test_d17_calibration.py` (24).
   - ADR-023 (weights D13–D17 all 10, frames on request, D17 signature, D16 commands); schemas regenerated;
     API reference pages for the new modules; the docs example score is now 97 (total weight 125 there).
-- Tests: `uv run pytest packages/benchtop-data` 359/361; the 2 failures are the docs-page tests waiting on
-  the D13–D17 sections (task 1 below). `ruff`, `mypy`, import-linter clean. Full gate, slow/render markers,
-  mkdocs and review not yet run.
-- Next: **resume S34 at "docs"**, then the gate, the review and landing:
-  1. `docs/reference/dataset-doctor.md`: add `## D13 · Camera stability { #d13 }` … `## D17 · Calibration
-     fingerprint { #d17 }` sections in the page's style (what, why, finding table, every threshold as
-     `` `group.name` = value ``), update the weights sentence to the registry's grouping (the test prints the
-     exact expected string), drop D13–D17 from "Checks still to come", mention `video=True`. The
-     thresholds test cannot match tuple fields (`camera.arm_mounted`, `frozen.joints`) yet: compare
-     `", ".join(value)` for tuples in `test_thresholds_and_weights_on_the_page_match_the_code`.
-  2. Full gate via `test-runner` (incl. `-m slow` and `-m render`: S34 touches compat video decoding), then
-     `mkdocs build --strict` (new API pages), one `reviewer` pass (UI checklist for the docs page), PROGRESS
-     status/milestone tables, PR and `land-pr.sh`. At landing, take the next free ADR number on main (023 if
-     S11 did not take it; the D17 module docstring cites it).
+- Tests: full gate green on d29c201 via `test-runner`: ruff, mypy, import-linter clean; pytest 2352/2352,
+  coverage 98.4%; `-m render` 20/20; `-m slow` 18/18; `mkdocs build --strict` clean. Docs sections D13–D17
+  are written (task "docs" done).
+- Next: **resume S34 at the review's Must fix items** (one `reviewer` pass done: CHANGES REQUIRED), then re-gate,
+  update the status and milestone tables, PR and `land-pr.sh`:
+  1. Must fix: D14 (`checks/exposure.py` ~56–68) runs on arm-mounted cameras; a wrist camera's moving view
+     looks like blur, jumps and hunting. Use `config.camera.arm_mounted` and skip (or demote to info) those
+     sub-checks for them; add a test where the view sweeps with no exposure change. Do the same for D15 stalls.
+  2. Must fix: no test runs the real path `load_dataset(..., video=True)` / `measure_video` /
+     `diagnose(..., video=True)`. Add a `slow` test on a tiny recorded LeRobot video dataset (the compat test
+     fixture makes one) and a unit test of `measure_video` with frames that change size (error message).
+  3. Should fix (do them): stray comma after the delete command in `checks/camera.py:126`; D13's reference
+     frame is always the first episode (fall back to a second reference); require matched features to cover
+     part of the image (one moved object must not read as a moved camera, plus an adversarial test); D15
+     passes silently with < 30 moving frames (make it a skip reason and configurable); D16 should not call
+     stats "stale" when episodes or frames are missing (D1); say that a Hub dataset's recompute updates only the
+     local copy; D17: add a slow-drift test and reject or reword drifts, consider info severity until S36,
+     and add a seeded null Monte Carlo test backing ADR-023's false-positive figure; docs line ~377 says D16
+     compares quantiles (it checks presence and order only).
+  4. Nits: percentages for `frozen.max_change` and `camera.max_shift` in the prose, reflow the long line near
+     the weights sentence, "The *name* camera" in tables, replace the `mei/...` example id in
+     `calibration.py` with `your-name/...`, format before signing in `_signed`.
 - Blockers: none.
 - Notes for next session: D15 needs the arm to move ≥ 1°/frame to judge; the plain synthetic pick moves about
   0.3°/frame, so D15's tests use a sweeping film (pan ±25° every 2 s) and a dataset with too little motion
