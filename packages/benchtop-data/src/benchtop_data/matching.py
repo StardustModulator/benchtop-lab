@@ -33,6 +33,7 @@ _ITERATIONS: Final = 400
 _INLIER_PX: Final = 1.5
 _SCALE_RANGE: Final = (0.8, 1.25)
 _PAIR: Final = 2  # points that fix a similarity transform
+_GRID: Final = 4  # cells per side of the grid that `SimilarityFit.spread` counts
 _IMAGE_DIMS: Final = 2
 
 
@@ -45,12 +46,16 @@ class SimilarityFit:
         b: Shift, in pixels.
         inliers: Matches the transform explains to within 1.5 pixels.
         matches: Candidate matches it was fitted to.
+        spread: Share of the cells of a 4 × 4 grid over the reference image that hold at least one inlier:
+            near 1 when the whole background agrees, small when the agreeing features sit on one object
+            (which may have moved while the camera did not).
     """
 
     a: complex
     b: complex
     inliers: int
     matches: int
+    spread: float = 1.0
 
     @property
     def rotation_deg(self) -> float:
@@ -145,6 +150,15 @@ def _candidates(first: FloatArray, second: FloatArray) -> tuple[npt.NDArray[np.i
     return rows, best[rows]
 
 
+def _spread(points: npt.NDArray[np.complex128], height: int, width: int) -> float:
+    """Share of the cells of a `_GRID` × `_GRID` grid over the image that hold at least one of `points`."""
+    if not len(points):
+        return 0.0
+    cols = np.clip((points.real / width * _GRID).astype(int), 0, _GRID - 1)
+    rows = np.clip((points.imag / height * _GRID).astype(int), 0, _GRID - 1)
+    return len(set(zip(rows.tolist(), cols.tolist(), strict=True))) / _GRID**2
+
+
 def _fit(p: npt.NDArray[np.complex128], q: npt.NDArray[np.complex128]) -> tuple[complex, complex]:
     """Least-squares similarity `q ≈ a·p + b`."""
     p_mean, q_mean = p.mean(), q.mean()
@@ -192,12 +206,15 @@ def match_images(
         inliers = np.abs(a * p + (q[i] - a * p[i]) - q) <= _INLIER_PX
         if inliers.sum() > best_inliers.sum():
             best_inliers = inliers
+    height, width = first.shape
     if best_inliers.sum() < _PAIR:
         a, b = _fit(p, q)
-        return SimilarityFit(a=a, b=b, inliers=int(best_inliers.sum()), matches=len(p))
+        spread = _spread(p[best_inliers], height, width)
+        return SimilarityFit(a=a, b=b, inliers=int(best_inliers.sum()), matches=len(p), spread=spread)
     a, b = _fit(p[best_inliers], q[best_inliers])
     refined = np.abs(a * p + b - q) <= _INLIER_PX
     if refined.sum() >= best_inliers.sum():
         a, b = _fit(p[refined], q[refined])
         best_inliers = refined
-    return SimilarityFit(a=a, b=b, inliers=int(best_inliers.sum()), matches=len(p))
+    spread = _spread(p[best_inliers], height, width)
+    return SimilarityFit(a=a, b=b, inliers=int(best_inliers.sum()), matches=len(p), spread=spread)

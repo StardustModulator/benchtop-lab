@@ -133,6 +133,7 @@ def test_matching_recovers_the_camera_motion(pose: CameraPose, shift: float | No
     fit = match_images(reference, moved)
     assert fit is not None
     assert fit.inliers >= 20
+    assert fit.spread >= 0.5  # the whole background agrees, not one corner of it
     assert fit.rotation_deg == pytest.approx(pose.rotation_deg, abs=0.3)
     assert fit.scale == pytest.approx(pose.zoom, abs=0.01)
     centre = frame_points(*reference.shape)[-1]
