@@ -23,6 +23,7 @@ A perturbation belongs to a *family* (`lighting`, `camera_pose`, ...) and has a 
 from __future__ import annotations
 
 import copy
+import math
 from abc import ABC
 from collections import OrderedDict
 from dataclasses import dataclass
@@ -51,6 +52,7 @@ __all__ = [
     "clear_variant_cache",
     "compile_scene",
     "model_field",
+    "signed_gain",
 ]
 
 SEVERITIES: Final[tuple[int, ...]] = (1, 2, 3)
@@ -95,6 +97,20 @@ class Band:
         return float(rng.uniform(self.low, self.high))
 
 
+def signed_gain(band: Band, rng: np.random.Generator) -> float:
+    """Draw `exp(±m)` with `m` from `band` and either sign equally likely (a gain above or below 1).
+
+    Args:
+        band: The severity's band of `m`.
+        rng: The episode's `perturbation` stream.
+
+    Returns:
+        The gain, e.g. 1.3 or 0.77.
+    """
+    magnitude = band.draw(rng)
+    return math.exp(magnitude if rng.random() < 0.5 else -magnitude)  # noqa: PLR2004
+
+
 class Perturbation(ABC):
     """One perturbation family at one severity, applied by `BenchtopEnv`.
 
@@ -113,7 +129,8 @@ class Perturbation(ABC):
     family: ClassVar[str]
     """Family name used in suites and reports, e.g. `"lighting"`."""
     model_fields: ClassVar[tuple[str, ...]] = ()
-    """`MjModel` fields `apply_model` writes; dotted names reach nested structs (`vis.headlight.diffuse`)."""
+    """`MjModel` fields `apply_model` writes; dotted names reach nested structs (`vis.headlight.diffuse`) and
+    their scalar settings (`stat.meaninertia`)."""
     builds_variant: ClassVar[bool] = False
     """Whether `edit_spec` changes the compiled model (adds geoms, textures or materials)."""
 
@@ -198,6 +215,7 @@ class Perturbation(ABC):
         """Copy the fields in `model_fields` (taken once, from the untouched model, to restore from later).
 
         Only the declared fields are copied: a whole `MjModel` of the SO-101 scene is tens of megabytes.
+        A scalar setting (`stat.meaninertia`) is copied as a 0-d array.
 
         Args:
             model: A model no perturbation has touched yet.
@@ -205,7 +223,7 @@ class Perturbation(ABC):
         Returns:
             `{field name: copy of the array}`.
         """
-        return {name: model_field(model, name).copy() for name in self.model_fields}
+        return {name: np.array(_read_field(model, name)) for name in self.model_fields}
 
     def restore_model(self, model: mujoco.MjModel, snapshot: Mapping[str, npt.NDArray[np.generic]]) -> None:
         """Write every field in `model_fields` back from `snapshot`, undoing the last `apply_model`.
@@ -215,7 +233,7 @@ class Perturbation(ABC):
             snapshot: What `snapshot` returned for the untouched model.
         """
         for name in self.model_fields:
-            model_field(model, name)[...] = snapshot[name]
+            _write_field(model, name, snapshot[name])
 
     def apply_step(self, action: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         """Transform one action (six joint targets in LeRobot units) before the arm receives it.
@@ -249,6 +267,32 @@ def model_field(model: mujoco.MjModel, name: str) -> npt.NDArray[np.generic]:
     if not isinstance(value, np.ndarray):
         raise ValueError(f"{name!r} is not an array field of mujoco.MjModel; check `model_fields`.")
     return value
+
+
+def _parent_and_attr(model: mujoco.MjModel, name: str) -> tuple[object, str]:
+    owner: object = model
+    *path, attr = name.split(".")
+    for part in path:
+        owner = getattr(owner, part, None)
+    return owner, attr
+
+
+def _read_field(model: mujoco.MjModel, name: str) -> npt.NDArray[np.generic] | float | int:
+    """An array field (as `model_field`) or a scalar setting such as `stat.meaninertia`."""
+    owner, attr = _parent_and_attr(model, name)
+    value = getattr(owner, attr, None)
+    if isinstance(value, float | int) and not isinstance(value, bool) and "." in name:
+        return value
+    return model_field(model, name)
+
+
+def _write_field(model: mujoco.MjModel, name: str, value: npt.NDArray[np.generic]) -> None:
+    current = _read_field(model, name)
+    if isinstance(current, np.ndarray):
+        current[...] = value
+    else:
+        owner, attr = _parent_and_attr(model, name)
+        setattr(owner, attr, type(current)(value))
 
 
 def compile_scene(scene: SceneSpec, perturbation: Perturbation | None = None) -> mujoco.MjModel:
