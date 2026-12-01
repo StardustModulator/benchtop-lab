@@ -31,6 +31,10 @@ NORMALISED: Final[tuple[str, ...]] = (STATE, ACTION, ENVIRONMENT_STATE)
 """Features policies normalise with the stored statistics."""
 
 _SHOWN: Final = 3
+_HUB_COPY: Final = (
+    ". For a Hub dataset this rewrites only your local copy (LeRobot's cache); upload it when you are sure "
+    "(the same command with --push_to_hub true)"
+)
 _PIXEL_SLACK: Final = 1e-3
 
 
@@ -65,6 +69,8 @@ class StatsCheck(Check):
         if stats is None:  # pragma: no cover - skip_reason rules this out
             return []
         recompute = recompute_stats_command(dataset.repo_id, dataset.path)
+        if dataset.repo_id:
+            recompute += _HUB_COPY
         if not stats:
             return [
                 self.finding(
@@ -107,7 +113,9 @@ class StatsCheck(Check):
             )
         malformed = {name for name, _ in broken}
         stale = self._stale(dataset, config.stats, malformed)
-        if stale:
+        if stale and self._incomplete(dataset):
+            findings.append(self._incomplete_finding(dataset, stale))
+        elif stale:
             findings.append(self._stale_finding(dataset, stale, recompute))
         findings.extend(self._quantiles(dataset, recompute, malformed))
         findings.extend(self._cameras(dataset))
@@ -181,6 +189,26 @@ class StatsCheck(Check):
                 if count != computed["count"][0]:
                     mismatches.append(_Mismatch(name, "rows", "count", count, float(computed["count"][0])))
         return mismatches
+
+    @staticmethod
+    def _incomplete(dataset: DoctorDataset) -> bool:
+        """Whether the data files hold other episode or frame counts than `meta/info.json` declares (D1)."""
+        found = (len(dataset.episodes), dataset.n_frames)
+        return found != (dataset.declared_episodes, dataset.declared_frames)
+
+    def _incomplete_finding(self, dataset: DoctorDataset, stale: list[_Mismatch]) -> Finding:
+        features = sorted({m.feature for m in stale})
+        return self.finding(
+            Severity.INFO,
+            "The statistics describe other data than the files hold",
+            detail=f"meta/stats.json disagrees with statistics recomputed from the data for "
+            f"{', '.join(features)}, but the data files hold {plural(len(dataset.episodes), 'episode')} and "
+            f"{plural(dataset.n_frames, 'frame')} where meta/info.json declares "
+            f"{dataset.declared_episodes} and {dataset.declared_frames} (see D1). The statistics may be "
+            "right for the complete dataset; recomputing them now would describe only what could be read.",
+            fix="restore the missing data files first (see D1), then run the doctor again; recompute the "
+            "statistics only if the episodes were removed on purpose.",
+        )
 
     def _stale_finding(self, dataset: DoctorDataset, stale: list[_Mismatch], recompute: str) -> Finding:
         features = sorted({m.feature for m in stale})
