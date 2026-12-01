@@ -158,13 +158,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **Collisions across physics substeps (S13).** `collisions_with_obstacle` reads contact once per control step,
   so a graze inside one step's substeps is missed. A `BenchtopEnv` hook letting a task observe each substep
   would make P5's ACT-vs-Diffusion collision comparison see every bump (ADR-027).
-- **S13 approve-review follow-ups (for S16, the M2 review).** (1) Route margin: `ROUTE_MARGIN_M` = 1 cm past
-  the wall's end lets a straight crossing at `half_length + 1.1 cm` still overlap the wall by ~4 mm (the cube's
-  half-edge is 1.5 cm); require clearing by the cube's half-diagonal and add that constructed test. (2) The
-  ARCHITECTURE "Oracles" bullet should name `benchtop_sim.carry_oracles`. Nits: use `push.REGION_FLOOR_M` for
-  `obstacle_place`'s goal floor; give the 200-walk route property test an independent predicate with a non-zero
-  margin; say "in the table plane" in `base_displacement_m`'s help; one clause on the `obstacle_place` card
-  that the sampled workspace is the wall centre, with the cube and goal 6 cm either side.
+- **S13 and S15 approve-review follow-ups**: done in S16 (route margin = cube half-diagonal, `Sector` at ±180°,
+  wall-frame wording, `meaninertia` note, ARCHITECTURE Oracles bullet, the S13 nits; ADR-030). Still open
+  (S15 nits): `test_perturbations_physical.py` is ~600 lines (split by family); close envs evicted from the
+  tests' `lru_cache`s if a later test renders; tighten the severity-table test (gripper `abs=0.06`, only the
+  first five numbers of the mass and friction rows are checked).
 
 ## Session log
 
@@ -493,7 +491,7 @@ Template for each entry (newest first):
   - `stack` experts: release with the TCP about 4 cm up and rise above the carry height before moving away.
 - Usage: stopped early due to usage limit? no.
 
-### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
+### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
 - Landed later: PR #23 merged by `land-pr.sh` (`ab4d138`, CI green); S34 is DONE (line added by S15).
 - Date (IST): 2026-12-01 (lanes 2, 1 then 3, in parallel with S11–S15 and S18; seven runs: the runner's
   paused WIP checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, a

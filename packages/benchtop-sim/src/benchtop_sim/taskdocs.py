@@ -146,7 +146,8 @@ def task_card_markdown(info: TaskInfo) -> str:
             *(_region_row(region) for region in info.regions),
         ]
         sections.append(
-            "## Workspace regions\n\nWhere episodes start, measured from the arm's base: distance in the "
+            "## Workspace regions\n\nWhere episodes start (the description above says what each region "
+            "places), measured from the arm's base: distance in the "
             "table plane, direction counter-clockwise from straight ahead, height above the table. The "
             "extrapolation ring is the outer sector with the in-distribution one cut out.\n\n"
             + "\n".join(regions)
