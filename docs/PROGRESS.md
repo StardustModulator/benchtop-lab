@@ -194,8 +194,9 @@ Template for each entry (newest first):
   in 136 s). The full slow suite on the commit before that fix was 41 passed, 1 skipped (`lerobot-train` needs
   `accelerate`, an existing skip) and 0 failed; the only later code change is the unit conversion, which the
   expert suites cover. ruff, ruff format, mypy --strict, lint-imports and `mkdocs build --strict` were clean on
-  that commit. Render suite not run (no rendering change). The rebase onto `ab4d138` changes docs only (ADR-027);
-  the post-rebase gate was not re-run before the cap.
+  that commit. Render suite not run (no rendering change). After the rebase onto `ab4d138` (docs only: ADR-027),
+  `pre-commit run --from-ref origin/main --to-ref HEAD` and `mkdocs build --strict` passed. `pytest` and the slow
+  suite were not re-run before the cap.
 - Acceptance: ≥ 95% of 200 seeds in each region for `reach`, `push` and `pick_lift`. Met on the pre-rebase tree;
   the values above are the record. Short golden seeds (in-distribution 0–2, extrapolation 0–1, each replayed)
   are in the default suite.
@@ -207,7 +208,7 @@ Template for each entry (newest first):
   (one control step; the measured 193/200 already matches the oracle's time-limit misses).
 - Next: resume this session at the land step below, then S19 · `pick_place`, `sort`, `stack` experts. S13, S15, S25 and the doctor lane stay in the runner's graph.
 - Blockers: none for the design. The merge did not finish before the wall-clock cap.
-- **Resume from (PARTIAL):** implementation, tests, reviewer and the Claude cross-review of `7b20f74` are done (APPROVE). This rebase onto `ab4d138` is the unfinished step: S34 keeps ADR-026; the expert record is ADR-027 (ARCHITECTURE and the API anchor match). Finish the rebase if it is still in progress (`git add docs/PROGRESS.md` and `GIT_EDITOR=true git rebase --continue`; no conflict markers; this entry stays newest; do not count S18 done until the merge). Re-run the full gate on the rebased tree (ruff, ruff format, mypy, lint-imports, `pytest -q --cov --cov-fail-under=85`, the slow suite because `benchtop_sim` changed in the session, `mkdocs build --strict`). Push this branch with `--force-with-lease` only (write the push in a script file; the shell denies a `git push --force` command). Then run `env -u GH_FORCE_TTY -u CLICOLOR_FORCE -u FORCE_COLOR NO_COLOR=1 /workspace/projects/benchtop-lab-runner/land-pr.sh --branch session/S18-expert-framework`. Do not call `gh pr merge`. `GH_FORCE_TTY=1` makes `gh --json` print ANSI, and `land-pr.sh`'s jq then exits 5. The new head is cross-reviewed again. On a green merge, set this entry to DONE, sessions done to 19/70 (27.1%), M3 to 2/6, and last green `main` to the S18 merge. If S13 landed another ADR first, renumber ADR-027 and fix the API anchor.
+- **Resume from (PARTIAL):** implementation, tests, reviewer and the Claude cross-review of `7b20f74` are done (APPROVE). The rebase onto `ab4d138` is pushed (`3bee2ae` and the commit that carries any later note): S34 keeps ADR-026; the expert record is ADR-027 (ARCHITECTURE and the API anchor match). `pre-commit` across `origin/main..HEAD` and `mkdocs build --strict` passed after that rebase. Still to run: `pytest -q --cov --cov-fail-under=85` and the slow suite (sim changed in the session; S34's tests are now in the tree), then `env -u GH_FORCE_TTY -u CLICOLOR_FORCE -u FORCE_COLOR NO_COLOR=1 /workspace/projects/benchtop-lab-runner/land-pr.sh --branch session/S18-expert-framework`. Do not call `gh pr merge`. `GH_FORCE_TTY=1` makes `gh --json` print ANSI, and `land-pr.sh`'s jq then exits 5. The new head is cross-reviewed again. On a green merge, set this entry to DONE, sessions done to 19/70 (27.1%), M3 to 2/6, and last green `main` to the S18 merge. If S13 landed another ADR first, renumber ADR-027 and fix the API anchor.
 - Notes for next session:
   - S19 subclasses the same machines. Carry with the tool at or below about 6.5 cm, and turn the jaws off a box
     wall within 12 cm and 45° (ADR-023, S12). `make_expert(env)` needs `EnvConfig(environment_state=True)`.
