@@ -226,7 +226,7 @@ class Perturbation(ABC):
         Returns:
             `{field name: copy of the array}`.
         """
-        return {name: np.array(_read_field(model, name)) for name in self.model_fields}
+        return {name: np.array(_read_field(model, name), copy=True) for name in self.model_fields}
 
     def restore_model(self, model: mujoco.MjModel, snapshot: Mapping[str, npt.NDArray[np.generic]]) -> None:
         """Write every field in `model_fields` back from `snapshot`, undoing the last `apply_model`.
