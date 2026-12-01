@@ -190,6 +190,14 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
     options:
       heading_level: 3
 
+## Scripted experts
+
+`make_expert` builds the expert for `reach`, `push` or `pick_lift`. It reads `agent_pos` and `environment_state` — the observation a state-based policy receives — and returns joint targets in LeRobot units at 30&nbsp;fps. The arm chain comes from the environment’s model, including the mount.
+
+::: benchtop_sim.experts
+    options:
+      heading_level: 3
+
 ## Oracles for task tests
 
 ::: benchtop_sim.oracles
