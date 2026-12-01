@@ -12,7 +12,6 @@ __all__ = [
     "episode_list",
     "number",
     "plural",
-    "quantile_stats_command",
     "recompute_stats_command",
     "verb",
 ]
@@ -73,24 +72,18 @@ def delete_command(repo_id: str | None, path: str | None, episodes: Sequence[int
     )
 
 
-def _source(repo_id: str | None, path: str | None, *, flag: str = "--repo_id", root: str = "--root") -> str:
-    if repo_id:
-        return f"{flag} {shlex.quote(repo_id)}"
-    name = PurePath(path or "dataset").name or "dataset"
-    return f"{flag} {shlex.quote('local/' + name)} {root} {shlex.quote(path or '.')}"
-
-
 def recompute_stats_command(repo_id: str | None, path: str | None) -> str:
-    """The LeRobot 0.7 command that recomputes `meta/stats.json` from the data, in place."""
-    source = _source(repo_id, path)
-    target = source.split()[1]
-    return (
-        f"lerobot-edit-dataset {source} --new_repo_id {target} --operation.type recompute_stats "
-        "--operation.overwrite true"
-    )
+    """The LeRobot 0.7 command that recomputes `meta/stats.json` from the data, in place.
 
-
-def quantile_stats_command(repo_id: str | None, path: str | None) -> str:
-    """The LeRobot 0.7 command that adds quantiles (q01 … q99) to `meta/stats.json`."""
-    source = _source(repo_id, path, flag="--repo-id", root="--root")
-    return f"python -m lerobot.scripts.augment_dataset_quantile_stats {source}"
+    It rewrites min, max, mean, std, count and the quantiles q01 … q99 of every numeric feature; camera
+    statistics are kept as they are (LeRobot 0.7 does not recompute them). A local folder needs `--new_root`
+    as well as `--root`, otherwise LeRobot writes a copy under its cache instead of updating the folder.
+    """
+    if repo_id:
+        quoted = shlex.quote(repo_id)
+        source = f"--repo_id {quoted} --new_repo_id {quoted}"
+    else:
+        name = shlex.quote("local/" + (PurePath(path or "dataset").name or "dataset"))
+        root = shlex.quote(path or ".")
+        source = f"--repo_id {name} --root {root} --new_repo_id {name} --new_root {root}"
+    return f"lerobot-edit-dataset {source} --operation.type recompute_stats --operation.overwrite true"
