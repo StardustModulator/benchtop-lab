@@ -220,8 +220,14 @@ Template for each entry (newest first):
   instead of dividing by it; the D17 null test asserts ADR-026's exact 8/2000 and 1/2000 through the check's
   own rule; `camera.arm_mounted` matches the start of a word (`wristcam`, `leftWrist`, not `secondhand`);
   schema `$comment`s name the model's real module. The matcher's zoom window is a follow-up (Ideas and follow-ups).
-- Tests (full gate after the cross-review fixes and the rebase onto S14's `main`): ruff, ruff format, mypy --strict
-  (243 files), import-linter (4 contracts kept), default pytest 3057/3057 at 98.38% coverage, render 31/31,
+  A second cross-review (CHANGES, all fixed in the lane-3 run): `measure_video` now calls `camera_frames` with
+  the episode's position (its row is found by `episode_index`), so episodes after a gap in the indices are
+  measured instead of silently skipped; an episode `meta/episodes` lists zero or several times stays unmeasured
+  and D13–D15 are skipped naming it rather than passing on the rest; `CameraTrack.gain` is the true log
+  brightness ratio (`log1p` hid a ×1.2 step on dim pixels from D14's `jump_ratio`); `camera_frames`
+  documents that it takes a position. Regression tests for each.
+- Tests (full gate after both cross-reviews' fixes, on S14's `main`): ruff, ruff format, mypy --strict
+  (243 files), import-linter (4 contracts kept), default pytest 3060/3060 at 98.38% coverage, render 31/31,
   slow 38/39 (1 skipped: the CPU-training spike needs `accelerate`), `mkdocs build --strict`. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
   `test_d16_statistics.py`, `test_d17_calibration.py`, `test_vision.py`, `test_video_path.py` (slow), and the
   `measure_video` tests in `test_load_dataset.py`.
