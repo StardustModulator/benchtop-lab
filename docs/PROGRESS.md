@@ -176,7 +176,11 @@ Template for each entry (newest first):
   closed gripper, grasped but low, pass-through hold, cube teleported in without contact, partly outside
   the circle, held above the goal, still pressed by the fingers, sliding through), drops vs set-down,
   stage order in oracle episodes, determinism (bitwise observation digests per seed), option validation,
-  sampling in both regions; numbers in the PR / gate summary below.
+  sampling in both regions. Gate (`test-runner`, before the review fixes): default 2482/2482, coverage 98%
+  (the five new modules 100% line and branch); slow 27 passed, 1 skipped (spike B needs `accelerate`);
+  `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site` clean. The review fixes
+  add 8 tests (targeted runs green); CI re-runs everything on the final head. Render tests not run (no
+  rendering changes).
 - UI check: `mkdocs build --strict` and `tools/check_site.py site` clean (36 pages, no external requests,
   landmarks in place). Headless Chrome screenshots of `/reference/tasks/push/` at 375 and 1280 px in light
   and dark themes were taken and the 375 px dark one inspected (tables reflow, minus signs and arrows render,
