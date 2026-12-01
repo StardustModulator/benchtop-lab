@@ -209,7 +209,9 @@ class DatasetView:
         decoded in one pass, and only this camera is decoded. A Hub dataset's videos are downloaded first.
 
         Args:
-            episode: Episode index in `range(info.total_episodes)`.
+            episode: Position of the episode in `episodes` (as for `episode_frames`), not its
+                `episode_index`: they differ when `meta/episodes` skips an index. Its video file and offset
+                come from the `meta/episodes` row with that episode's `episode_index`.
             camera: A camera feature, e.g. `observation.images.front`.
             batch: Frames decoded per call to the video decoder (bounds the memory in use).
 

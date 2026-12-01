@@ -82,6 +82,14 @@ def test_gain_measures_exposure_and_ignores_the_moving_arm() -> None:
     assert track.exposure[-1] == pytest.approx(math.log(1.25), abs=0.03)
 
 
+def test_gain_is_the_brightness_ratio_on_dark_pixels_too() -> None:
+    """A ×1.2 step on dim but usable pixels (luma 30 → 36) is log(1.2), not the smaller log1p difference
+    that kept it under D14's `jump_ratio` (S34 cross-review regression)."""
+    dim = np.full((60, 80), 30, np.uint8)
+    track = measure_frames([dim, np.full_like(dim, 36)])
+    assert track.gain[1] == pytest.approx(math.log(1.2), abs=1e-6)
+
+
 def test_copies_change_nothing_and_dark_frames_have_no_gain() -> None:
     frames = _frames(6)
     track = measure_frames(frozen(frames, 1, 5))

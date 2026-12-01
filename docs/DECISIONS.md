@@ -630,7 +630,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     no step is claimed, and a drift (the line's rise beyond the limit and `min_z` standard errors, from the
     largest of three robust spreads) is an info. On null data with starts varying ±3° D17 claims a step or a
     drift in 8 of 2000 seeded datasets of 10 episodes (0.4%) and 1 of 2000 of 20 (0.05%);
-    `test_null_false_positive_rate_backs_adr_024` re-runs this. The step stays a warning (not an info until
+    `test_null_false_positive_rate_backs_adr_026` re-runs this. The step stays a warning (not an info until
     S36): its evidence bar is high and a mixed calibration is a real defect. A reference
     fingerprint (`CalibrationFingerprint` v1, `calibration-fingerprint.schema.json`: per joint `rest`,
     `spread`, `episodes`) is compared by medians and their standard errors. The finding says that a changed

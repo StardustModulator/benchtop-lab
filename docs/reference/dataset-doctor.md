@@ -324,7 +324,9 @@ A policy learns where things are from the pixels, so a static camera that was bu
 was put back slightly differently after a break shows it a different picture of the same scene. The vision checks
 (D13–D15) need the camera frames, which are slow to decode, so they run only when you ask:
 `diagnose(path, video=True)`. Each frame is reduced at once to a few numbers and a small *background plate* (the
-picture with the moving arm mostly removed), so memory stays flat.
+picture with the moving arm mostly removed), so memory stays flat. An episode's video is found through its
+row in `meta/episodes`; if that table does not list an episode exactly once (D1 reports it), its frames cannot
+be read, and D13–D15 are skipped with the episodes named rather than judged on the others.
 
 D13 matches each episode's background plate against a reference episode's (the first; if fewer than half the
 episodes match it, the second or third) and fits the shift, rotation and zoom the background agrees on: at least
