@@ -887,3 +887,43 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   recorded number depended on the 1 cm margin. The slow suite gains about four minutes for the per-task
   contract tests. A newer Space revision is checked by reading its `env.py` and updating the test's literals
   and the guide together.
+
+## ADR-032 · Carrying experts share one script, and the `sort` expert reads the instruction
+- Status: Accepted — 2026-12-02 (S19)
+- Context: S19 adds scripted experts for `pick_place`, `sort` and `stack` (MILESTONES S19: at least 95% of 200
+  seeds in each region, failures logged with their seeds). ADR-029 item 1 lets an expert read only `agent_pos`
+  and `environment_state`. In `sort` nothing in either says which cube is wanted: the instruction is the only
+  place the episode names it (ADR-023), and a learner's policy receives that text as LeRobot's `task`. The
+  privileged `PlaceOracle` and `StackOracle` already solve these tasks on every seed but one from the true
+  poses, with one grasp, carry and release motion.
+- Decision:
+  1. **Instruction input.** An expert for a language-conditioned task may also read the episode's
+     instruction, the same text a language policy receives, and nothing else beyond ADR-029 item 1.
+     `SortExpert` takes `instruction`, a callable read once at every `reset`; `make_expert` passes
+     `lambda: env.task_description`. It finds the one colour word in the text (`named_colour`, a whole-word,
+     case-insensitive match that covers the `train` templates and the `held_out` paraphrases) and raises
+     `ExpertError` when the text names none or several. It never reads `SortTask.target`.
+  2. **One carrying script.** `CarryExpert` is a `PlaybackExpert` whose subclasses return a `CarryPlan` (what
+     to pick, the grasp heading, where to release, the heading there). The script is approach, descend, close,
+     lift, carry, lower, release, retreat and hold, with the oracles' waypoints: pinch at 8 mm, pre-grasp 6 cm
+     above it, carry and release at 5.8 cm and 4.4 cm over the box centre (`pick_place`, `sort`) or 6 cm and
+     4 cm over the blue cube then a 2.5 cm higher retreat (`stack`). The grasp takes the cube faces nearest the
+     radial direction unless an obstacle (the box, the blue cube) is within 12 cm and within 45° of that axis
+     (`clear_heading`, the ADR-023 rule); over the destination the jaws turn to its faces. Durations are
+     seconds in `CarryTiming` and convert with `fps`, so at 30 fps they are the oracles' step counts and at
+     60 fps the script lasts as long.
+  3. **No wrist-camera flip.** `pick_place` seed 167 in the extrapolation ring misses for the expert and the
+     oracle alike: the cube is 16 cm from the base, and the folded elbow swings the wrist camera mount into the
+     shoulder, so the descent stalls 4 cm above the cube. Turning the jaws 180° (same faces, camera facing
+     out) fixes that seed, but measured over seeds 0–199 it is worse: applied to every grasp and release it
+     drops `pick_place` to 185/200 and 189/200 and `stack` to 165/200 in distribution, with large arm
+     contact forces, and `sort` (both regions) and `stack` in the ring stop with `PlanError` at a waypoint the
+     turned wrist cannot reach (the `wrist_roll` range is about -157° to +163°); applied to grasps
+     within 20 cm of the base it still drops `pick_place` to 196/200 in distribution. The validated heading
+     stays, and seed 167 is a recorded miss.
+- Consequences: On MuJoCo 4.0.1, seeds 0–199: `pick_place` 200/200 in distribution and 199/200 in the
+  extrapolation ring (seed 167); `sort` 200/200 in both; `stack` 200/200 in both. The rates are in the `slow`
+  suite, which reports each missed seed with the stage it reached; short golden seeds run in the default
+  suite. S21's demos and S25's `ExpertAdapter` call `make_expert(env)` and get the instruction for free. An
+  expert built without `make_expert` must be given the instruction source. A self-collision-aware grasp (the
+  arm model, not the live simulator) could recover seed 167; it is in PROGRESS "Ideas and follow-ups".

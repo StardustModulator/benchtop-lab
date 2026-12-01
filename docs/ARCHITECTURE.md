@@ -188,8 +188,11 @@ classDiagram
   `obstacle_place`) hold privileged, test-only policies that read true state (cube pose, goal) and prove each
   task solvable on every seed; they read the simulator. The curriculum's experts do not.
 - **Experts.** `benchtop_sim.experts` (ADR-029) is the scripted policy a learner is measured against.
-  `make_expert(env)` returns an `FSMExpert` for `reach`, `push` and `pick_lift`. It reads only `agent_pos` and
-  `environment_state` and returns joint targets in LeRobot units. `CartesianPlanner` tracks tool waypoints with
+  `make_expert(env)` returns an `FSMExpert` for `reach`, `push`, `pick_lift`, `pick_place`, `sort` and `stack`
+  (`EXPERT_TASKS`). It reads only `agent_pos` and `environment_state` (and, for `sort`, the episode's
+  instruction, the text a language policy receives; ADR-032) and returns joint targets in LeRobot units. The
+  three carrying experts share `CarryExpert`, one open-loop grasp, lift, carry, lower, release and retreat
+  script timed in seconds. `CartesianPlanner` tracks tool waypoints with
   `DampedLeastSquaresIK` on `so101_chain(env.model)`: a minimum-jerk in joint space between solved poses when
   only the ends matter, and a straight Cartesian line, solved at each step, when the path itself matters. A
   push steps that line from the current joints and keeps the step when the wrist stops short. The gripper

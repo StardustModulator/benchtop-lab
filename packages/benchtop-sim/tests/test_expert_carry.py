@@ -288,3 +288,49 @@ def test_the_release_follows_the_observed_destination(
     assert np.linalg.norm(tip_true[:2] - true_xy) < 5e-3
     assert np.linalg.norm(tip_shown[:2] - shown_state[7 * index : 7 * index + 2]) < 5e-3
     assert np.linalg.norm(tip_shown[:2] - true_xy) > 0.025
+
+
+def _rollout(env: BenchtopEnv, expert: CarryExpert, seed: int, *, instruction: str | None = None) -> Any:
+    obs, info = env.reset(seed=seed)
+    if instruction is not None:
+        env.task_description = instruction
+    expert.reset(obs, info)
+    while True:
+        obs, _reward, terminated, truncated, info = env.step(expert.act(obs, info))
+        if terminated or truncated:
+            return info
+
+
+def test_the_sort_expert_obeys_the_text_so_a_wrong_instruction_moves_the_wrong_cube() -> None:
+    """Adversarial: the instruction names another cube than the task drew. The expert puts that cube in."""
+    env = _env(SortTask())
+    expert = make_expert(env)
+    assert isinstance(expert, SortExpert)
+    try:
+        honest = _rollout(env, expert, 5)
+        task = env.task_def
+        assert isinstance(task, SortTask)
+        drawn = task.target
+        other = next(colour for colour in SORT_COLOURS if colour != drawn)
+        lied = _rollout(env, expert, 5, instruction=f"Put the {other} cube in the box.")
+    finally:
+        env.close()
+    assert honest["is_success"]
+    assert honest["metrics"][f"{drawn}_in_box"] == 1.0
+    assert expert.target == other
+    assert not lied["is_success"]
+    assert lied["metrics"]["wrong_object"] == 1.0
+    assert lied["metrics"][f"{other}_in_box"] == 1.0
+    assert lied["metrics"][f"{drawn}_in_box"] == 0.0
+
+
+def test_the_sort_expert_refuses_an_instruction_that_names_no_cube() -> None:
+    env = _env(SortTask())
+    expert = make_expert(env)
+    try:
+        obs, info = env.reset(seed=0)
+        env.task_description = "Tidy up the table."
+        with pytest.raises(ExpertError, match="names no colour"):
+            expert.reset(obs, info)
+    finally:
+        env.close()
