@@ -61,7 +61,7 @@ def test_an_action_recorded_too_early_trails_by_too_many_frames(clean: DoctorDat
     assert [(f.severity, f.title, f.episodes) for f in findings] == [
         (Severity.WARNING, "The state trails the action by more than 5 frames", (4,))
     ]
-    assert "8 frames (267 ms) late (median; the longest is 8 frames)" in findings[0].detail
+    assert "8 frames (267\u00a0ms) late (median; the longest is 8 frames)" in findings[0].detail
 
 
 @pytest.mark.parametrize(("shift", "flagged"), [(-3, False), (-4, True)])

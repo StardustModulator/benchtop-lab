@@ -67,7 +67,7 @@ def test_abandoned_and_overlong_episodes(clean: DoctorDataset, findings_of: Find
 
 def test_very_short_episodes_are_flagged_once(clean: DoctorDataset, findings_of: FindingsOf) -> None:
     findings = findings_of(_lengths(clean, {3: 12}), "D3")
-    assert _titles(findings) == ["Episodes shorter than 1 s"]
+    assert _titles(findings) == ["Episodes shorter than 1\u00a0s"]
     assert findings[0].episodes == (3,)
 
 
@@ -116,7 +116,7 @@ def test_detail_numbers_and_lengths_match_the_episodes_named(
     """Review S31: whole numbers lost their zeros; the short-episode text listed a brief episode's length."""
     findings = findings_of(_lengths(clean, {3: 12, 4: 40, 11: 900}), "D3")
     by_title = {f.title: f for f in findings}
-    brief = by_title["Episodes shorter than 1 s"]
+    brief = by_title["Episodes shorter than 1\u00a0s"]
     assert brief.episodes == (3,)
     assert brief.detail.startswith("episode 3 lasts fewer than 30 frames")
     short = by_title["Unusually short episodes (abandoned?)"]

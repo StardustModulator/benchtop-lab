@@ -107,12 +107,14 @@ class IdleCheck(Check):
                     Severity.WARNING,
                     f"Idle frames at the {where} of episodes",
                     detail=f"{episode_list(list(runs))} {'is' if len(runs) == 1 else 'are'} still for "
-                    f"more than {number(settings.max_idle_s)} s at the {where} (median "
-                    f"{number(float(np.median(seconds)), 1)} s, longest {number(float(seconds.max()), 1)} s; "
+                    f"more than {number(settings.max_idle_s)}\u00a0s at the {where} (median "
+                    f"{number(float(np.median(seconds)), 1)}\u00a0s, longest "
+                    f"{number(float(seconds.max()), 1)}\u00a0s; "
                     f"{number(share * 100, 1)}% of all frames). "
                     "A policy trained on them learns to wait.",
                     fix=f"trim the still frames at the {where} of each episode (keep about "
-                    f"{number(settings.max_idle_s)} s), or start and stop recording closer to the motion.",
+                    f"{number(settings.max_idle_s)}\u00a0s), or "
+                    "start and stop recording closer to the motion.",
                     episodes=list(runs),
                 )
             )

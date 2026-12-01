@@ -55,7 +55,7 @@ def test_a_chattering_command_is_found(clean: DoctorDataset) -> None:
         (Severity.WARNING, "Gripper chatter in the action", (6,))
     ]
     assert (
-        "swings (opens or closes) at least 4 times within 2 s (by 20 points or more each time) "
+        "swings (opens or closes) at least 4 times within 2\u00a0s (by 20 points or more each time) "
         "in episode 6" in findings[0].detail
     )
     assert "The worst is episode 6:" in findings[0].detail

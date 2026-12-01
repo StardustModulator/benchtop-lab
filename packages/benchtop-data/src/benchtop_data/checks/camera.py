@@ -191,7 +191,7 @@ class CameraCheck(Check):
         shift, turn = moved[worst]
         rotation = f", turned by {number(abs(turn), 1)}°" if abs(turn) >= _SHOWN_TURN_DEG else ""
         delete = delete_command(dataset.repo_id, dataset.path, list(moved))
-        size = f"{number(shift * width, 1)} px ({number(shift * 100, 1)}% of the image width{rotation})"
+        size = f"{number(shift * width, 1)}\u00a0px ({number(shift * 100, 1)}% of the image width{rotation})"
         tolerance = f"{number(limit * 100, 1)}% of the width"
         if len(moved) == 1:
             evidence = (

@@ -50,7 +50,10 @@ def test_float32_timestamps_of_a_long_episode_pass(findings_of: FindingsOf) -> N
 
 def test_fps_mismatch_is_one_error(clean: DoctorDataset, findings_of: FindingsOf) -> None:
     findings = findings_of(replace(clean, fps=15.0), "D2")
-    assert _titles(findings) == ["Metadata says 15 fps, timestamps advance at 30 fps", "Recorded at 15 fps"]
+    assert _titles(findings) == [
+        "Metadata says 15\u00a0fps, timestamps advance at 30\u00a0fps",
+        "Recorded at 15\u00a0fps",
+    ]
     assert findings[0].severity is Severity.ERROR
     assert findings[1].severity is Severity.INFO
 
@@ -58,7 +61,7 @@ def test_fps_mismatch_is_one_error(clean: DoctorDataset, findings_of: FindingsOf
 def test_other_fps_is_only_info_for_an_so101(findings_of: FindingsOf) -> None:
     dataset = synthetic_dataset(6, seed=2, fps=50.0)
     assert [(f.severity, f.title) for f in findings_of(dataset, "D2")] == [
-        (Severity.INFO, "Recorded at 50 fps")
+        (Severity.INFO, "Recorded at 50\u00a0fps")
     ]
     assert findings_of(replace(dataset, robot_type="aloha"), "D2") == []
 
@@ -99,7 +102,7 @@ def test_gaps_are_warnings_with_the_largest_gap(clean: DoctorDataset, findings_o
     assert findings[0].severity is Severity.WARNING
     assert findings[0].episodes == (2, 9)
     assert "2 steps" in findings[0].detail
-    assert "200 ms" in findings[0].detail
+    assert "200\u00a0ms" in findings[0].detail
 
 
 def test_jitter(clean: DoctorDataset, findings_of: FindingsOf) -> None:
