@@ -340,7 +340,7 @@ def test_a_steady_pose_does_not_drift(resting: DoctorDataset) -> None:
 
 @pytest.mark.parametrize(("episodes", "limit"), [(10, 0.004), (20, 0.001)])
 def test_null_false_positive_rate_backs_adr_023(episodes: int, limit: float) -> None:
-    """ADR-023: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in ≤ 0.4% of
+    """ADR-024: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in ≤ 0.4% of
     datasets of 10 episodes and ≤ 0.1% from 20. Seeded: 2000 simulated datasets of five arm joints each."""
     settings = DoctorConfig().calibration
     rng = np.random.default_rng(2026)
