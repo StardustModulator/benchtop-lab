@@ -197,16 +197,20 @@ Template for each entry (newest first):
   tables. The API page is 3.3 MB, too heavy for a headless screenshot, so the lighting section was cut into
   a preview copy of the page and screenshotted at 375 px (light and dark; dark inspected): the severity
   table was overflowing, so the gain column was shortened.
+- Rebase onto S12: S12 landed first and took ADR-023, so this design is **ADR-024**. Its new `pick_place`
+  and `sort` tasks join every parametrized perturbation test (all pass); because their tray (`bin` shape)
+  is not a primitive, the severity-3 look-alike now copies the first *movable* object (else the first
+  primitive object, else a cylinder), with a test for both fallbacks.
 - Dependencies added: none.
 - Next: S15 · Physical perturbations and regions (adds `object_mass`, `friction`, `action_noise`,
   `latency`, the registry and `family:severity` parsing on this base), S12, S18, S25 as the graph allows.
 - Reviewer (one pass): CHANGES REQUIRED, 1 Must fix, 4 Should fix, 9 nits. Must fix done: `camera_pose`
   bands now follow PLAN §6.4 (2–3/3–4/4–5 cm, 3–4.5/4.5–6/6–8°; severity 1 had overlapped the nominal
-  jitter) and ADR-023 item 5 justifies the severity-3 look-alike distractor. Should fix done: the
+  jitter) and ADR-024 item 5 justifies the severity-3 look-alike distractor. Should fix done: the
   declared-fields test also compares every numeric setting of `opt`, `stat` and `vis.*`; object patterns
   are drawn twice as large and a render test checks they show (per-pixel spread on the cube > 0.03 at
   severity 3, < 0.01 at 1); the variant cache key includes the class (test with a same-family subclass);
-  the cache holds 3 variants (~135 MB, recorded in ADR-023). Nits done: variant compile errors explained
+  the cache holds 3 variants (~135 MB, recorded in ADR-024). Nits done: variant compile errors explained
   like `build_model`'s; a broken `apply_step` result raises a `RuntimeError` that blames the perturbation;
   every vivid distractor's saturation checked; the documented textures and distractor numbers are tested
   against the code; nominal camera jitter checked unchanged; Args/Returns on the public helpers; object
