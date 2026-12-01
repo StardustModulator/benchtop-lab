@@ -100,6 +100,7 @@ order (`shoulder_pan.pos`, `shoulder_lift.pos`, `elbow_flex.pos`, `wrist_flex.po
 | Format older than LeRobotDataset v3 | error | Convert with `python -m lerobot.scripts.convert_dataset_v21_to_v30 --repo-id=<id>` |
 | Missing `timestamp`, `frame_index` or `episode_index` | error | Re-export with LeRobot's dataset tools |
 | Episode or frame counts in the metadata differ from the data | error | The copy is incomplete: download or export it again |
+| An episode listed more than once in `meta/episodes` | error | The copy is incomplete or was edited by hand: download or export it again |
 | `NaN` or infinite values in the timestamps, state, action or environment state | error | Drop those episodes, or find the sensor read that failed |
 
 ## D2 · FPS and timestamps { #d2 }

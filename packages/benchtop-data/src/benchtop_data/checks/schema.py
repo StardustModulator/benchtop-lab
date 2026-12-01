@@ -193,6 +193,18 @@ class SchemaCheck(Check):
                     episodes=unlisted,
                 )
             )
+        if dataset.duplicate_listings:
+            findings.append(
+                self.finding(
+                    Severity.ERROR,
+                    "Episodes listed more than once in meta/episodes",
+                    detail=f"The episode metadata has more than one row for "
+                    f"{episode_list(dataset.duplicate_listings)}, "
+                    "so LeRobot cannot tell which row locates their frames and videos.",
+                    fix="the copy is incomplete or was edited by hand: download or export it again.",
+                    episodes=list(dataset.duplicate_listings),
+                )
+            )
         return findings
 
     def _non_finite(self, dataset: DoctorDataset) -> list[Finding]:
