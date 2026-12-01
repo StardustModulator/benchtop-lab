@@ -190,10 +190,15 @@ class DatasetRecorder:
                 fix="check the feature names and shapes, then run: benchtop doctor",
             ) from exc
         held = lock(root)
-        # Checkpoint 0: an empty dataset, so a crash before the first checkpoint still rolls back cleanly.
-        log = RecordingLog(repo_id=repo_id, config=dict(config), files=snapshot(root, 0))
-        recorder = cls(root, dataset, log, held)
-        recorder._write_log(log)
+        try:
+            # Checkpoint 0: an empty dataset, so a crash before the first checkpoint still rolls back cleanly.
+            log = RecordingLog(repo_id=repo_id, config=dict(config), files=snapshot(root, 0))
+            recorder = cls(root, dataset, log, held)
+            recorder._write_log(log)
+        except BaseException:
+            if held is not None:
+                held.close()
+            raise
         return recorder
 
     @classmethod
@@ -246,6 +251,20 @@ class DatasetRecorder:
             BenchtopError: If there is no recording in `root`, the settings differ, or the files changed in a
                 way a roll back cannot undo.
         """
+        if not cls.exists(root):
+            cls.read_log(root)  # raises the "no recording log" error, without creating a lock file there
+        # Lock before reading the log: a recorder that closes in between would otherwise leave this one
+        # rolling back to a checkpoint the other has already replaced.
+        held = lock(root)
+        try:
+            return cls._resume_locked(root, config, held)
+        except BaseException:
+            if held is not None:
+                held.close()
+            raise
+
+    @classmethod
+    def _resume_locked(cls, root: Path, config: Mapping[str, JsonValue], held: IO[str] | None) -> Self:
         log = cls.read_log(root)
         if not (root / LOG_FILE).parent.joinpath(f"checkpoint-{log.checkpoint}").is_dir():
             raise BenchtopError(
@@ -268,14 +287,8 @@ class DatasetRecorder:
                 fix="run the same command as before (with the same Benchtop Lab version), or record into "
                 "a new folder.",
             )
-        held = lock(root)
-        try:
-            roll_back(root, log.checkpoint, log.files)
-            dataset = reopen(root, log.repo_id)
-        except BaseException:
-            if held is not None:
-                held.close()
-            raise
+        roll_back(root, log.checkpoint, log.files)
+        dataset = reopen(root, log.repo_id)
         log = log.model_copy(update={"complete": False})
         recorder = cls(root, dataset, log, held)
         recorder._write_log(log)
@@ -313,9 +326,9 @@ class DatasetRecorder:
         self._saving = True
         with quiet():
             self._dataset.save_episode()
-        self._saving = False
-        self._pending = 0
         self.log = self.log.model_copy(update={"episodes": (*self.log.episodes, dict(metadata))})
+        self._pending = 0
+        self._saving = False  # last: until here an interrupt leaves the episode to the roll back
         return len(self.log.episodes) - 1
 
     def discard_episode(self, metadata: Mapping[str, JsonValue]) -> None:
