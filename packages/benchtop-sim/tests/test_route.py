@@ -66,6 +66,15 @@ def test_the_wall_ends_are_part_of_the_wall() -> None:
     assert classify_route([(-0.01, -HALF - 1e-6), (0.01, -HALF - 1e-6)], HALF) == "right"
 
 
+@pytest.mark.parametrize(
+    ("v", "route"), [(0.069, "none"), (0.0701, "left"), (-0.069, "none"), (-0.0701, "right"), (0.0, "none")]
+)
+def test_a_crossing_must_clear_the_end_by_the_margin(v: float, route: str) -> None:
+    assert classify_route([(-0.01, v), (0.01, v)], HALF, margin=0.01) == route
+    without = "left" if v > HALF else "right" if v < -HALF else "none"
+    assert classify_route([(-0.01, v), (0.01, v)], HALF) == without
+
+
 def test_the_line_itself_counts_as_the_near_side() -> None:
     tracker = RouteTracker(HALF)
     tracker.reset((0.0, 0.1))  # starts on the line, beyond the left end
@@ -148,6 +157,10 @@ def test_bad_half_lengths_are_refused(half_length: float) -> None:
 
 
 def test_bad_inputs_say_what_is_wrong() -> None:
+    with pytest.raises(ValueError, match="margin"):
+        RouteTracker(HALF, margin=-0.01)
+    with pytest.raises(ValueError, match="margin"):
+        classify_route([NEAR], HALF, margin=math.nan)
     with pytest.raises(ValueError, match="finite angle"):
         WallFrame(centre=(0.0, 0.0), yaw=math.nan, half_length=HALF)
     with pytest.raises(ValueError, match="non-empty list"):

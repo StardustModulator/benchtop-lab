@@ -9,17 +9,20 @@ to the goal, `+v` is the arm's left (`+y`). The wall spans `|v| <= half_length` 
 
 **Route** (`RouteTracker`, `classify_route`). The path is a sequence of points, one per control step (the
 object's centre). Each time a step crosses the line `u = 0` from the near side to the far side, the point
-where it crossed (linearly interpolated between the two steps) decides the route: beyond the left end
-(`v > half_length`) is `left`, beyond the right end (`v < -half_length`) is `right`, and anywhere along the
-wall (`|v| <= half_length`: over its top, or through it) is `none`. Crossing back to the near side resets the
-route to `none`. So the route always describes how the path reached the side it is on now: `none` on the
-near side, or on the far side reached over the wall; `left` or `right` once it went around an end and
-stayed. Only the latest crossing counts: a path that goes around the left end, comes back around the right
-end and goes around the right end again took the `right` route.
+where it crossed (linearly interpolated between the two steps) decides the route: more than `margin` beyond
+the left end (`v > half_length + margin`) is `left`, more than `margin` beyond the right end is `right`, and
+anywhere else (along the wall, over its top or through it, or so close past an end that the object must
+have overlapped the wall) is `none`. The margin is the object's own size, less a little slack for the
+straight chord between two steps cutting inside a curved path; `obstacle_place` uses 1 cm for its 3 cm cube.
+Crossing back to the near side resets the route to `none`. So the route always describes how the path
+reached the side it is on now: `none` on the near side, or on the far side reached over or through the wall;
+`left` or `right` once it went around an end and stayed. Only the latest crossing counts: a path that goes
+around the left end, comes back around the right end and goes around the right end again took the `right`
+route.
 
 **As a metric** (`ROUTE_CODES`). Environment metrics are numbers, so the route is reported as `+1.0`
-(`left`), `-1.0` (`right`) or `0.0` (`none`), the sign of the side; `route_name` turns a code back into its
-name.
+(`left`), `−1.0` (`right`) or `0.0` (`none`), the sign of the side; `route_name` turns a code back into its
+name. It is a category, not a quantity: convert it with `route_name` rather than averaging it.
 
 Examples:
     >>> classify_route([(-0.05, 0.0), (-0.05, 0.1), (0.05, 0.1), (0.05, 0.0)], half_length=0.06)
@@ -122,6 +125,8 @@ class RouteTracker:
 
     Args:
         half_length: Half the wall's length, metres.
+        margin: How far beyond an end of the wall a crossing must be to count as going around it, metres
+            (zero or more; about the tracked object's half-width).
 
     Examples:
         >>> tracker = RouteTracker(half_length=0.06)
@@ -130,8 +135,13 @@ class RouteTracker:
         ['none', 'right']
     """
 
-    def __init__(self, half_length: float) -> None:
+    def __init__(self, half_length: float, margin: float = 0.0) -> None:
         self.half_length = _positive("RouteTracker.half_length", half_length)
+        if not (math.isfinite(margin) and margin >= 0):
+            raise ValueError(
+                f"RouteTracker: `margin` must be zero or a positive number of metres, got {margin!r}."
+            )
+        self.margin = float(margin)
         self._last: tuple[float, float] | None = None
         self.route: Route = "none"
 
@@ -152,9 +162,9 @@ class RouteTracker:
         self._last = (u1, v1)
         if u0 <= 0.0 < u1:  # near to far: where along the wall's line did it cross?
             crossing = v0 + (v1 - v0) * (-u0 / (u1 - u0))
-            if crossing > self.half_length:
+            if crossing > self.half_length + self.margin:
                 self.route = "left"
-            elif crossing < -self.half_length:
+            elif crossing < -(self.half_length + self.margin):
                 self.route = "right"
             else:
                 self.route = "none"
@@ -163,7 +173,7 @@ class RouteTracker:
         return self.route
 
 
-def classify_route(path: npt.ArrayLike, half_length: float) -> Route:
+def classify_route(path: npt.ArrayLike, half_length: float, margin: float = 0.0) -> Route:
     """The route of a whole path of `(u, v)` points (what `RouteTracker` reports after its last point).
 
     Raises:
@@ -174,7 +184,7 @@ def classify_route(path: npt.ArrayLike, half_length: float) -> Route:
         raise ValueError(
             f"classify_route: `path` must be a non-empty list of (u, v) points, got {points.shape}."
         )
-    tracker = RouteTracker(half_length)
+    tracker = RouteTracker(half_length, margin)
     tracker.reset(points[0])
     for point in points[1:]:
         tracker.update(point)
