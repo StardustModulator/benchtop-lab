@@ -5,6 +5,7 @@
 from dataclasses import replace
 
 import numpy as np
+import numpy.typing as npt
 import pytest
 
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
@@ -127,3 +128,60 @@ def test_skip_reasons(filmed: Filmed) -> None:
     assert reason(unread) == NOT_READ
     one = with_cameras(synthetic_dataset(1, seed=2))
     assert reason(one) == "comparing camera poses needs at least 2 episodes with frames"
+
+
+def _table_with_a_mat(noise_seed: int, mat_shift: int = 0) -> npt.NDArray[np.uint8]:
+    """A plain table with a dozen small marks spread over it and one large textured mat (a 120 × 160 plate).
+
+    The mat holds most of the features, so when only the mat moves, the features that agree sit on it alone.
+    """
+    rng = np.random.default_rng(7)
+    xs = np.mgrid[0:120, 0:160][1]
+    image = 100.0 + 0.25 * xs
+    for k in range(12):
+        row, col = 8 + (k // 4) * 40 + int(rng.integers(0, 20)), 8 + (k % 4) * 38 + int(rng.integers(0, 15))
+        if 30 <= row <= 65 and 40 <= col <= 125:  # keep the marks off the mat
+            row = 100
+        image[row : row + 7, col : col + 7] = rng.uniform(20, 230)
+    image[35:60, 45 + mat_shift : 115 + mat_shift] = np.kron(rng.uniform(20, 230, (5, 14)), np.ones((5, 5)))
+    noisy = image + np.random.default_rng(noise_seed).normal(0.0, 2.0, image.shape)
+    return np.asarray(np.clip(np.rint(noisy), 0, 255), np.uint8)
+
+
+def _plates(filmed: Filmed, mat_shifts: dict[int, int]) -> DoctorDataset:
+    """The filmed dataset with every front plate replaced by the mat table (the mat shifted where asked)."""
+    episodes = []
+    for position, episode in enumerate(filmed.dataset.episodes):
+        plate = _table_with_a_mat(position, mat_shifts.get(position, 0))
+        episodes.append(replace(episode, cameras={FRONT: replace(episode.cameras[FRONT], plate=plate)}))
+    return replace(filmed.dataset, episodes=tuple(episodes))
+
+
+def test_one_moved_object_is_not_a_moved_camera(filmed: Filmed) -> None:
+    """Only the mat moved in episode 3: the camera did not, so D13 notes it and does not warn."""
+    dataset = _plates(filmed, {3: 8})
+    report = run_checks(dataset, only=["D13"])
+    (finding,) = report.findings
+    assert finding.severity is Severity.INFO
+    assert finding.title == "Part of the front camera's view changed"
+    assert finding.episodes == (3,)
+    assert "cover less than 25% of the front picture" in finding.detail
+    assert report.score == 100
+    assert not _findings(_plates(filmed, {}))
+
+
+def test_without_the_spread_rule_the_moved_object_reads_as_a_moved_camera(filmed: Filmed) -> None:
+    """The adversarial control: the same plates, judged on any agreeing features, blame the camera."""
+    loose = DoctorConfig.model_validate({"camera": {"min_spread": 0.01}})
+    (finding,) = _findings(_plates(filmed, {3: 8}), loose)
+    assert finding.title == "The front camera moved"
+    assert finding.episodes == (3,)
+
+
+def test_an_unrecognisable_first_episode_falls_back_to_the_next_reference(filmed: Filmed) -> None:
+    """Episode 0 matches nothing: the others are measured against episode 1 and episode 0 is reported."""
+    other = film_episode(filmed.dataset, 0, scene=Scene(seed=77), seed=5)
+    (finding,) = _findings(filmed.with_frames(0, other))
+    assert finding.severity is Severity.WARNING
+    assert finding.title == "The front camera's view changed beyond recognition"
+    assert finding.episodes == (0,)
