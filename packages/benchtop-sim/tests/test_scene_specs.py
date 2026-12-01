@@ -194,7 +194,7 @@ def test_object_size_must_fit_the_shape(shape: str, size: tuple[float, ...], hin
 
 
 def test_object_rejects_unknown_shape_and_lists_the_valid_ones() -> None:
-    with pytest.raises(ValueError, match=r"unknown shape 'capsule'.*\['box', 'cylinder', 'sphere'\]"):
+    with pytest.raises(ValueError, match=r"unknown shape 'capsule'.*\['bin', 'box', 'cylinder', 'sphere'\]"):
         ObjectSpec("thing", "capsule", (0.01, 0.02), pos=(0.2, 0.0, 0.02))  # type: ignore[arg-type]
 
 
