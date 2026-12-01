@@ -32,8 +32,8 @@ NORMALISED: Final[tuple[str, ...]] = (STATE, ACTION, ENVIRONMENT_STATE)
 
 _SHOWN: Final = 3
 _HUB_COPY: Final = (
-    ". For a Hub dataset this rewrites only your local copy (LeRobot's cache); upload it when you are sure "
-    "(the same command with --push_to_hub true)"
+    " (for a Hub dataset this rewrites only your local copy, in LeRobot's cache; add --push_to_hub true to "
+    "upload it when you are sure)"
 )
 _PIXEL_SLACK: Final = 1e-3
 
@@ -45,6 +45,11 @@ class _Mismatch:
     statistic: str
     stored: float
     computed: float
+
+
+def _local(dataset: DoctorDataset) -> str:
+    """The note that a Hub dataset's recompute stays local, or nothing for a folder."""
+    return _HUB_COPY if dataset.repo_id else ""
 
 
 class StatsCheck(Check):
@@ -69,8 +74,6 @@ class StatsCheck(Check):
         if stats is None:  # pragma: no cover - skip_reason rules this out
             return []
         recompute = recompute_stats_command(dataset.repo_id, dataset.path)
-        if dataset.repo_id:
-            recompute += _HUB_COPY
         if not stats:
             return [
                 self.finding(
@@ -78,7 +81,7 @@ class StatsCheck(Check):
                     "The dataset has no statistics",
                     detail="meta/stats.json is missing or empty, so a policy has nothing to normalise its "
                     "inputs and outputs with; LeRobot's training refuses to start or normalises nothing.",
-                    fix=f"recompute them: {recompute}",
+                    fix=f"recompute them{_local(dataset)}: {recompute}",
                 )
             ]
         findings: list[Finding] = []
@@ -92,7 +95,7 @@ class StatsCheck(Check):
                     detail=f"{'; '.join(messages[:_SHOWN])}"
                     f"{f' (and {len(messages) - _SHOWN} more)' if len(messages) > _SHOWN else ''}. A policy "
                     "normalising with them fails to load or scales the wrong joints.",
-                    fix=f"recompute them: {recompute}",
+                    fix=f"recompute them{_local(dataset)}: {recompute}",
                 )
             )
         missing = [
@@ -108,7 +111,7 @@ class StatsCheck(Check):
                     detail="meta/stats.json has no complete min, max, mean and std for "
                     f"{', '.join(missing)}, "
                     "which policies normalise.",
-                    fix=f"recompute them: {recompute}",
+                    fix=f"recompute them{_local(dataset)}: {recompute}",
                 )
             )
         malformed = {name for name, _ in broken}
@@ -198,16 +201,33 @@ class StatsCheck(Check):
 
     def _incomplete_finding(self, dataset: DoctorDataset, stale: list[_Mismatch]) -> Finding:
         features = sorted({m.feature for m in stale})
+        fewer = (len(dataset.episodes), dataset.n_frames) < (
+            dataset.declared_episodes,
+            dataset.declared_frames,
+        )
+        if fewer:
+            meaning = (
+                "The statistics may be right for the complete dataset; recomputing them now would describe "
+                "only what could be read."
+            )
+            fix = (
+                "restore the missing data files first (see D1), then run the doctor again; recompute the "
+                "statistics only if the episodes were removed on purpose."
+            )
+        else:
+            meaning = "Data files were added or left behind without updating the metadata."
+            fix = (
+                "find out which data files belong to the dataset (see D1) and remove or register the others "
+                "before recomputing the statistics."
+            )
         return self.finding(
             Severity.INFO,
             "The statistics describe other data than the files hold",
             detail=f"meta/stats.json disagrees with statistics recomputed from the data for "
             f"{', '.join(features)}, but the data files hold {plural(len(dataset.episodes), 'episode')} and "
             f"{plural(dataset.n_frames, 'frame')} where meta/info.json declares "
-            f"{dataset.declared_episodes} and {dataset.declared_frames} (see D1). The statistics may be "
-            "right for the complete dataset; recomputing them now would describe only what could be read.",
-            fix="restore the missing data files first (see D1), then run the doctor again; recompute the "
-            "statistics only if the episodes were removed on purpose.",
+            f"{dataset.declared_episodes} and {dataset.declared_frames} (see D1). {meaning}",
+            fix=fix,
         )
 
     def _stale_finding(self, dataset: DoctorDataset, stale: list[_Mismatch], recompute: str) -> Finding:
@@ -231,7 +251,7 @@ class StatsCheck(Check):
             f"{', '.join(features)}: {examples}{more}. They are stale (episodes were deleted, added or "
             "edited "
             "after they were computed), so a policy normalises with the wrong ranges." + relative,
-            fix=f"recompute them: {recompute}",
+            fix=f"recompute them{_local(dataset)}: {recompute}",
         )
 
     def _quantiles(self, dataset: DoctorDataset, recompute: str, malformed: set[str]) -> list[Finding]:
@@ -249,7 +269,7 @@ class StatsCheck(Check):
                     f"{', '.join(lacking)}. Policies that normalise with quantiles (π0.5 and other recent "
                     "VLAs) cannot train on this dataset; ACT and Diffusion do not need them.",
                     fix="if you train such a policy, recompute the statistics (LeRobot 0.7 adds the "
-                    f"quantiles): {recompute}",
+                    f"quantiles){_local(dataset)}: {recompute}",
                 )
             )
         disordered = []
@@ -273,7 +293,7 @@ class StatsCheck(Check):
                     "The quantiles are out of order",
                     detail=f"For {', '.join(disordered)} the stored quantiles do not rise from q01 to q99 "
                     "within min and max, so a policy normalising with them maps values the wrong way.",
-                    fix=f"recompute them: {recompute}",
+                    fix=f"recompute them{_local(dataset)}: {recompute}",
                 )
             )
         return findings
