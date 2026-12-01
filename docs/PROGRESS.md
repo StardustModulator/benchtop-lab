@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
-| Sessions done | 17 / 70 (S01–S12, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 24.3% |
-| Estimated sessions remaining | 53 |
-| Estimated build time remaining | ~11 five-hour usage windows (53 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S12 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and **S35 · `benchtop data check` and broken-dataset fixtures** (doctor lane, now unblocked), as the runner's dependency graph allows |
+| Sessions done | 18 / 70 (S01–S12, S17, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 25.7% |
+| Estimated sessions remaining | 52 |
+| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S34 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 3/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 2/5 | in progress |
+| M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -146,55 +146,58 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
-- Date (IST): 2026-12-01 (lane 2, in parallel with S11; resumed the runner's paused WIP checkpoint 24a4e07, then
-  stopped past the runner's cap after the full gate and one review pass)
-- Branch / PR: `session/S34-doctor-vision-stats` (pushed; no PR yet).
-- Done (all on the branch, hooks green):
-  - **D13 · Camera stability** (`checks/camera.py`, 10), **D14 · Exposure and blur** (`checks/exposure.py`,
-    10), **D15 · Frozen frames** (`checks/frozen.py`, 10) on per-frame measurements (`benchtop_data.vision`,
-    `matching`), batched decoding through `benchtop_core.compat` (`DatasetView.camera_frames`) behind
-    `diagnose(..., video=True)`; synthetic films for tests (`benchtop_data.synthetic_video`, shared
-    `reference_film()`). Tests: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py` (stalls,
-    half-rate camera, paused arm, blind camera, other robots), `test_vision.py`.
-  - **D16 · Statistics sanity** (`checks/statistics.py`, 10) with tests (`test_d16_statistics.py`): stale,
-    malformed (error), missing, no quantiles (info), disordered quantiles, off-scale camera stats (info). Fixed
-    on resume: a crash on malformed quantiles; fix commands checked against LeRobot 0.7 (see ADR-023).
-  - **D17 · Calibration fingerprint** redesigned on resume (ADR-023): the WIP's `state − action` signature
-    cannot see a recalibration, so D17 now uses the rest pose, a change-point test and a reference
+### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
+- Date (IST): 2026-12-01 (lane 2, in parallel with S11, then S12 and S14; three runs: the runner's paused WIP
+  checkpoint, a PARTIAL stopped at the runner's cap after one review, and this run, which fixed the review and
+  landed it). S09 took ADR-022, so this is ADR-023.
+- Branch / PR: `session/S34-doctor-vision-stats` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **D13 · Camera stability** (`checks/camera.py`, weight 10): each static camera's background plate is
+    matched against a reference episode's (the first; the second or third when fewer than half the episodes
+    match it) with a pure-NumPy corner matcher and RANSAC similarity fit (`benchtop_data.matching`). A pose is
+    judged only when the agreeing features cover `camera.min_spread` = 25% of a 4 × 4 grid
+    (`SimilarityFit.spread`), so one moved object is noted ("Part of the view changed", info), not blamed on the
+    camera. Moved cameras and unrecognisable views warn with the delete command.
+  - **D14 · Exposure and blur** (`checks/exposure.py`, 10): brightness shifts between episodes, clipping,
+    frame-to-frame jumps and auto-exposure hunting, motion blur and focus, on brightness-normalised sharpness.
+  - **D15 · Frozen frames** (`checks/frozen.py`, 10): stalls and repeated frames only while the arm moves;
+    cameras that do not see the arm are noted; with fewer than `frozen.min_moving_frames` = 30 moving frames
+    D15 is skipped with the reason (per camera: an info).
+  - **Cameras on the arm** (`camera.arm_mounted`, one shared `arm_mounted()` rule): D13 leaves them out, D14
+    skips their jumps, hunting and single-frame blur and reports their brightness and focus as info, D15
+    reports their stalls and repeats as info. Synthetic `film_wrist()` films from the hand; `with_sweep()`
+    adds a teleoperated pan sweep.
+  - Frames: decoded on request (`diagnose(..., video=True)`) one camera at a time through `benchtop_core.compat`
+    (`DatasetView.camera_frames`), reduced at once to per-frame numbers and a background plate
+    (`benchtop_data.vision.CameraTrack`). A slow test (`test_video_path.py`) writes a sweeping-arm recording with
+    LeRobot's own writer and AV1 encoder and checks that `load_dataset(video=True)` measures every frame within
+    codec tolerance, that a clean recording passes D13–D15 and that a 7-frame stall survives the codec and is
+    found. `measure_video` explains frames that change size.
+  - **D16 · Statistics sanity** (`checks/statistics.py`, 10): stale (min, max, mean, std, count), malformed
+    (error), missing, quantiles missing (info) or out of order, off-scale camera statistics (info). When the
+    data files hold other counts than `meta/info.json` (D1), a disagreement is an info that says to restore
+    the data first. The fix is LeRobot 0.7's `lerobot-edit-dataset … recompute_stats` (with `--new_root` for a
+    folder); for a Hub dataset it says the recompute rewrites only the local copy.
+  - **D17 · Calibration fingerprint** (`checks/calibration.py`, 10): the rest pose before the arm first moves,
+    one persistent step (least-absolute-deviation change point, 90% agreement, `min_z` = 5) as a warning, a
+    steady drift (Theil–Sen line fits as well as the step; `steady_drift()`) as an info, and a reference
     fingerprint (`CalibrationFingerprint` v1, `calibration-fingerprint.schema.json`, `fingerprint()`).
-    Tests: `test_d17_calibration.py` (24).
-  - ADR-023 (weights D13–D17 all 10, frames on request, D17 signature, D16 commands); schemas regenerated;
-    API reference pages for the new modules; the docs example score is now 97 (total weight 125 there).
-- Tests: full gate green on d29c201 via `test-runner`: ruff, mypy, import-linter clean; pytest 2352/2352,
-  coverage 98.4%; `-m render` 20/20; `-m slow` 18/18; `mkdocs build --strict` clean. Docs sections D13–D17
-  are written (task "docs" done).
-- Next: **resume S34 at the review's Must fix items** (one `reviewer` pass done: CHANGES REQUIRED), then re-gate,
-  update the status and milestone tables, PR and `land-pr.sh`:
-  1. Must fix: D14 (`checks/exposure.py` ~56–68) runs on arm-mounted cameras; a wrist camera's moving view
-     looks like blur, jumps and hunting. Use `config.camera.arm_mounted` and skip (or demote to info) those
-     sub-checks for them; add a test where the view sweeps with no exposure change. Do the same for D15 stalls.
-  2. Must fix: no test runs the real path `load_dataset(..., video=True)` / `measure_video` /
-     `diagnose(..., video=True)`. Add a `slow` test on a tiny recorded LeRobot video dataset (the compat test
-     fixture makes one) and a unit test of `measure_video` with frames that change size (error message).
-  3. Should fix (do them): stray comma after the delete command in `checks/camera.py:126`; D13's reference
-     frame is always the first episode (fall back to a second reference); require matched features to cover
-     part of the image (one moved object must not read as a moved camera, plus an adversarial test); D15
-     passes silently with < 30 moving frames (make it a skip reason and configurable); D16 should not call
-     stats "stale" when episodes or frames are missing (D1); say that a Hub dataset's recompute updates only the
-     local copy; D17: add a slow-drift test and reject or reword drifts, consider info severity until S36,
-     and add a seeded null Monte Carlo test backing ADR-023's false-positive figure; docs line ~377 says D16
-     compares quantiles (it checks presence and order only).
-  4. Nits: percentages for `frozen.max_change` and `camera.max_shift` in the prose, reflow the long line near
-     the weights sentence, "The *name* camera" in tables, replace the `mei/...` example id in
-     `calibration.py` with `your-name/...`, format before signing in `_signed`.
+    A seeded null Monte Carlo test backs ADR-023's figures: 8 of 2000 null datasets of 10 episodes, 1 of 2000
+    of 20, claim a step or drift. It caught a first drift test (MAD-only spread) that flagged 5% of them.
+  - ADR-023 (weights all 10, total 180; frames on request; arm-mounted cameras; D17 signature, drifts and null
+    rates; D16 commands). Doctor page sections D13–D17, schemas regenerated, API reference pages.
+- Tests: see the gate results below. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
+  `test_d16_statistics.py`, `test_d17_calibration.py`, `test_vision.py`, `test_video_path.py` (slow), and the
+  `measure_video` tests in `test_load_dataset.py`.
+- New dependencies: none.
 - Blockers: none.
-- Notes for next session: D15 needs the arm to move ≥ 1°/frame to judge; the plain synthetic pick moves about
-  0.3°/frame, so D15's tests use a sweeping film (pan ±25° every 2 s) and a dataset with too little motion
-  passes silently (documented in a test). `synthetic_video` frames are 160×120, so a tiny arm motion changes few
-  pixels; keep that in mind before tightening `frozen.max_change`. The test-suite share of `benchtop-data`
-  takes about 2.5 min with coverage. D17 on real data is untested until S36.
-- Usage: stopped early due to the runner's wall-clock rule (not a usage-limit warning).
+- Notes for next session (S35): `benchtop data check` should expose `--video` (D13–D15 are skipped without it,
+  with the reason) and `--calibration-reference`. Synthetic frames are 160 × 120: a tiny arm motion changes few
+  pixels, so keep that in mind before tightening `frozen.max_change`. All D13–D17 thresholds were set on
+  synthetic data; S36 must run the doctor on real reference datasets (wrist cameras, real lighting, real rest
+  poses) and revisit them. `annotations.py` and the doctor page still use a `mei/...` example id from S32
+  (left alone: another session's text).
+- Usage: stopped early due to usage limit? no.
 
 ### S12 · `pick_place` and `sort` — DONE
 - Date (IST): 2026-12-01 09:08–(landing) (lane 1, in parallel with S34 in lane 2).
