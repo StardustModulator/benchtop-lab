@@ -15,7 +15,14 @@ import pytest
 
 from benchtop_sim import BenchtopEnv, EnvConfig, SortTask, make_task
 from benchtop_sim.builder import mocap_id
-from benchtop_sim.constructed import CONTROL_DT, RESTING_SINK, grasp_in_air, set_arm, set_object_pose
+from benchtop_sim.constructed import (
+    CONTROL_DT,
+    RESTING_SINK,
+    control_steps,
+    grasp_in_air,
+    set_arm,
+    set_object_pose,
+)
 from benchtop_sim.ik import DampedLeastSquaresIK, IKTarget
 from benchtop_sim.kinematics import so101_chain
 from benchtop_sim.oracles import top_down_rotation
@@ -29,6 +36,7 @@ from benchtop_sim.tasks.sort import (
     SORT_HELD_OUT_INSTRUCTIONS,
     SORT_INSTRUCTIONS,
     SORT_WORKSPACE,
+    Colour,
     sort_check,
 )
 
@@ -50,7 +58,7 @@ def name(colour: str) -> str:
 class Bench:
     """A `SortTask` naming the red cube, evaluated on hand-built states."""
 
-    def __init__(self, target: str = "red") -> None:
+    def __init__(self, target: Colour = "red") -> None:
         self.task = SortTask(target=target)
         self.model = self.task.scene_spec().build()
         self.data = mujoco.MjData(self.model)
@@ -157,12 +165,27 @@ def test_a_wrong_cube_stacked_on_the_named_cube_in_the_box_fails(bench: Bench) -
     assert bench.metrics()["wrong_object"] == 1.0
 
 
-def test_a_wrong_cube_leaning_in_over_a_wall_is_in_the_box(bench: Bench) -> None:
-    bench.put("red", (BOX_AT[0], BOX_AT[1], FLOOR_Z))
-    tilt = (math.cos(0.3), 0.0, math.sin(0.3), 0.0)  # turned about y: one bottom edge low inside the box
-    set_object_pose(bench.model, bench.data, name("blue"), (BOX_AT[0] + 0.03, BOX_AT[1], 0.035), tilt)
+def test_a_wrong_cube_wedged_beside_the_named_cube_is_in_the_box(bench: Bench) -> None:
+    rot = bench.data.body(BOX.name).xmat.reshape(3, 3)
+    bench.put("red", tuple(np.asarray((*BOX_AT[:2], FLOOR_Z)) + rot @ (-0.018, 0.0, 0.0)))
+    tilt = (math.cos(0.4), 0.0, math.sin(0.4), 0.0)  # turned about y, so it lands on an edge
+    blue = np.asarray((*BOX_AT[:2], 0.07)) + rot @ (0.022, 0.0, 0.0)
+    set_object_pose(bench.model, bench.data, name("blue"), blue, tilt)
+    bench.data.ctrl[:] = bench.data.qpos[: bench.model.nu]  # hold the arm where it is
+    control_steps(bench.model, bench.data, 60)  # 2 s: blue falls in and settles
+    contacts = bench.data.contact[: bench.data.ncon]
+    assert min(contacts.dist, default=0.0) > -1e-3, "a physical state: nothing interpenetrates"
     assert not bench.tick(SETTLED)[-1][0]
     assert bench.metrics()["blue_in_box"] == 1.0
+
+
+def test_setting_the_named_cube_down_on_another_cube_is_not_a_drop(bench: Bench) -> None:
+    bench.grasp("red", (0.16, -0.16, 0.08))
+    bench.tick(2)
+    green = ON_TABLE["green"]
+    bench.put("red", (green[0], green[1], 0.045 - 2 * RESTING_SINK))  # resting on the green cube
+    assert "dropped" not in bench.tick()[0][2]
+    assert bench.metrics()["drops"] == 0.0
 
 
 def test_a_wrong_cube_carried_over_the_box_is_not_in_it(bench: Bench) -> None:
@@ -258,7 +281,7 @@ def test_a_fixed_target_keeps_the_in_distribution_layout() -> None:
 
 
 @pytest.mark.parametrize("target", SORT_COLOURS)
-def test_extrapolation_puts_the_box_and_the_named_cube_in_the_ring(target: str) -> None:
+def test_extrapolation_puts_the_box_and_the_named_cube_in_the_ring(target: Colour) -> None:
     task = SortTask(target=target)
     rng = np.random.default_rng(1)
     for _ in range(50):

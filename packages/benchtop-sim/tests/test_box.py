@@ -28,12 +28,15 @@ from benchtop_sim.tasks._box import (
     entered_box,
     over_box,
     sample_layout,
+    supported,
 )
 from benchtop_sim.tasks._shared import cube_spec, horizontal_distance, yaw_quat
 from benchtop_sim.tasks.pick_place import PICK_PLACE_WORKSPACE
 from benchtop_sim.tasks.sort import SORT_WORKSPACE
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from benchtop_sim.regions import Region
 
 BOX_AT = (0.22, 0.05, BOX.pos[2])
@@ -146,7 +149,7 @@ def test_region_must_fit_a_standing_cube(height: float) -> None:
         ((0.02, -0.02, BOX_FLOOR_TOP + 0.015 - RESTING_SINK), 0.0, True, True),  # in a corner, clear
         ((0.02, 0.0, BOX_FLOOR_TOP + 0.015 - RESTING_SINK), 0.785, False, True),  # turned into the wall
         ((0.0, 0.0, BOX_FLOOR_TOP + 0.045), 0.0, False, False),  # stacked: above the rim (see box_contents)
-        ((0.0, 0.0, BOX_FLOOR_TOP + 0.024), 0.0, True, True),  # top exactly at the region's ceiling (4 cm)
+        ((0.0, 0.0, BOX_FLOOR_TOP + 0.024), 0.0, True, True),  # top 1 mm below the region's 4 cm ceiling
         ((0.0, 0.0, BOX_FLOOR_TOP + 0.026), 0.0, False, True),  # 1 mm too high
         ((0.0, 0.0, 0.08), 0.0, False, False),  # held above the box
         ((0.0, 0.0, BOX.size[2] + 0.0151), 0.0, False, False),  # just above the rim, over the inside
@@ -262,21 +265,60 @@ ONE_JAW = GraspCheck(True, False, False, on_table=False, clearance_m=0.05, grasp
 ON_TABLE = GraspCheck(False, False, False, on_table=True, clearance_m=0.0, grasped=False)
 
 
+def free() -> bool:
+    return False
+
+
+def resting_on_something() -> bool:
+    return True
+
+
 def test_letting_go_in_the_air_away_from_the_box_is_one_drop() -> None:
     counter = DropCounter()
-    assert not counter.update(HELD, over_box=False)
-    assert not counter.update(ONE_JAW, over_box=False)  # still touching: slipping, not yet dropped
-    assert counter.update(FREE_IN_AIR, over_box=False)
-    assert not counter.update(FREE_IN_AIR, over_box=False)  # counted once
+    assert not counter.update(HELD, over_inside=False, supported=free)
+    assert not counter.update(ONE_JAW, over_inside=False, supported=free)  # still touching: not yet dropped
+    assert counter.update(FREE_IN_AIR, over_inside=False, supported=free)
+    assert not counter.update(FREE_IN_AIR, over_inside=False, supported=free)  # counted once
     assert counter.drops == 1
     counter.reset()
     assert counter.drops == 0
-    assert not counter.update(FREE_IN_AIR, over_box=False)  # never grasped: nothing to drop
+    assert not counter.update(FREE_IN_AIR, over_inside=False, supported=free)  # never grasped: no drop
 
 
-@pytest.mark.parametrize(("check", "above"), [(FREE_IN_AIR, True), (ON_TABLE, False)])
-def test_releasing_over_the_box_or_on_the_table_is_not_a_drop(check: GraspCheck, above: bool) -> None:
+@pytest.mark.parametrize(
+    ("check", "above", "support"),
+    [(FREE_IN_AIR, True, free), (ON_TABLE, False, free), (FREE_IN_AIR, False, resting_on_something)],
+    ids=["over-the-box", "on-the-table", "set-down-on-a-rim-or-cube"],
+)
+def test_releasing_over_the_box_or_onto_a_support_is_not_a_drop(
+    check: GraspCheck, above: bool, support: Callable[[], bool]
+) -> None:
     counter = DropCounter()
-    counter.update(HELD, over_box=False)
-    assert not counter.update(check, over_box=above)
+    counter.update(HELD, over_inside=False, supported=free)
+    assert not counter.update(check, over_inside=above, supported=support)
     assert counter.drops == 0
+
+
+def test_the_support_scan_runs_only_when_the_jaws_let_go() -> None:
+    calls: list[int] = []
+
+    def counted() -> bool:
+        calls.append(1)
+        return False
+
+    counter = DropCounter()
+    for check in (FREE_IN_AIR, HELD, HELD, ONE_JAW, FREE_IN_AIR, FREE_IN_AIR):
+        counter.update(check, over_inside=False, supported=counted)
+    assert len(calls) == 1
+
+
+def test_supported_sees_the_table_the_rim_and_other_cubes_but_not_the_arm(
+    scene: tuple[mujoco.MjModel, mujoco.MjData],
+) -> None:
+    model, data = scene
+    put(model, data, (0.07, 0.0, 0.015 - BOX.pos[2] - RESTING_SINK))
+    assert supported(model, data, "cube")  # on the table
+    put(model, data, (0.0, BOX_INNER_HALF + 0.002, BOX.size[2] + 0.015 - RESTING_SINK))
+    assert supported(model, data, "cube")  # on the rim
+    put(model, data, (0.0, 0.0, 0.2))
+    assert not supported(model, data, "cube")  # in the air

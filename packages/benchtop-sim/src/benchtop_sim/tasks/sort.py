@@ -7,7 +7,8 @@ yellow, which stay distinct for colour-blind viewers), and the open-top box of `
 tray, 3 cm tall. Each episode puts the box and the four cubes at random spots of the workspace region, the
 cubes at any yaw, at least 1.5 cm clear of the box and 2 cm clear of each other, and names one cube, drawn
 uniformly. The instruction is the only thing that says which cube is wanted. In the `extrapolation` region
-the box and the named cube are in the ring around the training band and the other cubes anywhere.
+the box and the named cube are in the ring around the training band and the other cubes anywhere in the
+outer sector, the training band included.
 
 **Instructions.** Four `train` templates ("Put the red cube in the box.") and four `held_out` paraphrases
 that use other words and sentence shapes ("Drop the red block into the container."). `SortTask()` uses the
@@ -17,10 +18,9 @@ scene and the named cube depend only on the seed, not on the template set.
 **Success.** The named cube is placed exactly as in `pick_place`: wholly inside the box (within its inner
 walls, from the floor up to `max_height_m`, 4 cm above it), still for 10 consecutive control steps, and not
 touched by the arm; *and every other cube is outside the box*. A cube is in the box when its centre is over
-the inside of the box and either its lowest point is below the rim or it touches the box or a cube in the
-box. A second cube in the box, one leaning in over a wall or one stacked on the named cube therefore fails
-the episode until it is taken out again; a cube merely carried over the box, touching nothing there, does
-not.
+the inside of the box and either its lowest point is below the rim or it touches another cube in the box.
+A second cube in the box, one leaning in over a wall or one stacked on the named cube therefore fails the
+episode until it is taken out again; a cube merely carried over the box, touching nothing there, does not.
 
 **Stages.** `reach` once the gripper tip comes within `reach_radius_m` (3 cm) of the named cube's centre or a
 jaw touches it; `grasp` once the *named* cube is grasped (grasping another cube does not count); `transport`
@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import partial
 from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Final, Literal
 
@@ -59,7 +60,15 @@ from benchtop_sim.regions import Sector, Workspace
 from benchtop_sim.scene import SceneSpec
 from benchtop_sim.stages import StageMachine
 from benchtop_sim.task import InitState, ObjectPose, Task, TaskStatus
-from benchtop_sim.tasks._box import BOX, DropCounter, box_contents, box_region, over_box, sample_layout
+from benchtop_sim.tasks._box import (
+    BOX,
+    DropCounter,
+    box_contents,
+    box_region,
+    over_box,
+    sample_layout,
+    supported,
+)
 from benchtop_sim.tasks._shared import (
     CUBE_HALF_EDGE,
     OFF_TABLE_Z,
@@ -85,14 +94,19 @@ __all__ = [
     "SORT_HELD_OUT_INSTRUCTIONS",
     "SORT_INSTRUCTIONS",
     "SORT_WORKSPACE",
+    "Colour",
+    "InstructionSet",
     "SortCheck",
     "SortTask",
     "sort_check",
 ]
 
 type InstructionSet = Literal["train", "held_out"]
+"""Which instruction templates `SortTask` words its episodes with."""
+type Colour = Literal["red", "green", "blue", "yellow"]
+"""A `sort` cube's colour word."""
 
-SORT_COLOURS: Final[tuple[str, ...]] = ("red", "green", "blue", "yellow")
+SORT_COLOURS: Final[tuple[Colour, ...]] = ("red", "green", "blue", "yellow")
 """The cubes' colour words, in scene (and `environment_state`) order."""
 
 SORT_CUBES: Final[Mapping[str, ObjectSpec]] = MappingProxyType(
@@ -217,7 +231,7 @@ class SortTask(Task):
         self,
         *,
         instructions: InstructionSet = "train",
-        target: str | None = None,
+        target: Colour | None = None,
         max_height_m: float = 0.04,
         box_gap_m: float = 0.015,
         cube_gap_m: float = 0.02,
@@ -354,7 +368,7 @@ class SortTask(Task):
         if wrong:
             self._wrong_object = True
             flags.add("wrong_object")
-        if self._drops.update(grasp, over_box=above):
+        if self._drops.update(grasp, over_inside=above, supported=partial(supported, model, data, target)):
             flags.add("dropped")
         if any(float(data.xpos[body][2]) < OFF_TABLE_Z for body in self._bodies.values()):
             flags.add("off_table")

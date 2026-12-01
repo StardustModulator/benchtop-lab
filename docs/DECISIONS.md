@@ -499,14 +499,15 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     above the rim because a 3 cm cube on the floor sticks out over a 2.6 cm wall; it still rejects a cube held
     above the box, one stacked on another cube in the box, one on the rim and one tunnelled through the floor.
   - **In the box** (`sort`'s other cubes, the per-colour metrics): centre over the inside of the box and either
-    the lowest point below the rim or touching the box or a cube already in the box. The contact clause is what
+    the lowest point below the rim or touching another cube already in the box. The contact clause is what
     catches a wrong cube stacked on the named one (its bottom is 3 cm up, above the rim). A wrong cube carried
-    over the box touching nothing there is not in it.
+    over the box touching nothing there is not in it. Touching the box itself needs no clause: every part of
+    the box is at or below the rim.
   - **`wrong_object`** is sticky: 1 once any other cube has been in the box during the episode (the grader's
     `EpisodeMetrics.wrong_object` says "was moved into the box"), and each such step carries the failure flag
     `wrong_object`. `<colour>_in_box` metrics give the current contents for P6's confusion matrix.
   - **Drops** are the jaws letting go of the grasped cube in the air *except* over the inside of the box, which
-    is how a cube is put in.
+    is how a cube is put in, or onto a support (anything but the arm touches it: the table, the rim, a cube).
   - **Layouts.** The box centre and cubes are uniform in the region with yaw-independent gaps (1.5 cm to the box,
     2 cm between `sort` cubes, measured on half-diagonals). Five objects do not fit in the thin extrapolation
     ring (a first version took up to seconds per `reset()`), so in `extrapolation` the box and the *named* cube
@@ -518,5 +519,6 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `SortTask(target=...)` fixes the cube for per-instruction evaluation.
 - Consequences: oracle success over seeds 0–199 (MuJoCo 4.0.1): `pick_place` 200/200 in distribution, 199/200 in
   the ring; `sort` 200/200 in both. `reset()` stays well under 1 ms. The oracle turns the jaws across the
-  cube-to-box line when the box is within 12 cm behind the cube, because the open moving jaw otherwise hits the
-  wall; S18–S19 experts will meet the same constraint.
+  cube-to-box line when the box centre is within 12 cm of the cube and within 45° of the radial jaw axis (ahead
+  or behind), because the open moving jaw otherwise hits the wall; S18–S19 experts will meet the same
+  constraint.

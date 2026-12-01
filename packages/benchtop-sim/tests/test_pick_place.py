@@ -169,6 +169,15 @@ def test_letting_go_away_from_the_box_is_a_drop_and_over_it_is_not(bench: Bench)
     assert bench.metrics()["drops"] == 1.0
 
 
+def test_setting_the_cube_down_on_the_rim_is_not_a_drop(bench: Bench) -> None:
+    bench.grasp_at((0.20, -0.10, 0.07))
+    bench.tick(3)
+    rim = (BOX_AT[0] + 0.038, BOX_AT[1], 2 * BOX_AT[2] + 0.015 - RESTING_SINK)  # on the +x wall's top
+    set_object_pose(bench.model, bench.data, CUBE, rim)
+    assert bench.tick()[0][2] == frozenset()
+    assert bench.metrics()["drops"] == 0.0
+
+
 def test_a_cube_off_the_table_is_flagged(bench: Bench) -> None:
     set_object_pose(bench.model, bench.data, CUBE, (0.70, 0.0, -0.10))
     assert "off_table" in bench.tick()[0][2]
