@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """`sort`: of four coloured cubes, put the one the instruction names in the box, and only it (PLAN §6.2).
 
-**Scene.** Four 3 cm, 20 g cubes, red, green, blue and yellow (Okabe-Ito vermillion, bluish green, blue and
+**Scene.** Four 3 cm, 20 g cubes, red, green, blue and yellow (Okabe–Ito vermillion, bluish green, blue and
 yellow, which stay distinct for colour-blind viewers), and the open-top box of `pick_place`: an 8 cm square
 tray, 3 cm tall. Each episode puts the box and the four cubes at random spots of the workspace region, the
 cubes at any yaw, at least 1.5 cm clear of the box and 2 cm clear of each other, and names one cube, drawn
@@ -199,7 +199,7 @@ class SortTask(Task):
     episode_length: ClassVar[int] = 450
     metric_help: ClassVar[Mapping[str, str]] = MappingProxyType(
         {
-            "wrong_object": "1 once any cube other than the named one has entered the box, else 0.",
+            "wrong_object": "1 once any cube other than the named one has been in the box, else 0.",
             **{
                 f"{colour}_in_box": f"1 while the {colour} cube is in the box, else 0."
                 for colour in SORT_COLOURS

@@ -77,7 +77,7 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
-## Tasks: `push` and `pick_lift`
+## Tasks: `push`, `pick_lift`, `pick_place` and `sort`
 
 Each task's full card, generated from the same code, is under [Tasks](../tasks/index.md).
 
@@ -86,6 +86,14 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
       heading_level: 3
 
 ::: benchtop_sim.tasks.pick_lift
+    options:
+      heading_level: 3
+
+::: benchtop_sim.tasks.pick_place
+    options:
+      heading_level: 3
+
+::: benchtop_sim.tasks.sort
     options:
       heading_level: 3
 
