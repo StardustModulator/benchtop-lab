@@ -38,9 +38,14 @@ from typing import TYPE_CHECKING, Final
 
 import numpy as np
 
+from benchtop_sim._oracle_geometry import CLOSED as _CLOSED
+from benchtop_sim._oracle_geometry import OPEN as _OPEN
+from benchtop_sim._oracle_geometry import UP as _UP
+from benchtop_sim._oracle_geometry import clear_heading as _clear_heading
+from benchtop_sim._oracle_geometry import jaw_heading as _jaw_heading
+from benchtop_sim._oracle_geometry import segments as _segments
 from benchtop_sim.ik import DampedLeastSquaresIK, IKOptions, IKTarget
 from benchtop_sim.kinematics import so101_chain
-from benchtop_sim.sweep import min_jerk
 from benchtop_sim.tasks._box import BOX
 from benchtop_sim.tasks.pick_lift import PICK_CUBE, PickLiftTask
 from benchtop_sim.tasks.pick_place import PickPlaceTask
@@ -48,7 +53,7 @@ from benchtop_sim.tasks.push import GOAL, PUSH_CUBE, PushTask
 from benchtop_sim.tasks.sort import SortTask
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
+    from collections.abc import Mapping
 
     import numpy.typing as npt
 
@@ -58,11 +63,6 @@ if TYPE_CHECKING:
 
 __all__ = ["PickLiftOracle", "PlaceOracle", "PushOracle", "top_down_rotation", "yaw_of"]
 
-_UP: Final = np.array([0.0, 0.0, 1.0])
-_OPEN: Final[float] = 50.0  # gripper opening on approach (LeRobot 0-100); wide enough for a 3 cm cube
-_CLOSED: Final[float] = 0.0
-_NEAR_BOX_M: Final[float] = 0.12  # a box centre this close to the cube may catch an open jaw
-_COS_45: Final[float] = math.sqrt(0.5)
 _LOST_M: Final[float] = (
     0.012  # the cube this far off the push line (or ahead of the fingers) needs a new push
 )
@@ -86,38 +86,6 @@ def yaw_of(quat: npt.ArrayLike) -> float:
     """Yaw (rotation about the world `z` axis) of a unit quaternion `(w, x, y, z)`, radians."""
     w, x, y, z = (float(v) for v in np.asarray(quat, dtype=np.float64))
     return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
-
-
-def _jaw_heading(cube_yaw: float, radial: float) -> float:
-    """The face normal of the cube (its yaw modulo 90 degrees) closest to the radial direction."""
-    quarter = math.pi / 2.0
-    return cube_yaw + round((radial - cube_yaw) / quarter) * quarter
-
-
-def _clear_heading(cube_yaw: float, cube: FloatArray, box: FloatArray) -> float:
-    """The grasp's jaw heading: the face normal nearest radial, unless that opens a jaw into a nearby box.
-
-    With the box within 12 cm and the radial jaw axis within 45 degrees of the cube-to-box line, it takes
-    the face normal across that line instead, so the open jaws straddle the cube beside the box.
-    """
-    radial = _jaw_heading(cube_yaw, math.atan2(cube[1], cube[0]))
-    to_box = math.atan2(box[1] - cube[1], box[0] - cube[0])
-    if (
-        math.hypot(box[0] - cube[0], box[1] - cube[1]) > _NEAR_BOX_M
-        or abs(math.cos(radial - to_box)) < _COS_45
-    ):
-        return radial
-    across = (radial + math.pi / 2.0, radial - math.pi / 2.0)
-    return min(across, key=lambda h: abs(math.remainder(h - math.atan2(cube[1], cube[0]), 2.0 * math.pi)))
-
-
-def _segments(start: FloatArray, waypoints: Sequence[tuple[FloatArray, int]]) -> FloatArray:
-    rows = []
-    previous = start
-    for target, steps in waypoints:
-        rows.append(min_jerk(previous, target, steps))
-        previous = target
-    return np.concatenate(rows, axis=0)
 
 
 class PickLiftOracle:
