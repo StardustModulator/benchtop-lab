@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""An arm's joint-offset signature, saved as a small JSON file to compare later recordings against (D17).
+"""An arm's calibration signature, saved as a small JSON file to compare later recordings against (D17).
 
-When an arm (leader or follower) is recalibrated, the same physical pose reads as different joint values, so
-data recorded before and after no longer agree. The doctor's signature of a calibration is, per arm joint, the
-median of `observation.state − action` over the frames where both are still: how far the measured position
-settles from the commanded one. It does not depend on the task or the poses visited, only on the calibrations
-(and a little on gravity), so it changes when either arm is recalibrated.
+Recalibrating an SO-101 moves each joint's zero by a few degrees, so the same physical pose reads as different
+joint values before and after. The doctor's signature of a calibration is, per arm joint, where episodes
+start: the median, over episodes, of the arm's *rest pose* (its position before it first moves). Operators
+start from the same rest pose out of habit (often the folded pose, against the joints' end stops), so a shift
+in it that persists from some episode on is the mark of a recalibration of the leader arm (whose readings the
+follower copies) or of a changed starting habit. Recalibrating only the follower cannot be seen in joint data:
+it reads the commanded values while sitting elsewhere.
 
 Save the signature of a dataset you trust (`fingerprint(dataset).model_dump_json()`), then diagnose new
 recordings with it (`diagnose(..., calibration_reference="arm.json")`):
@@ -17,8 +19,8 @@ recordings with it (`diagnose(..., calibration_reference="arm.json")`):
   "source": "mei/so101_pick_cube",
   "robot_type": "so_follower",
   "joints": [
-    {"name": "shoulder_pan.pos", "offset": 0.4, "spread": 0.3, "episodes": 50},
-    {"name": "shoulder_lift.pos", "offset": -2.1, "spread": 0.6, "episodes": 50}
+    {"name": "shoulder_pan.pos", "rest": 0.4, "spread": 0.3, "episodes": 50},
+    {"name": "shoulder_lift.pos", "rest": -98.1, "spread": 0.6, "episodes": 50}
   ]
 }
 ```
@@ -34,7 +36,7 @@ from pydantic import Field, model_validator
 from benchtop_core.errors import BenchtopError
 from benchtop_core.schema import StrictModel, VersionedModel, parse_document
 
-__all__ = ["CalibrationFingerprint", "JointOffset", "load_fingerprint"]
+__all__ = ["CalibrationFingerprint", "JointRest", "load_fingerprint"]
 
 _FIX: Final = (
     "compare the file with docs/reference/schemas/calibration-fingerprint.schema.json, or save it again "
@@ -42,37 +44,38 @@ _FIX: Final = (
 )
 
 
-class JointOffset(StrictModel):
+class JointRest(StrictModel):
     """The signature of one arm joint.
 
     Attributes:
         name: Component name, e.g. `shoulder_lift.pos`.
-        offset: Median of `state − action` over still frames, in the joint's units (degrees on an SO-101).
-        spread: Robust standard deviation of the per-episode offsets (1.4826 × their median absolute
+        rest: Median over episodes of the joint's rest pose (its position before the arm first moves), in
+            the joint's units (degrees on an SO-101).
+        spread: Robust standard deviation of the per-episode rest poses (1.4826 × their median absolute
             deviation), in the same units.
-        episodes: Number of episodes the offset was measured in.
+        episodes: Number of episodes measured.
     """
 
     name: str = Field(min_length=1)
-    offset: float = Field(allow_inf_nan=False)
+    rest: float = Field(allow_inf_nan=False)
     spread: float = Field(ge=0, allow_inf_nan=False)
     episodes: int = Field(ge=1)
 
 
 class CalibrationFingerprint(VersionedModel):
-    """The joint-offset signature of one arm's calibration, measured on a dataset.
+    """The rest-pose signature of one arm's calibration, measured on a dataset.
 
     Attributes:
         schema_version: Format version of this file.
         source: The dataset it was measured on (for people; the doctor does not check it).
         robot_type: The dataset's `robot_type`, or `null`.
-        joints: One entry per arm joint that had enough still frames, each name at most once.
+        joints: One entry per arm joint, each name at most once.
     """
 
     schema_version: Literal[1] = 1
     source: str | None = None
     robot_type: str | None = None
-    joints: tuple[JointOffset, ...] = Field(min_length=1)
+    joints: tuple[JointRest, ...] = Field(min_length=1)
 
     @model_validator(mode="after")
     def _unique(self) -> Self:
@@ -83,7 +86,7 @@ class CalibrationFingerprint(VersionedModel):
             raise ValueError(msg)
         return self
 
-    def offset(self, name: str) -> JointOffset | None:
+    def joint(self, name: str) -> JointRest | None:
         """The entry for a joint, or `None` when the reference did not measure it."""
         return next((joint for joint in self.joints if joint.name == name), None)
 

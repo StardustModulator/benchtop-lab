@@ -90,12 +90,15 @@ def test_a_clean_lerobot_dataset_scores_100(written: Path) -> None:
     assert report.dataset.path == str(written)
     assert report.dataset.n_episodes == N_EPISODES
     cameraless = {"D13", "D14", "D15"}
-    assert [c.status for c in report.checks if c.check_id not in cameraless] == ["passed"] * (
-        len(REGISTRY) - len(cameraless)
+    skipped = {*cameraless, "D17"}  # D17 compares at least 10 episodes, or the dataset with a reference
+    assert [c.status for c in report.checks if c.check_id not in skipped] == ["passed"] * (
+        len(REGISTRY) - len(skipped)
     )
-    assert {c.check_id: c.skipped_reason for c in report.checks if c.check_id in cameraless} == dict.fromkeys(
-        cameraless, "the dataset has no cameras"
-    )
+    reasons = {c.check_id: c.skipped_reason for c in report.checks if c.check_id in skipped}
+    assert reasons == dict.fromkeys(cameraless, "the dataset has no cameras") | {
+        "D17": "comparing calibrations needs at least 10 episodes or a reference fingerprint "
+        "(calibration_reference=...)"
+    }
 
 
 def test_the_dataset_is_not_modified(written: Path) -> None:

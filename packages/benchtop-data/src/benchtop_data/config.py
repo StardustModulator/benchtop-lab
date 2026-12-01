@@ -298,27 +298,24 @@ class CalibrationConfig(StrictModel):
     """D17 · Calibration fingerprint.
 
     Attributes:
-        max_offset_deg: A joint's offset (state − action, while still) that differs from the rest of the
-            dataset, or from the reference, by more than this many degrees means a different calibration.
-        relative_offset: The same for robots other than the SO-101, as a fraction of each component's range.
-        still_deg: A frame is still for a joint when its action and its state each stay within this many
-            degrees over `still_window` frames.
-        relative_still: The same for robots other than the SO-101, as a fraction of each component's range.
-        still_window: Frames in the stillness window, centred on the frame.
-        min_still_frames: Fewest still frames a joint needs in an episode for its offset to be measured.
-        robust_z: Within one dataset, an episode's offset must also differ from the rest by more than this
-            many robust standard deviations of the episode-to-episode change.
-        min_episodes: Fewest measured episodes to compare episodes with each other (without a reference).
+        max_shift_deg: A rest pose that moved by more than this many degrees, persistently (from some episode
+            on) or against the reference, is a different calibration; smaller shifts are left alone.
+        relative_shift: The same for robots other than the SO-101, as a fraction of each component's range.
+        rest_deg: The arm is at rest until some arm joint leaves its first value by more than this many
+            degrees; the rest pose is the median over those frames.
+        relative_rest: The same for robots other than the SO-101, as a fraction of each component's range.
+        min_z: The shift must also exceed this many standard errors, given how much rest poses vary from
+            episode to episode, so habits that vary widely are never mistaken for a recalibration.
+        min_episodes: Fewest episodes on each side of a shift within one dataset (so one odd start is not a
+            recalibration); a dataset needs twice this many to be checked without a reference.
     """
 
-    max_offset_deg: float = Field(default=3.0, gt=0)
-    relative_offset: float = Field(default=0.02, gt=0, lt=1)
-    still_deg: float = Field(default=0.5, gt=0)
-    relative_still: float = Field(default=0.005, gt=0, lt=1)
-    still_window: int = Field(default=5, ge=1)
-    min_still_frames: int = Field(default=10, ge=1)
-    robust_z: float = Field(default=4.0, gt=0)
-    min_episodes: int = Field(default=3, ge=2)
+    max_shift_deg: float = Field(default=2.0, gt=0)
+    relative_shift: float = Field(default=0.02, gt=0, lt=1)
+    rest_deg: float = Field(default=1.0, gt=0)
+    relative_rest: float = Field(default=0.01, gt=0, lt=1)
+    min_z: float = Field(default=5.0, gt=0)
+    min_episodes: int = Field(default=5, ge=2)
 
 
 class DoctorConfig(StrictModel):
