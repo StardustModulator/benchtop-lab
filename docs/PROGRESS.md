@@ -168,9 +168,9 @@ Template for each entry (newest first):
     actions through `apply_step`.
   - **Families** (each with a severity table in its module docstring): `lighting` (gain ×0.78–0.90/1.11–1.28
     up to ×0.50–0.64/1.57–2.01, tilt about a horizontal axis 5–45°, warm/cool tint 0.03–0.25; lights and
-    headlight), `camera_pose` (fixed scene cameras only: 1–5 cm, 1.5–8°), `textures` (table patterns at
-    12/25/45% contrast in nominal, work-surface or any colours; object patterns from severity 2 that keep
-    the object's colour), `distractors` (1–3 visual-only, massless bodies: muted cylinder; vivid cylinder +
+    headlight), `camera_pose` (fixed scene cameras only: 2–5 cm, 3–8°, as PLAN §6.4), `textures` (table
+    patterns at 12/25/45% contrast in nominal, work-surface or any colours; coarse object patterns from
+    severity 2 that keep the object's colour and still show at 96 px), `distractors` (1–3 visual-only, massless bodies: muted cylinder; vivid cylinder +
     sphere ≥ 45° of hue from the task and each other; plus a look-alike of the first task object with hue
     6–15° off), placed on the table, inside the front camera's central 80% view, ≥ 3 cm from task objects.
   - **Procedural textures** (`perturbations.procedural`): tileable NumPy patterns (`noise`, `wood`, `marble`,
@@ -196,6 +196,18 @@ Template for each entry (newest first):
 - Dependencies added: none.
 - Next: S15 · Physical perturbations and regions (adds `object_mass`, `friction`, `action_noise`,
   `latency`, the registry and `family:severity` parsing on this base), S12, S18, S25 as the graph allows.
+- Reviewer (one pass): CHANGES REQUIRED, 1 Must fix, 4 Should fix, 9 nits. Must fix done: `camera_pose`
+  bands now follow PLAN §6.4 (2–3/3–4/4–5 cm, 3–4.5/4.5–6/6–8°; severity 1 had overlapped the nominal
+  jitter) and ADR-023 item 5 justifies the severity-3 look-alike distractor. Should fix done: the
+  declared-fields test also compares every numeric setting of `opt`, `stat` and `vis.*`; object patterns
+  are drawn twice as large and a render test checks they show (per-pixel spread on the cube > 0.03 at
+  severity 3, < 0.01 at 1); the variant cache key includes the class (test with a same-family subclass);
+  the cache holds 3 variants (~135 MB, recorded in ADR-023). Nits done: variant compile errors explained
+  like `build_model`'s; a broken `apply_step` result raises a `RuntimeError` that blames the perturbation;
+  every vivid distractor's saturation checked; the documented textures and distractor numbers are tested
+  against the code; nominal camera jitter checked unchanged; Args/Returns on the public helpers; object
+  materials keep MuJoCo's default shine; unnamed cameras; multi-geom footprints. Not done: non-breaking
+  spaces between numbers and units in docstrings (better as a site-wide typographic pass).
 - Blockers: none.
 - Notes for next session:
   - New family: subclass `Perturbation`, set `family` and `model_fields` (everything `apply_model` writes),
