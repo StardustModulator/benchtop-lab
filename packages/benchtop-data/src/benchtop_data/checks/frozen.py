@@ -72,6 +72,8 @@ class FrozenCheck(Check):
         reason = video_skip_reason(dataset)
         if reason is not None:
             return reason
+        if not dataset.fps > 0:  # DoctorDataset already refuses NaN and infinity
+            return "the metadata frame rate is not a positive number (see D2)"
         components = layout(dataset, STATE) if dataset.has(STATE) else None
         if components is None:
             return f"telling a frozen camera from a still arm needs {STATE} (see D1)"

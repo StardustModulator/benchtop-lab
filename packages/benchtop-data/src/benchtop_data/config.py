@@ -209,10 +209,10 @@ class CameraConfig(StrictModel):
         min_inliers: Fewest background features that must agree on a camera pose for it to count as measured.
         min_spread: Smallest share of a 4 × 4 grid over the picture that the agreeing features must cover; a
             pose that only one part of the picture agrees on may be an object that moved, so it is not judged.
-        arm_mounted: Cameras whose name contains one of these words ride on the arm, so their view moves by
-            design: D13 leaves them out; D14 skips their frame-to-frame exposure and blur and reports their
-            brightness and focus between episodes as notes; D15 reports their frozen frames as notes (a close,
-            plain surface can look still).
+        arm_mounted: Cameras with a word in their name that starts with one of these (`wristcam`, `leftWrist`,
+            not `secondhand`) ride on the arm, so their view moves by design: D13 leaves them out; D14 skips
+            their frame-to-frame exposure and blur and reports their brightness and focus between episodes as
+            notes; D15 reports their frozen frames as notes (a close, plain surface can look still).
     """
 
     max_shift: float = Field(default=0.02, gt=0, lt=1)

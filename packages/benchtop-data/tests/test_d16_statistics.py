@@ -146,6 +146,27 @@ def test_malformed_statistics_are_an_error(fresh: DoctorDataset) -> None:
     assert report.score == 0
 
 
+@pytest.mark.parametrize(
+    ("count", "message"),
+    [
+        (np.array([]), "count has 0 values, not 1"),
+        (np.array([3.0, 4.0]), "count has 2 values, not 1"),
+        (np.array([np.nan]), "count is nan, not a whole number of frames"),
+        (np.array([-1.0]), "count is -1, not a whole number of frames"),
+        (np.array([2.5]), "count is 2.5, not a whole number of frames"),
+    ],
+)
+def test_a_malformed_count_is_an_error_not_a_crash(
+    fresh: DoctorDataset, count: npt.NDArray[np.float64], message: str
+) -> None:
+    """Regression (S34 cross-review): `count: []` raised IndexError out of `diagnose`."""
+    stats = _stats(fresh)
+    stats[STATE]["count"] = count
+    (finding,) = _findings(_with(fresh, stats))
+    assert finding.title == "The statistics are malformed"
+    assert f"{STATE} {message}" in finding.detail
+
+
 def test_many_malformed_entries_are_summarised(fresh: DoctorDataset) -> None:
     stats = _stats(fresh)
     for key in ("min", "max", "mean", "std", "q50"):

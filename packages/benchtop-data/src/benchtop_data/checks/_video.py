@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Helpers shared by the vision checks (D13–D15) and the robust "what most episodes do" estimate."""
 
+import re
 from typing import Final
 
 import numpy as np
@@ -41,13 +42,17 @@ def camera_label(name: str) -> str:
 
 
 def arm_mounted(camera: str, settings: CameraConfig) -> bool:
-    """Whether a camera rides on the arm (its name contains a word of `settings.arm_mounted`).
+    """Whether a camera rides on the arm: a word of its name starts with one of `settings.arm_mounted`.
+
+    Words are split at anything but letters and digits and at a capital after a lower-case letter, and
+    matching ignores case, so `wrist`, `wristcam`, `cam_wrist` and `leftWrist` ride on the arm, and
+    `secondhand` does not.
 
     Its view moves with the arm by design, so whatever follows the view (its pose, the brightness from one
     frame to the next, the sharpness of single frames, a still picture) says little about the camera itself.
     """
-    name = camera.lower()
-    return any(word.lower() in name for word in settings.arm_mounted)
+    name = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", camera).lower()
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(word.lower())}", name) for word in settings.arm_mounted)
 
 
 def tracks(dataset: DoctorDataset, camera: str) -> list[tuple[EpisodeData, CameraTrack]]:

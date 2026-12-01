@@ -160,6 +160,12 @@ class StatsCheck(Check):
                     problems.append((name, message))
                 elif not np.isfinite(values).all():
                     problems.append((name, f"{name} {key} contains NaN or infinity"))
+            if "count" in stats[name]:
+                count = np.asarray(stats[name]["count"], np.float64).ravel()
+                if count.size != 1:
+                    problems.append((name, f"{name} count has {plural(count.size, 'value')}, not 1"))
+                elif not np.isfinite(count[0]) or count[0] < 0 or count[0] != np.round(count[0]):
+                    problems.append((name, f"{name} count is {count[0]:g}, not a whole number of frames"))
         return problems
 
     def _stale(self, dataset: DoctorDataset, settings: StatsConfig, skip: set[str]) -> list[_Mismatch]:
