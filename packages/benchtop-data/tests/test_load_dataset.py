@@ -5,14 +5,19 @@
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
 import numpy as np
 import pytest
 
 from benchtop_core.errors import BenchtopError
 from benchtop_data import REGISTRY, DoctorDataset, diagnose, load_dataset
+from benchtop_data.dataset import measure_video
 from benchtop_data.so101 import JOINT_NAMES
 from benchtop_data.synthetic import SUCCESS, replace_episode, synthetic_dataset
+
+if TYPE_CHECKING:
+    from benchtop_core.compat import DatasetView
 
 N_EPISODES = 6
 
@@ -220,3 +225,38 @@ def test_failed_episodes_written_by_lerobot_are_found(tmp_path: Path, offline: N
     assert [(f.title, f.episodes) for f in relabelled.findings] == [
         (f"Annotations and {SUCCESS} disagree", (3,))
     ]
+
+
+class _ResizingView:
+    """Enough of `DatasetView` for `measure_video`: one camera whose frames change size in episode 1."""
+
+    source = "user/resizing"
+    camera_keys = ("observation.images.front",)
+
+    def __init__(self, episodes: tuple[int, ...]) -> None:
+        from types import SimpleNamespace
+
+        self.episodes = tuple(SimpleNamespace(index=index) for index in episodes)
+
+    def camera_frames(
+        self, episode: int, camera: str
+    ) -> Iterator[np.ndarray[tuple[int, ...], np.dtype[np.uint8]]]:
+        yield np.zeros((8, 8, 3), np.uint8)
+        yield np.zeros((8, 8, 3) if episode == 0 else (6, 8, 3), np.uint8)
+
+
+def test_measure_video_explains_frames_that_change_size() -> None:
+    dataset = synthetic_dataset(2, seed=3)
+    with pytest.raises(BenchtopError) as raised:
+        measure_video(cast("DatasetView", _ResizingView((0, 1))), dataset)
+    message = str(raised.value)
+    assert "Cannot measure the observation.images.front frames of episode 1 in user/resizing." in message
+    assert "frame 1 is (6, 8), but the first frame was (8, 8)" in message
+    assert "diagnose without video=True" in message
+
+
+def test_measure_video_leaves_episodes_the_metadata_does_not_list() -> None:
+    measured = measure_video(cast("DatasetView", _ResizingView((0,))), synthetic_dataset(2, seed=3))
+    assert set(measured.episodes[0].cameras) == {"observation.images.front"}
+    assert measured.episodes[0].cameras["observation.images.front"].n_frames == 2
+    assert not measured.episodes[1].cameras
