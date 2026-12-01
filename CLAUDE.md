@@ -154,8 +154,9 @@ dashboards, the landing page, charts and figures, and rich CLI output) must be *
 quality**: think MIT CSAIL / Stanford AI Lab project pages and Distill.pub, with Linear/Vercel-level polish.
 
 - Before building or changing any UI, load the **`ui-excellence`** skill (`.claude/skills/ui-excellence/SKILL.md`)
-  and use its design tokens (font pairing Inter + Source Serif 4 + JetBrains Mono, self-hosted; 1.25 type scale;
-  60–75ch prose measure; measured colour tokens with a first-class dark mode; Okabe–Ito chart palette).
+  and use its design tokens (type-specimen look, ADR-025: Instrument Serif display + Geist text + Geist Mono for
+  code, eyebrow labels and spec rows, self-hosted; 1.25 type scale; 60–75ch prose measure; paper/sand/charcoal
+  palette with a royal-blue accent, measured for AA with a first-class dark mode; Okabe–Ito chart palette).
 - Accessibility is WCAG 2.2 AA in both themes, responsive down to 320 px, keyboard navigable, no colour-only status.
 - No CDN fonts, analytics, trackers or cookies (ADR-001). OFL-1.1 is allowed for vendored font files only.
 - Verify, don't assume: render it, screenshot light/dark at mobile and desktop widths, run an a11y check when the

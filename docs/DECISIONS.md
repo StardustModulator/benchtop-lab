@@ -562,3 +562,40 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   prefixed (`perturbation_`) elements, and segmentation and depth images are unchanged by lighting and
   textures. S15's physical and step-level families use the same base class, snapshot and `apply_step` hook;
   the arm can pass through a distractor, which a video may show.
+
+## ADR-025 · Type-specimen look: Instrument Serif + Geist + Geist Mono, and a palette from the same reference
+- Status: Accepted — 2026-12-01
+- Context: The owner chose the post "The 6 fonts behind almost every clean product"
+  (<https://x.com/athrix_codes/status/2127262050686841286>) as the reference for every Benchtop Lab interface: an
+  editorial type-specimen layout (big serif display type, small monospace uppercase eyebrow labels, spec-sheet
+  key/value rows, warm paper backgrounds, a smooth size ramp) and six coloured specimen cards. Its six fonts are
+  Instrument Serif, General Sans, Geist, Satoshi, Cal Sans and Inter. The project must stay fully open source
+  (ADR-001, ADR-003) and self-host its fonts.
+- Decision:
+  - **Fonts.** Instrument Serif (400, roman + italic) for display, h1 and h2; Geist (variable 100–900, roman +
+    italic) for h3 and below, UI, navigation and body prose; Geist Mono (variable 100–900) for code, numbers,
+    eyebrow labels and spec rows. All three are SIL OFL-1.1 **without** a Reserved Font Name, so subsets may keep
+    their names. Satoshi and General Sans are excluded: their ITF Free Font License allows free use but is not an
+    open-source licence (it restricts redistributing and modifying the font files). Cal Sans (OFL) and Inter
+    (OFL) are not needed. Inter, Source Serif 4 and JetBrains Mono are removed from the repository; nothing else used them.
+  - **Vendoring.** `tools/subset-fonts.sh` downloads pinned upstream files (Google Fonts `ofl/instrumentserif` at
+    commit `0b58fb3`, Geist release v1.9.2), checks their SHA-256, and subsets them with fontTools 4.69.1 to Latin
+    and Latin-Extended WOFF2 (10 files, 206 KB in total; a page loads two or three of them). The output is
+    deterministic; each `docs/assets/fonts/<family>/UPSTREAM.md` records sources and checksums, which a test
+    compares. Metric-matched local fallbacks (`size-adjust` and ascent/descent overrides) avoid layout shift.
+  - **Type.** Instrument Serif has one weight, so headings use 400 with `--tracking-display` (-0.02em) and size for
+    hierarchy. New patterns: the eyebrow label (Geist Mono, `--fs-micro`, 500, uppercase, 0.08em) used for
+    eyebrows, table headers, nav section titles, h5/h6 and footer directions; and spec rows (`<dl class="spec">`).
+  - **Colour.** Six tonal ramps (`--paper-*`, `--sand-*`, `--charcoal-*`, `--blue-*`, `--coral-*`, `--sage-*`,
+    50–900) sampled with PIL from the post's cards. Light theme: paper page `#F2F1EC`, sand surface `#E6E2DA`,
+    charcoal ink `#1F1F1F`; dark theme: charcoal page `#1F1F1F`, paper ink `#F2F1EC`. Accent and Merit: royal blue
+    (`#3B4FD4` / `#909CE6`); success and Pass: sage (`#4B6148` / `#A4B5A2`); Distinction: coral (`#A2462F` /
+    `#EC9F8C`); warning stays ochre and danger becomes a cool raspberry (`#B3245A` / `#FF8FB3`) so Fail never reads
+    as coral. Where a sampled step missed WCAG 4.5:1 on any surface it was darkened or lightened just enough; the
+    skill records every ratio and the existing contrast tests (surfaces, highlighted code, marks, callouts) pass.
+  - **Charts and CLI.** Data series keep Okabe–Ito: under simulated deuteranopia and protanopia the post's coral
+    and sage collapse to a similar olive, so they may only highlight. The CLI keeps ANSI base colours, which each
+    terminal theme remaps; hex tokens would ignore the terminal's background.
+- Consequences: The docs site, and later the report cards, charts and landing page (ui-excellence §1, §2 and §4),
+  take on the reference's look with no licence change: every vendored font is OFL-1.1 (NOTICE, REUSE.toml). A
+  future font change reruns `tools/subset-fonts.sh` with new pins.
