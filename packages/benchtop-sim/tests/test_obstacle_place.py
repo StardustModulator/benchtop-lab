@@ -46,12 +46,12 @@ HALF = WALL_HALF_EXTENTS[1]
 class Bench:
     """An `ObstaclePlaceTask` on hand-built states: each `tick` advances time by one control step."""
 
-    def __init__(self) -> None:
+    def __init__(self, yaw: float = 0.0) -> None:
         self.task = ObstaclePlaceTask()
         self.model = self.task.scene_spec().build()
         self.data = mujoco.MjData(self.model)
         self.data.mocap_pos[mocap_id(self.model, WALL.name)] = (*WALL_AT, WALL_HALF_EXTENTS[2])
-        self.data.mocap_quat[mocap_id(self.model, WALL.name)] = yaw_quat(0.0)
+        self.data.mocap_quat[mocap_id(self.model, WALL.name)] = yaw_quat(yaw)
         self.data.mocap_pos[mocap_id(self.model, GOAL.name)] = GOAL_AT
         set_arm(self.model, self.data, HOME)
         set_object_pose(self.model, self.data, CUBE, START)
@@ -104,7 +104,11 @@ def around(side: float, height: float = 0.03) -> list[tuple[float, float, float]
     return [*path, (GOAL_AT[0], 0.0, LOW)]
 
 
+ROUND = around(1.0)[:-1]  # around the left end, ending 3 cm over the goal
+
+
 def test_the_cube_at_rest_in_the_goal_succeeds(bench: Bench) -> None:
+    bench.move(*ROUND)
     results = bench.move((GOAL_AT[0] + 0.02, GOAL_AT[1] - 0.01, LOW)) + bench.tick(SETTLED - 1)
     assert [success for success, _, _ in results] == [False] * (SETTLED - 1) + [True]
     assert bench.metrics()["final_object_error_m"] == pytest.approx(math.hypot(0.02, 0.01), abs=1e-9)
@@ -120,12 +124,15 @@ def test_the_cube_at_rest_in_the_goal_succeeds(bench: Bench) -> None:
     ],
 )
 def test_not_in_the_goal_is_not_success(bench: Bench, name: str, pos: tuple[float, float, float]) -> None:
-    bench.move(pos)
+    bench.move(*ROUND, pos)
+    assert bench.task.route == "left"
     assert not any(success for success, _, _ in bench.tick(SETTLED + 5)), name
 
 
 def test_a_cube_still_in_the_jaws_over_the_goal_is_not_success(bench: Bench) -> None:
+    bench.move(*ROUND)
     bench.grasp_at((GOAL_AT[0], 0.0, H + 0.002))
+    assert bench.task.route == "left"
     assert not any(success for success, _, _ in bench.tick(SETTLED + 5))
 
 
@@ -149,12 +156,47 @@ def test_the_route_is_reported_from_the_first_step_on_the_far_side(bench: Bench)
     assert all(code == ROUTE_CODES["none"] for far, code in routes if not far)
 
 
-def test_lifting_the_cube_over_the_wall_is_route_none_and_still_succeeds(bench: Bench) -> None:
-    over = [(START[0], 0.0, 0.08), (WALL_AT[0] - 0.01, 0.0, 0.08), (WALL_AT[0] + 0.01, 0.0, 0.08)]
-    bench.move(*over, (GOAL_AT[0], 0.0, 0.08), (GOAL_AT[0], 0.0, LOW))
+@pytest.mark.parametrize("v", [0.0, 0.05, HALF + 0.009, -(HALF + 0.009)])
+def test_lifting_the_cube_over_the_wall_is_route_none_and_never_succeeds(bench: Bench, v: float) -> None:
+    over = [(START[0], v, 0.08), (WALL_AT[0] - 0.01, v, 0.08), (WALL_AT[0] + 0.01, v, 0.08)]
+    results = bench.move(*over, (GOAL_AT[0], 0.0, 0.08), (GOAL_AT[0], 0.0, LOW)) + bench.tick(SETTLED + 5)
     assert bench.task.route == "none"
-    assert bench.tick(SETTLED)[-1][0]
     assert bench.metrics()["route"] == 0.0
+    assert not any(success for success, _, _ in results)
+    assert {stage for _, stage, _ in results} == {None}
+
+
+def test_a_cube_pushed_through_the_wall_never_succeeds(bench: Bench) -> None:
+    xs = np.linspace(START[0], GOAL_AT[0], 13)  # at table height, straight through the wall
+    results = bench.move(*((float(x), 0.0, LOW) for x in xs)) + bench.tick(SETTLED + 5)
+    assert bench.task.route == "none"
+    assert not any(success for success, _, _ in results)
+    assert bench.metrics()["collisions_with_obstacle"] >= 1.0
+
+
+@pytest.mark.parametrize(
+    ("beyond", "route"), [(0.009, "none"), (0.011, "left"), (-0.009, "none"), (-0.011, "right")]
+)
+def test_passing_just_beyond_an_end_must_clear_the_margin(bench: Bench, beyond: float, route: str) -> None:
+    v = math.copysign(HALF + abs(beyond), beyond)
+    bench.move((START[0], v, 0.08), (GOAL_AT[0], v, 0.08))
+    assert bench.task.route == route
+
+
+@pytest.mark.parametrize("yaw_deg", [40.0, -40.0])
+def test_a_turned_wall_reads_left_and_right_in_its_own_frame(yaw_deg: float) -> None:
+    bench = Bench(yaw=math.radians(yaw_deg))
+    frame = WallFrame(centre=WALL_AT, yaw=math.radians(yaw_deg), half_length=HALF)
+
+    def at(u: float, v: float) -> tuple[float, float, float]:
+        x, y, z = (float(c) for c in frame.to_world(u, v, 0.03))
+        return (x, y, z)
+
+    for side, route in ((1.0, "left"), (-1.0, "right")):
+        bench.move(at(-0.06, 0.0), at(-0.06, side * 0.12), at(0.06, side * 0.12), at(0.06, 0.0))
+        assert bench.task.route == route, (yaw_deg, side)
+        bench.move(at(0.06, side * 0.12), at(-0.06, side * 0.12))  # back the same way
+        assert bench.task.route == "none"
 
 
 def test_going_around_and_back_resets_the_route(bench: Bench) -> None:
@@ -179,7 +221,7 @@ def test_the_arm_touching_the_wall_is_a_collision(bench: Bench) -> None:
     set_arm(bench.model, bench.data, tuple(pose.lerobot(0.0)))  # fingertips inside the wall's top
     assert bench.tick()[0][2] == {"collision"}
     assert bench.metrics()["collisions_with_obstacle"] == 1.0
-    assert bench.metrics()["max_contact_force"] >= 0.0
+    assert bench.metrics()["max_contact_force"] > 0.0
 
 
 def test_letting_go_away_from_the_goal_is_a_drop_and_over_it_is_not(bench: Bench) -> None:

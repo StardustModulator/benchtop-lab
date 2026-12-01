@@ -128,6 +128,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   (Apache-2.0) to the training path's dependencies and re-time `act_tiny` there (ADR-022).
 - **`envs view` could play an expert (S09).** The sweep shows the scene, not a solution. Once S18's experts exist,
   `benchtop envs view <task> --expert` could play a solved episode, which teaches more than a sweep.
+- **Collisions across physics substeps (S13).** `collisions_with_obstacle` reads contact once per control step,
+  so a graze inside one step's substeps is missed. A `BenchtopEnv` hook letting a task observe each substep
+  would make P5's ACT-vs-Diffusion collision comparison see every bump (ADR-024).
 
 ## Session log
 
@@ -162,16 +165,17 @@ Template for each entry (newest first):
   - **`obstacle_place`** (`tasks/obstacle_place.py`, wall in `tasks/_wall.py`): a 12 × 1 × 5 cm mocap wall
     standing across the line from the arm (centre in the region, square to the arm ± 10°), the red cube 6 cm in
     front of its centre line and `push`'s goal circle 6 cm behind, each within 1 cm of the wall's middle, so the
-    straight line always runs through the wall and both ends are equally valid. Success = whole cube in the goal
-    circle (≤ 3.5 cm up), resting, released; independent of the route. Stages `reach → grasp → route → place`.
-    `collisions_with_obstacle` counts steps the arm or the cube touches the wall (failure flag `collision`,
-    PLAN §7.4); also `route`, `final_object_error_m`, `min_object_error_m`, `drops`, `max_contact_force`,
+    straight line always runs through the wall and both ends are equally valid. Success = route `left` or
+    `right` and the whole cube in the goal circle (≤ 3.5 cm up), resting, released: over or through the wall
+    does not count. Stages `reach → grasp → route → place`. `collisions_with_obstacle` counts control steps that
+    end with the arm or the cube touching the wall (failure flag `collision`, PLAN §7.4); also `route`, `final_object_error_m`, `min_object_error_m`, `drops`, `max_contact_force`,
     `path_length_m`, `joint_jerk`.
   - **Route detection** (`benchtop_sim.route`, pure): `WallFrame`, `RouteTracker`, `classify_route`,
     `ROUTE_CODES`, `route_name`. Decided where the cube's centre last crossed the wall's centre line toward the
-    far side (interpolated): beyond the left end `left` (+y, the arm's left), beyond the right end `right`,
-    along the wall (over or through it) `none`; crossing back resets to `none`. Reported as the float metric
-    `route` = +1 / −1 / 0 (metrics are floats) and as `ObstaclePlaceTask.route`.
+    far side (interpolated): more than a margin (1 cm for the cube) beyond the left end `left` (the arm's left),
+    beyond the right end `right`, otherwise `none` (over or through the wall, or overlapping its end); crossing
+    back resets to `none`. Reported as the float metric `route` = +1 / −1 / 0 (a category; metrics are
+    floats) and as `ObstaclePlaceTask.route`.
   - **Oracles** (`benchtop_sim.carry_oracles`, test-only, true state): `StackOracle` (grasp, carry at 6 cm, jaws
     turned to the blue cube's faces, release at 4 cm, rise 2.5 cm higher: at the carry height the open
     fingertips graze the top of the stack) and `ObstacleOracle(side="left"|"right")` (jaw axis along the wall,
