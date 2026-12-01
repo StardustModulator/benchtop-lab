@@ -74,17 +74,19 @@ def test_envs_without_a_command_shows_help() -> None:
 def test_list_names_every_task_with_its_stages_and_limit() -> None:
     result = invoke(["list"])
     assert result.exit_code == 0, result.output
-    assert "Benchtop Lab tasks (5)" in result.output
+    assert "Benchtop Lab tasks (7)" in result.output
     assert "reach → hold" in result.output
     assert "contact → push → settle" in result.output
     assert "reach → grasp → lift → hold" in result.output
     wide = invoke(["list"], columns=200).output  # the longest stage chains wrap at 100 columns
-    assert "pick_place   reach → grasp → transport → place → release " in wide
-    assert "sort         reach → grasp → transport → place " in wide
+    assert "pick_place       reach → grasp → transport → place → release " in wide
+    assert "sort             reach → grasp → transport → place " in wide
+    assert "stack            reach → grasp → transport → align → release " in wide
+    assert "obstacle_place   reach → grasp → route → place " in wide
     assert "150 steps" in result.output
     assert "300 steps" in result.output
     # The footer points at the first task in alphabetical order.
-    assert "benchtop envs show pick_lift" in result.output
+    assert "benchtop envs show obstacle_place" in result.output
 
 
 def test_list_json_is_machine_readable() -> None:
@@ -139,7 +141,8 @@ def test_unknown_task_suggests_the_closest_name(command: str) -> None:
 def test_unknown_task_without_a_close_match_lists_the_tasks() -> None:
     result = invoke(["show", "zzzzzz"])
     assert result.exit_code == 2
-    assert "Available tasks: pick_lift, pick_place, push, reach, sort." in result.output
+    names = "obstacle_place, pick_lift, pick_place, push, reach, sort, stack"
+    assert f"Available tasks: {names}." in result.output
     assert "Run: benchtop envs list" in result.output
 
 
