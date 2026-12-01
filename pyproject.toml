@@ -13,6 +13,9 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    # Apache-2.0. `lerobot-train` needs it (LeRobot's `training` extra); the S21 slow test trains ACT for 10 steps
+    # on a `benchtop demo` dataset. Torch already comes with LeRobot, so this adds only accelerate itself.
+    "accelerate>=1.14,<2",
     "benchtop-sim[mink]",
     "git-cliff>=2.14",
     "hypothesis>=6.100",
