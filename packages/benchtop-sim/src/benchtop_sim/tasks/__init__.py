@@ -13,18 +13,20 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Final
 
 from benchtop_sim.tasks.pick_lift import PickLiftTask
+from benchtop_sim.tasks.pick_place import PickPlaceTask
 from benchtop_sim.tasks.push import PushTask
 from benchtop_sim.tasks.reach import ReachTask
+from benchtop_sim.tasks.sort import SortTask
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from benchtop_sim.task import Task
 
-__all__ = ["TASKS", "PickLiftTask", "PushTask", "ReachTask", "make_task"]
+__all__ = ["TASKS", "PickLiftTask", "PickPlaceTask", "PushTask", "ReachTask", "SortTask", "make_task"]
 
 TASKS: Final[Mapping[str, type[Task]]] = MappingProxyType(
-    {task.name: task for task in (ReachTask, PushTask, PickLiftTask)}
+    {task.name: task for task in (ReachTask, PushTask, PickLiftTask, PickPlaceTask, SortTask)}
 )
 """Every task class by name."""
 

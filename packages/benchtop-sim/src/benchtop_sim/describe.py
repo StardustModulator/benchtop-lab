@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from benchtop_sim.regions import Region, Sector
+    from benchtop_sim.scene import ObjectSpec
     from benchtop_sim.task import Task
 
 __all__ = [
@@ -162,9 +163,11 @@ class ObjectEntry:
 
     Attributes:
         name: Object (body) name.
-        shape: `"box"`, `"sphere"` or `"cylinder"`.
-        size_m: MuJoCo sizes: half-lengths (box), radius (sphere), radius and half-height (cylinder).
-        role: `"movable"`, `"target marker"` (moved by the task, never collides) or `"fixed"`.
+        shape: `"box"`, `"sphere"`, `"cylinder"` or `"bin"`.
+        size_m: MuJoCo sizes: half-lengths (box), radius (sphere), radius and half-height (cylinder),
+            outside half-lengths and wall thickness (bin).
+        role: `"movable"`, `"target marker"` (placed by the task, never collides), `"placed fixture"`
+            (placed by the task, collides, physics never moves it) or `"fixed"`.
     """
 
     name: str
@@ -275,7 +278,7 @@ def describe_task(name: str) -> TaskInfo:
                 obj.name,
                 obj.shape,
                 tuple(float(v) for v in obj.size),
-                "movable" if obj.movable else "target marker" if obj.mocap else "fixed",
+                _role(obj),
             )
             for obj in scene.objects
         ),
@@ -292,6 +295,14 @@ def describe_task(name: str) -> TaskInfo:
         metrics=_metric_entries(name),
         regions=_region_entries(getattr(task, "workspace", None)),
     )
+
+
+def _role(obj: ObjectSpec) -> str:
+    if obj.movable:
+        return "movable"
+    if obj.mocap:
+        return "placed fixture" if obj.collide else "target marker"
+    return "fixed"
 
 
 def _observation_entries(

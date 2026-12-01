@@ -201,6 +201,8 @@ nav:
           - reach: reference/tasks/reach.md
           - push: reference/tasks/push.md
           - pick_lift: reference/tasks/pick_lift.md
+          - pick_place: reference/tasks/pick_place.md
+          - sort: reference/tasks/sort.md
       - Python API:
           - reference/api/index.md
           - benchtop_core: reference/api/benchtop_core.md

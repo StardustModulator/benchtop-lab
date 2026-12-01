@@ -37,7 +37,7 @@ __all__ = [
 type Vec3 = tuple[float, float, float]
 type Quat = tuple[float, float, float, float]
 type Rgba = tuple[float, float, float, float]
-type Shape = Literal["box", "sphere", "cylinder"]
+type Shape = Literal["box", "sphere", "cylinder", "bin"]
 
 FRONT_CAMERA: Final[str] = "front"
 """Name of the scene camera every scene must define."""
@@ -49,6 +49,7 @@ _SIZE_FIELDS: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
         "box": ("half-length x", "half-length y", "half-length z"),
         "sphere": ("radius",),
         "cylinder": ("radius", "half-height"),
+        "bin": ("half-length x", "half-length y", "half-height", "wall thickness"),
     }
 )
 _MIN_FOVY: Final[float] = 1.0
@@ -221,12 +222,19 @@ class LightSpec:
 
 @dataclass(frozen=True, slots=True)
 class ObjectSpec:
-    """A primitive task object: a cube to pick, a target marker, a wall.
+    """A primitive task object: a cube to pick, a target marker, a wall, an open-top bin.
+
+    A `"bin"` is an open-top container: a floor and four walls of one thickness, whose outside is the box
+    given by the three half-lengths. The body's origin is the centre of that outside box (so a bin standing
+    on the table has `pos[2]` equal to its half-height). The floor geom gets the object's name and the walls
+    `<name>_wall_px`, `_wall_nx`, `_wall_py` and `_wall_ny` (on the body's `+x`, `-x`, `+y` and `-y` sides).
+    A bin cannot be movable: physics never pushes it around, so a policy cannot drag it over an object.
 
     Attributes:
-        name: Unique name; the MuJoCo body and its geom both get this name.
-        shape: `"box"`, `"sphere"` or `"cylinder"`.
-        size: Box: three half-lengths. Sphere: radius. Cylinder: radius and half-height.
+        name: Unique name; the MuJoCo body and its geom (a bin's floor) both get this name.
+        shape: `"box"`, `"sphere"`, `"cylinder"` or `"bin"`.
+        size: Box: three half-lengths. Sphere: radius. Cylinder: radius and half-height. Bin: three outside
+            half-lengths and the wall (and floor) thickness, which must leave room inside.
         pos: Position of the object's centre in the world frame.
         quat: Orientation as a unit quaternion `(w, x, y, z)`.
         rgba: Colour.
@@ -274,10 +282,25 @@ class ObjectSpec:
             raise ValueError(f"{owner}: `friction` must not be negative, got {self.friction!r}.")
         if not (math.isfinite(self.mass) and self.mass > 0):
             raise ValueError(f"{owner}: `mass` must be a positive number of kilograms, got {self.mass!r}.")
+        if self.shape == "bin":
+            self._check_bin(owner)
         if self.mocap and self.movable:
             raise ValueError(
                 f"{owner}: a mocap object is moved by the task, not by physics; set `movable=False` with "
                 "`mocap=True`."
+            )
+
+    def _check_bin(self, owner: str) -> None:
+        half_x, half_y, half_z, wall = self.size
+        if wall >= min(half_x, half_y, 2.0 * half_z):
+            raise ValueError(
+                f"{owner}: the bin's wall thickness {wall!r} leaves no room inside; it must be less than "
+                f"both half-lengths x and y and the full height ({half_x!r}, {half_y!r}, {2.0 * half_z!r})."
+            )
+        if self.movable:
+            raise ValueError(
+                f"{owner}: a bin cannot be movable (a policy could drag it over an object); use "
+                "`movable=False`, with `mocap=True` to place it each episode."
             )
 
     @property

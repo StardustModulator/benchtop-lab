@@ -275,16 +275,33 @@ def _add_object(spec: mujoco.MjSpec, obj: ObjectSpec) -> None:
     body = spec.worldbody.add_body(name=obj.name, pos=obj.pos, quat=obj.quat, mocap=obj.mocap)
     if obj.movable:
         body.add_freejoint(name=obj.name)
-    size = [0.0, 0.0, 0.0]
-    size[: len(obj.size)] = obj.size
-    geom = body.add_geom(
-        name=obj.name,
-        type=_SHAPES[obj.shape],
-        size=size,
-        rgba=obj.rgba,
-        mass=obj.mass,
-        friction=obj.friction,
-    )
-    if not obj.collide:
-        geom.contype = 0
-        geom.conaffinity = 0
+    for name, shape, size, pos in _object_geoms(obj):
+        geom = body.add_geom(
+            name=name,
+            type=_SHAPES[shape],
+            size=size,
+            pos=pos,
+            rgba=obj.rgba,
+            mass=obj.mass,
+            friction=obj.friction,
+        )
+        if not obj.collide:
+            geom.contype = 0
+            geom.conaffinity = 0
+
+
+def _object_geoms(obj: ObjectSpec) -> list[tuple[str, str, list[float], list[float]]]:
+    """Name, primitive shape, MuJoCo size and position in the body frame of each geom of an object."""
+    if obj.shape != "bin":
+        size = [0.0, 0.0, 0.0]
+        size[: len(obj.size)] = obj.size
+        return [(obj.name, obj.shape, size, [0.0, 0.0, 0.0])]
+    half_x, half_y, half_z, wall = obj.size
+    inner_x, inner_y = half_x - wall, half_y - wall
+    return [
+        (obj.name, "box", [inner_x, inner_y, wall / 2.0], [0.0, 0.0, wall / 2.0 - half_z]),
+        (f"{obj.name}_wall_px", "box", [wall / 2.0, half_y, half_z], [half_x - wall / 2.0, 0.0, 0.0]),
+        (f"{obj.name}_wall_nx", "box", [wall / 2.0, half_y, half_z], [wall / 2.0 - half_x, 0.0, 0.0]),
+        (f"{obj.name}_wall_py", "box", [inner_x, wall / 2.0, half_z], [0.0, half_y - wall / 2.0, 0.0]),
+        (f"{obj.name}_wall_ny", "box", [inner_x, wall / 2.0, half_z], [0.0, wall / 2.0 - half_y, 0.0]),
+    ]
