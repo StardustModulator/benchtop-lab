@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S12 · `pick_place` and `sort`** (task lane), **S18 · Expert framework** (now unblocked: `push` and `pick_lift` exist), **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
-| Sessions done | 16 / 70 (S01–S11, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 22.9% |
-| Estimated sessions remaining | 54 |
-| Estimated build time remaining | ~11 five-hour usage windows (54 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S11 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
+| Sessions done | 17 / 70 (S01–S12, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 24.3% |
+| Estimated sessions remaining | 53 |
+| Estimated build time remaining | ~11 five-hour usage windows (53 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S12 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 2/7 | in progress |
+| M2 Task suite | S10–S16 | 3/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
@@ -141,6 +141,68 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S12 · `pick_place` and `sort` — DONE
+- Date (IST): 2026-12-01 09:08–(landing) (lane 1, in parallel with S34 in lane 2).
+- Branch / PR: `session/S12-pick-place-sort` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **Box object** (ADR-023): `ObjectSpec(shape="bin", size=(half_x, half_y, half_z, wall))` builds an open-top
+    container (floor geom with the object's name, walls `<name>_wall_{px,nx,py,ny}`); bins must not be movable
+    (a movable box could be dragged over a cube). `describe` calls it a "placed fixture". The tasks' box
+    (`benchtop_sim.tasks._box.BOX`): 8 cm square, 3 cm tall, 4 mm walls, a mocap fixture placed per episode.
+    Top-down reach measured with `DampedLeastSquaresIK` tops out near 6.5 cm TCP height at the workspace
+    edges, which is why the box is a low tray.
+  - **`pick_place`** (`tasks/pick_place.py`): the red cube and the box anywhere in `PICK_PLACE_WORKSPACE`
+    (0.17–0.27 m, ±45°; ring 0.155–0.29 m, ±60°), ≥ 1.5 cm apart at any yaw. Success = whole cube inside the
+    box (inner walls, 1 mm below the floor to 4 cm above it), resting 10 steps, released by the whole arm.
+    Stages `reach → grasp → transport → place → release`; drops exclude letting go over the box; metrics
+    `final_object_error_m`, `min_object_error_m`, `drops`, `max_contact_force`, `path_length_m`,
+    `joint_jerk`; flags `dropped`, `off_table`.
+  - **`sort`** (`tasks/sort.py`): four Okabe–Ito cubes (`cube_red`, `cube_green`, `cube_blue`,
+    `cube_yellow`) and the box in `SORT_WORKSPACE` (0.17–0.28 m, ±55°; ring 0.155–0.295 m, ±70°); one cube
+    named per episode (objects stream). Success = the named cube placed as in `pick_place` *and no other cube in
+    the box*; "in the box" for the others = centre over the inside and lowest point below the rim, or touching
+    the box or a cube in it (catches a cube stacked on the named one). `wrong_object` is sticky (1 once any
+    other cube has been in the box) with a per-step `wrong_object` flag; `<colour>_in_box` metrics for P6's
+    confusion matrix. Four `train` templates and four `held_out` paraphrases (`SortTask(instructions=
+    "held_out")`, every paraphrase uses at least one word never in training); `SortTask(target=...)` fixes the
+    cube without changing in-distribution layouts. Stages `reach → grasp → transport → place`, grasping another
+    cube is not `grasp`.
+  - **Layouts**: in `extrapolation` the box and the named cube go in the ring and other `sort` cubes anywhere in
+    the outer sector (five objects in the thin ring made `reset()` take seconds). `reset()` median 0.2 ms.
+  - **`PlaceOracle`** (`benchtop_sim.oracles`, test-only, true state): `PickLiftOracle`'s grasp, carry at 5.8 cm,
+    release at 4.4 cm over the box centre with the jaws turned to the box walls; turns the jaws across the
+    cube-to-box line when the box is within 12 cm behind the cube (the open moving jaw hit the wall otherwise).
+    `cube=` moves another cube, which stages a wrong-cube episode.
+  - Docs: task cards `docs/reference/tasks/{pick_place,sort}.md` in the nav, API reference, ARCHITECTURE
+    "Fixtures" bullet, ADR-023.
+- Acceptance (MILESTONES S12): `sort` succeeds only for the named cube with all others outside the box — tested
+  on constructed states (wrong cube in the box for each colour, two cubes in the box until the wrong one is
+  taken out, named cube held above the box, a wrong cube stacked on the named one, one leaning in over a wall;
+  and positively: a wrong cube carried over the box touching nothing does not fail it) and in physics (the
+  oracle moving a wrong cube ends with `wrong_object` = 1 and no success). Oracle over seeds 0–199 (MuJoCo
+  4.0.1): `pick_place` 200/200 in distribution, 199/200 in the ring (seed 167: cube at the ring's inner edge);
+  `sort` 200/200 in both. Random policies: see Tests. Slow tests assert ≥ 99–100 of 100 oracle seeds and
+  < 2% random success.
+- Tests: `test_box.py` (bin build and validation, a dropped cube lands on the floor and never moves the box,
+  inside vs in-the-box on 11 constructed poses, layouts and gaps in both regions, drops), `test_pick_place.py`
+  (positive, thrown in, teleported jitter, held above, still in the jaws, rim, through the wall, tunnelled,
+  stacked, beside, drops over and away from the box, sampling, options), `test_sort.py`, `test_place_env.py`.
+  Gate: see the gate line below.
+- Dependencies added: none.
+- Next: S13 · `stack` and `obstacle_place` (task lane), S18 · Expert framework, S25 as the graph allows.
+- Blockers: none.
+- Notes for next session:
+  - S13 can reuse `tasks/_box.py` (`sample_layout`, `DropCounter`, `box_contents` pattern) and the `"bin"` shape
+    (a wall for `obstacle_place` is just a fixed `"box"`). `PlaceOracle` is a template for stack/obstacle oracles.
+  - S18–S19 experts for `pick_place`/`sort` must carry with the TCP at ≤ ~6.5 cm (top-down reach limit) and
+    turn the jaws away from a box close behind the cube, as `PlaceOracle` does.
+  - Grader (S25+): `sort` metrics `wrong_object` (sticky 0/1) and `<colour>_in_box`; the named cube is
+    `env.task_def.target` and appears in the instruction; P6 per-instruction suites can use
+    `SortTask(target=...)` and `instructions="held_out"`.
+  - Pre-existing flake seen once under load: `test_benchmark.py::test_rendering_without_opengl_...` asserts every
+    report line ≤ 80 chars, but measured timings can widen a column to 81 (passes on rerun).
+- Usage: stopped early due to usage limit? no.
 
 ### S11 · `push` and `pick_lift` — DONE
 - Date (IST): 2026-12-01 04:44–(landing) (lane 1, in parallel with S34 in lane 2).
