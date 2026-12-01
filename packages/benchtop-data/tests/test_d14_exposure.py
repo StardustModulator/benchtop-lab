@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
+from benchtop_data.checks._video import arm_mounted
 from benchtop_data.synthetic import synthetic_dataset
 from benchtop_data.synthetic_video import (
     Filmed,
@@ -169,6 +170,25 @@ def test_a_wrist_camera_is_still_checked_for_clipping(
     finding = titles["The wrist camera is too dark"]
     assert finding.severity is Severity.WARNING
     assert finding.episodes == (2,)
+
+
+@pytest.mark.parametrize(
+    ("camera", "on_the_arm"),
+    [
+        ("observation.images.wrist", True),
+        ("observation.images.wristcam", True),
+        ("observation.images.cam_wrist", True),
+        ("observation.images.leftWrist", True),
+        ("observation.images.HandCam", True),
+        ("observation.images.gripper-left", True),
+        ("observation.images.front", False),
+        ("observation.images.secondhand", False),
+        ("observation.images.overhand_top", False),
+    ],
+)
+def test_arm_mounted_matches_the_start_of_a_word(camera: str, on_the_arm: bool) -> None:
+    """Regression (S34 cross-review): a substring test called `secondhand` a wrist camera."""
+    assert arm_mounted(camera, DoctorConfig().camera) is on_the_arm
 
 
 def test_the_arm_mounted_words_decide(wrist_tracks: tuple[DoctorDataset, list[CameraTrack]]) -> None:

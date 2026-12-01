@@ -222,3 +222,11 @@ def test_frames_that_do_not_match_the_joint_rows_are_noted(sweeping: Filmed) -> 
     assert finding.title == "The front frames and the joint rows disagree"
     assert finding.episodes == (2,)
     assert report.score == 100
+
+
+def test_a_zero_frame_rate_is_a_skip_reason_not_a_crash(sweeping: Filmed) -> None:
+    """Regression (S34 cross-review): a stall's length in seconds divided by fps = 0."""
+    stalled = sweeping.with_frames(3, frozen(sweeping.frames[3], 40, 46))
+    report = run_checks(replace(stalled, fps=0.0), only=["D13", "D14", "D15", "D16", "D17"])
+    (d15,) = [check for check in report.checks if check.check_id == "D15"]
+    assert d15.skipped_reason == "the metadata frame rate is not a positive number (see D2)"

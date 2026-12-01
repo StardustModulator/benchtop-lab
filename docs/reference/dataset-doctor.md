@@ -331,9 +331,9 @@ episodes match it, the second or third) and fits the shift, rotation and zoom th
 `camera.min_inliers` = 12 matching features, spread over at least `camera.min_spread` = 25% of a 4 × 4 grid
 over the picture. Features that agree in one part of the picture only may sit on an object that was moved, so
 such an episode is noted, not judged. Episodes whose camera sits farther than `camera.max_shift` = 2% of the
-image width (13 px on a 640 px image) from where it is in most episodes are reported. Cameras whose name
-contains one of `camera.arm_mounted` = `wrist, gripper, hand` (any case) ride on the arm, move by design and are
-left out.
+image width (13 px on a 640 px image) from where it is in most episodes are reported. Cameras with a word
+in their name that starts with one of `camera.arm_mounted` = `wrist, gripper, hand` (any case, so `wristcam` but
+not `secondhand`) ride on the arm, move by design and are left out.
 
 In the tables, *name* stands for the camera's name, such as `front`.
 
