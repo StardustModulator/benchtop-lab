@@ -36,21 +36,37 @@ and the LeRobot contract tests load every exported task through LeRobot's own `m
 
 ## What differs, and what to do about it
 
-| | Space | Benchtop | To match the Space |
-| --- | --- | --- | --- |
-| Task | One: all four cubes into the box | Seven, from `reach` to `obstacle_place`; `pick_place` puts one cube into a box | Nothing to set: pick the task that fits your project |
-| Image size | 480 × 640 | 128 × 128, so CPU projects stay fast | `--env.make_env_kwargs='{"image_size": [480, 640]}'` |
-| Episode limit | 3600 steps (2 minutes) | Per task; 450 steps (15 s) for `pick_place` | `--env.make_env_kwargs='{"episode_length": 3600}'` |
-| Initial joints | Home ± 2° | Home ± 3° | `--env.make_env_kwargs='{"joint_noise": 2.0}'` |
-| Action bounds | ±360 for every joint | Each joint's own range | Nothing: both clip a target to the joint's range, so any action means the same in both |
-| State bounds | ±360 | Unbounded | Nothing: measured joints stay at their ranges, far inside ±360 |
-| Reward | Fraction of cubes in the box | 1 on the success step, 0 otherwise | Use `is_success`, which means the same in both |
-| Extra `info` | `cubes_in_box` | `metrics` and `stage` (see each export's task card) | Nothing: LeRobot reads only `is_success` |
-| Object poses | Not observed | `observation.environment_state`, off by default | Leave it off |
-| Task name in results | `so101_tabletop` | The task's name, e.g. `pick_place` | Nothing: only `lerobot-eval`'s grouping uses it |
+Each difference is deliberate. Where it matters to you, one option makes Benchtop behave like the Space.
 
-Options can be combined in one JSON object, for example
-`--env.make_env_kwargs='{"image_size": [480, 640], "episode_length": 3600, "joint_noise": 2.0}'`.
+- **Task.** The Space has one: put all four cubes in the box. Benchtop has seven, from `reach` to
+  `obstacle_place`; `pick_place` puts one cube into a box. Pick the task that fits your project.
+- **Image size.** The Space renders 480 × 640; Benchtop 128 × 128, so CPU projects stay fast. To match:
+  `{"image_size": [480, 640]}`.
+- **Episode limit.** The Space allows 3600 steps (2 minutes); Benchtop sets one per task, 450 steps (15 s)
+  for `pick_place`. To match: `{"episode_length": 3600}`.
+- **Initial joints.** The Space starts within ± 2° of home; Benchtop within ± 3°. To match:
+  `{"joint_noise": 2.0}`.
+- **Action bounds.** The Space declares ± 360 for every joint; Benchtop declares each joint's own range. Both
+  clip a target to the joint's range, so any action means the same in both. Nothing to set.
+- **State bounds.** The Space declares ± 360; Benchtop leaves them open. Measured joints stay at their
+  ranges, far inside ± 360. Nothing to set.
+- **Reward.** The Space pays the fraction of cubes in the box; Benchtop pays 1 on the success step and 0
+  otherwise. Use `is_success`, which means the same in both.
+- **Extra `info`.** The Space adds `cubes_in_box`; Benchtop adds `metrics` and `stage` (each export's task
+  card lists them). LeRobot reads only `is_success`. Nothing to set.
+- **Object poses.** The Space does not observe them; Benchtop can, as `observation.environment_state`, off
+  by default. Leave it off.
+- **Task name in results.** The Space reports `so101_tabletop`; Benchtop the task's name, such as
+  `pick_place`. Only `lerobot-eval`'s grouping uses it.
+
+Pass the options as one JSON object (`--robot.env.make_env_kwargs` for the sim robot), for example:
+
+```bash
+lerobot-eval \
+  --policy.path=<checkpoint>/pretrained_model \
+  --env.type=envhub --env.hub_path=./envhub/pick_place --env.trust_remote_code=true \
+  --env.make_env_kwargs='{"image_size": [480, 640], "episode_length": 3600, "joint_noise": 2.0}'
+```
 
 ## Why it matters
 
