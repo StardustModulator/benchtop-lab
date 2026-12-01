@@ -672,21 +672,26 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     fixed fingertip and up to 6 cm past the moving one when open, which is why the cube and goal sit 6 cm from
     the wall's centre line (at 4.5 cm the gripper hit the wall on most grasps).
   - **Success** of `obstacle_place` is the placement check of PLAN §6.3 on the goal circle (whole cube inside,
-    up to 3.5 cm above the table, resting, released). It does not depend on the route: a cube lifted over the
-    wall and placed still succeeds, with route `none`.
+    up to 3.5 cm above the table, resting, released) *and* a route of `left` or `right`. The task has exactly
+    PLAN §6.2's two routes: a cube lifted over the 5 cm wall (which the SO-101 can do) or pushed through it and
+    placed does not count, so a one-path pick-and-place cannot pass P5 and tunnelling cannot fake success
+    (PLAN §6.3). Every successful episode therefore has a route for P5's mode coverage.
   - **Route** (`benchtop_sim.route`, pure). In the wall's frame (`u` across toward the far side, `v` along it,
     `+v` the arm's left `+y`), each step that crosses `u = 0` from the near side (`u <= 0`) to the far side
-    sets the route from the linearly interpolated crossing point: `left` if `v > half_length`, `right` if
-    `v < -half_length`, `none` if along the wall (over or through it); a step back to the near side resets it
-    to `none`. The route therefore always says how the cube reached the side it is on now, and only the latest
+    sets the route from the linearly interpolated crossing point: `left` if `v > half_length + margin`,
+    `right` if `v < −(half_length + margin)`, else `none` (along the wall, over or through it, or so close past
+    an end that the cube must have overlapped the wall); a step back to the near side resets it to `none`.
+    `obstacle_place` uses a 1 cm margin: a little under the cube's 1.5 cm half-edge, leaving slack for the
+    chord between two steps cutting inside a path that hugs the end. The route therefore always says how the cube reached the side it is on now, and only the latest
     crossing counts. The cube's centre is the point tracked.
-  - **As a metric** `route` is `+1.0` (left), `-1.0` (right), `0.0` (none), `ROUTE_CODES`; `route_name` maps
-    back. The grader (S25+) converts it to `EpisodeMetrics.route` with `route_name`. Task attribute
+  - **As a metric** `route` is `+1.0` (left), `−1.0` (right), `0.0` (none), `ROUTE_CODES`; `route_name` maps
+    back. It is a category: aggregation code must convert it, never average it. The grader (S25+) converts it to `EpisodeMetrics.route` with `route_name`. Task attribute
     `ObstaclePlaceTask.route` gives the name directly. The `route` stage is reached once the route is `left`
     or `right`.
-  - **Collisions.** `collisions_with_obstacle` counts control steps in which the arm or the cube touches the
-    wall (matching the grader's "steps in contact"); each such step carries the failure flag `collision`
-    (PLAN §7.4).
+  - **Collisions.** `collisions_with_obstacle` counts control steps that *end* with the arm or the cube
+    touching the wall (matching the grader's "steps in contact"); each such step carries the failure flag
+    `collision` (PLAN §7.4). Contact is read once per control step, so a graze that starts and ends within
+    one step's physics substeps is missed; counting across substeps needs an environment hook (follow-up).
   - **Oracles** `StackOracle` and `ObstacleOracle(side=...)` live in `benchtop_sim.carry_oracles` (test-only,
     true state), keeping `oracles.py` under the 400-line guideline.
 - Consequences: oracle success over seeds 0–99 (MuJoCo 4.0.1): `stack` 100/100 in both regions;

@@ -12,6 +12,7 @@ import pytest
 
 from benchtop_sim import StackTask, make_task
 from benchtop_sim.constructed import CONTROL_DT, RESTING_SINK, grasp_in_air, set_arm, set_object_pose
+from benchtop_sim.contacts import ROBOT, touching
 from benchtop_sim.ik import DampedLeastSquaresIK, IKTarget
 from benchtop_sim.kinematics import so101_chain
 from benchtop_sim.oracles import top_down_rotation
@@ -22,6 +23,8 @@ from benchtop_sim.tasks._box import CUBE_HALF_DIAGONAL
 from benchtop_sim.tasks._shared import CUBE_HALF_EDGE, horizontal_distance
 from benchtop_sim.tasks.stack import (
     BASE_CUBE,
+    MAX_TILT_DEG,
+    SEAT_TOLERANCE_M,
     STACK_WORKSPACE,
     TOP_CUBE,
     flat_tilt_deg,
@@ -166,7 +169,7 @@ def test_any_yaw_on_top_counts(bench: Bench) -> None:
 @pytest.mark.parametrize(
     ("name", "dz", "quat"),
     [
-        ("hovering 5 mm above", 0.005 + RESTING_SINK, (1, 0, 0, 0)),
+        ("hovering 2 mm above", 0.002 + RESTING_SINK, (1, 0, 0, 0)),
         ("sunk 6 mm into the blue cube", -0.006, (1, 0, 0, 0)),
         ("tilted 15 degrees on an edge", 0.003, tilt("x", 15.0)),
     ],
@@ -177,6 +180,14 @@ def test_not_seated_is_not_a_stack(bench: Bench, name: str, dz: float, quat: tup
     pose = stack_pose(bench.model, bench.data, TOP, BASE)
     assert pose.offset_m == pytest.approx(0.0, abs=1e-9)
     assert not pose.seated()
+    height_ok = abs(pose.height_m - 2 * H) <= SEAT_TOLERANCE_M
+    flat = pose.top_tilt_deg <= MAX_TILT_DEG
+    # Each case fails for its own reason: no contact; too low; on an edge.
+    assert (pose.touching, height_ok, flat) == {
+        "hovering 2 mm above": (False, True, True),
+        "sunk 6 mm into the blue cube": (True, False, True),
+        "tilted 15 degrees on an edge": (True, True, False),
+    }[name]
 
 
 def test_a_slight_tilt_still_counts(bench: Bench) -> None:
@@ -222,6 +233,16 @@ def test_held_on_the_blue_cube_is_aligned_but_not_released(bench: Bench) -> None
     stages = [stage for _, stage, _ in results]
     assert "align" in stages, "held square on the blue cube reaches align"
     assert "release" not in stages
+
+
+@pytest.mark.parametrize(("x", "touches"), [(0.100, True), (0.108, False)])
+def test_the_arm_touching_only_the_blue_cube_is_not_released(x: float, touches: bool) -> None:
+    bench = Bench()  # the stack pushed against the arm's base: the blue cube touches it, the red one does not
+    set_object_pose(bench.model, bench.data, BASE, (x, 0.0, BASE_AT[2]))
+    set_object_pose(bench.model, bench.data, TOP, (x + 0.008, 0.0, SEATED_Z))
+    assert touching(bench.model, bench.data, BASE, ROBOT) is touches
+    assert not touching(bench.model, bench.data, TOP, ROBOT)
+    assert bench.succeeds_after_settling() is not touches
 
 
 def test_held_above_the_blue_cube_is_transport(bench: Bench) -> None:

@@ -27,8 +27,8 @@ drop adds one to `drops` and reports the failure flag `dropped` for that step; t
 
 **Metrics** (after every step; the final step's values describe the episode): `final_object_error_m` (the
 red cube's centre to the blue cube's centre in the table plane now, metres: the alignment error),
-`min_object_error_m` (the closest it has been), `base_displacement_m` (how far the blue cube's centre has
-been moved from where it started, in the table plane), `drops`, `max_contact_force` (the largest total
+`min_object_error_m` (the closest it has been), `base_displacement_m` (the furthest the blue cube's centre has
+been from where it started, in the table plane), `drops`, `max_contact_force` (the largest total
 contact force between the arm and the table or either cube so far, newtons), `path_length_m` and
 `joint_jerk`. A cube that falls off the table reports the failure flag `off_table`.
 """
@@ -247,7 +247,7 @@ class StackTask(Task):
         {
             "final_object_error_m": "Red cube centre to blue cube centre in the table plane now, metres.",
             "min_object_error_m": "Closest the red cube's centre has come to the blue cube's, metres.",
-            "base_displacement_m": "How far the blue cube has been moved from its start, metres.",
+            "base_displacement_m": "Furthest the blue cube has been moved from its start so far, metres.",
             "drops": "Times the jaws let go of the grasped red cube in the air, away from the blue cube.",
             "max_contact_force": "Largest total force of the arm on the table and cubes so far, newtons.",
             "path_length_m": "Distance the gripper tip has travelled so far, metres.",
