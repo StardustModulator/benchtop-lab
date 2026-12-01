@@ -14,10 +14,13 @@
   stage reached, `""` before the first) and `metrics` (`{name: float}`) on every reset and step.
 - **Randomness** comes only from the episode seed through `RngStreams`. `reset(seed=s)` always produces
   the same episode; `reset()` without a seed continues the sequence of the last seeded reset.
+- **Perturbations** (`benchtop_sim.perturbations`) are drawn from their own stream every reset, so a seed
+  places the objects identically with or without one.
 """
 
 from __future__ import annotations
 
+import copy
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, Literal, TypeGuard
 
@@ -28,6 +31,7 @@ import numpy.typing as npt
 from gymnasium import spaces
 
 from benchtop_sim.builder import free_qpos_adr, mocap_id
+from benchtop_sim.perturbations import Perturbation, compile_scene
 from benchtop_sim.regions import REGIONS, Region
 from benchtop_sim.render import CameraRenderer
 from benchtop_sim.rng import MAX_SEED, RngStreams, check_seed
@@ -135,18 +139,21 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         task: The task to run. The environment owns it from now on.
         config: Task-independent options; defaults to `EnvConfig()`.
         render_mode: `"rgb_array"` to let `render()` return images, or `None`.
+        perturbation: A perturbation to apply to every episode (e.g. `Lighting(severity=2)`), or `None`.
+            The environment owns it from now on.
 
     Attributes:
         task: The task's name (LeRobot reads `env.task`).
         task_description: The current episode's instruction (LeRobot passes it to language policies).
         task_def: The `Task` object itself.
+        perturbation: The perturbation applied to every episode, or `None`.
         config: The options in use.
         fps: Control rate.
         substeps: Physics steps per control step.
         LEROBOT_SIM: LeRobot's sim-robot description of the action and state (see `so101.LEROBOT_SIM`).
 
     Raises:
-        TypeError: If `task` is not a `Task`.
+        TypeError: If `task` is not a `Task`, or `perturbation` is not a `Perturbation`.
         ValueError: If the task or the configuration is inconsistent, e.g. an unknown camera.
     """
 
@@ -154,10 +161,20 @@ class BenchtopEnv(gym.Env[Observation, Action]):
     metadata: dict[str, Any] = {"render_modes": ["rgb_array"], "render_fps": LEROBOT_SIM["fps"]}  # noqa: RUF012
 
     def __init__(
-        self, task: Task, config: EnvConfig | None = None, *, render_mode: RenderMode | None = None
+        self,
+        task: Task,
+        config: EnvConfig | None = None,
+        *,
+        render_mode: RenderMode | None = None,
+        perturbation: Perturbation | None = None,
     ) -> None:
         config = EnvConfig() if config is None else config
         validate_task(task)
+        if perturbation is not None and not isinstance(perturbation, Perturbation):
+            raise TypeError(
+                f"`perturbation` must be a benchtop_sim.perturbations.Perturbation such as "
+                f"Lighting(severity=2), or None; got {type(perturbation).__name__}."
+            )
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
             raise ValueError(
                 f"Unknown render_mode {render_mode!r}; use one of {self.metadata['render_modes']} or None."
@@ -171,13 +188,14 @@ class BenchtopEnv(gym.Env[Observation, Action]):
             )
         self.task_def = task
         self.task = task.name
+        self.perturbation = perturbation
         self.config = config
         self.render_mode = render_mode
         self.fps = config.fps
         self._max_episode_steps = config.episode_length or task.episode_length
         self.metadata = {**self.metadata, "render_fps": config.fps}
 
-        self._model = scene.build()
+        self._model = compile_scene(scene, perturbation)
         # Choose the timestep so that a whole number of physics steps makes exactly one control step.
         self.substeps = max(1, round(1.0 / (config.fps * self._model.opt.timestep)))
         self._model.opt.timestep = 1.0 / (config.fps * self.substeps)
@@ -185,7 +203,7 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         self._scene_cameras = tuple(
             mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_CAMERA, name) for name in scene.cameras
         )
-        self._pristine_cam_pos = self._model.cam_pos.copy()
+        self._pristine = copy.copy(self._model)  # what perturbations restore their fields from each reset
         self._free = {obj.name: free_qpos_adr(self._model, obj.name) for obj in scene.objects if obj.movable}
         self._mocap = {obj.name: mocap_id(self._model, obj.name) for obj in scene.objects if obj.mocap}
         self._placeable = tuple(obj.name for obj in scene.objects if obj.placeable)
@@ -268,7 +286,10 @@ class BenchtopEnv(gym.Env[Observation, Action]):
 
         model, data = self._model, self._data
         mujoco.mj_resetData(model, data)
-        model.cam_pos[:] = self._pristine_cam_pos
+        perturbation = self.perturbation
+        if perturbation is not None:
+            perturbation.restore_model(model, self._pristine)
+        model.cam_pos[:] = self._pristine.cam_pos
         if self.config.camera_jitter_m > 0:
             jitter = self.config.camera_jitter_m
             for cam in self._scene_cameras:
@@ -276,6 +297,11 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         init = self.task_def.sample_init(rng.objects, self.config.region)
         self._apply_init(init, rng.joints)
         mujoco.mj_forward(model, data)
+        if perturbation is not None:
+            # After the objects are placed (a family may read where they are), before the task looks.
+            perturbation.reset(rng.perturbation)
+            perturbation.apply_model(model, data, rng.perturbation)
+            mujoco.mj_forward(model, data)
         self.task_def.begin_episode(model, data)
         self.task_description = self.task_def.instruction(rng.language)
 
@@ -307,6 +333,8 @@ class BenchtopEnv(gym.Env[Observation, Action]):
         target = lerobot_to_ctrl(action)
         if target.shape != (NUM_JOINTS,):
             raise ValueError(f"An action must have shape ({NUM_JOINTS},), got {target.shape}.")
+        if self.perturbation is not None:
+            target = lerobot_to_ctrl(self.perturbation.apply_step(np.asarray(action, dtype=np.float64)))
         self._data.ctrl[:NUM_JOINTS] = target
         mujoco.mj_step(self._model, self._data, nstep=self.substeps)
         # mj_step leaves positions, sites and contacts from before its last integration; recompute them so
