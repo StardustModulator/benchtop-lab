@@ -270,7 +270,10 @@ Template for each entry (newest first):
   **ADR-027** (DECISIONS, the ARCHITECTURE "Fixtures" bullet and the Ideas "substeps" entry renumbered; S34's
   ADR kept verbatim). The parent (Sylvie, 18:04) ruled: land first, nothing else, so the approve-review's
   Should fix and nits are follow-ups (Ideas "S13 approve-review follow-ups"), not changes on this branch.
-  Code is unchanged from the approved head `326f5ac`. Gate after the rebase: GATE_PLACEHOLDER
+  Code is unchanged from the approved head `326f5ac`. Gate after the rebase: (`test-runner`, `012fadb`): default 3276/3276 (main's S34 tests now included), coverage 98.47%;
+  render 31/31; slow 48 passed, 1 skipped (spike B needs `accelerate`); `ruff`, `mypy --strict`, import-linter,
+  `mkdocs build --strict` and `check_site` (40 pages) clean. No reviewer rerun: the code and design are the
+  approved ones, and the only change is the ADR number.
 - Dependencies added: none.
 - Next: S15 · Physical perturbations and regions (task lane), then S16 · Task suite review; S18 and the
   grader and doctor lanes as the runner's graph allows.
