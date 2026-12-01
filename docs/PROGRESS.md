@@ -232,7 +232,10 @@ Template for each entry (newest first):
   experts lane may be editing; worth tidying once S18 lands).
 - Rebase onto S14 and ADR-025 (lane 1 resume, 14:04): S14 took ADR-024 and the font session ADR-025, so this
   design is **ADR-026**; the API reference keeps S14's Perturbations section and adds Routes. The first
-  cross-review was cut off before a verdict, so the gate and cross-review were rerun after the rebase.
+  cross-review was cut off before a verdict, so the gate and cross-review were rerun after the rebase. Gate
+  after the rebase (`test-runner`): default 3101/3101 (S14's perturbation tests now also cover `stack` and
+  `obstacle_place`), coverage 98.67%; render 31/31; slow 45 passed, 1 skipped (spike B needs `accelerate`);
+  `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site` (40 pages) clean.
 - Dependencies added: none.
 - Next: S15 · Physical perturbations and regions (task lane), with S18 and the grader and doctor
   lanes as the runner's graph allows.
