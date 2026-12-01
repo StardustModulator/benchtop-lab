@@ -28,3 +28,18 @@ description: API reference for the benchtop_core package.
 ::: benchtop_core.errors
     options:
       heading_level: 3
+
+## Recording datasets
+
+`DatasetRecorder` writes a LeRobotDataset v3 episode by episode, with a recording log, checkpoints and roll back
+on resume (ADR-030). `benchtop demo` uses it; the [demonstrations guide](../../guides/demonstrations.md) shows
+the command.
+
+::: benchtop_core.compat
+    options:
+      heading_level: 3
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - DatasetRecorder
+        - RecordingLog

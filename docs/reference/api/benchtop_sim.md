@@ -253,3 +253,13 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
         - ExportResult
         - requirement_pins
         - hub_env_source
+
+## Demonstrations
+
+`benchtop_sim.demo` runs a scripted expert (or any controller) for one episode and hands LeRobot-shaped frames
+to a sink, without importing LeRobot. The [demonstrations guide](../../guides/demonstrations.md) shows the
+`benchtop demo` command built on it.
+
+::: benchtop_sim.demo
+    options:
+      heading_level: 3

@@ -796,3 +796,40 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   `slow` (every pull request's slow job, and nightly). S19's `pick_place`, `sort` and `stack` experts subclass
   the same machines and must carry with the tool at or below about 6.5 cm, turning the jaws off a nearby box
   wall (S12). S20's report and S21's dataset writer call `make_expert`.
+
+## ADR-030 · Demonstration datasets: LeRobot's writer, a recording log, checkpoints and roll back
+- Status: Accepted — 2026-12-02 (S21)
+- Context: `benchtop demo` (PLAN §4, M3) turns scripted-expert episodes into LeRobotDataset v3 datasets that
+  `lerobot-train` reads, and S22's teleop records through the same writer. MILESTONES asks for per-episode
+  metadata (seed, initial object poses, route), success-only filtering, image size options and resumable runs;
+  ARCHITECTURE §7 says long runs are interruptible and resume. LeRobot 0.7's writer has no field for
+  per-episode metadata of our own, and its Parquet files are valid only after `finalize()` writes their footers:
+  a killed process leaves a half-written file and up to `metadata_buffer_size` unflushed episode rows.
+- Decision:
+  1. **Layering.** `benchtop_sim.demo.record_episode(env, controller, seed, sink)` runs one episode and hands
+     LeRobot-shaped frames (`observation.state`, `observation.environment_state`, `observation.images.<camera>`,
+     `action`, `task`) to a sink; it imports no LeRobot. `benchtop_core.compat.DatasetRecorder` is the sink and
+     the only writer; `benchtop_lab.demo` connects them. A controller's `ExpertError` ends the episode as the
+     `expert_error` outcome with its message, so it is counted and reported, never hidden and never saved.
+  2. **Recording log.** `meta/benchtop/recording.json` (`RecordingLog`, schema version 1) holds the settings,
+     one JSON object per saved episode (entry `i` is LeRobot episode `i`), the episodes left out, the last
+     checkpoint number and a manifest of every dataset file with its size. LeRobot ignores the folder.
+  3. **Checkpoints.** Every `checkpoint_every` tried episodes (default 10), and on any exit including Ctrl-C,
+     the recorder finalizes the dataset, copies the three files LeRobot rewrites in place (`meta/info.json`,
+     `meta/stats.json`, `meta/tasks.parquet`) to `meta/benchtop/checkpoint-N/`, writes the log atomically and
+     reopens with `LeRobotDataset.resume`, which appends to new files. A crash therefore loses at most the
+     episodes since the last checkpoint.
+  4. **Resume and roll back.** A recording resumes only with the same settings (task, cameras, image size,
+     storage, region, success filter, first seed, repo id, `benchtop_sim` version); the target episode count
+     may grow. Before reopening, files not in the manifest are deleted and the three metadata files restored;
+     a checkpointed file that is missing or changed size is an error, not a guess.
+  5. **Seeds.** Episode `k` uses train seed `first_seed + k` whether it was saved or left out, so the same
+     command gives the same dataset and a resume continues with the next seed. Only successes are saved by
+     default; `--keep-failures` also saves time-outs. Cameras default to `front` and `wrist` at 128 by 128 as
+     AV1 video (32 px minimum: the encoder crashes on 24 px frames); `--images` stores PNG; `--cameras none`
+     gives a state-only dataset.
+- Consequences: A `benchtop demo` dataset loads with `open_dataset` and LeRobot, and `lerobot-train` trains ACT
+  on it on the CPU (the slow test runs 10 steps on a two-camera dataset). Each resume or checkpoint starts new
+  data and video files, so a dataset checkpointed every 10 episodes has about one file per 10 episodes per
+  stream. `accelerate` (Apache-2.0, LeRobot's `training` extra) joins the dev group for that test. S22 records
+  teleop through `DatasetRecorder`; the dataset doctor can read the recording log for seeds and routes.

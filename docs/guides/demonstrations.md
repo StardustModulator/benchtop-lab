@@ -1,0 +1,137 @@
+---
+title: Record demonstrations
+description: Record scripted-expert demonstrations of a Benchtop task as a LeRobotDataset v3 with benchtop demo, resume an interrupted recording, and train ACT on it with lerobot-train.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+# Record demonstrations
+
+`benchtop demo` runs a task's scripted expert and saves what it saw and did as a LeRobotDataset v3, the format
+`lerobot-train` reads. One command gives you a dataset that a policy can learn from, with every episode's seed,
+starting poses and outcome kept alongside it.
+{ .lead }
+
+Three terms carry this page:
+
+- A **demonstration** is one episode of an expert doing the task: at every control step (30 per second) the
+  dataset stores the joint positions, the object poses, the camera images, the joint targets the expert sent
+  (the **action**), and the task instruction.
+- A **seed** is the number that decides an episode's starting state. Demonstrations use the task's `train`
+  seeds (0, 1, 2, …), so the `val` and `exam` seeds stay unseen until you evaluate.
+- The **recording log** is `meta/benchtop/recording.json` inside the dataset. It records the settings, each
+  saved episode's seed, starting joints and object poses, outcome and metrics (and the route around the wall
+  for `obstacle_place`), and the seeds that were left out.
+
+## Before you start
+
+You need a source install of Benchtop Lab ([Install from source](../start/install.md)). Run the commands from
+the repository root and prefix them with `uv run`. On a Linux machine without a display (a server, CI, WSL),
+set `MUJOCO_GL=egl` so MuJoCo can render the cameras offscreen; `benchtop doctor` checks this for you.
+
+Scripted experts exist for `reach`, `push` and `pick_lift`; the other tasks get theirs in later releases, and
+`benchtop demo` says so if you ask for one too early.
+
+## Record a dataset
+
+This run recorded three `pick_lift` demonstrations with both cameras:
+
+```console
+$ MUJOCO_GL=egl uv run benchtop demo pick_lift --episodes 3
+benchtop demo · pick_lift
+  Dataset   outputs/benchtop/demos/pick_lift (local/pick_lift-demo)
+  Episodes  3 · successful episodes only
+  Seeds     train 0–15, at most 16 tried
+  Cameras   front, wrist · 128×128 px (height × width) · MP4 video
+  Region    in_distribution
+  seed      0  success       172 frames  saved  1/3
+  seed      1  success       173 frames  saved  2/3
+  seed      2  success       172 frames  saved  3/3
+✓ Saved 3 episodes (517 frames) to outputs/benchtop/demos/pick_lift
+  Seeds tried  3
+  Successful   3 of the saved episodes
+  Left out     0 timed out · 0 expert errors
+  Train        lerobot-train --policy.type=act --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/pick_lift-demo --dataset.root=outputs/benchtop/demos/pick_lift --output_dir=outputs/train/pick_lift-act
+```
+
+In a terminal you see a progress bar instead of one line per episode. The dataset is 1.1 MB on disk:
+
+```text
+outputs/benchtop/demos/pick_lift/
+├── data/chunk-000/file-000.parquet                      joints, object poses, actions, timestamps
+├── videos/observation.images.front/chunk-000/file-000.mp4
+├── videos/observation.images.wrist/chunk-000/file-000.mp4
+└── meta/
+    ├── info.json, stats.json, tasks.parquet, episodes/   LeRobot's metadata
+    └── benchtop/recording.json                           the recording log
+```
+
+The columns are the ones a LeRobot policy expects:
+
+| Feature | Shape | Contents |
+| --- | --- | --- |
+| `observation.state` | 6 | Measured joint positions: degrees for the arm, 0–100 for the gripper |
+| `observation.environment_state` | 7 per object | Each object's position (metres) and orientation (a `w, x, y, z` quaternion) |
+| `observation.images.front`, `observation.images.wrist` | height × width × 3 | Camera frames |
+| `action` | 6 | The joint targets the expert sent at that step |
+
+## Choose what to record
+
+| Option | Default | What it changes |
+| --- | --- | --- |
+| `--episodes N` | 50 | Episodes the dataset should hold |
+| `--out DIR` | `outputs/benchtop/demos/<task>` | Where the dataset goes |
+| `--cameras front,wrist` | both | Cameras to record; `--cameras none` gives a state-only dataset, the fastest to record and train on |
+| `--height`, `--width` | 128, 128 | Image size in pixels, from 32 up to 480 × 640 |
+| `--images` | video | Store PNG images instead of MP4 video (larger, but no video decoding when training) |
+| `--keep-failures` | off | Also save episodes that ran out of time; by default only successes are saved |
+| `--region` | `in_distribution` | Where episodes start; `extrapolation` is the ring around it |
+| `--first-seed`, `--max-attempts` | 0, 2 × episodes + 10 | Which train seeds to try, and how many at most |
+
+Episode *k* always uses seed `first-seed + k`, whether it was saved or left out, so the same command records
+the same dataset on any machine. An episode is **left out** when it ran out of time (unless you pass
+`--keep-failures`) or when the expert gave up because it could not plan a move. The summary lists those seeds,
+so you can watch one with `benchtop envs view <task> --seed <seed>`.
+
+## Interrupt and resume
+
+Press Ctrl-C at any time. Every saved episode is kept, and running the same command again continues with the
+next seed. You can also grow a finished dataset by asking for more episodes:
+
+```console
+$ MUJOCO_GL=egl uv run benchtop demo pick_lift --episodes 5
+benchtop demo · pick_lift
+  Dataset   outputs/benchtop/demos/pick_lift (local/pick_lift-demo)
+  Episodes  5 · successful episodes only
+  Seeds     train 0–19, at most 20 tried
+  Cameras   front, wrist · 128×128 px (height × width) · MP4 video
+  Region    in_distribution
+  Resuming: 3 episodes saved, 3 seeds tried.
+  seed      3  success       173 frames  saved  4/5
+  seed      4  success       172 frames  saved  5/5
+✓ Saved 5 episodes (862 frames) to outputs/benchtop/demos/pick_lift
+  Seeds tried  5
+  Successful   5 of the saved episodes
+  Left out     0 timed out · 0 expert errors
+  Train        lerobot-train --policy.type=act --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/pick_lift-demo --dataset.root=outputs/benchtop/demos/pick_lift --output_dir=outputs/train/pick_lift-act
+```
+
+A resume must use the same settings (task, cameras, image size, storage, region, filter, first seed); if they
+differ, `benchtop demo` stops and names the setting that changed. Every 10 episodes (`--checkpoint-every`) the
+dataset is made durable, so even a crash or a power cut loses at most the episodes since then: the next run
+removes the unfinished files and carries on.
+
+## Train a policy on it
+
+The summary ends with a `lerobot-train` command for ACT on the CPU. It trains with LeRobot's defaults
+(100,000 steps), which takes hours on a CPU; add `--steps=2000` for a first look. Two notes:
+
+- `--policy.push_to_hub=false` keeps the trained policy on your machine. Benchtop Lab never uploads anything
+  for you.
+- ACT starts from an ImageNet-trained ResNet-18, which `lerobot-train` downloads once. Offline, add
+  `--policy.pretrained_backbone_weights=null` to train the backbone from scratch.
+
+`lerobot-train` needs the `accelerate` package (LeRobot's `training` extra); the source install's
+`uv sync --all-groups` includes it.
+Our test suite records a two-camera `reach` dataset with `benchtop demo` and trains ACT on it for 10 steps with
+exactly this command on every pull request.

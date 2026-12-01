@@ -260,7 +260,7 @@ def _print_header(settings: DemoSettings, root: Path, console: Console) -> None:
 def _print_resume(result: DemoResult, console: Console) -> None:
     if result.tried:
         console.print(
-            f"[muted]Resuming: {_count(result.saved, 'episode')} saved, {_count(result.tried, 'seed')} "
+            f"  [muted]Resuming: {_count(result.saved, 'episode')} saved, {_count(result.tried, 'seed')} "
             "tried.[/muted]",
             soft_wrap=True,
         )

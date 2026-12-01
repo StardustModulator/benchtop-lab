@@ -191,6 +191,7 @@ nav:
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md
+      - Record demonstrations: guides/demonstrations.md
   - Reference:
       - reference/index.md
       - Command line: reference/cli.md

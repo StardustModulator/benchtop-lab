@@ -13,6 +13,7 @@ import json
 import re
 from typing import TYPE_CHECKING, Any, cast
 
+import numpy as np
 import pytest
 from typer.testing import CliRunner
 
@@ -263,3 +264,30 @@ def test_keeps_rule() -> None:
         summary = benchtop_sim.demo.EpisodeSummary(outcome=outcome, **base)  # type: ignore[arg-type]
         assert keeps(summary, only) is success_only
         assert keeps(summary, every) is all_kept
+
+
+@pytest.mark.render
+def test_png_images_of_both_cameras(tmp_path: Path) -> None:
+    """`--images` stores PNG frames instead of video; LeRobot reads them back at the requested size."""
+    out = tmp_path / "ds"
+    args = [
+        "demo",
+        "reach",
+        "--episodes",
+        "1",
+        "--images",
+        "--height",
+        "48",
+        "--width",
+        "64",
+        "--out",
+        str(out),
+    ]
+    result = runner.invoke(app, args, env={"COLUMNS": "200"})
+    assert result.exit_code == 0, result.output
+    assert "front, wrist · 48×64 px (height × width) · PNG images" in result.output
+    view = open_dataset(out)
+    assert {view.features[key].dtype for key in view.camera_keys} == {"image"}
+    frame = view.frame(0, images=True)
+    for key in ("observation.images.front", "observation.images.wrist"):
+        assert np.asarray(frame[key]).shape == (48, 64, 3)
