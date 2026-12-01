@@ -59,6 +59,7 @@ __all__ = [
     "DemoFeature",
     "EpisodeSummary",
     "ObjectPoseRecord",
+    "Outcome",
     "demo_features",
     "image_key",
     "object_names",

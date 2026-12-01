@@ -177,7 +177,8 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         _print_summary(result, settings, console)
     if not result.complete:
         _fail(
-            f"Only {result.saved} of {settings.episodes} episodes were saved after {result.tried} seeds.",
+            f"Only {result.saved} of {_count(settings.episodes, 'episode')} were saved after "
+            f"{_count(result.tried, 'seed')}.",
             cause="the expert failed on too many seeds of this task and region.",
             fix=f"rerun with --max-attempts {2 * settings.attempts_cap} (the default region is easier).",
         )
@@ -248,7 +249,7 @@ def _print_header(settings: DemoSettings, root: Path, console: Console) -> None:
             ("Episodes", f"{settings.episodes:,} · {kept}"),
             (
                 "Seeds",
-                f"train {settings.first_seed:,}–{last:,} (at most {settings.attempts_cap:,} tried)",
+                f"train {settings.first_seed:,}–{last:,}, at most {settings.attempts_cap:,} tried",
             ),
             ("Cameras", escape(cameras)),
             ("Region", escape(settings.region)),
@@ -259,7 +260,8 @@ def _print_header(settings: DemoSettings, root: Path, console: Console) -> None:
 def _print_resume(result: DemoResult, console: Console) -> None:
     if result.tried:
         console.print(
-            f"[muted]Resuming: {result.saved:,} episodes saved, {result.tried:,} seeds tried.[/muted]",
+            f"[muted]Resuming: {_count(result.saved, 'episode')} saved, {_count(result.tried, 'seed')} "
+            "tried.[/muted]",
             soft_wrap=True,
         )
 
@@ -280,6 +282,11 @@ def _print_episode(
     )
 
 
+def _count(number: int, noun: str) -> str:
+    """`1 episode`, `2 episodes`, `1,204 frames`."""
+    return f"{number:,} {noun}{'' if number == 1 else 's'}"
+
+
 def _seeds(seeds: list[int], prefix: str = "") -> str:
     if not seeds:
         return ""
@@ -291,17 +298,20 @@ def _seeds(seeds: list[int], prefix: str = "") -> str:
 def _print_summary(result: DemoResult, settings: DemoSettings, console: Console) -> None:
     if result.complete:
         glyph = _glyph(console, "success", "+")
-        headline = f"[success]{glyph}[/success] Saved {result.saved:,} episodes ({result.frames:,} frames)"
+        headline = (
+            f"[success]{glyph}[/success] Saved {_count(result.saved, 'episode')} "
+            f"({_count(result.frames, 'frame')})"
+        )
     else:
         glyph = _glyph(console, "warning", "!")
         headline = (
-            f"[warning]{glyph}[/warning] Saved {result.saved:,} of {settings.episodes:,} episodes "
-            f"({result.frames:,} frames)"
+            f"[warning]{glyph}[/warning] Saved {result.saved:,} of {_count(settings.episodes, 'episode')} "
+            f"({_count(result.frames, 'frame')})"
         )
     console.print(f"{headline} to [accent]{escape(str(result.root))}[/accent]", soft_wrap=True)
     failed_seeds = [s.seed for s in result.new_summaries if s.outcome == "failure" and settings.success_only]
     left_out = f"{result.failed:,} timed out{_seeds(failed_seeds, 'this run: ')}"
-    left_out += f" · {len(result.expert_errors):,} expert errors{_seeds(result.expert_errors)}"
+    left_out += f" · {_count(len(result.expert_errors), 'expert error')}{_seeds(result.expert_errors)}"
     rows = [
         ("Seeds tried", f"{result.tried:,}"),
         ("Successful", f"{result.successes:,} of the saved episodes"),
