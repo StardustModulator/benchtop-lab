@@ -176,7 +176,7 @@ classDiagram
   one body) and a mocap fixture: the task places it each episode and physics never moves it, so a policy cannot
   drag it over a cube. Placement, "in the box" for the other `sort` cubes, layouts and drops live in
   `benchtop_sim.tasks._box`; the definitions are in ADR-023. The wall of `obstacle_place` is a fixture the same
-  way; which way a cube went around it (`route`) is a pure function of its path in `benchtop_sim.route` (ADR-026).
+  way; which way a cube went around it (`route`) is a pure function of its path in `benchtop_sim.route` (ADR-027).
 - **Task cards.** Each task's docs page is generated at build time (`benchtop_sim.taskdocs`, a marker comment
   rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
 - **Oracles.** `benchtop_sim.oracles` holds privileged, test-only policies that read true state (cube pose,
