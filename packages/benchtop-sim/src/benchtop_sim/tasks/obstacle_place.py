@@ -10,25 +10,30 @@ of the wall's centre line, on the arm's side, and the goal circle 6 cm (± 5 mm)
 runs through the wall, and going around either end is about as long: both routes are equally valid. Physics
 never moves the wall.
 
-**Success.** The whole cube is inside the goal circle's cylinder, from 1 mm below the table to 3.5 cm above it
-(so on the table, not held or stacked over it), it has been still for 10 consecutive control steps (speed and
-displacement per step below 1 cm/s) and no part of the arm touches it. Success does not depend on the route.
+**Success.** The cube went around the wall (route `left` or `right`, below), and the whole cube is inside
+the goal circle's cylinder, from 1 mm below the table to 3.5 cm above it (so on the table, not held over it),
+it has been still for 10 consecutive control steps (speed and displacement per step below 1 cm/s) and no
+part of the arm touches it. A cube lifted over the wall, or pushed through it, and placed in the goal does
+not count: the task has exactly the two routes of PLAN §6.2.
 
 **Route** (`benchtop_sim.route`). Which way the cube went around the wall: `left` (around the end on the
-arm's left, `+y`), `right`, or `none`: still on the arm's side, or got to the far side over the top of the
-wall. It is read from the cube's centre every step and decided where the cube last crossed the wall's
-centre line toward the far side. The metric `route` reports it as `+1` (`left`), `-1` (`right`) or `0`
-(`none`); `benchtop_sim.route.route_name` turns the code back into a name.
+arm's left, the counter-clockwise end), `right`, or `none`: still on the arm's side, or got to the far side
+over or through the wall. It is read from the cube's centre every step and decided where the cube last
+crossed the wall's centre line toward the far side; a crossing counts as going around an end only more than
+`ROUTE_MARGIN_M` (1 cm) beyond it, since a 3 cm cube crossing closer must have overlapped the wall. The
+metric `route` reports it as `+1` (`left`), `−1` (`right`) or `0` (`none`), a category:
+`benchtop_sim.route.route_name` turns the code back into a name.
 
 **Stages.** `reach` once the gripper tip (the `gripperframe` site, between the fingertips) comes within
 `reach_radius_m` (3 cm) of the cube's centre or a jaw touches the cube; `grasp` once the cube is grasped
 (both jaws pinch it and it is off the table); `route` once the cube has gone around an end of the wall to
 the far side (route `left` or `right`); `place` on success. Each stage counts only after the ones before it.
 
-**Collisions and drops.** Every step in which the arm or the cube touches the wall adds one to
-`collisions_with_obstacle` and reports the failure flag `collision`. A drop is the jaws letting go of the
-grasped cube in the air with its centre outside the goal circle; it adds one to `drops` and reports
-`dropped` for that step. Setting the cube down first is not a drop.
+**Collisions and drops.** Every control step that ends with the arm or the cube touching the wall adds one
+to `collisions_with_obstacle` and reports the failure flag `collision` (contact is read once per control
+step, so a bump that begins and ends within one step's physics substeps is not counted). A drop is the jaws
+letting go of the grasped cube in the air with its centre outside the goal circle; it adds one to `drops`
+and reports `dropped` for that step. Setting the cube down first is not a drop.
 
 **Metrics** (after every step; the final step's values describe the episode): `route`,
 `collisions_with_obstacle`, `final_object_error_m` (the cube's centre to the goal's centre in the table plane
@@ -78,7 +83,7 @@ if TYPE_CHECKING:
     from benchtop_sim.regions import Region
     from benchtop_sim.route import Route
 
-__all__ = ["OBSTACLE_CUBE", "OBSTACLE_WORKSPACE", "ObstaclePlaceTask"]
+__all__ = ["OBSTACLE_CUBE", "OBSTACLE_WORKSPACE", "ROUTE_MARGIN_M", "ObstaclePlaceTask"]
 
 OBSTACLE_CUBE: Final[ObjectSpec] = PICK_CUBE
 """The cube to move: 3 cm, Okabe-Ito vermillion ("the red cube"), as in `pick_lift`."""
@@ -101,6 +106,9 @@ GOAL_OFFSET_M: Final[tuple[float, float]] = (0.06, 0.005)
 
 SIDEWAYS_M: Final[float] = 0.01
 """The cube and the goal are each up to this far to either side of the wall's middle, metres."""
+
+ROUTE_MARGIN_M: Final[float] = 0.01
+"""A crossing of the wall's line counts as going around an end only this far beyond it, metres."""
 
 WALL_TURN_DEG: Final[float] = 10.0
 """The wall is turned up to this far either way from standing square to the arm, degrees."""
@@ -136,8 +144,8 @@ class ObstaclePlaceTask(Task):
     episode_length: ClassVar[int] = 450
     metric_help: ClassVar[Mapping[str, str]] = MappingProxyType(
         {
-            "route": "Way around the wall so far: +1 left (the arm's +y), -1 right, 0 none or over the top.",
-            "collisions_with_obstacle": "Steps in which the arm or the cube touched the wall so far.",
+            "route": "Way around the wall, a category: +1 left, −1 right, 0 none (over, through or not yet).",
+            "collisions_with_obstacle": "Control steps ending with the arm or the cube touching the wall.",
             "final_object_error_m": "Cube centre to goal centre in the table plane now, metres.",
             "min_object_error_m": "Closest the cube's centre has come to the goal's centre, metres.",
             "drops": "Times the jaws let go of the grasped cube in the air, outside the goal circle.",
@@ -181,7 +189,7 @@ class ObstaclePlaceTask(Task):
         self.goal_pos: tuple[float, float, float] | None = None
         self._tip_site = -1
         self._resting = RestingTracker(OBSTACLE_CUBE.name)
-        self._route = RouteTracker(WALL_HALF_EXTENTS[1])
+        self._route = RouteTracker(WALL_HALF_EXTENTS[1], ROUTE_MARGIN_M)
         self._drops = DropCounter()
         self._stages = StageMachine(self.stages)
         self._motion = MotionTracker()
@@ -263,7 +271,8 @@ class ObstaclePlaceTask(Task):
         route = self._route.update(self.frame.to_local(cube)[0])
         in_goal = in_region(model, data, OBSTACLE_CUBE.name, self.goal_region, whole=True)
         resting = self._resting.update(model, data)
-        success = in_goal and resting and not touching(model, data, OBSTACLE_CUBE.name, ROBOT)
+        around = route != "none"
+        success = around and in_goal and resting and not touching(model, data, OBSTACLE_CUBE.name, ROBOT)
         self._error = horizontal_distance(cube, goal)
         flags: set[str] = set()
         if touching(model, data, WALL.name, resolve(model, ROBOT, OBSTACLE_CUBE.name)):
@@ -284,7 +293,7 @@ class ObstaclePlaceTask(Task):
         self._motion.update(tip, arm_degrees(data), float(data.time))
         reached = math.dist(tip, cube) <= self.reach_radius_m or grasp.fixed_jaw or grasp.moving_jaw
         stage = self._stages.update(
-            {"reach": reached, "grasp": grasp.grasped, "route": route != "none", "place": success}
+            {"reach": reached, "grasp": grasp.grasped, "route": around, "place": success}
         )
         return TaskStatus(success=success, stage=stage, failure_flags=frozenset(flags))
 
