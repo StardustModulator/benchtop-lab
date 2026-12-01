@@ -34,21 +34,13 @@ from typing import TYPE_CHECKING, Final, Literal
 import mujoco
 import numpy as np
 
+from benchtop_sim._oracle_geometry import CLOSED, OPEN, UP, clear_heading, jaw_heading, segments
 from benchtop_sim.constructed import set_arm
 from benchtop_sim.contacts import ROBOT, resolve
 from benchtop_sim.ik import DampedLeastSquaresIK, IKTarget
 from benchtop_sim.kinematics import so101_chain
-from benchtop_sim.oracles import (
-    _CLOSED,
-    _OPEN,
-    _UP,
-    _clear_heading,
-    _jaw_heading,
-    _segments,
-    top_down_rotation,
-    yaw_of,
-)
-from benchtop_sim.tasks._wall import WALL, wall_frame
+from benchtop_sim.oracles import top_down_rotation, yaw_of
+from benchtop_sim.tasks._wall import WALL_HALF_EXTENTS, wall_frame
 from benchtop_sim.tasks.obstacle_place import OBSTACLE_CUBE, ObstaclePlaceTask
 from benchtop_sim.tasks.push import GOAL
 from benchtop_sim.tasks.stack import BASE_CUBE, TOP_CUBE, StackTask
@@ -77,7 +69,7 @@ class _Planned:
         self._step = 0
 
     def _play(self, obs: Mapping[str, object], moves: list[tuple[FloatArray, int]]) -> None:
-        self._plan = _segments(np.asarray(obs["agent_pos"], dtype=np.float64), moves)
+        self._plan = segments(np.asarray(obs["agent_pos"], dtype=np.float64), moves)
         self._step = 0
 
     def act(self, obs: Mapping[str, object]) -> npt.NDArray[np.float32]:
@@ -129,12 +121,12 @@ class StackOracle(_Planned):
         data = self._env.data
         top, top_yaw = data.body(TOP_CUBE.name).xpos.copy(), yaw_of(data.body(TOP_CUBE.name).xquat)
         base, base_yaw = data.body(BASE_CUBE.name).xpos.copy(), yaw_of(data.body(BASE_CUBE.name).xquat)
-        at_top = top_down_rotation(_clear_heading(top_yaw, top, base))
-        at_base = top_down_rotation(_jaw_heading(base_yaw, math.atan2(base[1], base[0])))
+        at_top = top_down_rotation(clear_heading(top_yaw, top, base))
+        at_base = top_down_rotation(jaw_heading(base_yaw, math.atan2(base[1], base[0])))
         grasp = np.array([top[0], top[1], self.grasp_height_m])
         over = np.array([base[0], base[1], self.carry_height_m])
         q_grasp = self._ik.solve(IKTarget(grasp, rotation=at_top))
-        q_pre = self._ik.solve(IKTarget(grasp + _LIFT_ABOVE_M * _UP, rotation=at_top), start=q_grasp.q)
+        q_pre = self._ik.solve(IKTarget(grasp + _LIFT_ABOVE_M * UP, rotation=at_top), start=q_grasp.q)
         q_lift = self._ik.solve(
             IKTarget(np.array([*grasp[:2], self.carry_height_m]), rotation=at_top), start=q_grasp.q
         )
@@ -142,11 +134,11 @@ class StackOracle(_Planned):
         q_low = self._ik.solve(
             IKTarget(np.array([*over[:2], self.release_height_m]), rotation=at_base), start=q_over.q
         )
-        pre, at = q_pre.lerobot(_OPEN), q_grasp.lerobot(_OPEN)
-        closed, lifted = q_grasp.lerobot(_CLOSED), q_lift.lerobot(_CLOSED)
-        carried, lowered = q_over.lerobot(_CLOSED), q_low.lerobot(_CLOSED)
-        q_away = self._ik.solve(IKTarget(over + self.back_away_m * _UP, rotation=at_base), start=q_over.q)
-        released, away = q_low.lerobot(_OPEN), q_away.lerobot(_OPEN)
+        pre, at = q_pre.lerobot(OPEN), q_grasp.lerobot(OPEN)
+        closed, lifted = q_grasp.lerobot(CLOSED), q_lift.lerobot(CLOSED)
+        carried, lowered = q_over.lerobot(CLOSED), q_low.lerobot(CLOSED)
+        q_away = self._ik.solve(IKTarget(over + self.back_away_m * UP, rotation=at_base), start=q_over.q)
+        released, away = q_low.lerobot(OPEN), q_away.lerobot(OPEN)
         targets = (pre, pre, at, at, closed, closed, lifted, carried, carried, lowered, lowered, released)
         self._play(obs, list(zip((*targets, away, away), self.SEGMENTS, strict=True)))
 
@@ -215,18 +207,18 @@ class ObstacleOracle(_Planned):
         grasp = np.array([cube[0], cube[1], self.grasp_height_m])
         # Close to the base one wrist roll can swing the wrist camera's mount into the shoulder: then turn
         # the jaws round (the moving jaw toward the other end of the wall; still along the wall).
-        jaws = top_down_rotation(_jaw_heading(cube_yaw, side_heading))
+        jaws = top_down_rotation(jaw_heading(cube_yaw, side_heading))
         q_grasp = self._ik.solve(IKTarget(grasp, rotation=jaws))
         if self._self_contact(q_grasp.lerobot(self.opening)):
-            jaws = top_down_rotation(_jaw_heading(cube_yaw, side_heading + math.pi))
+            jaws = top_down_rotation(jaw_heading(cube_yaw, side_heading + math.pi))
             q_grasp = self._ik.solve(IKTarget(grasp, rotation=jaws))
-        aside_v = sign * (WALL.size[1] + self.clearance_m)
+        aside_v = sign * (WALL_HALF_EXTENTS[1] + self.clearance_m)
         start_u = float(frame.to_local(cube)[0, 0])
         goal_u = float(frame.to_local(goal)[0, 0])
         aside = frame.to_world(start_u, aside_v, self.carry_height_m)
         past = frame.to_world(goal_u, aside_v, self.carry_height_m)
         over = np.array([goal[0], goal[1], self.carry_height_m])
-        q_pre = self._ik.solve(IKTarget(grasp + _LIFT_ABOVE_M * _UP, rotation=jaws), start=q_grasp.q)
+        q_pre = self._ik.solve(IKTarget(grasp + _LIFT_ABOVE_M * UP, rotation=jaws), start=q_grasp.q)
         q_lift = self._ik.solve(
             IKTarget(np.array([*grasp[:2], self.carry_height_m]), rotation=jaws), start=q_grasp.q
         )
@@ -236,22 +228,22 @@ class ObstacleOracle(_Planned):
         q_low = self._ik.solve(
             IKTarget(np.array([*goal[:2], self.release_height_m]), rotation=carry), start=q_over.q
         )
-        q_away = self._ik.solve(IKTarget(over + 0.03 * _UP, rotation=carry), start=q_low.q)
+        q_away = self._ik.solve(IKTarget(over + 0.03 * UP, rotation=carry), start=q_low.q)
         pre, at = q_pre.lerobot(self.opening), q_grasp.lerobot(self.opening)
         targets = (
             pre,
             pre,
             at,
             at,
-            q_grasp.lerobot(_CLOSED),
-            q_grasp.lerobot(_CLOSED),
-            q_lift.lerobot(_CLOSED),
-            q_aside.lerobot(_CLOSED),
-            q_past.lerobot(_CLOSED),
-            q_over.lerobot(_CLOSED),
-            q_over.lerobot(_CLOSED),
-            q_low.lerobot(_CLOSED),
-            q_low.lerobot(_CLOSED),
+            q_grasp.lerobot(CLOSED),
+            q_grasp.lerobot(CLOSED),
+            q_lift.lerobot(CLOSED),
+            q_aside.lerobot(CLOSED),
+            q_past.lerobot(CLOSED),
+            q_over.lerobot(CLOSED),
+            q_over.lerobot(CLOSED),
+            q_low.lerobot(CLOSED),
+            q_low.lerobot(CLOSED),
             q_low.lerobot(self.opening),
             q_away.lerobot(self.opening),
             q_away.lerobot(self.opening),
