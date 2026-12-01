@@ -78,8 +78,9 @@ def test_list_names_every_task_with_its_stages_and_limit() -> None:
     assert "reach → hold" in result.output
     assert "contact → push → settle" in result.output
     assert "reach → grasp → lift → hold" in result.output
-    assert "reach → grasp → transport → place → release" in result.output
-    assert "reach → grasp → transport → place" in result.output
+    wide = invoke(["list"], columns=200).output  # the longest stage chains wrap at 100 columns
+    assert "pick_place   reach → grasp → transport → place → release " in wide
+    assert "sort         reach → grasp → transport → place " in wide
     assert "150 steps" in result.output
     assert "300 steps" in result.output
     # The footer points at the first task in alphabetical order.
@@ -301,7 +302,7 @@ def test_export_then_verify_then_tamper(tmp_path: Path, monkeypatch: pytest.Monk
     assert "--env.hub_path=./envhub/reach" in result.output
     ok = invoke(["verify", str(folder)])
     assert ok.exit_code == 0, ok.output
-    assert "matches its manifest" in ok.output
+    assert "matches its manifest" in " ".join(ok.output.split())  # a long tmp path can wrap the line
     (folder / "env.py").write_text("# changed\n")
     (folder / "extra.txt").write_text("added\n")
     bad = invoke(["verify", str(folder)])
