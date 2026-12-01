@@ -14,7 +14,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | Percent complete | 31.4% |
 | Estimated sessions remaining | 48 |
 | Estimated build time remaining | ~10 five-hour usage windows (48 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S18 merge, rebase-merged by `land-pr.sh` once CI is green (onto S15 PR #26 at `73f0c34`; before that S13 PR #25 at `863172a`) |
+| Last green `main` commit | S18 merge, rebase-merged by `land-pr.sh` once CI is green (onto `1d4071e`: S15 PR #26 at `73f0c34` plus the S34 typography follow-up; before that S13 PR #25 at `863172a`) |
 
 ## Milestones
 
@@ -177,8 +177,8 @@ Template for each entry (newest first):
 -->
 
 ### S18 · Expert framework; `reach`, `push`, `pick_lift` experts — DONE
-- Date (IST): 2026-12-01 14:04–landing (lane 4, resumed `session/S18-expert-framework`; in parallel with S13 and S15). The 18:34 cap stopped the previous run after a green gate; this run rebases onto S15 at `73f0c34` (S13 at `863172a` landed earlier) and lands PR #27.
-- Branch / PR: `session/S18-expert-framework` → PR #27, rebase-merged by `land-pr.sh` once CI is green (ADR-008). Parent of the branch is `73f0c34`.
+- Date (IST): 2026-12-01 14:04–landing (lane 4, resumed `session/S18-expert-framework`; in parallel with S13 and S15). The 18:34 cap stopped the previous run after a green gate; this run rebases onto current `main` (S15 at `73f0c34`, then the S34 typography follow-up `1d4071e`; S13 at `863172a` landed earlier) and lands PR #27.
+- Branch / PR: `session/S18-expert-framework` → PR #27, rebase-merged by `land-pr.sh` once CI is green (ADR-008). Parent of the branch is `1d4071e` (S15 `73f0c34` plus the S34 typography intern commit; no new session).
 - Done:
   - `benchtop_sim.experts`: `FSMExpert` (`reset` / `act` → `float32[6]`), `PlaybackExpert` (open-loop script),
     `CartesianPlanner` (joint-space minimum-jerk, straight Cartesian tracking, and a restart-free `local_step`),
@@ -207,7 +207,8 @@ Template for each entry (newest first):
   coverage 98.54% (262.93 s), slow suite 54 passed, 1 skipped (`lerobot-train` needs `accelerate`),
   3345 deselected (819.11 s), `mkdocs build --strict` (15.59 s). Render suite not run. Rebased again onto
   S15 (`73f0c34`): S15 kept ADR-028 (physical perturbations), so this record is ADR-029. The conflict was
-  the decision number and this status table. Expert behaviour is unchanged. CI on the landed head is the
+  the decision number and this status table. Expert behaviour is unchanged. `main` then added the S34
+  typography follow-up `1d4071e` (doctor copy only; no expert change). CI on the landed head is the
   combined-tree gate.
 - Acceptance: ≥ 95% of 200 seeds in each region for `reach`, `push` and `pick_lift`. Met again on the rebased
   tree (the slow suite above); the values above are the record. Short golden seeds (in-distribution 0–2,
