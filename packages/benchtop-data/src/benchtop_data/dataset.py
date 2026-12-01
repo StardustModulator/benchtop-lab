@@ -106,6 +106,8 @@ class DoctorDataset:
             (D17), or `None`.
         unmeasured: Episodes whose camera frames were asked for (`video=True`) but could not be read, because
             `meta/episodes` does not list each of them exactly once (see D1). D13–D15 are then skipped.
+        duplicate_listings: Episode indices that `meta/episodes` lists more than once, ascending (D1 reports
+            them).
     """
 
     source: str
@@ -122,6 +124,7 @@ class DoctorDataset:
     stats: Mapping[str, Mapping[str, npt.NDArray[np.float64]]] | None = None
     calibration_reference: CalibrationFingerprint | None = None
     unmeasured: tuple[int, ...] = ()
+    duplicate_listings: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.fps):
@@ -281,6 +284,7 @@ def from_view(view: DatasetView) -> DoctorDataset:
     order = np.lexsort((position, episode_of_row))  # by episode, then by dataset index; one sort in all
     starts = np.flatnonzero(np.diff(episode_of_row[order])) + 1
     declared = {episode.index: episode.length for episode in view.episodes}
+    listed = Counter(episode.index for episode in view.episodes)
     episodes = []
     for rows in np.split(order, starts) if total else []:
         index = int(episode_of_row[rows[0]])
@@ -297,6 +301,7 @@ def from_view(view: DatasetView) -> DoctorDataset:
         declared_episodes=view.info.total_episodes,
         declared_frames=view.info.total_frames,
         episodes=tuple(episodes),
+        duplicate_listings=tuple(sorted(index for index, count in listed.items() if count > 1)),
         stats=MappingProxyType(
             {
                 name: MappingProxyType({key: np.asarray(value, np.float64) for key, value in values.items()})
