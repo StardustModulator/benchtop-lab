@@ -5,11 +5,14 @@
 A policy learns where things are from the pixels, so a camera that was bumped, sagged on a loose mount or was
 put back slightly differently after a break shows it a different picture of the same scene. For each static
 camera the doctor takes each episode's background plate (the arm mostly disappears from it), matches its
-features against the first episode's, and fits the shift, rotation and zoom that the background agrees on
-(`benchtop_data.matching`). Episodes whose camera sits farther than a tolerance from where it is in most
-episodes are reported. Cameras on the arm (a wrist camera) move by design and are left out.
+features against a reference episode's (the first, or the next when too few episodes match the first), and
+fits the shift, rotation and zoom that the background agrees on (`benchtop_data.matching`). Episodes whose
+camera sits farther than a tolerance from where it is in most episodes are reported. A pose that only one
+part of the picture agrees on may be an object that moved, not the camera, so it is noted and not judged.
+Cameras on the arm (a wrist camera) move by design and are left out.
 """
 
+from dataclasses import dataclass
 from typing import Final, override
 
 import numpy as np
@@ -17,19 +20,61 @@ import numpy.typing as npt
 
 from benchtop_data.checks._text import delete_command, episode_list, number, plural
 from benchtop_data.checks._video import arm_mounted, camera_label, densest_group, tracks, video_skip_reason
-from benchtop_data.config import DoctorConfig
-from benchtop_data.dataset import DoctorDataset
+from benchtop_data.config import CameraConfig, DoctorConfig
+from benchtop_data.dataset import DoctorDataset, EpisodeData
 from benchtop_data.matching import SimilarityFit, frame_points, match_images
 from benchtop_data.models import Finding
 from benchtop_data.registry import Check
 from benchtop_data.scoring import Severity
+from benchtop_data.vision import CameraTrack
 
 __all__ = ["CameraCheck"]
 
 _MIN_EPISODES: Final = 2
 _SHOWN_TURN_DEG: Final = 0.5
+_REFERENCES: Final = 3  # episodes tried as the reference, in order, until one matches most of the others
 
 type ComplexArray = npt.NDArray[np.complex128]
+type Measured = list[tuple[EpisodeData, CameraTrack]]
+
+
+@dataclass(frozen=True, slots=True)
+class _Matched:
+    reference: tuple[EpisodeData, CameraTrack]
+    fits: dict[int, SimilarityFit]  # by episode index, the reference's own included
+    unmatched: list[int]  # too few features agree
+    local: list[int]  # enough agree, but only in one part of the picture
+
+
+def _match(measured: Measured, settings: CameraConfig) -> _Matched:
+    """Match every episode's plate against a reference: the first that matches at least half the episodes."""
+    best: _Matched | None = None
+    for reference in measured[:_REFERENCES]:
+        first, plate = reference[0], reference[1].plate
+        result = _Matched(reference, {first.index: SimilarityFit(1 + 0j, 0j, 0, 0)}, [], [])
+        for episode, track in measured:
+            if episode.index == first.index:
+                continue
+            same = track.plate.shape == plate.shape
+            fit = match_images(plate, track.plate, seed=episode.index) if same else None
+            if fit is None or fit.inliers < settings.min_inliers:
+                result.unmatched.append(episode.index)
+            elif fit.spread < settings.min_spread:
+                result.local.append(episode.index)
+            else:
+                result.fits[episode.index] = fit
+        if best is None or len(result.fits) > len(best.fits):
+            best = result
+        if len(best.fits) >= _enough(len(measured)):
+            break
+    if best is None:  # pragma: no cover - callers pass at least two episodes
+        raise ValueError("no episodes to match")
+    return best
+
+
+def _enough(episodes: int) -> int:
+    """Episodes whose pose must be measured before the camera's usual pose can be told."""
+    return max(_MIN_EPISODES, (episodes + 1) // 2)
 
 
 class CameraCheck(Check):
@@ -72,27 +117,19 @@ class CameraCheck(Check):
         measured = tracks(dataset, camera)
         if len(measured) < _MIN_EPISODES:
             return []
-        first, reference = measured[0]
-        fits: dict[int, SimilarityFit] = {first.index: SimilarityFit(1 + 0j, 0j, 0, 0)}
-        unmatched: list[int] = []
-        for episode, track in measured[1:]:
-            fit = None
-            if track.plate.shape == reference.plate.shape:
-                fit = match_images(reference.plate, track.plate, seed=episode.index)
-            if fit is None or fit.inliers < settings.min_inliers:
-                unmatched.append(episode.index)
-            else:
-                fits[episode.index] = fit
+        matched = _match(measured, settings)
+        (first, reference), fits, unmatched = matched.reference, matched.fits, matched.unmatched
         label = camera_label(camera)
-        if len(fits) < max(2, (len(measured) + 1) // 2):
+        if len(fits) < _enough(len(measured)):
             return [
                 self.finding(
                     Severity.INFO,
                     f"Could not measure where the {label} camera points",
                     detail=f"Only {plural(len(fits), 'episode')} of {len(measured)} share enough background "
                     f"features with episode {first.index} to measure the {label} camera's pose (at least "
-                    f"{settings.min_inliers} must agree). The background may be too plain or too dark, or "
-                    "the camera moves with the arm.",
+                    f"{settings.min_inliers} must agree, spread over at least "
+                    f"{number(settings.min_spread * 100, 0)}% of the picture). The background may be too "
+                    "plain or too dark, or the camera moves with the arm.",
                     fix="if the camera rides on the arm, add a word of its name to "
                     "DoctorConfig.camera.arm_mounted; otherwise check that the scene has some texture.",
                 )
@@ -110,6 +147,8 @@ class CameraCheck(Check):
         moved = {index: (float(deviation[k]), float(turn[k])) for k, index in enumerate(indices)}
         moved = {index: value for index, value in moved.items() if value[0] > settings.max_shift}
         findings = []
+        if matched.local:
+            findings.append(self._local(label, matched.local, first.index, settings.min_spread))
         if moved:
             findings.append(self._moved(dataset, label, moved, reference.width, settings.max_shift))
         if unmatched:
@@ -127,6 +166,18 @@ class CameraCheck(Check):
                 )
             )
         return findings
+
+    def _local(self, label: str, episodes: list[int], reference: int, min_spread: float) -> Finding:
+        return self.finding(
+            Severity.INFO,
+            f"Part of the {label} camera's view changed",
+            detail=f"In {episode_list(episodes)} the background features that match episode {reference} "
+            f"cover less than {number(min_spread * 100, 0)}% of the {label} picture: something in one part "
+            "of the scene moved (an object put back elsewhere, a cloth, a shadow), or the camera moved and "
+            "little else is textured. Their camera pose was not judged.",
+            fix="look at these episodes' first frames; if the camera moved, fix it and re-record them.",
+            episodes=episodes,
+        )
 
     def _moved(
         self,
