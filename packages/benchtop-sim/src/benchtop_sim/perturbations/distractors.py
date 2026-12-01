@@ -128,6 +128,7 @@ class Distractors(Perturbation):
             )
             geom.contype = 0
             geom.conaffinity = 0
+            geom.density = 0.0  # massless, so not even the world's subtree mass changes
 
     def apply_model(self, model: mujoco.MjModel, data: mujoco.MjData, rng: np.random.Generator) -> None:
         """Place, turn and colour every distractor, clear of the task objects."""
