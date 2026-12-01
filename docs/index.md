@@ -13,7 +13,7 @@ hide:
 Free and open source · SO-101 · LeRobot 0.7 · MuJoCo
 { .eyebrow }
 
-# Learn robot learning by measuring it
+# Learn robot learning by *measuring* it
 
 Benchtop Lab is a sequence of graded, simulation-first projects for the SO-101 arm. You build a policy, an
 auto-grader tests it on scenes it has never seen, and you leave with numbers you can defend. No robot is needed
@@ -24,6 +24,13 @@ to start.
 [Start here](start/index.md){ .md-button .md-button--primary }
 [See the nine projects](projects/index.md){ .md-button }
 </div>
+
+<dl class="spec">
+<dt>Robot</dt><dd>SO-101 (simulated in MuJoCo; a real arm is optional)</dd>
+<dt>Built on</dt><dd>LeRobot 0.7 · MuJoCo</dd>
+<dt>Projects</dt><dd>9 graded: Fail, Pass, Merit, Distinction</dd>
+<dt>Licence</dt><dd>Apache-2.0 code · CC&nbsp;BY&nbsp;4.0 lessons</dd>
+</dl>
 
 </div>
 

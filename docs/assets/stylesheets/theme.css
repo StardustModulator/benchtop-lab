@@ -116,7 +116,7 @@ html {
  * 3. Page chrome: header, tabs, sidebars, search, footer. Borders before shadows.
  * ------------------------------------------------------------------------------------------------------- */
 body {
-  /* Only Source Serif 4 ships italics; never let the browser slant Inter or JetBrains Mono (skill §1). */
+  /* Instrument Serif and Geist ship real italics; never let the browser slant Geist Mono or fake one (skill §1). */
   font-synthesis-style: none;
   font-feature-settings: "kern", "calt";
   -webkit-font-smoothing: antialiased;
@@ -138,8 +138,8 @@ body {
 
 .md-header__title {
   font-size: calc(var(--fs-body) * var(--rem));
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
 }
 
 .md-header__button.md-logo :is(img, svg) {
@@ -194,9 +194,10 @@ body {
 .md-nav__item--section > .md-nav__link,
 .md-nav__item--section > .md-nav__link[for] {
   color: var(--color-text);
+  font-family: var(--font-mono);
   font-size: calc(var(--fs-micro) * var(--rem));
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
 
@@ -267,9 +268,10 @@ body {
 
 .md-footer__direction {
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: calc(var(--fs-micro) * var(--rem));
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
   opacity: 1;
   text-transform: uppercase;
 }
@@ -308,12 +310,11 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------
- * 4. Prose. Serif body at 17 px, sans headings, 68ch measure; tables, code and figures may run wider.
+ * 4. Prose: Geist body at 17 px, Instrument Serif h1/h2, 68ch measure; tables, code and figures run wider.
  * ------------------------------------------------------------------------------------------------------- */
 .md-typeset {
   color: var(--color-text);
-  font-family: var(--font-serif);
-  font-optical-sizing: auto;
+  font-family: var(--font-sans);
   font-size: calc(var(--fs-body) * var(--rem));
   line-height: var(--lh-prose);
   -webkit-print-color-adjust: exact;
@@ -342,17 +343,19 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 .md-typeset h1 {
+  font-family: var(--font-display);
   font-size: clamp(calc(var(--fs-h2) * var(--rem)), 1.1rem + 3vw, calc(var(--fs-h1) * var(--rem)));
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
   line-height: var(--lh-h1);
   margin: 0 0 calc(var(--space-5) * var(--rem));
 }
 
 .md-typeset h2 {
+  font-family: var(--font-display);
   font-size: clamp(calc(var(--fs-h3) * var(--rem)), 1rem + 2vw, calc(var(--fs-h2) * var(--rem)));
-  font-weight: 650;
-  letter-spacing: -0.015em;
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
   line-height: var(--lh-h2);
   margin: calc(var(--space-7) * var(--rem)) 0 calc(var(--space-4) * var(--rem));
 }
@@ -360,7 +363,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 .md-typeset h3 {
   font-size: clamp(calc(var(--fs-h4) * var(--rem)), 0.9rem + 1vw, calc(var(--fs-h3) * var(--rem)));
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: var(--tracking-heading);
   line-height: var(--lh-h3);
   margin: calc(var(--space-6) * var(--rem)) 0 calc(var(--space-3) * var(--rem));
 }
@@ -375,9 +378,10 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 
 .md-typeset :is(h5, h6) {
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: calc(var(--fs-micro) * var(--rem));
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
   line-height: var(--lh-h4);
   margin: calc(var(--space-5) * var(--rem)) 0 calc(var(--space-2) * var(--rem));
   text-transform: uppercase;
@@ -458,13 +462,59 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 
 .md-typeset .eyebrow {
   color: var(--color-text-muted);
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: calc(var(--fs-micro) * var(--rem));
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
   line-height: var(--lh-h4);
   margin-bottom: calc(var(--space-2) * var(--rem));
   text-transform: uppercase;
+}
+
+/* Spec rows, type-specimen style (skill §1): `<dl class="spec">`, one dt/dd pair per row on a hairline rule. */
+.md-typeset dl.spec {
+  border-bottom: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  margin-block: calc(var(--space-5) * var(--rem));
+  max-width: var(--measure);
+}
+
+.md-typeset dl.spec > :is(dt, dd) {
+  border-top: 1px solid var(--color-border);
+  margin: 0;
+  padding-block: calc(var(--space-2) * var(--rem));
+}
+
+.md-typeset dl.spec > dt {
+  align-self: stretch;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: calc(var(--fs-micro) * var(--rem));
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  line-height: calc(var(--lh-ui) * var(--fs-small) / var(--fs-micro));
+  text-transform: uppercase;
+}
+
+.md-typeset dl.spec > dd {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: calc(var(--fs-small) * var(--rem));
+  font-variant-numeric: tabular-nums;
+  line-height: var(--lh-ui);
+  overflow-wrap: anywhere;
+}
+
+@media screen and (max-width: 30em) {
+  .md-typeset dl.spec {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .md-typeset dl.spec > dd {
+    border-top: 0;
+    padding-top: 0;
+  }
 }
 
 /* ---------------------------------------------------------------------------------------------------------
@@ -556,9 +606,10 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   background-color: transparent;
   border-bottom: 1px solid var(--color-border-strong);
   color: var(--color-text-muted);
+  font-family: var(--font-mono);
   font-size: calc(var(--fs-micro) * var(--rem));
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
   min-width: 0;
   padding: calc(var(--space-3) * var(--rem)) calc(var(--space-4) * var(--rem));
   text-transform: uppercase;
@@ -856,8 +907,8 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 .md-typeset .hero h1 {
-  font-size: clamp(calc(2.25rem * var(--rem)), 1rem + 4.5vw, calc(var(--fs-display) * var(--rem)));
-  letter-spacing: -0.025em;
+  font-size: clamp(calc(2.25rem * var(--rem)), 1rem + 5.5vw, calc(var(--fs-display) * var(--rem)));
+  letter-spacing: var(--tracking-display);
   line-height: var(--lh-display);
   margin-bottom: calc(var(--space-4) * var(--rem));
 }

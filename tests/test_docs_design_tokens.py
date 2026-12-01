@@ -177,3 +177,22 @@ def test_text_inside_callouts_reaches_aa(theme: str, status: str, token: str) ->
     tint = mix(colours[f"--color-{status}"], colours["--color-bg"], int(match[1]) / 100)
     ratio = contrast(colours[f"--color-{token}"], tint)
     assert ratio >= 4.5, f"{theme}: {token} in a {status} callout is {ratio:.2f}:1"
+
+
+RAMP_ROW = re.compile(r"^\| (paper|sand|charcoal|blue|coral|sage) ((?:\| `#[0-9A-F]{6}` )+)\|$", re.MULTILINE)
+STEPS = (50, 100, 200, 300, 400, 500, 600, 700, 800, 900)
+
+
+def test_tonal_ramps_match_the_skill() -> None:
+    rows = RAMP_ROW.findall(SKILL.read_text(encoding="utf-8"))
+    assert len(rows) == 6, "the skill's ramp table moved; update the parser"
+    root = block(TOKENS.read_text(encoding="utf-8"), ":root")
+    declared = dict(re.findall(r"--([a-z]+-\d+):\s*(#[0-9A-F]{6});", root))
+    for hue, cells in rows:
+        values = re.findall(r"#[0-9A-F]{6}", cells)
+        assert len(values) == len(STEPS), hue
+        for step, value in zip(STEPS, values, strict=True):
+            assert declared[f"{hue}-{step}"] == value, f"--{hue}-{step} differs from the skill"
+        assert [luminance(v) for v in values] == sorted((luminance(v) for v in values), reverse=True), (
+            f"{hue} ramp is not ordered light to dark"
+        )

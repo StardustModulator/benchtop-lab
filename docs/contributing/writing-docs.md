@@ -144,5 +144,20 @@ text that states the finding, not the pixels. Keep committed images under 300&nb
 ## Design system
 
 Colours, type and spacing come from one token file, `docs/assets/stylesheets/tokens.css`. Do not add colours
-or font sizes to a page. The fonts (Inter, Source Serif 4, JetBrains Mono) are served from this site; nothing is
+or font sizes to a page. The fonts (Instrument Serif, Geist, Geist Mono) are served from this site; nothing is
 loaded from a third party, and the site sets no cookies and runs no analytics.
+
+Two type-specimen patterns are available on any page (ADR-025):
+
+```markdown
+Simulation · Grading
+{ .eyebrow }
+
+<dl class="spec">
+<dt>Licence</dt><dd>Apache-2.0</dd>
+<dt>Robot</dt><dd>SO-101</dd>
+</dl>
+```
+
+The eyebrow is a small mono uppercase label above a heading; spec rows are key/value metadata (licence, versions,
+seed, command), one pair per row.
