@@ -155,7 +155,7 @@ Template for each entry (newest first):
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
 - Date (IST): 2026-12-01 (lane 2, in parallel with S11, then S12 and S14; three runs: the runner's paused WIP
   checkpoint, a PARTIAL stopped at the runner's cap after one review, and this run, which fixed the review and
-  landed it). S09 took ADR-022, so this is ADR-023.
+  landed it). S09 took ADR-022 and S12 ADR-023, so this is ADR-024.
 - Branch / PR: `session/S34-doctor-vision-stats` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - **D13 · Camera stability** (`checks/camera.py`, weight 10): each static camera's background plate is
@@ -188,9 +188,9 @@ Template for each entry (newest first):
     one persistent step (least-absolute-deviation change point, 90% agreement, `min_z` = 5) as a warning, a
     steady drift (Theil–Sen line fits as well as the step; `steady_drift()`) as an info, and a reference
     fingerprint (`CalibrationFingerprint` v1, `calibration-fingerprint.schema.json`, `fingerprint()`).
-    A seeded null Monte Carlo test backs ADR-023's figures: 8 of 2000 null datasets of 10 episodes, 1 of 2000
+    A seeded null Monte Carlo test backs ADR-024's figures: 8 of 2000 null datasets of 10 episodes, 1 of 2000
     of 20, claim a step or drift. It caught a first drift test (MAD-only spread) that flagged 5% of them.
-  - ADR-023 (weights all 10, total 180; frames on request; arm-mounted cameras; D17 signature, drifts and null
+  - ADR-024 (weights all 10, total 180; frames on request; arm-mounted cameras; D17 signature, drifts and null
     rates; D16 commands). Doctor page sections D13–D17, schemas regenerated, API reference pages.
 - Review (one `reviewer` pass on this run's diff; CHANGES REQUIRED, all Must and Should fix items done):
   `measure_video` reads an episode's video only when its `meta/episodes` row is its index (LeRobot looks videos
