@@ -241,7 +241,15 @@ Template for each entry (newest first):
     and the parametrized contract tests pick it up), declare every field `apply_model` writes.
   - Changing `action_noise` bands or the oracles requires re-running `pytest -m slow
     packages/benchtop-sim/tests/test_perturbations_oracles.py` and updating ADR-028 item 3.
-- Usage: stopped early due to usage limit? no.
+- RESUME HERE (PARTIAL, 2026-12-01 20:20): every Task and Acceptance item is met; the review's and grok's
+  cross-review findings are fixed in `6845f37`+. Not done: the full gate on that tip (the last full gate, on
+  `5d9e2ee` before the S13 rebase, was green: default 3244, render 31, slow 210 + 1 skip) and landing. The
+  branch tip is pushed as `origin/backup/S15-lane2-partial`; `origin/session/S15-physical-perturbations` is
+  stale (an older base; a manual force-push is not allowed). Resume: check out the local branch in lane 2
+  (or `git checkout -B session/S15-physical-perturbations origin/backup/S15-lane2-partial`), run the full
+  gate (watch `test_regions.py` and `test_perturbations_*` with S13's tasks), then `land-pr.sh` (it pushes the
+  session branch with --force-with-lease, re-runs the cross-review and waits for CI). PR #26.
+- Usage: stopped early due to usage limit? no (wall-clock cap: three rebases as S34 and S13 landed first).
 
 ### S13 · `stack` and `obstacle_place` — DONE
 - Date (IST): 2026-12-01 11:43–18:4x (lanes 2 and 1, in parallel with S14, S15, S18 and S34).
@@ -357,15 +365,7 @@ Template for each entry (newest first):
     the expert's own seeded generator for the 50/50 demo mix, and check the grasp pose for self-contact near the
     base as `ObstacleOracle` does.
   - `stack` experts: release with the TCP about 4 cm up and rise above the carry height before moving away.
-- RESUME HERE (PARTIAL, 2026-12-01 20:20): every Task and Acceptance item is met; the review's and grok's
-  cross-review findings are fixed in `6845f37`+. Not done: the full gate on that tip (the last full gate, on
-  `5d9e2ee` before the S13 rebase, was green: default 3244, render 31, slow 210 + 1 skip) and landing. The
-  branch tip is pushed as `origin/backup/S15-lane2-partial`; `origin/session/S15-physical-perturbations` is
-  stale (an older base; a manual force-push is not allowed). Resume: check out the local branch in lane 2
-  (or `git checkout -B session/S15-physical-perturbations origin/backup/S15-lane2-partial`), run the full
-  gate (watch `test_regions.py` and `test_perturbations_*` with S13's tasks), then `land-pr.sh` (it pushes the
-  session branch with --force-with-lease, re-runs the cross-review and waits for CI). PR #26.
-- Usage: stopped early due to usage limit? no (wall-clock cap: three rebases as S34 and S13 landed first).
+- Usage: stopped early due to usage limit? no.
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
 - Date (IST): 2026-12-01 (lanes 2, 1 then 3, in parallel with S11–S15 and S18; seven runs: the runner's
