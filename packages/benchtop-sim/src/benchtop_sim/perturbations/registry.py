@@ -51,21 +51,14 @@ __all__ = [
     "make_perturbation",
 ]
 
-VISUAL_FAMILIES: Final[tuple[type[Perturbation], ...]] = (Lighting, CameraPose, Textures, Distractors)
+VISUAL_FAMILIES: Final[tuple[type[Perturbation], ...]] = (Lighting, CameraPose, Distractors, Textures)
 """The families that change only what the cameras see."""
 
 PHYSICAL_FAMILIES: Final[tuple[type[Perturbation], ...]] = (ObjectMass, Friction, ActionNoise, Latency)
 """The families that change the dynamics: the model's masses or friction, or the actions the arm receives."""
 
-_PLAN_ORDER: Final[tuple[type[Perturbation], ...]] = (
-    Lighting,
-    CameraPose,
-    Distractors,
-    Textures,
-    *PHYSICAL_FAMILIES,
-)
 FAMILIES: Final[Mapping[str, type[Perturbation]]] = MappingProxyType(
-    {family.family: family for family in _PLAN_ORDER}
+    {family.family: family for family in (*VISUAL_FAMILIES, *PHYSICAL_FAMILIES)}
 )
 """Every family by name, in the order of PLAN §6.4 (visual first)."""
 
@@ -82,6 +75,27 @@ def _unknown_family(family: str, given: object) -> ValueError:
     return ValueError(
         f"Unknown perturbation family {family!r} in {given!r}.{hint} Families: {', '.join(FAMILIES)}."
     )
+
+
+def _example(text: str) -> str:
+    family = text.strip().split(":", 1)[0].strip().lower()
+    return f"{family}:2" if family in FAMILIES else "lighting:2"
+
+
+def _why_unreadable(text: str) -> str:
+    """The most likely mistake in a spec that does not match `family:severity`."""
+    family, colon, severity = text.partition(":")
+    if not text:
+        return "it is empty"
+    if not colon:
+        return "there is no ':severity' part"
+    if family != family.strip() or severity != severity.strip():
+        return "there is a space around the colon"
+    if family != family.lower():
+        return "family names are lower case"
+    if severity.isdigit() and severity.startswith("0"):
+        return "the severity has a leading zero"
+    return "the severity must be a whole number" if severity else "the severity is missing"
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,11 +149,10 @@ class PerturbationSpec:
             )
         match = _SPEC.fullmatch(text.strip())
         if match is None:
-            family = text.strip().split(":", 1)[0]
-            hint = f"'{family}:2'" if family in FAMILIES else "'lighting:2'"
             raise ValueError(
-                f"Cannot read perturbation spec {text!r}: write it as family:severity, e.g. {hint}, with a "
-                f"severity of 1, 2 or 3. Families: {', '.join(FAMILIES)}."
+                f"Cannot read perturbation spec {text!r}: {_why_unreadable(text.strip())}. Write it as "
+                f"family:severity with a severity of 1, 2 or 3, e.g. '{_example(text)}'. "
+                f"Families: {', '.join(FAMILIES)}."
             )
         family = match["family"]
         if family not in FAMILIES:
@@ -160,6 +173,14 @@ class PerturbationSpec:
             ValueError: If keys are missing or extra, or the values are invalid.
         """
         keys = set(mapping)
+        if len(keys) == 1 and next(iter(keys)) in FAMILIES:  # YAML read `lighting: 2` as {lighting: 2}
+            name = next(iter(keys))
+            value = mapping[name]
+            raise ValueError(
+                f"Got the mapping {{{name}: {value}}}: YAML reads `{name}: {value}` (a space after the "
+                f"colon) as a mapping. Write '{name}:{value}' with no space, or "
+                f"{{family: {name}, severity: {value}}}."
+            )
         if keys != _KEYS:
             missing, extra = sorted(_KEYS - keys), sorted(keys - _KEYS)
             raise ValueError(

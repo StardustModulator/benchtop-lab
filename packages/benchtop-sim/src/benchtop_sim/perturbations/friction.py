@@ -41,7 +41,9 @@ FRICTION_BANDS: Final[dict[int, Band]] = {
 
 
 class Friction(Perturbation):
-    """Scale every friction coefficient by one gain (see the module docstring for the bands).
+    """Scale every contact friction coefficient by one gain (see the module docstring for the bands).
+
+    Joint friction (`dof_frictionloss`, the servos' own) is not a contact property and is left alone.
 
     `params` after a reset: `friction_gain` (multiplier).
 
