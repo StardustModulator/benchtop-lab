@@ -58,6 +58,10 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   every check at once (S31–S34 text), with a test, rather than piecemeal. D13 could also word a changed camera
   resolution on its own instead of "view changed beyond recognition".
 
+- **D13 zoom outside the matcher's window (S34 cross-review nit).** `match_images` only samples similarities
+  with a scale in 0.8–1.25, so a camera zoomed further reads as "view changed beyond recognition" (still a
+  warning). Score the least-squares fallback, or report a zoom on its own, once real datasets (S36) show it.
+
 
 - **S28: grade on recomputed bounds.** `results.json` bounds load within ±1e-4 of the exact Wilson/Newcombe
   values (ADR-017), so a stored `lb95` may be rounded up by that much. Evaluate criteria such as
@@ -153,9 +157,10 @@ Template for each entry (newest first):
 -->
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
-- Date (IST): 2026-12-01 (lane 2, in parallel with S11, then S12 and S14; three runs: the runner's paused WIP
-  checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, and this run,
-  which linearised the branch onto `main`, re-ran the gate and landed it). S09 took ADR-022 and S12 ADR-023, so this is ADR-024.
+- Date (IST): 2026-12-01 (lanes 2 then 1, in parallel with S11–S14 and S18; five runs: the runner's paused
+  WIP checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, a run
+  that linearised the branch onto `main` (its push failed), and a run from 12:43 that fixed the cross-review
+  and landed it). S09 took ADR-022 and S12 ADR-023, so this is ADR-024.
 - Branch / PR: `session/S34-doctor-vision-stats` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - **D13 · Camera stability** (`checks/camera.py`, weight 10): each static camera's background plate is
@@ -198,6 +203,14 @@ Template for each entry (newest first):
   tests); a broken D15 docs table; fix commands now end the fix text; D16's incomplete-data note is worded by
   direction; D15 notes frame/row mismatches; the change-point statistics moved to `benchtop_data.changepoint`;
   D17 does not compare a reference of another robot type and keeps an episode with one missing reading.
+- Cross-review (`land-pr.sh`, by the other agent; CHANGES, all fixed in the fifth run): `camera_frames` now
+  finds an episode's `meta/episodes` row by its `episode_index`, and takes the video offset and file from that
+  row, so a table whose rows are not in index order no longer gives an episode another episode's film (must
+  fix; regression tests on a real LeRobot dataset with reversed and duplicated rows); D16 reports an empty,
+  multi-valued or fractional `count` as malformed instead of raising; D15 skips a zero frame rate (see D2)
+  instead of dividing by it; the D17 null test asserts ADR-024's exact 8/2000 and 1/2000 through the check's
+  own rule; `camera.arm_mounted` matches the start of a word (`wristcam`, `leftWrist`, not `secondhand`);
+  schema `$comment`s name the model's real module. The matcher's zoom window is a follow-up (below).
 - Tests (full gate after the review fixes and the rebase onto S12's `main`): ruff, ruff format, mypy --strict
   (232 files), import-linter (4 contracts kept), default pytest 2740/2740 at 98.29% coverage, render 21/21,
   slow 38/39 (1 skipped: the CPU-training spike needs `accelerate`), `mkdocs build --strict`. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
