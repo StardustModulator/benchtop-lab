@@ -206,13 +206,15 @@ Template for each entry (newest first):
   `2cd24ed`, `test-runner`): all clean; default 3090 passed, coverage 98.65%; render 31 passed; slow 207
   passed, 1 skipped (same spike B skip). Oracle successes under `action_noise:1/2/3`: `pick_lift` 20/15/8,
   `push` 18/16/12, `pick_place` 18/14/7, `sort` 19/16/8; the test pins the ADR's ladder exactly, so any
-  change to MuJoCo, the oracles or the bands that moves one seed must update ADR-026 item 3 with it.
+  change to MuJoCo, the oracles or the bands that moves one seed must update ADR-027 item 3 with it.
 - Reviewer: lane 3's pass (fixed in `f7d4825`: full product moved to slow, camera/light pose checks, YAML
   hint, pinned calibration); lane 2's pass on the final diff: CHANGES REQUIRED, 1 Must fix (this entry),
   3 Should fix, 6 nits. Done: specific hints for `camera-pose:2`, `1lighting:2`, `lighting:-1`; clip before
   noise plus env-level limit tests; grader/sim agreement test and ADR note; nits (repeated name in the
   unknown-family message, `reset` docstring, `try/finally`, ADR line wrap, `atan2` comment). Not done:
   closing envs evicted from the tests' `lru_cache`s (they have no cameras, so nothing beyond memory to free).
+- Rebase onto S34: S34's code landed first and took ADR-026, so this design is **ADR-027** (headings and
+  references renumbered; no code conflicts).
 - Dependencies added: none.
 - Next: S16 · EnvHub exports for all tasks and M2 review (after S13), S25 suite runner, as the graph allows.
 - Blockers: none.
