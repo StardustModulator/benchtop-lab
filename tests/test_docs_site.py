@@ -227,7 +227,37 @@ def test_vendored_fonts_exist_and_keep_their_licence() -> None:
         assert font.is_file(), f"{url} missing"
         assert (font.parent / "OFL.txt").is_file(), f"{font.parent.name} has no OFL.txt"
     notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
-    assert all(name in notice for name in ("Inter", "Source Serif 4", "JetBrains Mono"))
+    assert all(name in notice for name in ("Instrument Serif", "Geist and Geist Mono"))
+
+
+FAMILIES = {"Instrument Serif": "--font-display", "Geist": "--font-sans", "Geist Mono": "--font-mono"}
+
+
+def test_the_three_families_of_adr_025_are_the_only_web_fonts() -> None:
+    css = (DOCS / "assets/stylesheets/fonts.css").read_text(encoding="utf-8")
+    faces = set(re.findall(r'font-family:\s*"([^"]+)"', css))
+    assert faces == set(FAMILIES) | {f"{family} Fallback" for family in FAMILIES}
+    # Instrument Serif has one weight; never let a rule ask the browser to embolden it.
+    assert re.search(r'"Instrument Serif";\s*font-style: normal;\s*font-weight: 400;', css)
+
+
+def test_each_font_token_starts_with_its_family_then_its_metric_matched_fallback() -> None:
+    tokens = (DOCS / "assets/stylesheets/tokens.css").read_text(encoding="utf-8")
+    for family, token in FAMILIES.items():
+        match = re.search(rf"{token}:\s*([^;]+);", tokens)
+        assert match, f"{token} missing from tokens.css"
+        assert match[1].startswith(f'"{family}", "{family} Fallback", '), match[1]
+    retired = ("Inter", "Source Serif", "JetBrains Mono", "Satoshi", "General Sans")
+    for path in (DOCS / "assets/stylesheets").glob("*.css"):
+        text = path.read_text(encoding="utf-8")
+        assert not any(f'"{name}' in text for name in retired), f"{path.name} still names a retired font"
+
+
+def test_the_preloaded_fonts_exist() -> None:
+    template = (ROOT / "overrides/main.html").read_text(encoding="utf-8")
+    preloads = re.findall(r"'(assets/fonts/[^']+\.woff2)'", template)
+    assert len(preloads) == 2
+    assert all((DOCS / url).is_file() for url in preloads)
 
 
 def test_the_repository_widget_does_not_call_the_github_api() -> None:
@@ -531,7 +561,7 @@ def test_vendored_fonts_match_their_recorded_checksums() -> None:
         assert set(table) == fonts, f"{record}: checksum table and files differ"
         for name, digest in table.items():
             actual = hashlib.sha256((record.parent / name).read_bytes()).hexdigest()
-            assert actual == digest, f"{record.parent.name}/{name} was modified; NOTICE says unmodified"
+            assert actual == digest, f"{record.parent.name}/{name} differs from its UPSTREAM.md record"
 
 
 def test_print_uses_the_light_palette_whatever_the_screen_theme() -> None:
