@@ -164,10 +164,11 @@ Template for each entry (newest first):
 -->
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
-- Date (IST): 2026-12-01 (lanes 2 then 1, in parallel with S11–S15 and S18; six runs: the runner's paused
-  WIP checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, a run
-  that linearised the branch onto `main` (its push failed), a run that fixed the cross-review (cut off before
-  its gate), and a run from 13:32 that rebased onto S14 and the ADR-025 typography, re-ran the gate and landed
+- Date (IST): 2026-12-01 (lanes 2, 1 then 3, in parallel with S11–S15 and S18; seven runs: the runner's
+  paused WIP checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, a
+  run that linearised the branch onto `main` (its push failed), a run that fixed the cross-review (cut off
+  before its gate), a run from 13:32 that rebased onto S14 and the ADR-025 typography (cut off during the gate,
+  its commits only local), and a lane-3 run from 14:04 that recovered those commits, ran the gate and landed
   it). S09 took ADR-022, S12 ADR-023, S14 ADR-024 and the type-specimen work ADR-025, so this is ADR-026.
 - Branch / PR: `session/S34-doctor-vision-stats` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
@@ -218,9 +219,9 @@ Template for each entry (newest first):
   multi-valued or fractional `count` as malformed instead of raising; D15 skips a zero frame rate (see D2)
   instead of dividing by it; the D17 null test asserts ADR-026's exact 8/2000 and 1/2000 through the check's
   own rule; `camera.arm_mounted` matches the start of a word (`wristcam`, `leftWrist`, not `secondhand`);
-  schema `$comment`s name the model's real module. The matcher's zoom window is a follow-up (below).
+  schema `$comment`s name the model's real module. The matcher's zoom window is a follow-up (Ideas and follow-ups).
 - Tests (full gate after the cross-review fixes and the rebase onto S14's `main`): ruff, ruff format, mypy --strict
-  (232 files), import-linter (4 contracts kept), default pytest 2740/2740 at 98.29% coverage, render 21/21,
+  (243 files), import-linter (4 contracts kept), default pytest 3057/3057 at 98.38% coverage, render 31/31,
   slow 38/39 (1 skipped: the CPU-training spike needs `accelerate`), `mkdocs build --strict`. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
   `test_d16_statistics.py`, `test_d17_calibration.py`, `test_vision.py`, `test_video_path.py` (slow), and the
   `measure_video` tests in `test_load_dataset.py`.
