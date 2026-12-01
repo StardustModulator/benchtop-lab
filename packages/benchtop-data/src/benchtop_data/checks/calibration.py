@@ -15,7 +15,7 @@ starts open is a habit, not a calibration.
 
 Why not `state − action`? In leader–follower teleoperation both arms read through their own calibration and
 the follower settles where its own reading equals the command, so their difference does not change when either
-arm is recalibrated (ADR-024).
+arm is recalibrated (ADR-026).
 """
 
 import math

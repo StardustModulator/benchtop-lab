@@ -4,7 +4,7 @@
 
 Pure functions on `RestPoses` (episodes in recording order, one row each). `largest_shift` finds the
 least-absolute-deviation change point and its size in standard errors; `steady_drift` fits a Theil–Sen line
-and tells a gradual drift from a recalibration's sudden step. ADR-024 records the thresholds and the seeded
+and tells a gradual drift from a recalibration's sudden step. ADR-026 records the thresholds and the seeded
 null simulation that backs their false-positive rate.
 """
 

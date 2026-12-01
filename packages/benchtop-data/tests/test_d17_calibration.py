@@ -339,8 +339,8 @@ def test_a_steady_pose_does_not_drift(resting: DoctorDataset) -> None:
 
 
 @pytest.mark.parametrize(("episodes", "recorded"), [(10, 8), (20, 1)])
-def test_null_false_positive_rate_backs_adr_024(episodes: int, recorded: int) -> None:
-    """ADR-024: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in 8 of 2000
+def test_null_false_positive_rate_backs_adr_026(episodes: int, recorded: int) -> None:
+    """ADR-026: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in 8 of 2000
     datasets of 10 episodes (0.4%) and 1 of 2000 of 20 (0.05%). Seeded: 2000 simulated datasets of five arm
     joints each, judged by the check's own rule (`CalibrationCheck._within`): the ADR's figures exactly."""
     settings = DoctorConfig().calibration
