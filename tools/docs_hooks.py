@@ -3,7 +3,8 @@
 """MkDocs hooks for the Benchtop Lab docs site (registered under `hooks:` in mkdocs.yml).
 
 - The command-line reference is rendered from the installed `benchtop` application at build time, so the page
-  cannot drift from the code.
+  cannot drift from the code. Task cards (`docs/reference/tasks/`) are generated from the registered tasks the
+  same way (`benchtop_sim.taskdocs`).
 - Fonts that self-hosted third-party stylesheets reference by relative URL (KaTeX's `url(fonts/...woff2)`) are
   fetched at build time too. The privacy plugin rewrites absolute URLs only, so without this the maths would
   silently fall back to system fonts.
@@ -31,6 +32,7 @@ class CommandLike(Protocol):
 
 
 CLI_MARKER = "<!-- benchtop:cli-reference -->"
+TASK_CARD = re.compile(r"<!-- benchtop:task-card (?P<name>[a-z0-9_]+) -->")
 EXTERNAL_DIR = "assets/external"  # the privacy plugin's `assets_fetch_dir`
 FONT_CACHE = Path(".cache/mkdocs-privacy/relative-fonts")
 # `url(fonts/a.woff2)`, quoted or not; not `url(https://...)`, `url(data:...)` or `url(/root/relative)`.
@@ -82,8 +84,34 @@ def render_cli_reference(app: typer.Typer, prog_name: str = "benchtop") -> str:
     return "\n\n".join(sections)
 
 
+def render_task_markers(markdown: str) -> str:
+    """Replace task-card and task-index markers with cards generated from the registered tasks.
+
+    Raises:
+        RuntimeError: If a card marker names a task that is not registered.
+    """
+    if "<!-- benchtop:task-" not in markdown:
+        return markdown
+    from benchtop_sim import TASKS  # noqa: PLC0415  (imported only for the pages that need it)
+    from benchtop_sim.describe import describe_task  # noqa: PLC0415
+    from benchtop_sim.taskdocs import INDEX_MARKER, task_card_markdown, task_index_markdown  # noqa: PLC0415
+
+    def card(match: re.Match[str]) -> str:
+        name = match["name"]
+        if name not in TASKS:
+            message = f"Task card marker names {name!r}, which is not a registered task ({sorted(TASKS)})."
+            raise RuntimeError(message)
+        return task_card_markdown(describe_task(name))
+
+    markdown = TASK_CARD.sub(card, markdown)
+    if INDEX_MARKER in markdown:
+        markdown = markdown.replace(INDEX_MARKER, task_index_markdown([describe_task(n) for n in TASKS]))
+    return markdown
+
+
 def on_page_markdown(markdown: str, **_: object) -> str:
-    """MkDocs event: replace the marker comment with the generated command-line reference."""
+    """MkDocs event: replace marker comments with the command-line reference and the task cards."""
+    markdown = render_task_markers(markdown)
     if CLI_MARKER not in markdown:
         return markdown
     from benchtop_lab.cli import app  # noqa: PLC0415  (imported only for the one page that needs it)

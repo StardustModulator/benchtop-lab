@@ -594,3 +594,28 @@ def test_a_table_inside_its_scroll_wrapper_never_scrolls_itself() -> None:
     rule = re.search(r"\.md-typeset \.md-typeset__scrollwrap table:not\(\[class\]\) \{([^}]*)\}", css)
     assert rule is not None
     assert "overflow: visible;" in rule.group(1)
+
+
+def test_every_registered_task_has_a_card_page_in_the_nav(config: dict[str, Any]) -> None:
+    from benchtop_sim import TASKS
+    from benchtop_sim.taskdocs import card_marker
+
+    nav = yaml.safe_dump(config["nav"])
+    tasks_dir = DOCS / "reference" / "tasks"
+    for name in TASKS:
+        page = tasks_dir / f"{name}.md"
+        assert page.is_file(), f"add docs/reference/tasks/{name}.md with {card_marker(name)}"
+        assert card_marker(name) in page.read_text(encoding="utf-8")
+        assert f"reference/tasks/{name}.md" in nav
+    assert {path.stem for path in tasks_dir.glob("*.md")} - {"index"} == set(TASKS)
+
+
+def test_task_markers_render_cards_and_reject_unknown_tasks() -> None:
+    page = "# push\n\n<!-- benchtop:task-card push -->\n\n<!-- benchtop:task-index -->\n"
+    rendered = docs_hooks.on_page_markdown(page)
+    assert "<!-- benchtop:" not in rendered
+    assert "## Metrics" in rendered
+    assert "[`pick_lift`](pick_lift.md)" in rendered
+    assert docs_hooks.on_page_markdown("plain page") == "plain page"
+    with pytest.raises(RuntimeError, match="not a registered task"):
+        docs_hooks.on_page_markdown("<!-- benchtop:task-card nope -->")
