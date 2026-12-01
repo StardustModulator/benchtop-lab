@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S34 · resume to land** (PARTIAL: fixes for both cross-reviews done and gated; waiting on the parent's decision Q1201164459 / Q1201164526, then `land-pr.sh`), **S13 · `stack` and `obstacle_place`**, **S15 · Physical perturbations and regions**, **S18 · Expert framework** and **S25 · Suite runner**, as the runner's dependency graph allows |
-| Sessions done | 18 / 70 (S01–S12, S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 25.7% |
-| Estimated sessions remaining | 52 |
-| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S14 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S34 · resume to land** (PARTIAL: fixes for both cross-reviews done and gated; waiting on the parent's decision Q1201164459 / Q1201164526, then `land-pr.sh`), **S13 · `stack` and `obstacle_place`**, **S16 · EnvHub exports for all tasks and M2 review** (after S13), **S18 · Expert framework** and **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), as the runner's dependency graph allows |
+| Sessions done | 19 / 70 (S01–S12, S14, S15, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 27.1% |
+| Estimated sessions remaining | 51 |
+| Estimated build time remaining | ~11 five-hour usage windows (51 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S15 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 4/7 | in progress |
+| M2 Task suite | S10–S16 | 5/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
@@ -162,6 +162,64 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S15 · Physical perturbations and regions — DONE
+- Date (IST): 2026-12-01 ~11:45–13:40 (lane 3, cut off by the 13:43 box restart), 14:05–14:37 (lane 2,
+  rebase onto S14 + ADR-025), 16:05–(landing) (lane 2: review fixes, gate, landing).
+- Branch / PR: `session/S15-physical-perturbations` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **`object_mass`**: one gain per episode (×1.2–1.5 / ×1.5–2 / ×2–3, or the inverse) on the mass *and*
+    inertia of every free body; `mj_setConst` on a scratch `MjData` plus `stat.meaninertia`/`stat.meanmass`,
+    so the model equals a recompiled one (tested bitwise apart from `stat` rounding). Every derived field it
+    may write is declared in `DERIVED_FIELDS` and restored each episode.
+  - **`friction`**: every geom and explicit pair scaled by `exp(±m)` (×1.15–1.3 / ×1.3–1.6 / ×1.6–2.2, or
+    the inverse), so every contact's friction changes by exactly the gain (checked contact by contact; a
+    flicked cube slides `1/gain` as far).
+  - **`action_noise`**: per-episode `sigma` 0.25–0.5° / 0.5–1° / 1–2° (gripper the same jaw angle, ~0.91
+    units/°), from a generator spawned off the episode's `perturbation` stream; a target past a joint limit
+    is clipped to it first, so it jitters inward. Calibrated: the test-only oracles of `pick_lift`, `push`,
+    `pick_place`, `sort` solve 18–20 / 14–17 / 7–13 of 20 seeds at severities 1/2/3 (slow test pins it).
+  - **`latency`**: a 1/2/3-step queue (33–100 ms); holds the episode's starting targets until the first
+    action arrives; an episode under latency is bitwise the nominal one with actions shifted; `reset()`
+    drops actions in flight.
+  - **Registry** (`perturbations.registry`): read-only `FAMILIES` (eight, PLAN order), `PerturbationSpec`
+    (`parse("lighting:2")`, `from_mapping({family, severity})`, `str()` round-trips; zero padding refused;
+    "did you mean" hints, specific causes for spaces, case, bad family characters, negative or missing
+    severities, YAML `{lighting: 2}`), `make_perturbation(spec)`, `all_specs()`.
+  - **Regions**: `Sector.distance` (exact distance to an annular sector × height band) and
+    `Workspace.distance_outside`, so coverage studies can bin `extrapolation` episodes by how far out they
+    start (extrapolation sampling itself predates S15 and is reused).
+  - Docs: API reference "Perturbations" section, ARCHITECTURE perturbation paragraph, **ADR-027**.
+- Acceptance: physical perturbations measurably change dynamics (mass: the same push accelerates the cube
+  `1/gain` times as fast; friction: slide distance ∝ 1/gain; noise: arm jitter grows with severity; latency:
+  trajectory shifted by k steps) and keep ADR-024's contract (initial state, instruction and placement
+  identical, only declared fields written, no leaks between episodes); the registry round-trips every
+  spec as text, mapping and object; a cross-package test keeps `benchtop_grade`'s family list and labels
+  identical to the simulator's.
+- Tests: `test_perturbations_physical.py` (dynamics change, declared fields, recompile equivalence, latency
+  buffer, noise statistics and limits), `test_perturbation_registry.py` (parser, mappings, hints),
+  `test_regions.py` (distance), `test_perturbations_oracles.py` (slow calibration),
+  `tests/test_grade_perturbations_match_sim.py`. Gate on the pre-review-fix head `14b19da`: ruff, format,
+  mypy (232 files), import-linter clean; default 3058 passed, coverage 99% (perturbations and regions 100%
+  of lines); render 31 passed; slow 207 passed, 1 skipped (spike B needs `accelerate`, unchanged);
+  `mkdocs build --strict` and `check_site` (38 pages) clean. Final gate after the review fixes: see below.
+- Reviewer: lane 3's pass (fixed in `f7d4825`: full product moved to slow, camera/light pose checks, YAML
+  hint, pinned calibration); lane 2's pass on the final diff: CHANGES REQUIRED, 1 Must fix (this entry),
+  3 Should fix, 6 nits. Done: specific hints for `camera-pose:2`, `1lighting:2`, `lighting:-1`; clip before
+  noise plus env-level limit tests; grader/sim agreement test and ADR note; nits (repeated name in the
+  unknown-family message, `reset` docstring, `try/finally`, ADR line wrap, `atan2` comment). Not done:
+  closing envs evicted from the tests' `lru_cache`s (they have no cameras, so nothing beyond memory to free).
+- Dependencies added: none.
+- Next: S16 · EnvHub exports for all tasks and M2 review (after S13), S25 suite runner, as the graph allows.
+- Blockers: none.
+- Notes for next session:
+  - S25: suites write `family:severity`; parse with `benchtop_sim.perturbations.PerturbationSpec` and build
+    with `make_perturbation`; `benchtop_grade.models.PerturbationSpec.label()` is the same string (tested).
+  - A new family: subclass `Perturbation`, add it to `VISUAL_FAMILIES` or `PHYSICAL_FAMILIES` (the registry
+    and the parametrized contract tests pick it up), declare every field `apply_model` writes.
+  - Changing `action_noise` bands or the oracles requires re-running `pytest -m slow
+    packages/benchtop-sim/tests/test_perturbations_oracles.py` and updating ADR-027 item 3.
+- Usage: stopped early due to usage limit? no.
 
 ### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
 - Date (IST): 2026-12-01 (lanes 2, 1 then 3, in parallel with S11–S15 and S18; seven runs: the runner's
