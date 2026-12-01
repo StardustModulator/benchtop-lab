@@ -48,7 +48,7 @@ uv run python -c "from benchtop_sim.envhub import export; export('reach', './env
 | `env.py` | What LeRobot imports: `make_env(n_envs, use_async_envs, **options)` and the `LEROBOT_SIM` conventions |
 | `_vendor/benchtop_sim/` | A copy of the simulator and the SO-101 model (about 18 MB, mostly meshes) |
 | `requirements.txt` | The three packages it needs, pinned: `mujoco`, `gymnasium`, `numpy` |
-| `README.md` | The task card: the task, what LeRobot sees, the options and these commands |
+| `README.md` | The task card: the task, what LeRobot sees, its metrics, the options and these commands |
 | `benchtop_export.json` | The task name, versions, and a SHA-256 checksum of every file |
 | `LICENSE`, `NOTICE` | Apache-2.0 for the code; the SO-101 model keeps its own licence |
 
@@ -59,9 +59,18 @@ exported, compare it with its checksums:
 uv run python -c "from benchtop_sim.envhub import verify; print(verify('./envhub/reach') or 'intact')"
 ```
 
+To export all seven tasks at once, each to `./envhub/<task>`, use the command line:
+
+```bash
+uv run benchtop envs export --all
+```
+
+It prints one row per task (about 131 MB in all) and checks every target folder before writing anything, so a
+folder it may not replace stops the run with nothing changed.
+
 !!! note "Re-exporting"
-    `export` refuses to write into a folder that already holds something. Pass `overwrite=True` to replace an
-    earlier export; a folder that is not an export, or an export you have added files to, is never replaced.
+    `export` refuses to write into a folder that already holds something. Pass `overwrite=True` (the
+    command's `--overwrite`) to replace an earlier export; a folder that is not an export, or an export you have added files to, is never replaced.
 
 !!! warning "Start local paths with `./`"
     LeRobot reads a path that is not an existing folder as a Hugging Face repository id, so

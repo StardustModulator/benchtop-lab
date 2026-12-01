@@ -7,7 +7,7 @@ from __future__ import annotations
 import dataclasses
 from typing import TYPE_CHECKING, Final
 
-from benchtop_sim.describe import task_summary
+from benchtop_sim.describe import describe_task, task_summary
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.so101 import JOINT_LIMITS, LEROBOT_SIM
 from benchtop_sim.task import Task
@@ -78,6 +78,7 @@ def task_card(task: Task, *, version: str, pins: Mapping[str, str]) -> str:
             f"{'degrees' if limit.unit == 'deg' else 'percent open (0 = closed)'} |"
             for index, limit in enumerate(JOINT_LIMITS)
         ),
+        _metrics(task),
         "## Options\n\n"
         "Pass them as JSON in `--env.make_env_kwargs` (or `--robot.env.make_env_kwargs` for the sim robot), "
         """e.g. `'{"image_size": [96, 96], "cameras": ["front"]}'`.\n\n"""
@@ -101,6 +102,21 @@ def task_card(task: Task, *, version: str, pins: Mapping[str, str]) -> str:
         "`benchtop_export.json` lists the SHA-256 of every file.",
     ]
     return "\n\n".join(section for section in sections if section) + "\n"
+
+
+def _metrics(task: Task) -> str:
+    """The metrics table: the task's own, then those every Benchtop environment adds."""
+    rows = "\n".join(
+        f"| `{entry.name}` | {'task' if entry.source == 'task' else 'every task'} | {entry.description} |"
+        for entry in describe_task(task.name).metrics
+    )
+    return (
+        "## Metrics\n\n"
+        'Every step\'s `info["metrics"]` holds these numbers for the episode so far, and `info["stage"]` the '
+        "furthest stage reached. `lerobot-eval` summarises episodes by their success and does not report these; "
+        "read them from the environment.\n\n"
+        f"| Metric | Reported by | Meaning |\n| --- | --- | --- |\n{rows}"
+    )
 
 
 def _front_matter(task: Task) -> str:

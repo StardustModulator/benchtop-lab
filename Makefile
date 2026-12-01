@@ -4,7 +4,7 @@
 # Convenience targets. Each one is a thin wrapper over the commands in CLAUDE.md "The gate".
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format type test test-slow test-render test-all hooks docs reuse gate
+.PHONY: help setup lint format type test test-slow test-render test-all hooks docs reuse envhub gate
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -47,5 +47,8 @@ reuse: ## REUSE licensing check (isolated external tool, ADR-010)
 docs: ## Build the docs site strictly and check it for external requests and missing landmarks
 	uv run mkdocs build --strict
 	uv run python tools/check_site.py site
+
+envhub: ## Export every task to ./envhub/<task> (git-ignored EnvHub folders; replaces earlier exports)
+	uv run benchtop envs export --all --out envhub --overwrite
 
 gate: lint type test ## The default local gate

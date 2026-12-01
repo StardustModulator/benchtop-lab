@@ -334,6 +334,62 @@ def test_export_never_overwrites_a_foreign_folder(tmp_path: Path) -> None:
     assert (folder / "notes.txt").read_text() == "precious\n"
 
 
+def test_export_all_writes_every_task_and_prints_a_table(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    result = invoke(["export", "--all"], columns=120, NO_COLOR="1")
+    assert result.exit_code == 0, result.output
+    assert not ANSI.search(result.output)
+    from benchtop_sim import TASKS
+
+    assert sorted(path.name for path in (tmp_path / "envhub").iterdir()) == sorted(TASKS)
+    assert f"Exported {len(TASKS)} tasks to ./envhub" in result.output
+    for task in TASKS:
+        assert f"./envhub/{task}" in result.output
+    assert "benchtop envs verify ./envhub/reach" in result.output
+    assert "--env.hub_path=./envhub/reach" in result.output
+
+
+def test_export_all_twice_needs_overwrite_and_writes_nothing(tmp_path: Path) -> None:
+    root = tmp_path / "hub"
+    assert invoke(["export", "--all", "--out", str(root)]).exit_code == 0
+    (root / "stack" / "env.py").write_text("# kept\n")
+    again = invoke(["export", "--all", "--out", str(root)])
+    assert again.exit_code == 1
+    assert "Nothing was written." in again.output
+    assert "--overwrite" in again.output
+    assert (root / "stack" / "env.py").read_text() == "# kept\n"
+
+
+def test_export_all_never_overwrites_a_foreign_folder(tmp_path: Path) -> None:
+    root = tmp_path / "hub"
+    (root / "sort").mkdir(parents=True)
+    (root / "sort" / "notes.txt").write_text("precious\n")
+    result = invoke(["export", "--all", "--out", str(root), "--overwrite"])
+    assert result.exit_code == 1
+    assert "Choose another folder." in result.output
+    assert sorted(path.name for path in root.iterdir()) == ["sort"]
+
+
+def test_export_all_into_a_file_is_refused(tmp_path: Path) -> None:
+    target = tmp_path / "file"
+    target.write_text("x")
+    result = invoke(["export", "--all", "--out", str(target)])
+    assert result.exit_code == 1
+    assert "is a file" in result.output
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [(["export"], "No task to export."), (["export", "reach", "--all"], "Both a task ('reach') and --all")],
+)
+def test_export_needs_exactly_one_of_a_task_and_all(args: list[str], message: str) -> None:
+    result = invoke(args)
+    assert result.exit_code == 2
+    assert message in result.output
+
+
 def test_verify_a_folder_that_is_not_an_export(tmp_path: Path) -> None:
     result = invoke(["verify", str(tmp_path)])
     assert result.exit_code == 1

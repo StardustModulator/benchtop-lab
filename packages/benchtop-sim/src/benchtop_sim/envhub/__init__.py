@@ -13,6 +13,8 @@
 | `README.md` | The task card: what the task is, its observations and actions, commands, licences |
 | `LICENSE`, `NOTICE` | Apache-2.0 for the code; the SO-101 model keeps its own licence in the vendored assets |
 
+`export_all("./envhub")` writes one such folder per task, `./envhub/<task>`.
+
 LeRobot then runs it without Benchtop Lab installed:
 `lerobot-eval --env.type=envhub --env.hub_path=./envhub/reach --env.trust_remote_code=true ...`. The export is
 byte-for-byte reproducible: the same source and dependency versions give the same files.
@@ -41,6 +43,7 @@ __all__ = [
     "VENDOR_DIR",
     "ExportResult",
     "export",
+    "export_all",
     "hub_env_source",
     "requirement_pins",
     "verify",
@@ -141,6 +144,41 @@ def export(task: str, out_dir: str | os.PathLike[str], *, overwrite: bool = Fals
         raise
     total = sum((out / name).stat().st_size for name in files)
     return ExportResult(path=out, task=task, files=files, total_bytes=total)
+
+
+def export_all(out_root: str | os.PathLike[str], *, overwrite: bool = False) -> tuple[ExportResult, ...]:
+    """Export every registered task, each to its own folder `out_root/<task>`.
+
+    Every target is checked before anything is written, so a folder that `export` would refuse (a file, a
+    folder that is not an earlier export, an earlier export without `overwrite`) stops the run with nothing
+    changed. Each task is then exported as `export` does it, in `TASKS` order.
+
+    Args:
+        out_root: The folder that receives one export per task, e.g. `./envhub`. Created if missing.
+        overwrite: Replace earlier exports in `out_root/<task>`.
+
+    Returns:
+        One summary per task, in `TASKS` order.
+
+    Raises:
+        FileExistsError: If a task's folder holds anything `export` would refuse to replace.
+        NotADirectoryError: If `out_root` or a task's folder is a file.
+        ValueError: If `out_root` names the file-system root.
+
+    Examples:
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as tmp:
+        ...     [result.task for result in export_all(tmp)] == list(TASKS)
+        True
+    """
+    root = Path(os.path.abspath(out_root))
+    if not root.name:
+        raise ValueError(f"{out_root!r} names the file-system root; choose a folder such as ./envhub.")
+    if root.exists() and not root.is_dir():
+        raise NotADirectoryError(f"{root} is a file; choose a folder for the EnvHub exports.")
+    for task in TASKS:
+        _check_target(root / task, overwrite=overwrite)
+    return tuple(export(task, root / task, overwrite=overwrite) for task in TASKS)
 
 
 def _check_target(out: Path, *, overwrite: bool) -> None:

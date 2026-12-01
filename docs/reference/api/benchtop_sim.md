@@ -249,6 +249,7 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
       heading_level: 3
       members:
         - export
+        - export_all
         - verify
         - ExportResult
         - requirement_pins
