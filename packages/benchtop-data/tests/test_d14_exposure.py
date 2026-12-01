@@ -9,7 +9,17 @@ import numpy as np
 import pytest
 
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
-from benchtop_data.synthetic_video import Filmed, blurred, reference_film, with_gain
+from benchtop_data.synthetic import synthetic_dataset
+from benchtop_data.synthetic_video import (
+    Filmed,
+    attach_tracks,
+    blurred,
+    film_wrist,
+    reference_film,
+    with_gain,
+    with_sweep,
+)
+from benchtop_data.vision import CameraTrack, measure_frames
 
 type Frames = list[np.ndarray[tuple[int, ...], np.dtype[np.uint8]]]
 
@@ -115,3 +125,55 @@ def test_brightness_needs_enough_episodes(filmed: Filmed) -> None:
     dark = _gained(filmed, 3, [0.5] * len(filmed.frames[3]))
     lenient = DoctorConfig.model_validate({"exposure": {"min_episodes": 7}})
     assert not _findings(dark, lenient)
+
+
+@pytest.fixture(scope="module")
+def wrist_tracks() -> tuple[DoctorDataset, list[CameraTrack]]:
+    """A fast teleoperated sweep (±40° pan, once a second) filmed from the hand: the view never rests."""
+    dataset = with_sweep(synthetic_dataset(6, seed=21), amplitude_deg=40.0, period_s=1.0)
+    return dataset, [measure_frames(film_wrist(dataset, position, seed=3)) for position in range(6)]
+
+
+def _named(base: tuple[DoctorDataset, list[CameraTrack]], camera: str) -> DoctorDataset:
+    dataset, measured = base
+    return attach_tracks(dataset, {position: {camera: track} for position, track in enumerate(measured)})
+
+
+def test_a_sweeping_view_is_not_mistaken_for_exposure_trouble_on_a_wrist_camera(
+    wrist_tracks: tuple[DoctorDataset, list[CameraTrack]],
+) -> None:
+    """From a static camera these frames would mean hunting and a lighting change; from the hand, not."""
+    static = _findings(_named(wrist_tracks, "observation.images.front"))
+    assert {f.title for f in static if f.severity is Severity.WARNING} >= {
+        "The front camera's exposure hunts",
+        "The front camera's brightness changes between episodes",
+    }
+    report = run_checks(_named(wrist_tracks, "observation.images.wrist"), only=["D14"])
+    assert report.score == 100
+    assert report.findings
+    for finding in report.findings:
+        assert finding.severity is Severity.INFO
+        assert "rides on the arm" in finding.detail
+    assert "hunts" not in " ".join(f.title for f in report.findings)
+
+
+def test_a_wrist_camera_is_still_checked_for_clipping(
+    wrist_tracks: tuple[DoctorDataset, list[CameraTrack]],
+) -> None:
+    frames = film_wrist(wrist_tracks[0], 2, seed=3)
+    dark = attach_tracks(
+        _named(wrist_tracks, "observation.images.wrist"),
+        {2: {"observation.images.wrist": measure_frames(with_gain(frames, [0.08] * len(frames)))}},
+    )
+    titles = {f.title: f for f in _findings(dark)}
+    finding = titles["The wrist camera is too dark"]
+    assert finding.severity is Severity.WARNING
+    assert finding.episodes == (2,)
+
+
+def test_the_arm_mounted_words_decide(wrist_tracks: tuple[DoctorDataset, list[CameraTrack]]) -> None:
+    """`camera.arm_mounted` names the cameras on the arm; matching ignores case."""
+    hand_cam = _named(wrist_tracks, "observation.images.HandCam")
+    assert all(f.severity is Severity.INFO for f in _findings(hand_cam))
+    static = DoctorConfig.model_validate({"camera": {"arm_mounted": []}})
+    assert any(f.severity is Severity.WARNING for f in _findings(hand_cam, static))
