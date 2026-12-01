@@ -245,9 +245,15 @@ class DatasetView:
         with _translated_errors(self.source):
             if self._timestamps is None:
                 self._timestamps = np.asarray(self.columns(["timestamp"])["timestamp"], np.float64).ravel()
-            entry = reader.meta.episodes[episode]
+            # LeRobot addresses meta/episodes by row; the row of this episode is the one whose episode_index
+            # is ours (rows need not be in index order), and its offset and video file must come from it.
+            entry = reader.meta.episodes[_episode_row(reader.meta.episodes, info.index, self.source)]
             offset = float(entry[f"videos/{camera}/from_timestamp"])
-            path = Path(reader.root) / reader.meta.get_video_file_path(episode, camera)
+            path = Path(reader.root) / str(reader.meta.video_path).format(
+                video_key=camera,
+                chunk_index=entry[f"videos/{camera}/chunk_index"],
+                file_index=entry[f"videos/{camera}/file_index"],
+            )
         backend = getattr(reader, "_video_backend", None) or get_safe_default_video_backend()
         timestamps = self._timestamps[info.start : info.stop]
         for first in range(0, len(timestamps), max(1, batch)):
@@ -416,6 +422,20 @@ def _tasks(table: Any) -> tuple[str, ...]:  # noqa: ANN401
         return ()
     pairs = zip(table["task_index"].tolist(), table.index.tolist(), strict=True)
     return tuple(str(task) for _, task in sorted(pairs))
+
+
+def _episode_row(table: Any, index: int, source: str) -> int:  # noqa: ANN401
+    """The row of `meta/episodes` whose `episode_index` is `index` (rows may be in any order)."""
+    rows = [row for row, value in enumerate(table["episode_index"]) if int(value) == index]
+    if len(rows) != 1:
+        raise BenchtopError(
+            f"meta/episodes of {source!r} lists episode {index} {len(rows)} times, "
+            "so its video cannot be found.",
+            cause="the episode metadata is incomplete or has duplicate rows.",
+            fix="restore meta/episodes/ from the original recording "
+            "(the dataset doctor's D1 lists what is wrong).",
+        )
+    return rows[0]
 
 
 def _episodes(table: Any) -> tuple[EpisodeInfo, ...]:  # noqa: ANN401
