@@ -138,7 +138,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   `narena` 14 MB) before the grader runs many envs in parallel.
 - **Collisions across physics substeps (S13).** `collisions_with_obstacle` reads contact once per control step,
   so a graze inside one step's substeps is missed. A `BenchtopEnv` hook letting a task observe each substep
-  would make P5's ACT-vs-Diffusion collision comparison see every bump (ADR-024).
+  would make P5's ACT-vs-Diffusion collision comparison see every bump (ADR-026).
 
 ## Session log
 
@@ -192,7 +192,7 @@ Template for each entry (newest first):
     base).
   - Docs: task cards `docs/reference/tasks/{stack,obstacle_place}.md` in the nav (the task index no longer says
     more tasks are coming: all seven PLAN §6.2 tasks exist), API reference (`route`, both tasks,
-    `carry_oracles`), ARCHITECTURE "Fixtures" bullet, ADR-024.
+    `carry_oracles`), ARCHITECTURE "Fixtures" bullet, ADR-026.
 - Acceptance (MILESTONES S13): route detection correct for constructed trajectories — `test_route.py` (around
   each end, straight through, over the top near an end, never crossing, crossings decided between steps not at
   their ends, the ends belonging to the wall, the line counting as the near side, going back, only the latest
@@ -230,8 +230,11 @@ Template for each entry (newest first):
   furthest" for `base_displacement_m`, real minus signs), each not-seated case asserts its own failing part.
   Not done: `carry_oracles` imports private helpers from `oracles.py` (renaming them would touch a module the
   experts lane may be editing; worth tidying once S18 lands).
+- Rebase onto S14 and ADR-025 (lane 1 resume, 14:04): S14 took ADR-024 and the font session ADR-025, so this
+  design is **ADR-026**; the API reference keeps S14's Perturbations section and adds Routes. The first
+  cross-review was cut off before a verdict, so the gate and cross-review were rerun after the rebase.
 - Dependencies added: none.
-- Next: S15 · Physical perturbations and regions (task lane, once S14 lands), with S18 and the grader and doctor
+- Next: S15 · Physical perturbations and regions (task lane), with S18 and the grader and doctor
   lanes as the runner's graph allows.
 - Blockers: none.
 - Notes for next session:
