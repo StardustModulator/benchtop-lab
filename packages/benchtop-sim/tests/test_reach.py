@@ -122,7 +122,10 @@ def test_invalid_options_are_rejected(kwargs: dict[str, Any], message: str) -> N
 def test_task_registry() -> None:
     assert TASKS["reach"] is ReachTask
     assert isinstance(make_task("reach"), ReachTask)
-    message = "Unknown task 'nope'; available tasks: \\['pick_lift', 'pick_place', 'push', 'reach', 'sort'\\]"
+    message = (
+        "Unknown task 'nope'; available tasks: "
+        "\\['obstacle_place', 'pick_lift', 'pick_place', 'push', 'reach', 'sort', 'stack'\\]"
+    )
     with pytest.raises(ValueError, match=message):
         make_task("nope")
 
