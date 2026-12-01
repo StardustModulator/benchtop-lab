@@ -393,3 +393,39 @@ def test_docstring_example_runs() -> None:
     result = doctest.testmod(_recorder, optionflags=doctest.ELLIPSIS, verbose=False)
     assert result.attempted > 0
     assert result.failed == 0
+
+
+_HOLD = textwrap.dedent(
+    """
+    import sys, time
+    from pathlib import Path
+    sys.path.insert(0, sys.argv[2])
+    import test_recorder as t
+    rec = t._create(Path(sys.argv[1]))
+    print("ready", flush=True)
+    time.sleep(60)
+    """
+)
+
+
+def test_resume_takes_the_lock_before_reading_the_log(root: Path) -> None:
+    here = str(Path(__file__).parent)
+    env = {**os.environ, "HF_HUB_OFFLINE": "1"}
+    with subprocess.Popen(
+        [sys.executable, "-c", _HOLD, str(root), here], env=env, stdout=subprocess.PIPE, text=True
+    ) as holder:
+        try:
+            assert holder.stdout is not None
+            assert holder.stdout.readline().strip() == "ready"
+            # Even a broken backup must not be reported before the lock: the other process owns the folder.
+            shutil.rmtree(root / "meta" / "benchtop" / "checkpoint-0")
+            with pytest.raises(BenchtopError, match="Another recording is writing"):
+                DatasetRecorder.resume(root, config=CONFIG)
+        finally:
+            holder.kill()
+
+
+def test_resume_of_a_folder_without_a_log_creates_no_lock(tmp_path: Path) -> None:
+    with pytest.raises(BenchtopError, match="has no recording log"):
+        DatasetRecorder.resume(tmp_path, config=CONFIG)
+    assert not (tmp_path / "meta").exists()
