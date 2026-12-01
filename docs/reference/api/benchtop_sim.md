@@ -65,7 +65,7 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
-## Workspace regions
+## Workspace regions: in-distribution and extrapolation
 
 ::: benchtop_sim.regions
     options:
