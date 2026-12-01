@@ -106,6 +106,40 @@ class Sector:
             return self.height[0] <= float(p[2]) <= self.height[1]
         return True
 
+    def distance(self, point: npt.ArrayLike) -> float:
+        """Euclidean distance from a point to the nearest point of the sector (0 inside it).
+
+        Exact: the sector is an annular sector in the table plane times a height band, so the distance is
+        `hypot(planar distance, height distance)`, and the planar distance is the radial gap when the point's
+        direction lies inside `yaw_deg`, else the distance to the nearer of the two straight edges.
+
+        Args:
+            point: `(x, y)` or `(x, y, z)` in the world frame, metres. A 2-D point ignores the height band.
+
+        Returns:
+            Metres; 0.0 for a point inside the sector (boundaries included).
+
+        Examples:
+            >>> s = Sector(radius=(0.1, 0.2), yaw_deg=(-30, 30), height=(0.0, 0.1))
+            >>> round(s.distance((0.25, 0.0, 0.05)), 6), round(s.distance((0.15, 0.0, 0.13)), 6)
+            (0.05, 0.03)
+        """
+        p = np.asarray(point, dtype=np.float64)
+        dx, dy = float(p[0]) - self.origin[0], float(p[1]) - self.origin[1]
+        r = math.hypot(dx, dy)
+        r_lo, r_hi = self.radius
+        if r > 0.0 and self.yaw_deg[0] <= math.degrees(math.atan2(dy, dx)) <= self.yaw_deg[1]:
+            planar = max(r_lo - r, r - r_hi, 0.0)
+        elif r == 0.0:
+            planar = r_lo
+        else:
+            planar = min(_segment_distance((dx, dy), yaw, r_lo, r_hi) for yaw in self.yaw_deg)
+        vertical = 0.0
+        if p.shape[0] > 2:  # noqa: PLR2004
+            z = float(p[2])
+            vertical = max(self.height[0] - z, z - self.height[1], 0.0)
+        return math.hypot(planar, vertical)
+
     def covers(self, other: Sector) -> bool:
         """Whether `other` lies entirely inside this sector (same origin, every range nested)."""
         return self.origin == other.origin and all(
@@ -170,6 +204,20 @@ class Workspace:
             return "extrapolation"
         return None
 
+    def distance_outside(self, point: npt.ArrayLike) -> float:
+        """How far a point lies outside the `in_distribution` region, in metres (0 inside it).
+
+        Coverage studies bin `extrapolation` episodes by this distance ("how far beyond the demonstrations
+        did the policy still succeed?"); see `Sector.distance` for the exact definition.
+
+        Args:
+            point: `(x, y)` or `(x, y, z)` in the world frame, metres.
+
+        Returns:
+            Metres; 0.0 inside the in-distribution region.
+        """
+        return self.in_distribution.distance(point)
+
     def contains(self, region: Region, point: npt.ArrayLike) -> bool:
         """Whether a point lies in `region`."""
         _check_region(region)
@@ -199,6 +247,13 @@ class Workspace:
         raise RuntimeError(  # pragma: no cover - only a ring that is a vanishing fraction of `outer`
             "Workspace.sample(): no point of the extrapolation ring found; widen `outer`."
         )
+
+
+def _segment_distance(point: tuple[float, float], yaw_deg: float, r_lo: float, r_hi: float) -> float:
+    """Distance from `point` (relative to the axis) to the edge from `r_lo` to `r_hi` along `yaw_deg`."""
+    ux, uy = math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg))
+    along = min(max(point[0] * ux + point[1] * uy, r_lo), r_hi)
+    return math.hypot(point[0] - along * ux, point[1] - along * uy)
 
 
 def _check_region(region: object) -> None:
