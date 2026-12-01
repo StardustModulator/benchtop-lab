@@ -61,7 +61,7 @@ def json_schema(name: str, model: type[VersionedModel]) -> dict[str, Any]:
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": f"{SCHEMA_BASE_URL}{name}.schema.json",
         "$comment": (
-            f"Generated from benchtop_data.models.{model.__name__} "
+            f"Generated from {model.__module__}.{model.__name__} "
             f"(schema_version {schema_version_of(model)}). "
             "Do not edit: run `uv run python -m benchtop_data.schemas`."
         ),

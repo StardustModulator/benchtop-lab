@@ -338,21 +338,22 @@ def test_a_steady_pose_does_not_drift(resting: DoctorDataset) -> None:
     assert steady_drift(_rest(_resting(8)), DoctorConfig().calibration) is None  # too few episodes
 
 
-@pytest.mark.parametrize(("episodes", "limit"), [(10, 0.004), (20, 0.001)])
-def test_null_false_positive_rate_backs_adr_023(episodes: int, limit: float) -> None:
-    """ADR-024: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in ≤ 0.4% of
-    datasets of 10 episodes and ≤ 0.1% from 20. Seeded: 2000 simulated datasets of five arm joints each."""
+@pytest.mark.parametrize(("episodes", "recorded"), [(10, 8), (20, 1)])
+def test_null_false_positive_rate_backs_adr_024(episodes: int, recorded: int) -> None:
+    """ADR-024: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in 8 of 2000
+    datasets of 10 episodes (0.4%) and 1 of 2000 of 20 (0.05%). Seeded: 2000 simulated datasets of five arm
+    joints each, judged by the check's own rule (`CalibrationCheck._within`): the ADR's figures exactly."""
     settings = DoctorConfig().calibration
+    check = CalibrationCheck()
     rng = np.random.default_rng(2026)
     names = tuple(f"joint {k}" for k in range(5))
+    carrier = synthetic_dataset(1, seed=0)  # `_within` reads its id and path only, for the delete command
     claims = 0
     for _ in range(2000):
         poses = rng.uniform(-3.0, 3.0, (episodes, 5))
         rest = RestPoses(STATE, names, tuple(range(episodes)), poses, np.full(5, settings.max_shift_deg), "°")
-        shift = largest_shift(rest, settings)
-        stepped = shift is not None and bool((shift.moved & (shift.z >= settings.min_z)).any())
-        claims += stepped or steady_drift(rest, settings) is not None
-    assert claims / 2000 <= limit
+        claims += bool(check._within(carrier, rest, settings))
+    assert claims == recorded
 
 
 def test_signed_values_are_rounded_before_they_are_signed() -> None:

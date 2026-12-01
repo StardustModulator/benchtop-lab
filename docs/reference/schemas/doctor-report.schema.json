@@ -88,7 +88,7 @@
             "gripper",
             "hand"
           ],
-          "description": "Cameras whose name contains one of these words ride on the arm, so their view moves by design: D13 leaves them out; D14 skips their frame-to-frame exposure and blur and reports their brightness and focus between episodes as notes; D15 reports their frozen frames as notes (a close, plain surface can look still).",
+          "description": "Cameras with a word in their name that starts with one of these (`wristcam`, `leftWrist`, not `secondhand`) ride on the arm, so their view moves by design: D13 leaves them out; D14 skips their frame-to-frame exposure and blur and reports their brightness and focus between episodes as notes; D15 reports their frozen frames as notes (a close, plain surface can look still).",
           "items": {
             "type": "string"
           },

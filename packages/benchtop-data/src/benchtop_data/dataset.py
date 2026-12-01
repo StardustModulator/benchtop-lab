@@ -211,8 +211,9 @@ def load_dataset(
 def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
     """Decode and measure every camera's frames of every episode that the metadata lists in its place.
 
-    LeRobot finds an episode's video by its row in `meta/episodes`, so an episode is measured only when its
-    row there is its episode index. When rows are missing (D1 reports it), the episodes after the gap stay
+    `DatasetView.camera_frames` takes an episode's position among the episodes `meta/episodes` lists (and
+    finds its row there by `episode_index`, in any row order), so an episode is measured only when that
+    position is its episode index. When rows are missing (D1 reports it), the episodes after the gap stay
     without frames (`DoctorDataset.unmeasured`) rather than being given another episode's frames.
 
     Args:
