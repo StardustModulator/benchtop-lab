@@ -61,6 +61,7 @@ __all__ = [
     "ObjectPoseRecord",
     "demo_features",
     "image_key",
+    "object_names",
     "record_episode",
 ]
 
@@ -186,7 +187,7 @@ def demo_features(env: BenchtopEnv, *, video: bool = True) -> tuple[DemoFeature,
     Returns:
         The state, then the object poses (if enabled), the cameras in config order, and the action.
     """
-    joints = tuple(f"{joint}.pos" for joint in JOINT_NAMES)
+    joints = tuple(JOINT_NAMES)  # already LeRobot's `<joint>.pos` names
     features = [DemoFeature(STATE, "float32", (len(joints),), joints)]
     if env.config.environment_state:
         names = tuple(f"{name}.{part}" for name in object_names(env) for part in POSE_COMPONENTS)
