@@ -9,7 +9,8 @@ description: What each dataset doctor check looks for, how serious each finding 
 
 The dataset doctor reads a LeRobot dataset, without changing it, and reports what would hurt a policy trained on
 it: missing features, wrong units, badly timed frames, abandoned episodes, idle stretches, misaligned or jittery
-actions, a chattering gripper, failed demonstrations, identical start poses. Each problem is a
+actions, a chattering gripper, failed demonstrations, identical start poses, a moved or stalling camera, changing
+exposure, stale statistics, a recalibrated arm. Each problem is a
 *finding* with a severity, the evidence, the episodes it affects and a fix. Every finding in a report links to
 its check's section on this page.
 { .lead }
@@ -51,9 +52,8 @@ command that prints and saves it arrives in session S35.
 | **warning** | Likely to hurt training or evaluation. Look before training. | See below |
 | **info** | Worth knowing. | Nothing |
 
-Each check owns a share of the score proportional to its *weight* (D1 and D5: 20; D2, D6 and D9: 15; D3, D4, D7
-and D8: 10; D12: 5), and
-its findings, taken together, decide what fraction of that share it loses, its *penalty* $p_c$:
+Each check owns a share of the score proportional to its *weight* (D1 and D5: 20; D2, D6 and D9: 15; D3, D4, D7,
+D8, D13, D14, D15, D16 and D17: 10; D12: 5), and its findings, taken together, decide what fraction of that share it loses, its *penalty* $p_c$:
 
 - any error: the whole share, $p_c = 1$;
 - otherwise any warning: $p_c = 0.2 + 0.8 \times \text{extent}$, where *extent* is the fraction of episodes
@@ -317,12 +317,123 @@ gripper is left out: starting open every time is normal.
 Benchtop's simulator adds up to ±3° to every joint at reset (`EnvConfig.joint_noise`), which is enough. On a real
 arm, move the leader to a slightly different pose before each recording.
 
+## D13 · Camera stability { #d13 }
+
+A policy learns where things are from the pixels, so a static camera that was bumped, sagged on a loose mount or
+was put back slightly differently after a break shows it a different picture of the same scene. The vision checks
+(D13–D15) need the camera frames, which are slow to decode, so they run only when you ask:
+`diagnose(path, video=True)`. Each frame is reduced at once to a few numbers and a small *background plate* (the
+picture with the moving arm mostly removed), so memory stays flat.
+
+D13 matches each episode's background plate against the first episode's and fits the shift, rotation and zoom
+the background agrees on (at least `camera.min_inliers` = 12 matching features). Episodes whose camera sits
+farther than `camera.max_shift` = 0.02 of the image width (13 px on a 640 px image) from where it is in most
+episodes are reported. Cameras whose name contains one of `camera.arm_mounted` = `wrist, gripper, hand` ride on
+the arm, move by design and are left out.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| The *camera* camera moved | warning | Some episodes' background is shifted, turned or zoomed beyond the tolerance; the fix includes the command that deletes them |
+| The *camera* camera's view changed beyond recognition | warning | Too few background features match at all: the camera points somewhere else |
+| Could not measure where the *camera* camera points | info | Fewer than half of the episodes share enough features with the first (a plain or dark background, or a camera on the arm) |
+
+## D14 · Exposure and blur { #d14 }
+
+Lighting and camera settings change what the policy sees as much as the scene does. Per camera, D14 compares
+each episode's median brightness with most episodes' and looks inside episodes for steps and swings of the
+exposure, measured as the median brightness ratio of each pixel to the previous frame, so an arm moving through
+the picture barely moves it. Sharpness is normalised by brightness, so a darker picture is not mistaken for a
+blurred one. Episodes are compared once there are `exposure.min_episodes` = 3.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| The *camera* camera's brightness changes between episodes | warning | An episode's median brightness differs from most episodes' by more than a factor of `exposure.max_brightness_ratio` = 1.35 |
+| The *camera* camera is too dark / overexposed | warning | The typical frame has more than `exposure.max_clipped` = 50% of its pixels crushed to black or clipped to white |
+| The *camera* camera's brightness jumps | warning | The exposure changes by more than a factor of `exposure.jump_ratio` = 1.2 from one frame to the next |
+| The *camera* camera's exposure hunts | warning | At least `exposure.min_hunt_swings` = 4 swings of a factor of `exposure.hunt_ratio` = 1.1 within `exposure.hunt_window_s` = 2.0 s: an auto-exposure that never settles |
+| The *camera* camera's frames are blurred | warning | More than `exposure.max_blurred_fraction` = 10% of an episode's frames are less sharp than `exposure.blur_ratio` = 40% of the camera's median (motion blur) |
+| The *camera* camera is out of focus | warning | An episode's median sharpness is below `exposure.focus_ratio` = 50% of most episodes' (focus or a dirty lens) |
+
+## D15 · Frozen frames { #d15 }
+
+A recording loop that reads a camera which has not produced a new frame stores the previous one again, and the
+policy sees a still picture while the joints move. A still picture by itself is normal, so D15 calls a frame a
+*copy* only when at most `frozen.max_change` = 0.001 of its pixels changed (by more than 12 of 255 luma levels)
+**while the arm moved**: some joint of `frozen.joints` = `shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos`
+moved at least `frozen.min_speed_deg` = 1.0° since the previous frame (other robots:
+`frozen.relative_speed` = 1% of its range).
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| The *camera* camera stalls | warning | At least `frozen.min_run_frames` = 3 copies in a row while some joint travels `frozen.min_travel_deg` = 2.0° (other robots: `frozen.relative_travel` = 2% of its range) |
+| The *camera* camera repeats frames | warning | More than `frozen.max_fraction` = 10% of the frames taken while the arm moves are copies: the camera delivers fewer frames than the dataset's fps (a 15 fps webcam in a 30 fps recording repeats every other frame) |
+| The *camera* camera does not seem to see the arm | info | Its picture changes in fewer than `frozen.min_response` = 20% of the moving frames, so a copy cannot be told from a still scene; D15 leaves it out |
+
+D15 needs some motion to judge: with fewer than 30 moving frames in the whole dataset it stays quiet.
+
+## D16 · Statistics sanity { #d16 }
+
+Policies normalise their inputs and outputs with the statistics in `meta/stats.json`, not with the data. D16
+recomputes min, max, mean, standard deviation, count and the quantiles from the data and compares. A stored
+min, max or mean may differ by `stats.tolerance` = 0.001 of the component's range, a standard deviation by
+`stats.std_tolerance` = 1% (plus that tolerance). D16 is skipped for a dataset in memory without statistics.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| The statistics are malformed | error | A statistic has the wrong number of values for its feature, or contains NaN or infinity |
+| The dataset has no statistics | warning | `meta/stats.json` is missing or empty |
+| Statistics are missing for some features | warning | The state, action or environment state lacks min, max, mean or std |
+| The statistics do not match the data | warning | Recomputed values disagree beyond the tolerances: episodes were deleted, added or edited afterwards |
+| The quantiles are out of order | warning | q01 … q99 do not rise within min and max |
+| The statistics have no quantiles | info | Only policies that normalise with quantiles (π0.5 and other recent VLAs) need them |
+| Camera statistics are not on the 0 to 1 scale | info | LeRobot stores pixel statistics on 0 to 1; training replaces them with ImageNet's unless `--dataset.use_imagenet_stats false` |
+
+The fix for stale, missing or quantile-less statistics is LeRobot 0.7's
+`lerobot-edit-dataset … --operation.type recompute_stats --operation.overwrite true`, which also writes the
+quantiles (for a local folder the doctor adds `--new_root`, so the folder itself is updated).
+
+## D17 · Calibration fingerprint { #d17 }
+
+Recalibrating an SO-101 moves each joint's zero by a few degrees, so data recorded before and after describe the
+same pose with different numbers, and a policy trained on both learns a blur of the two. D17's signature of a
+calibration is the *rest pose*: where the arm is before it first moves (the median over the frames before any
+arm joint leaves its first value by `calibration.rest_deg` = 1.0°; other robots: `calibration.relative_rest` =
+1% of its range). Operators start from the same pose out of habit, often the folded pose against the end stops.
+
+Within one dataset, D17 looks for **one persistent shift**: the split of the episodes, in recording order, around
+which they disagree most, with at least `calibration.min_episodes` = 5 episodes on each side (so a dataset needs
+10 without a reference). It is reported only if a joint moved by more than `calibration.max_shift_deg` = 2.0°
+(other robots: `calibration.relative_shift` = 2% of its range), 90% of the episodes on each side agree, and the
+shift stands `calibration.min_z` = 5 standard errors clear of how much rest poses vary from episode to episode.
+One odd start is not a recalibration, and starts that vary widely never look like one. The gripper is left out.
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Some episodes start from a shifted rest pose | warning | A persistent shift as above; the smaller side is named, with the joints and their shifts |
+| The rest pose differs from the reference arm's | warning | Given a reference fingerprint, the dataset's median rest pose differs from it beyond the tolerance and its standard error |
+| The reference fingerprint has no joints in common with this dataset | info | The reference was measured on another robot |
+
+To compare later recordings with a dataset you trust, save its fingerprint and pass it to the doctor:
+
+```python
+from pathlib import Path
+from benchtop_data import diagnose, fingerprint, load_dataset
+
+trusted = load_dataset("path/to/trusted_dataset")
+Path("arm.json").write_text(fingerprint(trusted).model_dump_json())
+report = diagnose("path/to/new_dataset", calibration_reference="arm.json")
+```
+
+The file's format is [`calibration-fingerprint.schema.json`](schemas/index.md#calibration-fingerprints).
+Recalibrating the leader shows in the data; recalibrating only the follower does not (it reads the commanded
+values while sitting elsewhere), so keep the calibration files in `~/.cache/huggingface/lerobot/calibration`
+with the dataset.
+
 ## Checks still to come
 
 | Checks | What they catch | Session |
 | --- | --- | --- |
 | D10, D11 | Mixed strategies, workspace coverage | S33 |
-| D13–D17 | Camera drift, exposure and blur, frozen frames, statistics, calibration fingerprint | S34 |
 
 A report lists only the checks that ran, so scores from different versions of the doctor are comparable only when
 the same checks ran; the report's `generator` field says which version wrote it.

@@ -69,7 +69,9 @@ def test_thresholds_and_weights_on_the_page_match_the_code() -> None:
         number = float(value.replace("\N{MINUS SIGN}", "-")) / (100 if percent else 1)
         assert fields[group, name] == pytest.approx(number), f"{group}.{name}"
     for group, name, value in named:
-        assert fields[group, name] == value, f"{group}.{name}"
+        default = fields[group, name]
+        shown = ", ".join(default) if isinstance(default, tuple) else default
+        assert shown == value, f"{group}.{name}"
     weights = {check.id: check.weight for check in REGISTRY}
     by_weight: dict[int, list[str]] = {}
     for check_id, weight in weights.items():
