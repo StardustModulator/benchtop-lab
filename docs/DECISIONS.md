@@ -478,3 +478,45 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   whose code is BSD-2; Cisco's patent licence covers only binaries Cisco distributes, not the copy built into
   PyAV's wheels. Rendered sweeps are local previews and nothing is distributed, but if published videos ever
   matter, `benchtop_core.video.CODECS` can put `mpeg4` (MPEG-4 Part 2) first.
+
+## ADR-023 · The box of `pick_place` and `sort`: a fixed tray, what "in the box" means, and multi-object layouts
+- Status: Accepted — 2026-12-01 (S12)
+- Context: PLAN §6.2–6.4 asks for a box to place cubes in, randomised per episode, and for `sort` to succeed
+  "only for the named cube with all others outside the box" (MILESTONES S12). `ObjectSpec` held one primitive
+  geom per object, `push` used a flat goal circle, and the SO-101 pointing straight down only reaches about 6.5 cm
+  above the table at the far and near edges of its workspace (measured with `DampedLeastSquaresIK`), which bounds
+  how tall a box can be for top-down placing.
+- Decision:
+  - **Shape.** `ObjectSpec(shape="bin", size=(half_x, half_y, half_z, wall))` builds an open-top container: a
+    floor geom with the object's name and four wall geoms `<name>_wall_{px,nx,py,ny}` in one body whose origin is
+    the centre of its outside box. A bin must not be movable: it is a fixture (`movable=False`, `mocap=True` to
+    place it each episode). A movable box could be dragged over a cube, which would "place" it without picking
+    it up. `describe` calls a colliding mocap object a "placed fixture".
+  - **The box.** 8 cm square, 3 cm tall, 4 mm walls and floor (7.2 cm and 2.6 cm inside), dark slate so that no
+    cube colour word names it. Low enough that a top-down carry clears the rim everywhere in the workspaces.
+  - **Placed** (both tasks): the *whole* cube inside the inner walls, from 1 mm below the floor's top (ADR-018
+    slack) to `max_height_m` = 4 cm above it; resting 10 steps; released by the whole arm. The 4 cm ceiling is
+    above the rim because a 3 cm cube on the floor sticks out over a 2.6 cm wall; it still rejects a cube held
+    above the box, one stacked on another cube in the box, one on the rim and one tunnelled through the floor.
+  - **In the box** (`sort`'s other cubes, the per-colour metrics): centre over the inside of the box and either
+    the lowest point below the rim or touching the box or a cube already in the box. The contact clause is what
+    catches a wrong cube stacked on the named one (its bottom is 3 cm up, above the rim). A wrong cube carried
+    over the box touching nothing there is not in it.
+  - **`wrong_object`** is sticky: 1 once any other cube has been in the box during the episode (the grader's
+    `EpisodeMetrics.wrong_object` says "was moved into the box"), and each such step carries the failure flag
+    `wrong_object`. `<colour>_in_box` metrics give the current contents for P6's confusion matrix.
+  - **Drops** are the jaws letting go of the grasped cube in the air *except* over the inside of the box, which
+    is how a cube is put in.
+  - **Layouts.** The box centre and cubes are uniform in the region with yaw-independent gaps (1.5 cm to the box,
+    2 cm between `sort` cubes, measured on half-diagonals). Five objects do not fit in the thin extrapolation
+    ring (a first version took up to seconds per `reset()`), so in `extrapolation` the box and the *named* cube
+    are in the ring and the other `sort` cubes anywhere in the outer sector; `in_distribution` layouts do not
+    depend on which cube is named.
+  - **Language.** `sort` names a cube drawn from the `objects` stream (so a scene and its target depend only on
+    the seed) and words it with the `language` stream from four `train` templates or, with
+    `SortTask(instructions="held_out")`, four paraphrases that use words never seen in training (P6 Distinction).
+    `SortTask(target=...)` fixes the cube for per-instruction evaluation.
+- Consequences: oracle success over seeds 0–199 (MuJoCo 4.0.1): `pick_place` 200/200 in distribution, 199/200 in
+  the ring; `sort` 200/200 in both. `reset()` stays well under 1 ms. The oracle turns the jaws across the
+  cube-to-box line when the box is within 12 cm behind the cube, because the open moving jaw otherwise hits the
+  wall; S18–S19 experts will meet the same constraint.

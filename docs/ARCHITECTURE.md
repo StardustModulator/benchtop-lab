@@ -168,6 +168,10 @@ classDiagram
   `benchtop_sim.grasp` (contact-gated pinch grasp, release), `benchtop_sim.extent` (heights, shapes),
   `benchtop_sim.placement` (regions, containment, the resting window) and `benchtop_sim.stages` (hold
   windows, ordered stages); the definitions are in ADR-018.
+- **Fixtures.** The box of `pick_place` and `sort` is an `ObjectSpec` of shape `"bin"` (a floor and four walls in
+  one body) and a mocap fixture: the task places it each episode and physics never moves it, so a policy cannot
+  drag it over a cube. Placement, "in the box" for the other `sort` cubes, layouts and drops live in
+  `benchtop_sim.tasks._box`; the definitions are in ADR-023.
 - **Task cards.** Each task's docs page is generated at build time (`benchtop_sim.taskdocs`, a marker comment
   rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
 - **Oracles.** `benchtop_sim.oracles` holds privileged, test-only policies that read true state (cube pose,
