@@ -668,7 +668,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      contact, and a flicked cube slides `1/gain` times as far.
   3. **`action_noise` is calibrated against an open-loop grasp.** It adds independent Gaussian noise
      (`sigma` 0.25–0.5°, 0.5–1°, 1–2°; the gripper gets the same jaw angle) to each joint target, from a
-     generator spawned off the episode's `perturbation` stream. The first bands tried (0.5–1°, 1–2°,
+     generator spawned off the episode's `perturbation` stream; a target past a joint limit is clipped to the
+     limit first, so it still jitters (inward only). The first bands tried (0.5–1°, 1–2°,
      2–3.5°) left the test-only `pick_lift` oracle 75% and 5% successful at severities 1 and 3, so
      "mild" was not mild. With the calibrated ladder the oracles of `pick_lift`, `push`, `pick_place` and
      `sort` solve 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3 (a slow test pins it).
@@ -686,5 +687,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   still solve at least 19 of 20 seeds of every object task under `object_mass:3`, `friction:3` and
   `latency:3`, which is consistent with P2's 70% Merit bar under mass and friction. `object_mass` also
   rewrites the camera and light reference poses (`cam_pos0`, ...); images are unaffected because every
-  camera and light is fixed, which a test asserts so that a future tracking camera fails loudly. `Workspace.distance_outside` (exact distance to the
-  in-distribution sector) lets coverage studies bin `extrapolation` episodes by how far out they start.
+  camera and light is fixed, which a test asserts so that a future tracking camera fails loudly.
+  `Workspace.distance_outside` (exact distance to the in-distribution sector) lets coverage studies bin
+  `extrapolation` episodes by how far out they start. `benchtop_grade` keeps its own `PerturbationSpec`
+  and `PERTURBATION_FAMILIES` (it may not import `benchtop_sim`); a cross-package test keeps the family
+  order and every `family:severity` label identical, and the suite runner (S25) converts between the two.
