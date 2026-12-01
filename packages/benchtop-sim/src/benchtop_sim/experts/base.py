@@ -92,14 +92,19 @@ class FSMExpert(ABC):
     def reset(self, obs: Mapping[str, object], info: Mapping[str, object]) -> None:
         """Start an episode from its first observation. Call this after every `env.reset`.
 
+        If planning raises, the expert stays unready: `act` refuses until a later `reset` succeeds, so a
+        caller that skips the episode cannot play the previous episode's plan by mistake.
+
         Args:
             obs: The observation `env.reset` returned.
             info: The info dict `env.reset` returned.
         """
         self.phase = self.start_phase
         self.phase_step = 0
-        self._ready = True
+        # Not ready until planning succeeds: a failed reset must not leave the last episode's plan playing.
+        self._ready = False
         self.on_reset(obs, info)
+        self._ready = True
 
     def act(self, obs: Mapping[str, object], info: Mapping[str, object]) -> Action:
         """The next joint target, shape `(6,)` `float32`, in LeRobot units.

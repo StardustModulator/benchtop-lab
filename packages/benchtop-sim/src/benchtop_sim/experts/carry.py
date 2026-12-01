@@ -16,15 +16,17 @@ to pick and where to put it (`CarryPlan`); the motion is the same for every carr
 
 The waypoints are the ones `PlaceOracle` and `StackOracle` validated (ADR-023, ADR-027), but read from
 `environment_state` instead of the simulator. Durations are in seconds and convert to steps with `fps`, so
-the script lasts as long at any control rate (at 30 fps it is the oracles' step counts).
+the script lasts as long at any control rate. The default `CarryTiming` is `PlaceOracle`'s step counts at
+30 fps; `stack` uses it too, which lowers a little faster than `StackOracle` (ADR-030).
 
-The grasp configuration is solved from the middle of the joint limits (the branch spike A measured; the
-nearest pose to the current arm can flip the wrist), the pre-grasp and the lift from the grasp, and each
-later waypoint from the one before it.
+The grasp configuration is solved from the middle of the joint limits (the top-down grasp ADR-022
+validated; the nearest pose to the current arm can flip the wrist), the pre-grasp and the lift from the
+grasp, and each later waypoint from the one before it.
 """
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from abc import abstractmethod
 from dataclasses import dataclass
@@ -33,9 +35,9 @@ from typing import TYPE_CHECKING, ClassVar, Final
 import numpy as np
 
 from benchtop_sim.experts.base import PlaybackExpert
-from benchtop_sim.experts.frames import tool_down_rotation
+from benchtop_sim.experts.frames import clear_heading, jaw_heading, tool_down_rotation
 from benchtop_sim.experts.gripper import CLOSED, OPEN
-from benchtop_sim.experts.observe import read_agent
+from benchtop_sim.experts.observe import ObservedObject, read_agent
 from benchtop_sim.experts.planner import Trajectory
 from benchtop_sim.kinematics import KinematicChain, arm_lerobot
 
@@ -46,7 +48,7 @@ if TYPE_CHECKING:
 
     FloatArray = npt.NDArray[np.float64]
 
-__all__ = ["CarryExpert", "CarryPlan", "CarryTiming"]
+__all__ = ["CarryExpert", "CarryPlan", "CarryTiming", "onto"]
 
 _UP: Final = np.array([0.0, 0.0, 1.0])
 
@@ -62,7 +64,7 @@ class CarryPlan:
         place_heading: Jaw-axis heading over the destination, radians from world `+x`.
 
     Raises:
-        ValueError: If a coordinate or a heading is not finite.
+        ValueError: If a coordinate or a heading is not a finite number.
     """
 
     pick_xy: tuple[float, float]
@@ -71,17 +73,23 @@ class CarryPlan:
     place_heading: float
 
     def __post_init__(self) -> None:
-        pick = np.asarray(self.pick_xy, dtype=np.float64)
-        place = np.asarray(self.place_xy, dtype=np.float64)
-        headings = np.asarray([self.grasp_heading, self.place_heading], dtype=np.float64)
+        try:
+            pick = np.asarray(self.pick_xy, dtype=np.float64)
+            place = np.asarray(self.place_xy, dtype=np.float64)
+            headings = np.asarray([self.grasp_heading, self.place_heading], dtype=np.float64)
+        except (TypeError, ValueError):
+            pick = place = headings = np.full(1, np.nan)
         shapes_ok = pick.shape == place.shape == (2,)
         if not (shapes_ok and np.all(np.isfinite([*pick, *place])) and np.all(np.isfinite(headings))):
-            raise ValueError(f"CarryPlan needs finite x, y pairs and finite headings; got {self!r}.")
+            raise ValueError(
+                f"CarryPlan needs finite x, y pairs in metres and finite headings in radians; got {self!r}. "
+                "Build it from the poses read_objects(obs, names) returns."
+            )
 
 
 @dataclass(frozen=True, slots=True)
 class CarryTiming:
-    """How long each part of the carry takes, in seconds. The defaults are the oracles' 30 fps steps.
+    """How long each part of the carry takes, in seconds. The defaults are `PlaceOracle`'s 30 fps steps.
 
     Attributes:
         approach: Move from the start pose to the pre-grasp.
@@ -112,6 +120,51 @@ class CarryTiming:
     settle_low: float = 5 / 30
     release: float = 0.5
     retreat: float = 25 / 30
+
+    def __post_init__(self) -> None:
+        for field in dataclasses.fields(self):
+            value: object = getattr(self, field.name)
+            if isinstance(value, bool) or not isinstance(value, int | float) or not 0 < value < math.inf:
+                raise ValueError(
+                    f"CarryTiming: `{field.name}` must be a positive finite duration in seconds, got "
+                    f"{value!r}. Next: CarryTiming({field.name}={field.default:.3g})."
+                )
+
+
+def onto(item: ObservedObject, destination: ObservedObject) -> CarryPlan:
+    """Carry `item` to above `destination`'s centre: the plan of `pick_place`, `sort` and `stack`.
+
+    The grasp takes `item`'s faces nearest the radial direction, or the other pair when `destination` is
+    close behind it along that axis (`clear_heading`); over `destination` the jaws turn to its faces.
+
+    Args:
+        item: Observed pose of the cube to move.
+        destination: Observed pose of the box or the cube to stack on.
+
+    Returns:
+        The plan.
+    """
+    place_xy = (float(destination.position[0]), float(destination.position[1]))
+    return CarryPlan(
+        pick_xy=(float(item.position[0]), float(item.position[1])),
+        grasp_heading=clear_heading(item.yaw, item.position[:2], destination.position[:2]),
+        place_xy=place_xy,
+        place_heading=jaw_heading(destination.yaw, math.atan2(place_xy[1], place_xy[0])),
+    )
+
+
+def expect_objects(expert: CarryExpert, names: tuple[str, ...], task: str) -> None:
+    """Raise unless `expert` was built for `task`'s objects, in scene order.
+
+    Raises:
+        ValueError: If `expert.object_names` is not `names`.
+    """
+    if expert.object_names != names:
+        raise ValueError(
+            f"{type(expert).__name__} expects environment_state to list {names}, the {task!r} scene's "
+            f"objects. Got {expert.object_names}: it was probably built for another task's environment. "
+            f"Next: make_expert(env) on a {task!r} environment built with EnvConfig(environment_state=True)."
+        )
 
 
 class CarryExpert(PlaybackExpert):
@@ -166,18 +219,27 @@ class CarryExpert(PlaybackExpert):
     ) -> None:
         super().__init__(chain, fps=fps, object_names=object_names)
         name = type(self).__name__
-        self.grasp_height_m = _number(name, "grasp_height_m", grasp_height_m, minimum=0.0, strict=True)
-        self.pregrasp_m = _number(name, "pregrasp_m", pregrasp_m, minimum=0.0, strict=True)
-        self.carry_height_m = _number(name, "carry_height_m", carry_height_m, minimum=0.0, strict=True)
-        self.release_height_m = _number(name, "release_height_m", release_height_m, minimum=0.0, strict=True)
-        self.retreat_m = _number(name, "retreat_m", retreat_m, minimum=0.0, strict=False)
+        self.grasp_height_m = _length(name, "grasp_height_m", grasp_height_m)
+        self.pregrasp_m = _length(name, "pregrasp_m", pregrasp_m)
+        self.carry_height_m = _length(name, "carry_height_m", carry_height_m)
+        self.release_height_m = _length(name, "release_height_m", release_height_m)
+        self.retreat_m = _length(name, "retreat_m", retreat_m, allow_zero=True)
         if self.release_height_m > self.carry_height_m:
             raise ValueError(
                 f"{name}: `release_height_m` ({release_height_m}) must not be above `carry_height_m` "
                 f"({carry_height_m}); the cube is lowered to the release height."
             )
         self.timing = timing or CarryTiming()
-        self._steps = {field: self.steps_for(getattr(self.timing, field)) for field in _TIMING_FIELDS}
+        self._steps: dict[str, int] = {}
+        for field in _TIMING_FIELDS:
+            seconds = getattr(self.timing, field)
+            try:
+                self._steps[field] = self.steps_for(seconds)
+            except ValueError as error:
+                raise ValueError(
+                    f"{name}: `timing.{field}` is {seconds} s, shorter than one control step at {self.fps:g} "
+                    f"fps. Next: CarryTiming({field}={1 / self.fps:.3g}) or longer."
+                ) from error
 
     @abstractmethod
     def plan_carry(self, obs: Mapping[str, object], info: Mapping[str, object]) -> CarryPlan:
@@ -222,15 +284,13 @@ class CarryExpert(PlaybackExpert):
         ]
 
 
-_TIMING_FIELDS: Final[tuple[str, ...]] = tuple(CarryTiming.__dataclass_fields__)
+_TIMING_FIELDS: Final[tuple[str, ...]] = tuple(field.name for field in dataclasses.fields(CarryTiming))
 
 
-def _number(owner: str, name: str, value: object, *, minimum: float, strict: bool) -> float:
-    """A finite number above `minimum` (or at it, when not `strict`), rejecting `bool`."""
-    bound = "positive" if strict else "non-negative"
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise ValueError(f"{owner}: `{name}` must be a {bound} finite number, got {value!r}.")
-    number = float(value)
-    if not math.isfinite(number) or number < minimum or (strict and number == minimum):
-        raise ValueError(f"{owner}: `{name}` must be a {bound} finite number, got {value!r}.")
+def _length(owner: str, name: str, value: object, *, allow_zero: bool = False) -> float:
+    """A finite length in metres, positive (or zero when `allow_zero`), rejecting `bool`."""
+    bound = "non-negative" if allow_zero else "positive"
+    number = float(value) if isinstance(value, int | float) and not isinstance(value, bool) else math.nan
+    if not math.isfinite(number) or number < 0 or (number == 0 and not allow_zero):
+        raise ValueError(f"{owner}: `{name}` must be a {bound} finite length in metres, got {value!r}.")
     return number
