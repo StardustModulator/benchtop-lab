@@ -7,6 +7,7 @@ Checks are pure functions of a `DoctorDataset`, so tests build good and broken d
 """
 
 import math
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -104,7 +105,7 @@ class DoctorDataset:
         calibration_reference: The joint-offset signature of a reference dataset recorded with the same arm
             (D17), or `None`.
         unmeasured: Episodes whose camera frames were asked for (`video=True`) but could not be read, because
-            `meta/episodes` does not list them in their place (see D1).
+            `meta/episodes` does not list each of them exactly once (see D1). D13–D15 are then skipped.
     """
 
     source: str
@@ -212,9 +213,10 @@ def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
     """Decode and measure every camera's frames of every episode that the metadata lists in its place.
 
     `DatasetView.camera_frames` takes an episode's position among the episodes `meta/episodes` lists (and
-    finds its row there by `episode_index`, in any row order), so an episode is measured only when that
-    position is its episode index. When rows are missing (D1 reports it), the episodes after the gap stay
-    without frames (`DoctorDataset.unmeasured`) rather than being given another episode's frames.
+    finds its row there by `episode_index`, in any row order), so each episode is measured at the position
+    of the one metadata row with its index, even after a gap in the indices. An episode that `meta/episodes`
+    does not list, or lists more than once (D1 reports both), stays without frames
+    (`DoctorDataset.unmeasured`) rather than being given another episode's frames.
 
     Args:
         view: The open dataset.
@@ -226,21 +228,22 @@ def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
     Raises:
         BenchtopError: If a video cannot be found or decoded.
     """
-    in_place = {info.index for position, info in enumerate(view.episodes) if info.index == position}
+    listed = Counter(info.index for info in view.episodes)
+    position = {info.index: at for at, info in enumerate(view.episodes) if listed[info.index] == 1}
     episodes = []
     unmeasured = []
     for episode in dataset.episodes:
         if not view.camera_keys:
             episodes.append(episode)
             continue
-        if episode.index not in in_place:
+        if episode.index not in position:
             unmeasured.append(episode.index)
             episodes.append(episode)
             continue
         cameras = {}
         for camera in view.camera_keys:
             try:
-                cameras[camera] = measure_frames(view.camera_frames(episode.index, camera))
+                cameras[camera] = measure_frames(view.camera_frames(position[episode.index], camera))
             except ValueError as error:  # no frames, or frames of changing size
                 raise BenchtopError(
                     f"Cannot measure the {camera} frames of episode {episode.index} in {view.source}.",

@@ -228,21 +228,29 @@ def test_failed_episodes_written_by_lerobot_are_found(tmp_path: Path, offline: N
 
 
 class _ResizingView:
-    """Enough of `DatasetView` for `measure_video`: one camera whose frames change size in episode 1."""
+    """Enough of `DatasetView` for `measure_video`: one camera whose frames change size in one episode.
+
+    `camera_frames` takes a position in `episodes`, as `DatasetView.camera_frames` does; `read` records the
+    episode index behind each position it was asked for.
+    """
 
     source = "user/resizing"
     camera_keys = ("observation.images.front",)
 
-    def __init__(self, episodes: tuple[int, ...]) -> None:
+    def __init__(self, episodes: tuple[int, ...], resizing: int | None = 1) -> None:
         from types import SimpleNamespace
 
         self.episodes = tuple(SimpleNamespace(index=index) for index in episodes)
+        self.resizing = resizing
+        self.read: list[int] = []
 
     def camera_frames(
         self, episode: int, camera: str
     ) -> Iterator[np.ndarray[tuple[int, ...], np.dtype[np.uint8]]]:
+        index = self.episodes[episode].index
+        self.read.append(index)
         yield np.zeros((8, 8, 3), np.uint8)
-        yield np.zeros((8, 8, 3) if episode == 0 else (6, 8, 3), np.uint8)
+        yield np.zeros((6, 8, 3) if index == self.resizing else (8, 8, 3), np.uint8)
 
 
 def test_measure_video_explains_frames_that_change_size() -> None:
@@ -263,12 +271,28 @@ def test_measure_video_leaves_episodes_the_metadata_does_not_list() -> None:
     assert measured.unmeasured == (1,)
 
 
-def test_measure_video_never_reads_another_episodes_frames() -> None:
-    """meta/episodes lists 0 and 2 for data episodes 0–2: LeRobot would find episode 2 in row 1, so only
-    episode 0 (in its place) is measured; regression for an IndexError / wrong frames (S34 review)."""
-    measured = measure_video(cast("DatasetView", _ResizingView((0, 2))), synthetic_dataset(3, seed=3))
-    assert [bool(e.cameras) for e in measured.episodes] == [True, False, False]
-    assert measured.unmeasured == (1, 2)
+def test_measure_video_reads_every_listed_episode_after_a_gap() -> None:
+    """meta/episodes lists 0 and 2 for data episodes 0–2: episode 2 sits at position 1 and is read there,
+    never episode 1's or another episode's frames (S34 review and cross-review regressions)."""
+    view = _ResizingView((0, 2), resizing=None)
+    measured = measure_video(cast("DatasetView", view), synthetic_dataset(3, seed=3))
+    assert view.read == [0, 2]
+    assert [bool(e.cameras) for e in measured.episodes] == [True, False, True]
+    assert measured.unmeasured == (1,)
+
+
+def test_measure_video_reads_by_position_when_nothing_is_at_position_zero() -> None:
+    view = _ResizingView((1, 2), resizing=None)
+    measured = measure_video(cast("DatasetView", view), synthetic_dataset(3, seed=3))
+    assert view.read == [1, 2]
+    assert measured.unmeasured == (0,)
+
+
+def test_measure_video_leaves_an_episode_listed_twice_unmeasured() -> None:
+    view = _ResizingView((0, 1, 1), resizing=None)
+    measured = measure_video(cast("DatasetView", view), synthetic_dataset(2, seed=3))
+    assert view.read == [0]
+    assert measured.unmeasured == (1,)
 
 
 def test_vision_checks_say_why_no_frames_were_read() -> None:
@@ -277,8 +301,11 @@ def test_vision_checks_say_why_no_frames_were_read() -> None:
     dataset = synthetic_dataset(3, seed=3)
     camera = FeatureSpec("video", (8, 8, 3), ("height", "width", "channels"))
     dataset = replace(dataset, features={**dataset.features, "observation.images.front": camera})
-    measured = measure_video(cast("DatasetView", _ResizingView((1, 2))), dataset)
-    assert not measured.has_video
+    measured = measure_video(cast("DatasetView", _ResizingView((1, 2), resizing=None)), dataset)
+    assert measured.has_video
+    assert measured.unmeasured == (0,)
     for check in diagnose(measured, only=["D13", "D14", "D15"]).checks:
+        assert check.status == "skipped"
         assert check.skipped_reason is not None
-        assert "meta/episodes does not list the episodes in order (see D1)" in check.skipped_reason
+        assert "the camera frames of episode 0 could not be read" in check.skipped_reason
+        assert "does not list each of them exactly once (see D1)" in check.skipped_reason

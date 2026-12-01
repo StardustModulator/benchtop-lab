@@ -158,7 +158,7 @@ def _gain(previous: Float32Array, current: Float32Array) -> float:
     )
     if usable.mean() < _MIN_GAIN_PIXELS:
         return math.nan
-    ratio = np.log1p(current[usable]) - np.log1p(previous[usable])
+    ratio = np.log(current[usable]) - np.log(previous[usable])  # both >= _GAIN_LOW > 0
     return float(np.median(ratio))
 
 

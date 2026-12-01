@@ -8,6 +8,7 @@ from typing import Final
 import numpy as np
 import numpy.typing as npt
 
+from benchtop_data.checks._text import episode_list
 from benchtop_data.config import CameraConfig
 from benchtop_data.dataset import DoctorDataset, EpisodeData
 from benchtop_data.vision import CameraTrack
@@ -26,10 +27,11 @@ def video_skip_reason(dataset: DoctorDataset) -> str | None:
     """Why a vision check cannot run, or `None` when camera frames were measured."""
     if not dataset.camera_names:
         return "the dataset has no cameras"
-    if not dataset.has_video and dataset.unmeasured:
+    if dataset.unmeasured:
+        # A partial read would let D13–D15 pass on the episodes that were read, so they do not run at all.
         return (
-            "no episode's camera frames could be read: meta/episodes does not list the episodes in order "
-            "(see D1)"
+            f"the camera frames of {episode_list(dataset.unmeasured)} could not be read: meta/episodes does "
+            "not list each of them exactly once (see D1); restore meta/episodes/ from the original recording"
         )
     if not dataset.has_video:
         return NOT_READ
