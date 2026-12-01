@@ -840,3 +840,48 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   data and video files, so a dataset checkpointed every 10 episodes has about one file per 10 episodes per
   stream. `accelerate` (Apache-2.0, LeRobot's `training` extra) joins the dev group for that test. S22 records
   teleop through `DatasetRecorder`; the dataset doctor can read the recording log for seeds and routes.
+
+## ADR-031 · M2 review: every task exported for EnvHub, conventions pinned to the official Space, and four corrections
+- Status: Accepted — 2026-12-02 (S16)
+- Context: S16 closes M2: export all seven tasks, check `pick_place` against LeRobot's official
+  `lerobot/so101-tabletop-mujoco` Space, and review the milestone. The review and the approving cross-reviews of
+  S13 and S15 found statements in accepted ADRs that are wrong or too loose. Accepted ADRs are not edited, so
+  the corrections are recorded here and supersede the named items.
+- Decision:
+  1. **Exporting every task.** `benchtop_sim.envhub.export_all(root, overwrite)` (and `benchtop envs export
+     --all`, `make envhub`) writes `root/<task>` for every task in `TASKS` order, after checking every target
+     first, so a folder `export` would refuse stops the run with nothing written. The exports differ only in
+     `README.md` and `benchtop_export.json`. Every export passes the S08 contract (LeRobot's `make_env`,
+     `lerobot-eval`, `lerobot-record` with the sim robot), parametrized over all tasks in the `slow` suite.
+     Task cards gain a metrics table (`info["metrics"]`), and a test keeps every card free of references to
+     the planning docs.
+  2. **Official Space conventions.** The Space's `env.py` at revision `4f09010` (2026-11-19, Apache-2.0) is
+     recorded as literals in `test_official_space_conventions.py`: `LEROBOT_SIM` (the exported `env.py`
+     declares exactly the Space's dict, lists and all), joints, units, home pose, cameras, image layout,
+     observation and action shapes and dtypes, step length, render metadata and the per-step `is_success`.
+     Intended differences (task, default image size, episode limit, initial-joint noise, action bounds,
+     reward, extra `info` keys, optional `environment_state`) are documented with the options that match the
+     Space in `docs/guides/official-space.md`. **Supersedes part of ADR-012's context:** at revision `4f09010`
+     the Space also shortens the timestep to `1/(fps·substeps)`, so a control step lasts exactly 1/30 s in both
+     and the "4.8 ms instead of 5 ms" difference no longer holds.
+  3. **Route margin (supersedes ADR-027's 1 cm).** `obstacle_place`'s `ROUTE_MARGIN_M` is the cube's
+     half-diagonal, `√2 × 1.5 cm ≈ 2.1 cm`: the farthest any part of the cube reaches from its centre in the
+     table plane at any yaw. With 1 cm, a cube square to the wall crossing 1.1 cm past its end was `left`
+     although it overlapped the wall by 4 mm. The chord slack ADR-027 allowed for is negligible (a 1 cm step on
+     a 5 cm-radius curve cuts inside by 0.25 mm). Tests place the cube at table height inside the margin (it
+     touches the wall: `none`) and just beyond it at 0° and 45° (no contact: the route counts). The test-only
+     `ObstacleOracle` clears the end by 5.5 cm, so its trajectories are unchanged.
+  4. **Wall frame wording (clarifies ADR-027).** `left` is the wall frame's `+v` end, on the arm's left as
+     the cube crosses from the arm's side; it is the world `+y` only for an unturned wall on the `+x` axis.
+     Later tasks and the grader must read routes in the wall's frame, never as world `+y`.
+  5. **`stat.meaninertia` (corrects ADR-028 item 1).** MuJoCo 4.0.1's `mj_step` reads neither
+     `stat.meaninertia` nor `stat.meanmass`: scaling both by 1000 leaves a 300-step `push` rollout bitwise
+     identical with the PGS, CG and Newton solvers. `object_mass` still recomputes them so the perturbed model
+     equals a recompiled one; they do not scale the solver's tolerance.
+  6. **`Sector` at ±180°.** `atan2` puts the `-x` axis at `+180°` or `-180°` by the sign of a zero `y`;
+     `Sector.contains` and `Sector.distance` now treat both as the same direction, so a sector reaching either
+     edge contains that axis and its distance is 0 exactly where `contains` is true (regression tests).
+- Consequences: `obstacle_place` classifies a few more close crossings as `none`; no oracle, expert or
+  recorded number depended on the 1 cm margin. The slow suite gains about four minutes for the per-task
+  contract tests. A newer Space revision is checked by reading its `env.py` and updating the test's literals
+  and the guide together.
