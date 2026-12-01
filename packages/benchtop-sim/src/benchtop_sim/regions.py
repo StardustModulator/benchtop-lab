@@ -119,12 +119,17 @@ class Sector:
         Returns:
             Metres; 0.0 for a point inside the sector (boundaries included).
 
+        Raises:
+            ValueError: If the point has a NaN or infinite coordinate.
+
         Examples:
             >>> s = Sector(radius=(0.1, 0.2), yaw_deg=(-30, 30), height=(0.0, 0.1))
             >>> round(s.distance((0.25, 0.0, 0.05)), 6), round(s.distance((0.15, 0.0, 0.13)), 6)
             (0.05, 0.03)
         """
         p = np.asarray(point, dtype=np.float64)
+        if not np.all(np.isfinite(p)):
+            raise ValueError(f"Sector.distance(): the point must be finite, got {point!r}.")
         dx, dy = float(p[0]) - self.origin[0], float(p[1]) - self.origin[1]
         r = math.hypot(dx, dy)
         r_lo, r_hi = self.radius

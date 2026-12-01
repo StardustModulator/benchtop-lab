@@ -4,37 +4,40 @@
 
 The oracles read true state and follow an open-loop plan per phase, like a hand-written expert. They shrug off
 heavier or lighter cubes, different friction and a few frames of latency (a slow, careful plan), but not
-noisy joint targets, which spoil the millimetre-precise grasp more as the severity grows. These numbers are
-the calibration quoted in `benchtop_sim.perturbations.action_noise` and its decision record.
+noisy joint targets, which spoil the millimetre-precise grasp more as the severity grows. These runs are the
+calibration quoted in `benchtop_sim.perturbations.action_noise` and in its decision record (20 seeds each).
 """
 
 from __future__ import annotations
 
 import functools
+import itertools
 
 import pytest
 
 from benchtop_sim.env import BenchtopEnv, EnvConfig
-from benchtop_sim.oracles import PickLiftOracle
+from benchtop_sim.oracles import PickLiftOracle, PlaceOracle, PushOracle
 from benchtop_sim.perturbations import SEVERITIES, make_perturbation
 from benchtop_sim.tasks import make_task
 
 pytestmark = pytest.mark.slow
 
-SEEDS = range(12)
+SEEDS = range(20)
+ORACLES = {"pick_lift": PickLiftOracle, "push": PushOracle, "pick_place": PlaceOracle, "sort": PlaceOracle}
 
 
 @functools.cache
-def successes(spec: str | None) -> int:
+def successes(task: str, spec: str | None) -> int:
+    """How many of `SEEDS` the task's oracle solves under `spec` (or nominally)."""
     env = BenchtopEnv(
-        make_task("pick_lift"),
+        make_task(task),
         EnvConfig(cameras=()),
         perturbation=None if spec is None else make_perturbation(spec),
     )
     solved = 0
     for seed in SEEDS:
         obs, _ = env.reset(seed=seed)
-        oracle = PickLiftOracle(env)
+        oracle = ORACLES[task](env)
         oracle.reset(obs)
         while True:
             obs, _, terminated, truncated, info = env.step(oracle.act(obs))
@@ -45,14 +48,19 @@ def successes(spec: str | None) -> int:
     return solved
 
 
-@pytest.mark.parametrize("spec", ["object_mass:3", "friction:3", "latency:3"])
-def test_the_pick_lift_oracle_still_succeeds_under_mass_friction_and_latency(spec: str) -> None:
-    assert successes(None) == len(SEEDS)
-    assert successes(spec) >= len(SEEDS) - 1
+@pytest.mark.parametrize(
+    ("task", "spec"), list(itertools.product(ORACLES, ["object_mass:3", "friction:3", "latency:3"]))
+)
+def test_the_oracles_still_succeed_under_mass_friction_and_latency(task: str, spec: str) -> None:
+    assert successes(task, None) == len(SEEDS)
+    assert successes(task, spec) >= len(SEEDS) - 1
 
 
-def test_action_noise_costs_the_oracle_more_success_at_every_severity() -> None:
-    rates = [successes(f"action_noise:{severity}") for severity in SEVERITIES]
-    assert rates[0] >= len(SEEDS) - 1  # mild: about a servo's own jitter
-    assert rates[0] > rates[2]
-    assert rates[2] <= len(SEEDS) * 0.75  # strong: open-loop grasps fail often
+@pytest.mark.parametrize("task", ORACLES)
+def test_action_noise_costs_the_oracles_more_success_at_each_severity(task: str) -> None:
+    """The documented ladder: 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3."""
+    rates = [successes(task, f"action_noise:{severity}") for severity in SEVERITIES]
+    assert rates == sorted(rates, reverse=True), rates
+    assert rates[0] >= 18, rates  # mild: about a servo's own jitter
+    assert 14 <= rates[1] <= 17, rates
+    assert 7 <= rates[2] <= 13, rates  # strong: open-loop grasps fail often

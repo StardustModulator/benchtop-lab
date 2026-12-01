@@ -14,7 +14,8 @@ import itertools
 import math
 import pickle
 import re
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, Any
 
 import mujoco
 import numpy as np
@@ -44,13 +45,14 @@ from benchtop_sim.perturbations.object_mass import DERIVED_FIELDS, OBJECT_MASS_B
 from benchtop_sim.so101 import NUM_JOINTS
 from benchtop_sim.tasks import TASKS, make_task
 from benchtop_sim.testing import changed_model_fields, model_arrays
-from benchtop_sim.units import CTRL_MAX, CTRL_MIN, LEROBOT_MAX, LEROBOT_MIN, ctrl_to_lerobot
+from benchtop_sim.units import CTRL_MAX, CTRL_MIN, LEROBOT_MAX, LEROBOT_MIN, ctrl_to_lerobot, lerobot_to_ctrl
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
 
 NO_JITTER = EnvConfig(cameras=(), camera_jitter_m=0.0)
 JITTER = EnvConfig(cameras=())  # the nominal ±1 cm camera jitter, which mj_setConst must not leak
+CONFIGS = {"no_jitter": NO_JITTER, "jitter": JITTER}
 FAMILIES = [pytest.param(family, id=family.family) for family in PHYSICAL_FAMILIES]
 MODEL_FAMILIES = [pytest.param(family, id=family.family) for family in (ObjectMass, Friction)]
 SET_BY_ENV = {"opt_timestep", "opt.timestep"}  # the env sets the timestep from the fps (ADR-012)
@@ -98,9 +100,33 @@ def gain_of(perturbation: Perturbation) -> float:
 # ------------------------------------------------------------------------------------------ independence
 
 
-@pytest.mark.parametrize("task", TASKS)
-@pytest.mark.parametrize("family", FAMILIES)
-@pytest.mark.parametrize("severity", SEVERITIES)
+def combinations(*, configs: tuple[str, ...] = ("jitter",)) -> list[Any]:
+    """Every task x family x severity (x camera jitter); the full product is `slow` (an env per case).
+
+    The default run keeps the cases that cover the most: severity 3 with jitter, on `reach` (no movable
+    objects), `pick_lift` (one cube) and `sort` (four cubes and a fixed box).
+    """
+    cases = []
+    for task in TASKS:
+        for family in PHYSICAL_FAMILIES:
+            for severity in SEVERITIES:
+                for config in configs:
+                    fast = severity == 3 and config == "jitter" and task in ("reach", "pick_lift", "sort")
+                    cases.append(
+                        pytest.param(
+                            task,
+                            family,
+                            severity,
+                            *([CONFIGS[config]] if len(configs) > 1 else []),
+                            id=f"{task}-{family.family}-{severity}"
+                            + (f"-{config}" if len(configs) > 1 else ""),
+                            marks=() if fast else pytest.mark.slow,
+                        )
+                    )
+    return cases
+
+
+@pytest.mark.parametrize(("task", "family", "severity"), combinations())
 def test_initial_state_and_instruction_are_identical_with_and_without_the_perturbation(
     task: str, family: type[Perturbation], severity: int
 ) -> None:
@@ -110,16 +136,20 @@ def test_initial_state_and_instruction_are_identical_with_and_without_the_pertur
         obs_a, _ = nominal.reset(seed=seed)
         obs_b, _ = perturbed.reset(seed=seed)
         np.testing.assert_array_equal(obs_a["agent_pos"], obs_b["agent_pos"])
-        for name in ("qpos", "qvel", "ctrl", "mocap_pos", "mocap_quat", "xpos"):
+        # Camera and light world poses too: `object_mass` recomputes their `*0` reference fields, which is
+        # harmless only because every camera and light is fixed (asserted below).
+        names = ("qpos", "qvel", "ctrl", "mocap_pos", "mocap_quat", "xpos")
+        for name in (*names, "cam_xpos", "cam_xmat", "light_xpos", "light_xdir"):
             np.testing.assert_array_equal(getattr(nominal.data, name), getattr(perturbed.data, name), name)
         np.testing.assert_array_equal(nominal.model.cam_pos, perturbed.model.cam_pos)  # same camera jitter
         assert nominal.task_description == perturbed.task_description
+    assert np.all(perturbed.model.cam_mode == mujoco.mjtCamLight.mjCAMLIGHT_FIXED)
+    assert np.all(perturbed.model.light_mode == mujoco.mjtCamLight.mjCAMLIGHT_FIXED)
 
 
-@pytest.mark.parametrize("task", TASKS)
-@pytest.mark.parametrize("family", FAMILIES)
-@pytest.mark.parametrize("severity", SEVERITIES)
-@pytest.mark.parametrize("config", [NO_JITTER, JITTER], ids=["no_jitter", "jitter"])
+@pytest.mark.parametrize(
+    ("task", "family", "severity", "config"), combinations(configs=("no_jitter", "jitter"))
+)
 def test_apply_model_writes_only_the_declared_fields(
     task: str, family: type[Perturbation], severity: int, config: EnvConfig
 ) -> None:
@@ -388,8 +418,7 @@ def test_action_noise_needs_a_reset_first() -> None:
         ActionNoise(1).apply_step(np.zeros(NUM_JOINTS))
 
 
-@pytest.mark.parametrize("severity", SEVERITIES)
-def test_action_noise_jitters_the_arm_and_the_jitter_grows_with_severity(severity: int) -> None:
+def test_action_noise_jitters_the_arm_and_the_jitter_grows_with_severity() -> None:
     """Holding still: the nominal arm stays put; with noise it wanders, more at a higher severity."""
     nominal = env_for("reach", None, 1, NO_JITTER)
     nominal.reset(seed=0)
@@ -406,7 +435,7 @@ def test_action_noise_jitters_the_arm_and_the_jitter_grows_with_severity(severit
             env.step(action)
             path.append(ctrl_to_lerobot(env.data.qpos[:NUM_JOINTS]))
         spreads.append(float(np.abs(np.array(path)[10:, :5] - still[:5]).mean()))
-    assert spreads[severity - 1] > 0.02  # degrees: measurable
+    assert min(spreads) > 0.02  # degrees: measurable at every severity
     assert spreads == sorted(spreads)
 
 
@@ -418,13 +447,14 @@ def test_latency_delivers_each_action_k_steps_late_and_holds_until_then(severity
     latency = Latency(severity)
     latency.reset(np.random.default_rng(0))
     assert latency.params == {"delay_steps": LATENCY_STEPS[severity]} == {"delay_steps": severity}
-    hold = np.full(NUM_JOINTS, -1.0)
-    latency._hold = hold.copy()  # what apply_model reads from the episode's initial targets
+    hold = np.array([-1.0, -1.0, -1.0, -1.0, -1.0, 10.0])  # inside every joint limit
+    start = SimpleNamespace(ctrl=lerobot_to_ctrl(hold))  # the only part of MjData apply_model reads
+    latency.apply_model(None, start, np.random.default_rng(0))
     sent = [np.full(NUM_JOINTS, float(t)) for t in range(10)]
     received = [latency.apply_step(action) for action in sent]
     for t, action in enumerate(received):
         expected = hold if t < severity else sent[t - severity]
-        np.testing.assert_array_equal(action, expected)
+        np.testing.assert_allclose(action, expected, rtol=0, atol=1e-12)  # the hold went through radians
 
 
 def test_latency_copies_actions_so_a_reused_buffer_does_not_change_what_arrives() -> None:

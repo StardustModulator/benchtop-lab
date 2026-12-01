@@ -13,9 +13,10 @@ units (0 to 100 for closed to open) is `GRIPPER_UNITS_PER_DEG × sigma` (about 0
 | 2 | 0.5–1.0° | 0.45–0.91 |
 | 3 | 1.0–2.0° | 0.91–1.8 |
 
-Calibration: severity 1 is about the jitter of a hobby servo settling on its target; at severity 3 the tip
-wanders by about a centimetre, enough to spoil an open-loop grasp of a 3 cm cube (the test-only oracles
-succeed on roughly 95–100%, 75% and 35–65% of seeds at severities 1, 2 and 3).
+Calibration: severity 1 is about the jitter of a hobby servo settling on its target, and severity 3 is
+enough to spoil an open-loop grasp of a 3 cm cube. The test-only oracles of `pick_lift`, `push`,
+`pick_place` and `sort` solve 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3 (all 20
+nominally); `tests/test_perturbations_oracles.py` pins these numbers.
 
 The environment clips the noisy targets to the joint limits, as a real servo refuses to go further, so a
 target at a limit is only ever pushed back inside. The noise comes from its own generator, split off the
