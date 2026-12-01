@@ -194,13 +194,13 @@ Template for each entry (newest first):
   in 136 s). The full slow suite on the commit before that fix was 41 passed, 1 skipped (`lerobot-train` needs
   `accelerate`, an existing skip) and 0 failed; the only later code change is the unit conversion, which the
   expert suites cover. ruff, ruff format, mypy --strict, lint-imports and `mkdocs build --strict` were clean on
-  that commit. Render suite not run (no rendering change). After the rebase onto `ab4d138` (docs only: ADR-027),
-  `pre-commit run --from-ref origin/main --to-ref HEAD` and `mkdocs build --strict` passed, and the 200-seed file
-  passed again (`pytest -m slow` on `test_expert_rollouts.py`: 6 passed, 7 deselected, 156 s). The default
-  `pytest --cov` run and the rest of the slow suite were not re-run before the cap.
-- Acceptance: ≥ 95% of 200 seeds in each region for `reach`, `push` and `pick_lift`. Met on the pre-rebase tree;
-  the values above are the record. Short golden seeds (in-distribution 0–2, extrapolation 0–1, each replayed)
-  are in the default suite.
+  that commit. Render suite not run (no rendering change). After the rebase onto `ab4d138` (docs only: ADR-027):
+  `pre-commit run --from-ref origin/main --to-ref HEAD` and `mkdocs build --strict` passed; default pytest
+  3095 passed, 77 deselected, coverage 98.45% (229 s); full slow suite 44 passed, 1 skipped (`lerobot-train`
+  needs `accelerate`), 0 failed (480 s), which includes the 200-seed expert file (6 passed).
+- Acceptance: ≥ 95% of 200 seeds in each region for `reach`, `push` and `pick_lift`. Met again on the rebased
+  tree (the slow suite above); the values above are the record. Short golden seeds (in-distribution 0–2,
+  extrapolation 0–1, each replayed) are in the default suite.
 - Reviewer: one pass, APPROVE, no Must fix. Should fix, done: joint-space moves go through `arm_lerobot`; the
   unreachable push step locks `restarts == 0` (a 40-iteration local solve walks about 2.4 rad, so a 0.5 rad cap
   would reject the correct step). Nits done: `read_agent` returns a copy; the slow-marker note says the PR slow
@@ -209,7 +209,7 @@ Template for each entry (newest first):
   (one control step; the measured 193/200 already matches the oracle's time-limit misses).
 - Next: resume this session at the land step below, then S19 · `pick_place`, `sort`, `stack` experts. S13, S15, S25 and the doctor lane stay in the runner's graph.
 - Blockers: none for the design. The merge did not finish before the wall-clock cap.
-- **Resume from (PARTIAL):** implementation, tests, reviewer and the Claude cross-review of `7b20f74` are done (APPROVE). The rebase onto `ab4d138` is pushed (`3bee2ae` and the commit that carries any later note): S34 keeps ADR-026; the expert record is ADR-027 (ARCHITECTURE and the API anchor match). `pre-commit` across `origin/main..HEAD`, `mkdocs build --strict`, and the 200-seed expert file (6 passed in 156 s) passed after that rebase. Still to run: `pytest -q --cov --cov-fail-under=85` and the rest of the slow suite (S34's tests are now in the tree), then `env -u GH_FORCE_TTY -u CLICOLOR_FORCE -u FORCE_COLOR NO_COLOR=1 /workspace/projects/benchtop-lab-runner/land-pr.sh --branch session/S18-expert-framework`. Do not call `gh pr merge`. `GH_FORCE_TTY=1` makes `gh --json` print ANSI, and `land-pr.sh`'s jq then exits 5. The new head is cross-reviewed again. On a green merge, set this entry to DONE, sessions done to 19/70 (27.1%), M3 to 2/6, and last green `main` to the S18 merge. If S13 landed another ADR first, renumber ADR-027 and fix the API anchor.
+- **Resume from (PARTIAL):** implementation, tests, reviewer and the Claude cross-review of `7b20f74` are done (APPROVE). The rebase onto `ab4d138` is pushed (`3bee2ae` and the commit that carries any later note): S34 keeps ADR-026; the expert record is ADR-027 (ARCHITECTURE and the API anchor match). The local gate on this rebased tree is green: `pre-commit` across `origin/main..HEAD`, `mkdocs build --strict`, default pytest 3095 passed / 77 deselected / 98.45%, slow 44 passed / 1 skipped / 0 failed. `origin/main` was still `ab4d138` at 18:27 IST. Resume is only `env -u GH_FORCE_TTY -u CLICOLOR_FORCE -u FORCE_COLOR NO_COLOR=1 /workspace/projects/benchtop-lab-runner/land-pr.sh --branch session/S18-expert-framework`. Do not call `gh pr merge`. `GH_FORCE_TTY=1` makes `gh --json` print ANSI, and `land-pr.sh`'s jq then exits 5. The new head is cross-reviewed again. On a green merge, set this entry to DONE, sessions done to 19/70 (27.1%), M3 to 2/6, and last green `main` to the S18 merge. If S13 landed another ADR first, renumber ADR-027 and fix the API anchor.
 - Notes for next session:
   - S19 subclasses the same machines. Carry with the tool at or below about 6.5 cm, and turn the jaws off a box
     wall within 12 cm and 45° (ADR-023, S12). `make_expert(env)` needs `EnvConfig(environment_state=True)`.
@@ -224,8 +224,8 @@ Template for each entry (newest first):
   - This lane's Clang CPython re-executes NumPy when coverage starts first (`ndarray.sum` then sees
     `_NoValueType`). A local `.venv` `sitecustomize.py` imports NumPy before coverage. Do not commit a
     `filterwarnings` ignore and do not copy that file into the repo; GitHub's CPython does not need it.
-- Usage: stopped early due to usage limit? no. Stopped for the wall-clock cap (18:34 IST) after this rebase
-  onto `ab4d138` and before the post-rebase gate and `land-pr.sh`.
+- Usage: stopped early due to usage limit? no. Stopped for the wall-clock cap (18:34 IST) after the rebase
+  onto `ab4d138` and a green local gate, before `land-pr.sh`.
 
 ### S15 · Physical perturbations and regions — DONE
 - Date (IST): 2026-12-01 ~11:45–13:40 (lane 3, cut off by the 13:43 box restart), 14:05–14:37 (lane 2,
