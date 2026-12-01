@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Scripted experts solve `reach`, `push` and `pick_lift` from the observation alone.
 
-The short tests run a few fixed seeds in the default CI suite. The 200-seed rates are `@pytest.mark.slow`
-(nightly). Acceptance for S18 is at least 95% of 200 seeds in each region; the slow test records the seeds
-that miss.
+The short tests run a few fixed seeds in the default CI suite. The 200-seed rates are `@pytest.mark.slow`:
+the pull-request slow job and nightly both run that marker, and there is no nightly-only marker. Acceptance
+for S18 is at least 190 of 200 seeds in each region; the slow test records the seeds that miss.
 """
 
 from __future__ import annotations

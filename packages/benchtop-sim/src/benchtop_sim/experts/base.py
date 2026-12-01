@@ -208,7 +208,12 @@ class PlaybackExpert(FSMExpert):
         self._hold = None
 
     def tick(self, obs: Mapping[str, object], info: Mapping[str, object]) -> tuple[FloatArray, str | None]:
-        """Play the next sample, and name the next phase when the segment changes."""
+        """Play the next sample, and name the next phase when the segment changes.
+
+        The sample can already belong to the next segment: `SegmentPlayback` advances before that
+        sample. `FSMExpert.act` still takes the action in the current phase and enters the named phase
+        afterwards, so `on_enter` runs before the following sample, not before this one.
+        """
         del obs, info
         if self.phase == self.hold_phase:
             if self._hold is None:

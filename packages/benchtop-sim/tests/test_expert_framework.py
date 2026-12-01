@@ -47,7 +47,7 @@ from benchtop_sim.experts import (
 from benchtop_sim.experts import gripper as gripper_mod
 from benchtop_sim.experts.gripper import blend_opening, check_opening, measured_opening, sample_blends
 from benchtop_sim.experts.planner import SegmentPlayback
-from benchtop_sim.kinematics import APPROACH_AXIS, arm_radians, so101_chain
+from benchtop_sim.kinematics import APPROACH_AXIS, arm_lerobot, arm_radians, so101_chain
 from benchtop_sim.oracles import top_down_rotation
 from benchtop_sim.so101 import HOME, NUM_JOINTS
 
@@ -127,8 +127,11 @@ def test_tool_down_frames_match_the_oracle_and_the_jaw_picks_a_face() -> None:
 
 
 def test_observations_are_decoded_or_rejected_with_the_next_step() -> None:
-    agent = read_agent({"agent_pos": HOME})
+    raw = np.array(HOME, dtype=np.float64)
+    agent = read_agent({"agent_pos": raw})
     assert agent.shape == (NUM_JOINTS,)
+    agent[0] = 123.0
+    assert raw[0] != pytest.approx(123.0)
     poses = read_objects({"environment_state": [0.2, 0.0, 0.015, 1, 0, 0, 0]}, ("cube",))
     np.testing.assert_allclose(poses["cube"].position, [0.2, 0.0, 0.015])
     with pytest.raises(ExpertError, match="agent_pos"):
@@ -151,8 +154,7 @@ def test_joint_move_eases_in_and_lands_on_the_solved_configuration() -> None:
     first = float(np.linalg.norm(rows[0][:5] - HOME_Q[:5]))
     middle = float(np.linalg.norm(rows[15][:5] - rows[14][:5]))
     assert first < middle
-    np.testing.assert_allclose(rows[-1][:5], np.rad2deg(solved.q), atol=1e-6)
-    assert rows[-1][5] == pytest.approx(OPEN)
+    np.testing.assert_allclose(rows[-1], arm_lerobot(solved.q, OPEN), atol=1e-6)
     assert np.all(np.diff([HOME_Q[5], *[row[5] for row in rows]]) >= -1e-9)
     tip, _rotation = CHAIN.site_pose(arm_radians(rows[-1]))
     assert np.linalg.norm(tip - np.array([0.22, 0.0, 0.08])) < 1e-3
@@ -374,6 +376,13 @@ def test_push_keeps_a_short_inverse_kinematics_step_and_reaims_if_it_may() -> No
     assert nxt is None
     assert action.shape == (6,)
     assert np.all(np.isfinite(action))
+    # Forty local iterations can walk well past 0.5 rad (about 2.4 rad here) without a restart.
+    # The lock is that this stroke never searches other postures: a restart could flip the wrist.
+    assert expert.planner._track.options.restarts == 0
+    expert._tool = np.array([1.5, 0.0, 0.012])
+    expert._action = HOME_Q.copy()
+    repeated, _again = expert._tick_push(far)
+    np.testing.assert_allclose(repeated, action)
 
     expert.phase = "retreat"
     expert._attempts_used = 1
@@ -415,7 +424,7 @@ def test_malformed_plans_name_the_field_and_a_line_that_leaves_the_workspace() -
         planner.interpolate_joints(HOME_Q, np.zeros(4), gripper=OPEN, steps=2)
     solved = planner.solve((0.22, 0.0, 0.08), start_q=arm_radians(HOME_Q))
     linear = planner.interpolate_joints(HOME_Q, solved.q, gripper=OPEN, steps=4, timing="linear")
-    np.testing.assert_allclose(linear.actions[-1][:5], np.rad2deg(solved.q), atol=1e-6)
+    np.testing.assert_allclose(linear.actions[-1], arm_lerobot(solved.q, OPEN), atol=1e-6)
     _tip, rotation = CHAIN.site_pose(solved.q)
     same = planner.interpolate_cartesian(
         solved.lerobot(OPEN),

@@ -57,7 +57,7 @@ def read_agent(obs: Mapping[str, object]) -> FloatArray:
         obs: An observation from `BenchtopEnv.reset` or `step`.
 
     Returns:
-        Shape `(6,)`, LeRobot units.
+        A copy, shape `(6,)`, LeRobot units. Mutating it does not change `obs`.
 
     Raises:
         ExpertError: If `agent_pos` is missing or is not six finite numbers.
@@ -77,7 +77,7 @@ def read_agent(obs: Mapping[str, object]) -> FloatArray:
             f"`agent_pos` must be {NUM_JOINTS} finite joint values (degrees for the arm, gripper 0 to 100); "
             f"got shape {agent.shape}."
         )
-    return agent
+    return agent.copy()
 
 
 def read_objects(obs: Mapping[str, object], names: Sequence[str]) -> dict[str, ObservedObject]:

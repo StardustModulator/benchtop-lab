@@ -341,7 +341,9 @@ class CartesianPlanner:
             joints = start_q + blends[:, None] * (goal - start_q)
         openings = blend_opening(measured_opening(start), opening, count, timing=timing)
         positions, _ = self.chain.fk_batch(joints)
-        return Trajectory(np.column_stack((np.rad2deg(joints), openings)), positions)
+        # `arm_lerobot` is the only radians-to-degrees path (units.py), including if that mapping changes.
+        rows = [arm_lerobot(joints[index], float(openings[index])) for index in range(count)]
+        return Trajectory(np.stack(rows), positions)
 
     def interpolate_cartesian(
         self,
