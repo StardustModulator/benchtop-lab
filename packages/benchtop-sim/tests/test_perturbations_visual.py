@@ -15,7 +15,7 @@ import colorsys
 import functools
 import itertools
 import math
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import mujoco
 import numpy as np
@@ -52,6 +52,9 @@ from benchtop_sim.tasks import TASKS, make_task
 from benchtop_sim.testing import changed_model_fields, model_arrays
 from benchtop_sim.units import LEROBOT_MAX, LEROBOT_MIN
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 NO_JITTER = EnvConfig(cameras=(), camera_jitter_m=0.0)
 FAMILIES = [pytest.param(family, id=family.family) for family in VISUAL_FAMILIES]
 SEEDS = range(40)
@@ -66,6 +69,14 @@ def env_for(task: str, family: type[Perturbation] | None, severity: int, config:
 @functools.lru_cache(maxsize=4)
 def pristine_for(task: str, family: type[Perturbation], severity: int) -> mujoco.MjModel:
     return compile_scene(make_task(task).scene_spec(), family(severity))
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _release_cached_envs() -> Iterator[None]:
+    """Free this module's environments when it is done: the whole suite runs in one process."""
+    yield
+    env_for.cache_clear()
+    pristine_for.cache_clear()
 
 
 def hue_deg(rgb: Any) -> float:

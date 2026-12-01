@@ -14,6 +14,7 @@ import itertools
 import math
 import pickle
 import re
+from typing import TYPE_CHECKING
 
 import mujoco
 import numpy as np
@@ -45,6 +46,9 @@ from benchtop_sim.tasks import TASKS, make_task
 from benchtop_sim.testing import changed_model_fields, model_arrays
 from benchtop_sim.units import CTRL_MAX, CTRL_MIN, LEROBOT_MAX, LEROBOT_MIN, ctrl_to_lerobot
 
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
 NO_JITTER = EnvConfig(cameras=(), camera_jitter_m=0.0)
 JITTER = EnvConfig(cameras=())  # the nominal ±1 cm camera jitter, which mj_setConst must not leak
 FAMILIES = [pytest.param(family, id=family.family) for family in PHYSICAL_FAMILIES]
@@ -52,15 +56,23 @@ MODEL_FAMILIES = [pytest.param(family, id=family.family) for family in (ObjectMa
 SET_BY_ENV = {"opt_timestep", "opt.timestep"}  # the env sets the timestep from the fps (ADR-012)
 
 
-@functools.lru_cache(maxsize=6)  # an env holds a ~45 MB model: keep only a few
+@functools.lru_cache(maxsize=4)  # an env holds ~175 MB (model and data): keep only a few
 def env_for(task: str, family: type[Perturbation] | None, severity: int, config: EnvConfig) -> BenchtopEnv:
     """One environment per combination (scene compiles are slow); every test resets it before use."""
     return BenchtopEnv(make_task(task), config, perturbation=None if family is None else family(severity))
 
 
-@functools.lru_cache(maxsize=2)
+@functools.lru_cache(maxsize=1)
 def pristine_for(task: str) -> mujoco.MjModel:
     return compile_scene(make_task(task).scene_spec())
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _release_cached_envs() -> Iterator[None]:
+    """Free this module's environments when it is done: the whole suite runs in one process."""
+    yield
+    env_for.cache_clear()
+    pristine_for.cache_clear()
 
 
 def random_actions(seed: int, count: int) -> npt.NDArray[np.float64]:
@@ -171,19 +183,25 @@ def test_episodes_are_reproducible_per_seed_and_draws_vary_across_seeds(family: 
 
 
 @pytest.mark.parametrize("family", FAMILIES)
-def test_an_env_with_a_physical_perturbation_pickles_and_resumes_identically(
-    family: type[Perturbation],
-) -> None:
+def test_a_physical_perturbation_pickles_small_and_carries_on_identically(family: type[Perturbation]) -> None:
     env = env_for("pick_lift", family, 3, NO_JITTER)
     env.reset(seed=4)
-    assert len(pickle.dumps(env.perturbation)) < 100_000  # the scratch MjData of `object_mass` is dropped
-    clone = pickle.loads(pickle.dumps(env))  # noqa: S301 (our own object)
-    actions = random_actions(2, 10)
-    for action in actions:
-        env.step(action)
-        clone.step(action)
-    np.testing.assert_array_equal(env.data.qpos, clone.data.qpos)
-    clone.close()
+    original = env.perturbation
+    assert original is not None
+    blob = pickle.dumps(original)
+    assert len(blob) < 100_000  # the scratch MjData of `object_mass` (tens of MB) is not pickled
+    clone = pickle.loads(blob)  # noqa: S301 (our own object)
+    assert dict(clone.params) == dict(original.params)
+    for action in random_actions(2, 10):
+        np.testing.assert_array_equal(clone.apply_step(action), original.apply_step(action))
+    params = dict(original.params)
+    env.perturbation = pickle.loads(blob)  # noqa: S301  (a fresh clone runs the next episode)
+    try:
+        env.reset(seed=5)
+        env.reset(seed=4)
+        assert dict(env.perturbation.params) == params
+    finally:
+        env.perturbation = original
 
 
 # ----------------------------------------------------------------------------------- object_mass, friction
