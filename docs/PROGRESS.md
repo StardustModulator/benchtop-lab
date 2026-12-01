@@ -9,11 +9,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S15 · Physical perturbations and regions** (now unblocked: the `Perturbation` base exists), **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
-| Sessions done | 18 / 70 (S01–S12, S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 25.7% |
-| Estimated sessions remaining | 52 |
-| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Next session | **S13 · `stack` and `obstacle_place`** (task lane), then **S16 · EnvHub exports for all tasks and M2 review** (needs S13 and S15), **S18 · Expert framework**, **S25 · Suite runner** (grader lane; can now name perturbations by `family:severity`) and the next doctor session, as the runner's dependency graph allows |
+| Sessions done | 19 / 70 (S01–S12, S14, S15, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 27.1% |
+| Estimated sessions remaining | 51 |
+| Estimated build time remaining | ~10 five-hour usage windows (51 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~10 windows ≈ 50% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
 | Last green `main` commit | S14 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 4/7 | in progress |
+| M2 Task suite | S10–S16 | 5/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
@@ -153,6 +153,74 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S15 · Physical perturbations and regions — DONE
+- Date (IST): 2026-12-01 13:02–(landing) (lane 3, in parallel with S13 in lane 2, S18 in lane 4 and S34 in lane 1).
+- Branch / PR: `session/S15-physical-perturbations` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **`object_mass`** (`perturbations.object_mass`): one gain `exp(±m)` per episode (×1.2–1.5, ×1.5–2,
+    ×2–3 or the inverse) on the mass and inertia of every free body, then `mj_setConst` on a scratch
+    `MjData` plus `stat.meaninertia`/`stat.meanmass` (which MuJoCo 4.0's `mj_setConst` leaves stale), so the
+    model equals a recompiled scene with those masses (tested; only `stat` rounding differs). The base's
+    `model_fields` may now name scalar settings (`stat.meaninertia`).
+  - **`friction`**: one gain (×1.15–1.3, ×1.3–1.6, ×1.6–2.2 or the inverse) on every geom's and pair's
+    friction, so every contact's friction scales by exactly the gain whichever geom wins.
+  - **`action_noise`**: per-episode `sigma` (0.25–0.5°, 0.5–1°, 1–2°; the gripper's jaw gets the same
+    angle), i.i.d. Gaussian per step from a generator spawned off the `perturbation` stream.
+  - **`latency`**: 1, 2 or 3 control steps; the arm holds its initial targets until the first action
+    arrives; actions are copied on entry (a reused policy buffer cannot change what arrives).
+  - **Registry** (`perturbations.registry`): `FAMILIES` (the eight PLAN families, PLAN order, read-only),
+    `VISUAL_FAMILIES`, `PHYSICAL_FAMILIES`, `PerturbationSpec` (`parse("lighting:2")`, `from_mapping`,
+    `of`, `build`, `str()` round-trips), `make_perturbation(spec)` and `all_specs()`. Malformed specs say
+    what is wrong and suggest the nearest family (`mass:2` → `object_mass`).
+  - **Extrapolation regions**: sampling already existed (S10); this session adds `Sector.distance` and
+    `Workspace.distance_outside` (exact distance to the in-distribution sector, for binning extrapolation
+    episodes by how far out they start) and a cross-task test that every task starts something in the ring
+    in `extrapolation` and everything in-distribution otherwise.
+  - `benchtop_sim.testing.model_arrays`/`changed_model_fields` (moved from the visual test); both
+    perturbation test modules free their cached envs when done (the suite runs in one process).
+  - Docs: API reference sections for the four families, the registry and `benchtop_sim.regions`;
+    ARCHITECTURE "Perturbation application"; **ADR-026** (ADR-025 went to the docs typography change).
+- Acceptance: physical perturbations measurably change dynamics — the same push accelerates a cube
+  `1/gain` as fast (rel. 1e-6); a flicked cube slides `1/gain` as far (5%) and every contact's friction is
+  exactly `gain ×` nominal; action noise has the drawn spread per joint (6%), zero mean, independent joints,
+  and makes a holding arm wander more at each severity; a delayed episode is bitwise the nominal episode with
+  its actions shifted `k` steps. Placement, joint noise, camera jitter and instruction are bitwise identical
+  with and without every physical family; `apply_model` writes only declared fields (with and without camera
+  jitter); no state leaks between episodes; perturbations pickle small (< 100 kB) and carry on identically.
+  The registry round-trips all 24 specs through text, mapping and object.
+- Calibration (test-only oracles, 20 seeds each, `pick_lift`/`push`/`pick_place`/`sort`; pinned by the slow
+  `test_perturbations_oracles.py`): `object_mass:3`, `friction:3`, `latency:3` leave 19–20/20 solved;
+  `action_noise` 1/2/3 leaves 18–20, 14–17 and 7–13 of 20. The first noise bands (0.5–1°, 1–2°, 2–3.5°) left
+  `pick_lift` 15/20 and 1/20 at severities 1 and 3 and were replaced (ADR-026 item 3).
+- Tests: `test_perturbations_physical.py` (248: 92 default, the full task × family × severity × jitter
+  product `slow`), `test_perturbation_registry.py` (38), `test_perturbations_oracles.py` (16, slow),
+  `test_regions.py` (+19: brute-force distance, examples, non-finite points, cross-task regions). GATE_PLACEHOLDER
+- Dependencies added: none.
+- Reviewer (one pass): APPROVE, 0 Must fix, 4 Should fix, 11 nits. Should fix done: the full
+  task × family × severity × jitter product moved to `slow` (the default run was ~60 s slower; it keeps
+  severity 3 with jitter on `reach`, `pick_lift` and `sort`); the initial-state test also compares camera and
+  light world poses and asserts every camera and light is fixed (`object_mass` rewrites their `*0`
+  reference poses); a suite YAML `- lighting: 2` (read as a mapping) gets an explanation; the published
+  calibration is pinned by a slow test over all four object tasks. Nits done: specific hints for empty,
+  spaced, capitalised, zero-padded and non-numeric specs; `VISUAL_FAMILIES` in PLAN order; friction,
+  latency and `ObjectMass` (scratch `MjData` ~15 MB) docstrings; `Sector.distance` refuses non-finite
+  points; noise-spread test runs once; the latency test drives `apply_model` instead of a private field;
+  the oracle ladder checks severity 2; API section retitled. Not done: `ObjectMass` scratch data is not
+  cleared by `BenchtopEnv.close()` (documented instead; env code is shared with other lanes), and the
+  `type: ignore` on `task.workspace` in a test (the `Task` protocol has no `workspace`; a protocol change is
+  out of scope).
+- Blockers: none.
+- Notes for next session:
+  - Suites (S25) should store perturbations as `PerturbationSpec` and build one object per env with
+    `spec.build()` (objects keep per-episode state); `str(spec)` is the report's `perturbation` string.
+  - `make_perturbation` accepts `"family:severity"`, `{family, severity}` or a `PerturbationSpec`;
+    "no perturbation" is `None`, not a spec.
+  - Coverage studies: `task.workspace.distance_outside(pos)` (pass `(x, y)` for flat, on-table sectors
+    when the point is not at the sector's height, e.g. a goal marker at z = 0).
+  - S13's new tasks join every parametrized perturbation and region test automatically once both land.
+  - Tests holding envs must use small `lru_cache`s and clear them at module end (pattern in both
+    perturbation test files); `pytest -n 8` on this 16 GB box OOM-killed workers before that.
 
 ### S14 · Visual perturbations — DONE
 - Date (IST): 2026-12-01 09:08–(landing) (lane 3, in parallel with S12 in lane 1 and S34 in lane 2).
