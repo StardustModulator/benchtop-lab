@@ -188,14 +188,19 @@ def print_exports(results: Sequence[ExportResult], hub_root: str, console: Conso
         f"[muted]{look.number(total)} MB[/muted]",
         soft_wrap=True,
     )
-    table = look.table(("Task", False), ("Files", True), ("Size (MB)", True), ("Folder", False))
+    # The heading names the parent folder; narrow terminals drop the per-task path rather than wrap it.
+    wide = console.width >= NARROW_COLUMNS
+    columns = [("Task", False), ("Files", True), ("Size (MB)", True)]
+    table = look.table(*columns, *([("Folder", False)] if wide else []))
     for result in results:
-        table.add_row(
+        cells: list[str | Text] = [
             Text(result.task, style="accent"),
             str(len(result.files)),
             look.number(result.total_bytes / 1e6),
-            Text(f"{hub_root}/{result.task}"),
-        )
+        ]
+        if wide:
+            cells.append(Text(f"{hub_root}/{result.task}"))
+        table.add_row(*cells)
     console.print(table)
     console.print()
     first = results[0].task if results else "reach"

@@ -345,14 +345,14 @@ def export_task(
     target = out or Path("envhub") / task
     try:
         result = envhub.export(task, target, overwrite=overwrite)
-    except FileExistsError as error:
-        if overwrite:  # the folder holds something other than an unmodified export: never replace it
-            _fail(
-                str(error),
-                cause="Choose another folder.",
-                run=f"benchtop envs export {task} --out envhub/{task}-2",
-            )
+    except envhub.ExportExistsError as error:  # an earlier, unmodified export: --overwrite replaces it
         _fail(str(error), run=f"benchtop envs export {task} --out {target} --overwrite")
+    except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
+        _fail(
+            str(error),
+            cause="Choose another folder.",
+            run=f"benchtop envs export {task} --out envhub/{task}-2",
+        )
     except (NotADirectoryError, ValueError) as error:
         _fail(str(error), run=f"benchtop envs export {task} --out envhub/{task}")
     console = make_console()
@@ -385,15 +385,17 @@ def _export_all(root: Path, *, overwrite: bool) -> None:
 
     try:
         results = envhub.export_all(root, overwrite=overwrite)
-    except FileExistsError as error:
-        if overwrite:  # a task's folder holds something other than an unmodified export: never replace it
-            _fail(
-                str(error), cause="Choose another folder.", run=f"benchtop envs export --all --out {root}-2"
-            )
+    except envhub.ExportExistsError as error:  # earlier, unmodified exports: --overwrite replaces them
         _fail(
-            str(error),
-            cause="Nothing was written.",
+            f"{error} Nothing was written.",
+            cause="The folder holds exports from an earlier run.",
             run=f"benchtop envs export --all --out {root} --overwrite",
+        )
+    except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
+        _fail(
+            f"{error} Nothing was written.",
+            cause="Choose another folder.",
+            run=f"benchtop envs export --all --out {root}-2",
         )
     except (NotADirectoryError, ValueError) as error:
         _fail(str(error), run="benchtop envs export --all --out envhub")

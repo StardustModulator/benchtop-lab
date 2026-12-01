@@ -163,6 +163,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   (S15 nits): `test_perturbations_physical.py` is ~600 lines (split by family); close envs evicted from the
   tests' `lru_cache`s if a later test renders; tighten the severity-table test (gripper `abs=0.06`, only the
   first five numbers of the mass and friction rows are checked).
+- **`reach` contact force (S16 review).** `reach` reports no `max_contact_force`, so an arm that slams the
+  table while reaching is invisible to the grader. Worth adding (as `push` does) when M4 defines the safety
+  rubric; until then the grader treats it as not applicable (ARCHITECTURE "Metric sets").
+- **`benchtop_lab/envs/commands.py` is ~450 lines (S16 review nit).** Move `export`/`verify` and their
+  helpers into `envs/export_cmd.py` when the CLI next grows.
 
 ## Session log
 

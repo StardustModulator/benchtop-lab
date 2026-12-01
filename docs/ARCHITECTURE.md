@@ -180,6 +180,10 @@ classDiagram
   way; which way a cube went around it (`route`) is a pure function of its path in `benchtop_sim.route` (ADR-027).
 - **Task cards.** Each task's docs page is generated at build time (`benchtop_sim.taskdocs`, a marker comment
   rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
+- **Metric sets.** A task reports its own metrics (exactly the keys of `Task.metric_help`) plus the environment's
+  `ENV_METRICS`; tasks differ (`reach` has no `drops` or `max_contact_force`). LeRobot reads a metric that was
+  never reported as 0, so the grader treats a metric missing from a task as not applicable, never as 0, and
+  aggregates only within one task (ADR-029).
 - **Oracles.** `benchtop_sim.oracles` (reach to `sort`) and `benchtop_sim.carry_oracles` (`stack`,
   `obstacle_place`) hold privileged, test-only policies that read true state (cube pose, goal) and prove each
   task solvable on every seed; they read the simulator. The curriculum's experts do not.
