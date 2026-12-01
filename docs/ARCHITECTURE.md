@@ -185,6 +185,13 @@ classDiagram
   `perturbation` stream after the objects are placed. Families that add textures or bodies edit the `MjSpec` once
   per (scene, family, severity) and the compiled variant is cached; per episode they only swap materials or move
   bodies. Step-level perturbations implement `reset()` and `apply_step()` (see PLAN §6.4 and ADR-024).
+  `object_mass` scales the free bodies' masses and inertias and then recomputes what the compiler derives from
+  them (`mj_setConst` on a scratch `MjData`, plus the two statistics it leaves stale), so the model equals a
+  recompiled one; `friction` scales every geom's and pair's coefficients (so every contact's friction scales,
+  whichever geom wins); `action_noise` draws its step noise from a generator spawned off the episode's
+  `perturbation` stream; `latency` queues actions and holds the initial targets until the first one arrives.
+  `benchtop_sim.perturbations.registry` names every family (`FAMILIES`) and parses the `family:severity` specs
+  suites and reports use (`PerturbationSpec`, `make_perturbation`; ADR-027).
 
 ## 4. `benchtop-grade` flow
 
