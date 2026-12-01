@@ -18,8 +18,8 @@ from pathlib import Path
 
 from benchtop_data import checks  # noqa: F401  (registers D1 onwards)
 from benchtop_data.annotations import DatasetAnnotations, EpisodeAnnotation, load_annotations
-from benchtop_data.calibration import CalibrationFingerprint, JointOffset, load_fingerprint
-from benchtop_data.checks.offsets import fingerprint
+from benchtop_data.calibration import CalibrationFingerprint, JointRest, load_fingerprint
+from benchtop_data.checks.calibration import fingerprint
 from benchtop_data.config import DoctorConfig
 from benchtop_data.dataset import DoctorDataset, EpisodeData, from_view, load_dataset, measure_video
 from benchtop_data.models import CheckOutcome, DatasetSummary, DoctorReport, Finding
@@ -43,7 +43,7 @@ __all__ = [
     "EpisodeAnnotation",
     "EpisodeData",
     "Finding",
-    "JointOffset",
+    "JointRest",
     "Severity",
     "__version__",
     "diagnose",
