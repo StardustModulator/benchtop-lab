@@ -13,7 +13,10 @@ of every task object (cube, goal marker, bin) and 2 cm clear of each other, and 
 | --- | --- | --- |
 | 1 | a cylinder | muted: off-white, grey, beige, charcoal or taupe |
 | 2 | a cylinder and a sphere | saturated, ≥ 45° of hue from every task object and each other |
-| 3 | a look-alike of the first task object, a cylinder, a sphere | look-alike: hue 6–15° off; others as 2 |
+| 3 | a look-alike of a task object, a cylinder, a sphere | look-alike: hue 6–15° off; others as 2 |
+
+The look-alike copies the shape, size and (turned) colour of the first movable task object, such as the
+cube to pick; in a scene without one, the first task object if it is a box, sphere or cylinder.
 
 Distractors change only the added bodies' poses and colours; existing geometry, lights, cameras and
 physics are untouched.
@@ -32,12 +35,12 @@ import numpy as np
 from benchtop_sim.builder import MOUNT_SITE, TABLE_GEOM
 from benchtop_sim.perturbations._rotation import axis_angle_quat
 from benchtop_sim.perturbations.base import NAME_PREFIX, Perturbation
-from benchtop_sim.perturbations.textures import hex_colour
+from benchtop_sim.perturbations.textures import free_object_geoms, hex_colour
 from benchtop_sim.scene import FRONT_CAMERA
 
 if TYPE_CHECKING:
     from benchtop_sim.geometry import FloatArray
-    from benchtop_sim.scene import SceneSpec
+    from benchtop_sim.scene import ObjectSpec, SceneSpec
 
 __all__ = ["DISTRACTOR_LEVELS", "Distractors", "distractor_name"]
 
@@ -116,10 +119,10 @@ class Distractors(Perturbation):
 
     def edit_spec(self, spec: mujoco.MjSpec, scene: SceneSpec) -> None:
         """Add one fixed, non-colliding body per slot (posed and coloured at every reset)."""
-        first = scene.objects[0] if scene.objects else None
+        source = _lookalike_source(scene)
         for index, slot in enumerate(self.slots):
-            if slot == "lookalike" and first is not None:
-                shape, size = first.shape, list(first.size)
+            if slot == "lookalike" and source is not None:
+                shape, size = source.shape, list(source.size)
             elif slot == "sphere":
                 shape, size = "sphere", [_SPHERE]
             else:
@@ -159,8 +162,9 @@ class Distractors(Perturbation):
             yaw = float(rng.uniform(-math.pi, math.pi))
             model.body_pos[body][:2] = xy
             model.body_quat[body] = axis_angle_quat(np.array([0.0, 0.0, 1.0]), yaw)
-            if slot == "lookalike" and task_rgbs:
-                rgb = _lookalike(task_rgbs[0], rng)
+            reference = _lookalike_reference(model, objects)
+            if slot == "lookalike" and reference is not None:
+                rgb = _lookalike(reference, rng)
             elif palette == "muted":
                 rgb = np.asarray(_MUTED[int(rng.integers(len(_MUTED)))]) * rng.uniform(0.95, 1.05, size=3)
             else:
@@ -281,6 +285,26 @@ class _Layout:
         if depth <= 0.0:
             return -math.inf
         return min(self.view_tan * depth - abs(float(local[0])), self.view_tan * depth - abs(float(local[1])))
+
+
+def _lookalike_source(scene: SceneSpec) -> ObjectSpec | None:
+    """The object a look-alike copies: the first movable one, else the first if it is a primitive."""
+    movable = [obj for obj in scene.objects if obj.movable]
+    if movable:
+        return movable[0]
+    if scene.objects and scene.objects[0].shape in _GEOM_TYPES:
+        return scene.objects[0]
+    return None
+
+
+def _lookalike_reference(
+    model: mujoco.MjModel, objects: list[tuple[_Circle, FloatArray]]
+) -> FloatArray | None:
+    """Colour of the object `_lookalike_source` picked, found in the compiled model (same order rules)."""
+    movable = free_object_geoms(model)
+    if movable:
+        return np.asarray(model.geom_rgba[movable[0]][:3], dtype=np.float64)
+    return objects[0][1] if objects else None
 
 
 def _hsv(rgb: FloatArray) -> tuple[float, float, float]:

@@ -459,7 +459,8 @@ def test_distractors_sit_on_the_table_in_view_and_clear_of_the_task(
 def test_severity_three_adds_a_lookalike_of_the_first_task_object(task: str) -> None:
     env = env_for(task, Distractors, 3, NO_JITTER)
     model = env.model
-    first = make_task(task).scene_spec().objects[0]
+    objects = make_task(task).scene_spec().objects
+    first = next((obj for obj in objects if obj.movable), objects[0])  # the cube, not the box
     lookalike = _distractor_geoms(model, 3)[0]
     reference = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_GEOM, first.name)
     assert model.geom_type[lookalike] == model.geom_type[reference]
@@ -561,3 +562,22 @@ def test_the_documented_severity_tables_match_the_bands() -> None:
         f"{100 * DISTRACTOR_CLEARANCE_M:g} cm clear of each other",
     ):
         assert claim in text, claim
+
+
+def test_a_lookalike_never_copies_a_box_and_falls_back_to_a_cylinder() -> None:
+    import dataclasses
+
+    scene = make_task("pick_place").scene_spec()
+    tray = next(obj for obj in scene.objects if obj.shape == "bin")
+    cube = next(obj for obj in scene.objects if obj.movable)
+    for objects, expected in (
+        ((tray, cube), mujoco.mjtGeom.mjGEOM_BOX),
+        ((tray,), mujoco.mjtGeom.mjGEOM_CYLINDER),
+    ):
+        variant = dataclasses.replace(scene, objects=objects)
+        model = compile_scene(variant, Distractors(3))
+        data = mujoco.MjData(model)
+        mujoco.mj_forward(model, data)
+        Distractors(3).apply_model(model, data, np.random.default_rng(0))
+        lookalike = _distractor_geoms(model, 3)[0]
+        assert model.geom_type[lookalike] == expected
