@@ -89,7 +89,8 @@ def test_a_recalibration_partway_through_is_found(resting: DoctorDataset) -> Non
         r"shoulder_lift\.pos by \+(3\.[89]|4\.[01])°, elbow_flex\.pos by −(2\.[89]|3\.[01])°", finding.detail
     )
     assert "starts at episode 12 and persists" in finding.detail
-    assert "other 12 episodes'" in finding.detail
+    assert "where the other 12 episodes rest" in finding.detail
+    assert "only the follower" in finding.detail
     assert "delete_episodes" in finding.fix
     assert "lerobot/calibration" in finding.fix
     assert finding.docs_url.endswith("#d17")
@@ -360,3 +361,22 @@ def test_signed_values_are_rounded_before_they_are_signed() -> None:
     assert check._signed(-3.0, "°") == "\N{MINUS SIGN}3°"
     assert check._signed(0.04, "°") == "0°"
     assert check._signed(-0.04, "") == "0"
+
+
+def test_a_reference_of_another_robot_type_is_not_compared(resting: DoctorDataset) -> None:
+    reference = fingerprint(resting).model_copy(update={"robot_type": "so100_follower"})
+    shifted = _recalibrated(resting, range(20), [0.0, 5.0, 0.0, 0.0, 0.0])
+    (finding,) = _findings(replace(shifted, calibration_reference=reference))
+    assert finding.severity is Severity.INFO
+    assert finding.title == "The reference fingerprint is from another robot"
+    assert "so100_follower" in finding.detail
+
+
+def test_a_missing_reading_does_not_lose_the_episode(resting: DoctorDataset) -> None:
+    state = resting.episodes[3].values[STATE].copy()
+    state[0, 1] = np.nan
+    glitched = rest_poses(replace_episode(resting, 3, **{STATE: state}))
+    clean = rest_poses(resting)
+    assert glitched is not None
+    assert clean is not None
+    assert np.allclose(glitched.poses[3], clean.poses[3], atol=0.5)

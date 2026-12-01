@@ -13,7 +13,7 @@ import pytest
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
 from benchtop_data.checks._text import recompute_stats_command
 from benchtop_data.dataset import ACTION, STATE
-from benchtop_data.stats import QUANTILES
+from benchtop_data.stats import QUANTILES, dataset_stats
 from benchtop_data.synthetic import replace_episode, synthetic_dataset
 from benchtop_data.synthetic_video import FRONT, reference_film
 
@@ -78,11 +78,25 @@ def test_statistics_of_data_files_that_are_missing_are_not_called_stale(fresh: D
     assert report.score == 100
 
 
+def test_more_data_than_declared_is_not_called_missing(fresh: DoctorDataset) -> None:
+    """info.json and stats.json describe 9 episodes, but 12 are in the files: extra data, not missing data."""
+    nine = replace(fresh, episodes=fresh.episodes[:9])
+    stats = {
+        name: {**_stats(fresh)[name], **entry} for name, entry in dataset_stats(nine, (STATE, ACTION)).items()
+    }
+    extra = _with(replace(fresh, declared_episodes=9, declared_frames=nine.n_frames), stats)
+    (finding,) = [f for f in _findings(extra) if "other data" in f.title]
+    assert finding.severity is Severity.INFO
+    assert "added or left behind" in finding.detail
+    assert "missing" not in finding.fix
+
+
 def test_a_hub_dataset_is_told_the_recompute_is_local(fresh: DoctorDataset) -> None:
     hub = _with(replace(fresh, repo_id="lab/so101_pick", path=None), {})
     (finding,) = _findings(hub)
     assert "--repo_id lab/so101_pick" in finding.fix
     assert "rewrites only your local copy" in finding.fix
+    assert finding.fix.endswith("--operation.overwrite true")
     assert "local copy" not in _findings(_with(fresh, {}))[0].fix
 
 

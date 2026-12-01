@@ -97,10 +97,14 @@ class FrozenCheck(Check):
         findings: list[Finding] = []
         for camera in dataset.camera_names:
             results: list[_Episode] = []
+            mismatched: list[int] = []
             responsive = moving_total = 0
             for episode, track in tracks(dataset, camera):
                 arm, moving = motion.get(episode.index, (None, None))
-                if arm is None or moving is None or len(moving) != track.n_frames:
+                if arm is None or moving is None:
+                    continue
+                if len(moving) != track.n_frames:
+                    mismatched.append(episode.index)
                     continue
                 copies = np.concatenate([[False], track.change[1:] <= settings.max_change])
                 responsive += int(np.sum(moving & ~copies))
@@ -114,8 +118,10 @@ class FrozenCheck(Check):
                     )
                 )
             label = camera_label(camera)
+            if mismatched:
+                findings.append(self._mismatched(label, mismatched))
             if moving_total < settings.min_moving_frames:
-                if tracks(dataset, camera):
+                if results:
                     findings.append(self._too_still(label, moving_total, settings))
                 continue
             if responsive / moving_total < settings.min_response:
@@ -183,6 +189,17 @@ class FrozenCheck(Check):
             "stalled frame cannot be told from a still scene; frozen frames were not looked for.",
             fix="nothing to do if the camera films only part of the workspace; otherwise check that it "
             "records at all (look at a few frames of its video).",
+        )
+
+    def _mismatched(self, label: str, episodes: list[int]) -> Finding:
+        return self.finding(
+            Severity.INFO,
+            f"The {label} frames and the joint rows disagree",
+            detail=f"In {episode_list(episodes)} the {label} camera has another number of frames than the "
+            "episode has rows of joint positions, so its frames cannot be matched to the arm's motion; "
+            "these episodes were not looked at for frozen frames.",
+            fix="run the doctor's D1 and D2 checks on these episodes; re-record them if frames were dropped.",
+            episodes=episodes,
         )
 
     def _too_still(self, label: str, moving: int, settings: FrozenConfig) -> Finding:
