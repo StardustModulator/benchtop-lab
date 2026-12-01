@@ -16,7 +16,7 @@ recordings with it (`diagnose(..., calibration_reference="arm.json")`):
 ```json
 {
   "schema_version": 1,
-  "source": "mei/so101_pick_cube",
+  "source": "your-name/so101_pick_cube",
   "robot_type": "so_follower",
   "joints": [
     {"name": "shoulder_pan.pos", "rest": 0.4, "spread": 0.3, "episodes": 50},
