@@ -199,9 +199,10 @@ Template for each entry (newest first):
   CLI tests wrapping at 100 columns, fixed: the stage chains are checked on a wide console and the verify
   message is unwrapped, which also removes a pre-existing tmp-path-length flake), coverage 98.5% (`_box.py`,
   `pick_place.py`, `sort.py`, `builder.py` 100%); slow 35 passed, 1 skipped (spike B needs `accelerate`);
-  render 21/21; `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site` clean. After
-  the fixes: targeted runs green and `packages/benchtop-sim` 927 passed; CI re-runs everything on the final
-  head.
+  render 21/21; `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site` clean. Final gate
+  after the fixes (`test-runner`, commit `5b44589`): default 2606/2606, coverage 98.5%; slow 35 passed,
+  1 skipped; render 21/21; `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site`
+  clean.
 - Step rate (state only, median of 5 × 3,000 steps, this box): `push` 4,307/s, `pick_lift` 4,534/s,
   `pick_place` 3,014/s, `sort` 2,147/s (PLAN §6.6 provisional budget ≥ 2,000/s). `sort` measured 1,960/s in
   review; `box_contents` now transforms all four cubes into the box frame at once, the drop check scans
