@@ -811,18 +811,25 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      `action`, `task`) to a sink; it imports no LeRobot. `benchtop_core.compat.DatasetRecorder` is the sink and
      the only writer; `benchtop_lab.demo` connects them. A controller's `ExpertError` ends the episode as the
      `expert_error` outcome with its message, so it is counted and reported, never hidden and never saved.
+     The loop that joins them (seed order, the keep rule) lives in `benchtop_lab` because no lower package may
+     import both `benchtop_sim` and `benchtop_core.compat` (ARCHITECTURE §2); it stays a thin loop.
   2. **Recording log.** `meta/benchtop/recording.json` (`RecordingLog`, schema version 1) holds the settings,
      one JSON object per saved episode (entry `i` is LeRobot episode `i`), the episodes left out, the last
      checkpoint number and a manifest of every dataset file with its size. LeRobot ignores the folder.
-  3. **Checkpoints.** Every `checkpoint_every` tried episodes (default 10), and on any exit including Ctrl-C,
-     the recorder finalizes the dataset, copies the three files LeRobot rewrites in place (`meta/info.json`,
+  3. **Checkpoints.** `create` records checkpoint 0 (the empty dataset). Every `checkpoint_every` tried
+     episodes (default 10), and on any exit including Ctrl-C, the recorder finalizes the dataset, copies the three files LeRobot rewrites in place (`meta/info.json`,
      `meta/stats.json`, `meta/tasks.parquet`) to `meta/benchtop/checkpoint-N/`, writes the log atomically and
-     reopens with `LeRobotDataset.resume`, which appends to new files. A crash therefore loses at most the
-     episodes since the last checkpoint.
+     reopens with `LeRobotDataset.resume`, which appends to new files. A killed process therefore loses at most
+     the episodes since the last checkpoint. An exit while LeRobot is inside `save_episode` (its frames are
+     written before the videos and metadata) does not checkpoint: the half-saved episode stays outside the
+     manifest and the next resume removes it. An advisory lock (`meta/benchtop/.lock`, released by the
+     operating system when the process ends) stops two recorders sharing a folder. Writes are not fsynced, so
+     a power cut is not covered.
   4. **Resume and roll back.** A recording resumes only with the same settings (task, cameras, image size,
      storage, region, success filter, first seed, repo id, `benchtop_sim` version); the target episode count
      may grow. Before reopening, files not in the manifest are deleted and the three metadata files restored;
-     a checkpointed file that is missing or changed size is an error, not a guess.
+     a checkpointed file that is missing or changed size is an error, not a guess. A dataset without
+     `meta/info.json` is never reopened, because LeRobot would then look for it on the Hugging Face Hub.
   5. **Seeds.** Episode `k` uses train seed `first_seed + k` whether it was saved or left out, so the same
      command gives the same dataset and a resume continues with the next seed. Only successes are saved by
      default; `--keep-failures` also saves time-outs. Cameras default to `front` and `wrist` at 128 by 128 as

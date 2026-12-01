@@ -4,8 +4,11 @@
 
 from __future__ import annotations
 
+import doctest
+import gc
 import json
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -15,8 +18,8 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 import pytest
 
-from benchtop_core.compat import DatasetRecorder, FeatureSpec, RecordingLog, open_dataset
-from benchtop_core.compat._recorder import LOG_FILE, _quiet
+from benchtop_core.compat import DatasetRecorder, FeatureSpec, RecordingLog, _recorder, open_dataset
+from benchtop_core.compat._recorder_files import LOG_FILE, quiet, reopen
 from benchtop_core.errors import BenchtopError
 
 if TYPE_CHECKING:
@@ -287,14 +290,14 @@ def test_quiet_restores_logging_and_environment(monkeypatch: pytest.MonkeyPatch)
 
     monkeypatch.delenv("SVT_LOG", raising=False)
     before = av.logging.get_level()
-    with _quiet():
+    with quiet():
         assert os.environ["SVT_LOG"] == "1"
         assert not hf_logging.is_progress_bar_enabled()
     assert "SVT_LOG" not in os.environ
     assert av.logging.get_level() == before
     assert hf_logging.is_progress_bar_enabled()
     monkeypatch.setenv("SVT_LOG", "3")
-    with _quiet():
+    with quiet():
         assert os.environ["SVT_LOG"] == "3"
     assert os.environ["SVT_LOG"] == "3"
 
@@ -303,3 +306,90 @@ def test_recording_log_schema_is_versioned() -> None:
     log = RecordingLog(repo_id="local/x", config={})
     assert log.schema_version == 1
     assert RecordingLog.model_validate_json(log.model_dump_json()) == log
+
+
+_EARLY_CRASH = textwrap.dedent(
+    """
+    import os, sys
+    from pathlib import Path
+    sys.path.insert(0, sys.argv[2])
+    import test_recorder as t
+    rec = t._create(Path(sys.argv[1]))
+    t._episode(rec, 0)          # saved, but no checkpoint yet
+    os._exit(3)
+    """
+)
+
+
+def test_a_crash_before_the_first_checkpoint_rolls_back_to_the_empty_dataset(root: Path) -> None:
+    here = str(Path(__file__).parent)
+    env = {**os.environ, "HF_HUB_OFFLINE": "1"}
+    proc = subprocess.run(
+        [sys.executable, "-c", _EARLY_CRASH, str(root), here],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 3, proc.stderr[-2000:]
+    with DatasetRecorder.resume(root, config=CONFIG) as rec:
+        assert rec.num_episodes == 0
+        _episode(rec, 7)
+    assert _states(root) == [700.0, 701.0, 702.0, 703.0]
+    assert [ep["seed"] for ep in DatasetRecorder.read_log(root).episodes] == [7]
+
+
+def test_an_interrupted_save_is_never_checkpointed(root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    rec = _create(root)
+    _episode(rec, 0)
+    rec.checkpoint()
+
+    def interrupted(*args: Any, **kwargs: Any) -> None:
+        raise KeyboardInterrupt
+
+    # LeRobot has written the frames when it updates the metadata; stop it there.
+    monkeypatch.setattr(rec._dataset.meta, "save_episode", interrupted)
+    with pytest.raises(KeyboardInterrupt), rec:
+        _episode(rec, 1)
+    assert DatasetRecorder.read_log(root).checkpoint == 1
+    del rec
+    gc.collect()
+    with DatasetRecorder.resume(root, config=CONFIG) as resumed:
+        assert resumed.num_episodes == 1
+        _episode(resumed, 2)
+    assert _states(root) == [100 * e + s for e in (0, 2) for s in range(4)]
+    assert [ep["seed"] for ep in DatasetRecorder.read_log(root).episodes] == [0, 2]
+
+
+def test_two_recorders_cannot_share_a_folder(root: Path) -> None:
+    first = _create(root)
+    with pytest.raises(BenchtopError, match="Another recording is writing"):
+        DatasetRecorder.resume(root, config=CONFIG)
+    first.close()
+    with DatasetRecorder.resume(root, config=CONFIG) as second:
+        assert second.num_episodes == 0
+
+
+def test_resume_needs_the_checkpoint_backup(root: Path) -> None:
+    with _create(root) as rec:
+        _episode(rec, 0)
+    shutil.rmtree(root / "meta" / "benchtop" / "checkpoint-1")
+    with pytest.raises(BenchtopError, match="no backup for its checkpoint 1"):
+        DatasetRecorder.resume(root, config=CONFIG)
+
+
+def test_reopen_never_falls_back_to_the_hub(root: Path) -> None:
+    with _create(root) as rec:
+        _episode(rec, 0)
+    (root / "meta" / "info.json").unlink()
+    with pytest.raises(BenchtopError, match=r"no meta/info\.json"):
+        reopen(root, "local/test")
+    (root / "meta" / "info.json").write_text("{}")
+    with pytest.raises(BenchtopError, match="could not reopen"):
+        reopen(root, "local/test")
+
+
+def test_docstring_example_runs() -> None:
+    result = doctest.testmod(_recorder, optionflags=doctest.ELLIPSIS, verbose=False)
+    assert result.attempted > 0
+    assert result.failed == 0

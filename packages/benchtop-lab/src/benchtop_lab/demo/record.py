@@ -182,10 +182,14 @@ def open_recorder(settings: DemoSettings, root: Path) -> DatasetRecorder:
     try:
         features = demo_features(env, video=settings.video)
         make_expert(env)
+        # Render once now (cameras open lazily), so a machine without offscreen OpenGL fails before a dataset
+        # folder exists rather than leaving an empty recording behind.
+        env.reset(seed=settings.first_seed)
     except ExpertError as exc:
+        detail = str(exc).split(" Next:", 1)[0]
         raise BenchtopError(
             f"There is no scripted expert for {settings.task!r} yet.",
-            cause=str(exc),
+            cause=detail,
             fix="record a task that has one, e.g. benchtop demo pick_lift",
         ) from exc
     finally:

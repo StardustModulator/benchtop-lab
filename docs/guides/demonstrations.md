@@ -118,8 +118,10 @@ benchtop demo · pick_lift
 
 A resume must use the same settings (task, cameras, image size, storage, region, filter, first seed); if they
 differ, `benchtop demo` stops and names the setting that changed. Every 10 episodes (`--checkpoint-every`) the
-dataset is made durable, so even a crash or a power cut loses at most the episodes since then: the next run
-removes the unfinished files and carries on.
+dataset is checkpointed, so even if the process is killed (a closed terminal, a dropped SSH session) you lose
+at most the episodes since then: the next run removes the unfinished files and carries on. Only one command
+can record into a folder at a time; a second one stops with an error instead of touching the first one's
+files.
 
 ## Train a policy on it
 
@@ -130,8 +132,9 @@ The summary ends with a `lerobot-train` command for ACT on the CPU. It trains wi
   for you.
 - ACT starts from an ImageNet-trained ResNet-18, which `lerobot-train` downloads once. Offline, add
   `--policy.pretrained_backbone_weights=null` to train the backbone from scratch.
+- `lerobot-train` refuses an `--output_dir` that already exists, so give a second run a new one.
 
 `lerobot-train` needs the `accelerate` package (LeRobot's `training` extra); the source install's
 `uv sync --all-groups` includes it.
-Our test suite records a two-camera `reach` dataset with `benchtop demo` and trains ACT on it for 10 steps with
-exactly this command on every pull request.
+Our test suite records a two-camera `reach` dataset with `benchtop demo` and runs this command on it on every
+pull request, with a tiny ACT, no pretrained backbone and 10 steps.

@@ -159,7 +159,8 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         result = _run(settings, root, console, quiet=json_output)
     except KeyboardInterrupt:
         _fail(
-            "Interrupted. The episodes saved so far are kept.",
+            "Interrupted.",
+            cause=_kept_after_interrupt(root),
             fix=f"resume with: {again}",
             code=130,
         )
@@ -180,7 +181,13 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
             f"Only {result.saved} of {_count(settings.episodes, 'episode')} were saved after "
             f"{_count(result.tried, 'seed')}.",
             cause="the expert failed on too many seeds of this task and region.",
-            fix=f"rerun with --max-attempts {2 * settings.attempts_cap} (the default region is easier).",
+            fix=f"rerun with --max-attempts {2 * settings.attempts_cap}"
+            + (
+                ""
+                if settings.region == "in_distribution"
+                else ", or use the default region (in_distribution)"
+            )
+            + ".",
         )
 
 
@@ -222,6 +229,21 @@ def _run(settings: DemoSettings, root: Path, console: Console, *, quiet: bool) -
             progress.update(bar, completed=result.saved, note=f"{note} · {left_out} left out")
 
         return record_demos(settings, root, on_start=started, on_episode=finished)
+
+
+def _kept_after_interrupt(root: Path) -> str:
+    """What survived Ctrl-C, read back from the recording log (the durable state on disk)."""
+    from benchtop_core.compat import DatasetRecorder  # noqa: PLC0415
+    from benchtop_core.errors import BenchtopError  # noqa: PLC0415
+
+    try:
+        saved = len(DatasetRecorder.read_log(root).episodes)
+    except BenchtopError:
+        return "No episode was saved yet."
+    return (
+        f"The dataset keeps {_count(saved, 'saved episode')}; an episode being recorded or written when you "
+        "pressed Ctrl-C is dropped, and the next run continues from there."
+    )
 
 
 def _print_rows(console: Console, rows: list[tuple[str, str]]) -> None:
