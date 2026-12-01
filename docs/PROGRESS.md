@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S16 · Task suite review** (closes M2), **S18 · Expert framework** (PR 27, cross-review approved), **S25 · Suite runner** (grader lane; perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`) and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 21 / 70 (S01–S15, S17, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 30.0% |
-| Estimated sessions remaining | 49 |
-| Estimated build time remaining | ~10 five-hour usage windows (49 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~10 windows ≈ 50% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S15 merge (PR #26), rebase-merged by `land-pr.sh` once CI is green; before it S13 (PR #25, `863172a`) |
+| Next session | **S16 · Task suite review** (closes M2), **S19 · `pick_place`, `sort`, `stack` experts**, **S21 · `benchtop demo` → LeRobotDataset v3** (critical path; needs S18 and S03), **S25 · Suite runner**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 22 / 70 (S01–S15, S17, S18, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 31.4% |
+| Estimated sessions remaining | 48 |
+| Estimated build time remaining | ~10 five-hour usage windows (48 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S18 merge, rebase-merged by `land-pr.sh` once CI is green (onto S15 PR #26 at `73f0c34`; before that S13 PR #25 at `863172a`) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 6/7 | in progress |
-| M3 Experts and demos | S17–S22 | 1/6 | in progress |
+| M3 Experts and demos | S17–S22 | 2/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -48,6 +48,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D6 | Contact email for conduct/security reports (optional) | S70 |
 
 ## Ideas and follow-ups (not in the current plan)
+
+- **Expert robustness before S19/S20 (S18 cross-review, not blocking the ≥ 95% bar).** On `push`, a mid-episode `PlanError` from a re-aim or retreat still escapes `act` (seeds 0–199 never hit it). The 2 cm / 20° usable IK tolerance also applies to position-only solves, so a `reach` miss of that size executes instead of raising. `push` and `pick_lift` step counts are fixed numbers, not `steps_for` durations, so they assume 30 fps. The planner docstring still says `solve` stays on the strict IK tolerance. Fix these without changing the recorded 200-seed results, and re-measure if a timing change can move a miss.
 
 - **Task cards: non-breaking spaces in prose (from S12 review).** Docstring prose renders "3 cm", "20 g" with
   ordinary spaces; `taskdocs` could insert U+00A0 between a number and a unit when it builds a card, so every
@@ -174,17 +176,17 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S18 · Expert framework; `reach`, `push`, `pick_lift` experts — PARTIAL
-- Date (IST): 2026-12-01 14:04–18:08 (lane 4, resumed `session/S18-expert-framework`; in parallel with S13 and S34). Wall-clock cap is 18:34 IST.
-- Branch / PR: `session/S18-expert-framework`, PR #27 (open, not merged). Rebased locally onto `main` `ab4d138`.
+### S18 · Expert framework; `reach`, `push`, `pick_lift` experts — DONE
+- Date (IST): 2026-12-01 14:04–landing (lane 4, resumed `session/S18-expert-framework`; in parallel with S13 and S15). The 18:34 cap stopped the previous run after a green gate; this run rebases onto S15 at `73f0c34` (S13 at `863172a` landed earlier) and lands PR #27.
+- Branch / PR: `session/S18-expert-framework` → PR #27, rebase-merged by `land-pr.sh` once CI is green (ADR-008). Parent of the branch is `73f0c34`.
 - Done:
   - `benchtop_sim.experts`: `FSMExpert` (`reset` / `act` → `float32[6]`), `PlaybackExpert` (open-loop script),
     `CartesianPlanner` (joint-space minimum-jerk, straight Cartesian tracking, and a restart-free `local_step`),
     gripper blends (`OPEN` 50, `CLOSED` 0). `make_expert(env)` builds `ReachExpert`, `PushExpert` and
-    `PickLiftExpert`. They read only `agent_pos` and `environment_state` (ADR-027); they do not read the simulator.
+    `PickLiftExpert`. They read only `agent_pos` and `environment_state` (ADR-029); they do not read the simulator.
   - A waypoint solve within 2 cm and 20° is usable, which is how the oracles treat a straight-down wrist at the
     bench edge. Tracking a line stays on the 2 mm tolerance. Joint targets go through `arm_lerobot`.
-  - Docs: ADR-027 (S34 took ADR-026), ARCHITECTURE §3, and the API page's experts section (members list, 30&nbsp;fps).
+  - Docs: ADR-029 (S34 took ADR-026, S13 took ADR-027, S15 took ADR-028), ARCHITECTURE §3, and the API page's experts section (members list, 30&nbsp;fps).
 - Measured (MuJoCo 4.0.1, seeds 0–199, floor ≥ 190/200): `reach` 200/200 in distribution and 199/200 in the
   extrapolation ring (seed 153); `push` 198/200 in distribution (seeds 83 and 130) and 193/200 in the ring
   (seeds 31, 64, 81, 131, 157, 161 and 178); `pick_lift` 200/200 in both. `push` in the ring matches
@@ -194,10 +196,19 @@ Template for each entry (newest first):
   in 136 s). The full slow suite on the commit before that fix was 41 passed, 1 skipped (`lerobot-train` needs
   `accelerate`, an existing skip) and 0 failed; the only later code change is the unit conversion, which the
   expert suites cover. ruff, ruff format, mypy --strict, lint-imports and `mkdocs build --strict` were clean on
-  that commit. Render suite not run (no rendering change). After the rebase onto `ab4d138` (docs only: ADR-027):
+  that commit. Render suite not run (no rendering change). After the rebase onto `ab4d138` (docs only: the expert record, then numbered ADR-028):
   `pre-commit run --from-ref origin/main --to-ref HEAD` and `mkdocs build --strict` passed; default pytest
   3095 passed, 77 deselected, coverage 98.45% (229 s); full slow suite 44 passed, 1 skipped (`lerobot-train`
   needs `accelerate`), 0 failed (480 s), which includes the 200-seed expert file (6 passed).
+  Replayed onto `fd96a64` with no expert-code change: that commit only adds the already-merged D1
+  duplicate-listings tests. Rebased onto S13 (`863172a`): the conflict was exports, the API page and
+  these docs. Expert behaviour is unchanged. Full gate on that tree: ruff check, ruff format (332 files),
+  mypy (266 source files), lint-imports (4 kept, 0 broken), default pytest 3313 passed, 87 deselected,
+  coverage 98.54% (262.93 s), slow suite 54 passed, 1 skipped (`lerobot-train` needs `accelerate`),
+  3345 deselected (819.11 s), `mkdocs build --strict` (15.59 s). Render suite not run. Rebased again onto
+  S15 (`73f0c34`): S15 kept ADR-028 (physical perturbations), so this record is ADR-029. The conflict was
+  the decision number and this status table. Expert behaviour is unchanged. CI on the landed head is the
+  combined-tree gate.
 - Acceptance: ≥ 95% of 200 seeds in each region for `reach`, `push` and `pick_lift`. Met again on the rebased
   tree (the slow suite above); the values above are the record. Short golden seeds (in-distribution 0–2,
   extrapolation 0–1, each replayed) are in the default suite.
@@ -207,9 +218,9 @@ Template for each entry (newest first):
   job and nightly both run it; `PlaybackExpert.tick` documents that the phase lags the sample by one step.
   Declined: splitting `planner.py` (one planner, still reviewable) and retreating on the same step as the oracle
   (one control step; the measured 193/200 already matches the oracle's time-limit misses).
-- Next: resume this session at the land step below, then S19 · `pick_place`, `sort`, `stack` experts. S13, S15, S25 and the doctor lane stay in the runner's graph.
-- Blockers: none for the design. The merge did not finish before the wall-clock cap.
-- **Resume from (PARTIAL):** implementation, tests, reviewer and the Claude cross-review of `7b20f74` are done (APPROVE). The rebase onto `ab4d138` is pushed (`3bee2ae` and the commit that carries any later note): S34 keeps ADR-026; the expert record is ADR-027 (ARCHITECTURE and the API anchor match). The local gate on this rebased tree is green: `pre-commit` across `origin/main..HEAD`, `mkdocs build --strict`, default pytest 3095 passed / 77 deselected / 98.45%, slow 44 passed / 1 skipped / 0 failed. `origin/main` was still `ab4d138` at 18:27 IST. Resume is only `env -u GH_FORCE_TTY -u CLICOLOR_FORCE -u FORCE_COLOR NO_COLOR=1 /workspace/projects/benchtop-lab-runner/land-pr.sh --branch session/S18-expert-framework`. Do not call `gh pr merge`. `GH_FORCE_TTY=1` makes `gh --json` print ANSI, and `land-pr.sh`'s jq then exits 5. The new head is cross-reviewed again. On a green merge, set this entry to DONE, sessions done to 19/70 (27.1%), M3 to 2/6, and last green `main` to the S18 merge. If S13 landed another ADR first, renumber ADR-027 and fix the API anchor.
+- Next: S19 · `pick_place`, `sort`, `stack` experts and S21 · `benchtop demo` → LeRobotDataset v3 (critical path; S03 and S18 are on main after this merge). S16 (closes M2) and S25 (needs S23, S18 and S15) are unblocked.
+- Blockers: none. S34 is counted in the table because the parent landed PR #23 at `ab4d138`; the S34 log entry below still says PARTIAL, which is the text that merged.
+- Cross-review: Claude APPROVE on `ac5655a684b5` (no Must fix). `land-pr.sh` reviews this head again. Deferred should-fixes are in Ideas (a mid-episode `PlanError` on `push` still escapes `act`; the loose IK tolerance also covers position-only solves; `push` and `pick_lift` use fixed step counts).
 - Notes for next session:
   - S19 subclasses the same machines. Carry with the tool at or below about 6.5 cm, and turn the jaws off a box
     wall within 12 cm and 45° (ADR-023, S12). `make_expert(env)` needs `EnvConfig(environment_state=True)`.
@@ -220,12 +231,12 @@ Template for each entry (newest first):
     (the nearest pose to the current arm can flip the wrist). Check the usable tolerance, not only `converged`:
     a straight-down wrist at the bench edge stops up to about 2 cm / 20° short and is still the configuration
     the oracles execute.
-  - S34 landed ADR-026, so this record is ADR-027. If S13 lands another ADR first, renumber again and fix the API anchor.
+  - S34 kept ADR-026, S13 took ADR-027 and S15 took ADR-028, so this record is ADR-029. The API anchor is `docs/reference/api/benchtop_sim.md` (`#adr-029-scripted-experts-read-the-policy-observation-and-track-cartesian-waypoints`).
+  - S21 calls `make_expert`. Do not catch `PlanError` inside the experts in a way that hides a bad script; the deferred push re-aim catch is only for a cube the arm cannot reach mid-episode.
   - This lane's Clang CPython re-executes NumPy when coverage starts first (`ndarray.sum` then sees
     `_NoValueType`). A local `.venv` `sitecustomize.py` imports NumPy before coverage. Do not commit a
     `filterwarnings` ignore and do not copy that file into the repo; GitHub's CPython does not need it.
-- Usage: stopped early due to usage limit? no. Stopped for the wall-clock cap (18:34 IST) after the rebase
-  onto `ab4d138` and a green local gate, before `land-pr.sh`.
+- Usage: stopped early due to usage limit? no. The previous run stopped for the wall-clock cap (18:34 IST). This run finishes the land.
 
 ### S15 · Physical perturbations and regions — DONE
 - Date (IST): 2026-12-01 ~11:45–13:40 (lane 3, cut off by the 13:43 box restart), 14:05–14:37 (lane 2,
