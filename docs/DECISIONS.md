@@ -749,3 +749,50 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   `extrapolation` episodes by how far out they start. `benchtop_grade` keeps its own `PerturbationSpec`
   and `PERTURBATION_FAMILIES` (it may not import `benchtop_sim`); a cross-package test keeps the family
   order and every `family:severity` label identical, and the suite runner (S25) converts between the two.
+
+## ADR-029 · Scripted experts read the policy observation and track Cartesian waypoints
+- Status: Accepted — 2026-12-01 (S18)
+- Context: M3's experts are the demonstrations and the classical baseline. PLAN §4 asks for IK-based scripted
+  experts at or above 95% success (provisional). ARCHITECTURE §3 draws `Expert.reset` / `Expert.act` on the same
+  observation a learner's policy receives, and says the oracles are not those experts: oracles read the
+  simulator to prove a task is solvable. S17's note to always require a converged IK solve does not match how
+  the oracles execute a straight-down wrist, which stops a few millimetres to a couple of centimetres short of
+  the bench edge and is still the configuration the task tests were measured with.
+- Decision:
+  1. **Observation contract.** An expert implements `reset(obs, info)` and `act(obs, info) -> float32[6]`. It may
+     read `agent_pos` and `environment_state` (one xyz + `(w, x, y, z)` pose per placeable object, in scene
+     order). It must not read `MjData`, a mocap id, or a task attribute such as `ReachTask.target_joints`.
+     `make_expert(env)` requires `EnvConfig(environment_state=True)` and builds `so101_chain(env.model)`, so the
+     mount pose is part of the chain. `reach`, `push` and `pick_lift` ship in S18; later tasks get an expert
+     with their session.
+  2. **Two machines.** `FSMExpert` is the base (a named phase, changed after the action that requested it).
+     `PlaybackExpert` plans a whole script of trajectories at `reset` and plays it open-loop; that is `reach`
+     and `pick_lift`. `PushExpert` is closed-loop during the stroke, because a line planned up front stops short
+     of the cube and a wrist that flips mid-push lets go of it.
+  3. **Planner.** `CartesianPlanner` solves waypoints with `DampedLeastSquaresIK` (restarts are seeded, so a
+     plan is a pure function of its waypoints and `IKOptions`). Free space uses `interpolate_joints`: one solve,
+     then a minimum-jerk in joint space, which has zero velocity at both ends. A path that must stay straight
+     uses `interpolate_cartesian` (minimum-jerk or linear samples, IK at every step from the previous
+     configuration). A push uses `local_step`: one restart-free solve from the current joints, executed even
+     when the tool stops short. A waypoint solve whose tool is within 2 cm and 20° of the request is usable;
+     anything further raises `PlanError`. The solver's own convergence test stays at 0.1 mm for tracking along
+     a line.
+  4. **Gripper.** Openings are LeRobot units, 0 closed to 100 open. `OPEN` is 50 (clears a 3 cm cube) and
+     `CLOSED` is 0 (the pinch, and the flat face that pushes). A change of opening uses the same blend as the
+     arm, so the jaws do not snap.
+  5. **The three scripts**, matched to the oracles that the task tests were measured with. `reach` aims the
+     tool at the observed target centre with the orientation free (a straight-down wrist cannot reach the
+     higher targets), moves for 1.5 s and holds. `pick_lift` grasps from above: the pinch is solved from the
+     middle of the joint limits, then the pre-grasp and the lift are solved from that configuration, because
+     starting from the current pose can flip the wrist. The lift is 7 cm, or 2 cm above the task's required
+     lift when that is higher. `push` descends behind the cube with the jaw axis across the push, drives the
+     tool at 8 cm/s, backs away when the cube arrives or leaves the line, and pushes again up to 4 times.
+- Consequences: On MuJoCo 4.0.1, seeds 0–199, the experts succeed on at least 190 of 200 episodes in each
+  region (the S18 acceptance of 95%). Measured with this implementation: `reach` 200/200 in distribution and
+  199/200 in the extrapolation ring (seed 153); `push` 198/200 in distribution (seeds 83 and 130) and 193/200
+  in the ring (seeds 31, 64, 81, 131, 157, 161 and 178); `pick_lift` 200/200 in both. `push` in the ring matches
+  the privileged `PushOracle` (194/200 over the same 200 seeds, S11): the misses are the stroke running out of
+  episode, not a different plan. The short golden seeds run in the default suite; the 200-seed rates are
+  `slow` (every pull request's slow job, and nightly). S19's `pick_place`, `sort` and `stack` experts subclass
+  the same machines and must carry with the tool at or below about 6.5 cm, turning the jaws off a nearby box
+  wall (S12). S20's report and S21's dataset writer call `make_expert`.

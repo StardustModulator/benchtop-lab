@@ -28,7 +28,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING
 
-from benchtop_sim.experts.base import FSMExpert
+from benchtop_sim.experts.base import FSMExpert, PlaybackExpert
 from benchtop_sim.experts.errors import ExpertError, PlanError
 from benchtop_sim.experts.frames import jaw_heading, tool_down_rotation, yaw_of
 from benchtop_sim.experts.gripper import CLOSED, OPEN
@@ -52,6 +52,7 @@ __all__ = [
     "ObservedObject",
     "PickLiftExpert",
     "PlanError",
+    "PlaybackExpert",
     "PushExpert",
     "ReachExpert",
     "Trajectory",
@@ -101,7 +102,7 @@ def make_expert(env: BenchtopEnv) -> FSMExpert:
     raise ExpertError(
         f"There is no scripted expert for task {env.task!r}. Experts exist for 'reach', 'push' and "
         "'pick_lift'; the others are added with their tasks. "
-        "Next: make_expert(BenchtopEnv(ReachTask(), EnvConfig(environment_state=True)))."
+        "Next: make_expert(BenchtopEnv(ReachTask(), EnvConfig(cameras=(), environment_state=True)))."
     )
 
 

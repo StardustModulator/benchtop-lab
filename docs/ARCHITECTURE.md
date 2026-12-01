@@ -180,7 +180,14 @@ classDiagram
 - **Task cards.** Each task's docs page is generated at build time (`benchtop_sim.taskdocs`, a marker comment
   rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
 - **Oracles.** `benchtop_sim.oracles` holds privileged, test-only policies that read true state (cube pose,
-  goal) and prove each task solvable on every seed; the curriculum's experts (M3) observe only what a policy does.
+  goal) and prove each task solvable on every seed. They read the simulator. The curriculum's experts do not.
+- **Experts.** `benchtop_sim.experts` (ADR-029) is the scripted policy a learner is measured against.
+  `make_expert(env)` returns an `FSMExpert` for `reach`, `push` and `pick_lift`. It reads only `agent_pos` and
+  `environment_state` and returns joint targets in LeRobot units. `CartesianPlanner` tracks tool waypoints with
+  `DampedLeastSquaresIK` on `so101_chain(env.model)`: a minimum-jerk in joint space between solved poses when
+  only the ends matter, and a straight Cartesian line, solved at each step, when the path itself matters. A
+  push steps that line from the current joints and keeps the step when the wrist stops short. The gripper
+  opening (0 closed, 100 open) blends on the same profile.
 - **Perturbation application.** Each family declares the `MjModel` fields it writes; they are snapshotted when the
   env is built and restored before every episode, then `apply_model` draws new values from the episode's
   `perturbation` stream after the objects are placed. Families that add textures or bodies edit the `MjSpec` once
