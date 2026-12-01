@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S13 · `stack` and `obstacle_place`** (task lane), **S15 · Physical perturbations and regions**, **S18 · Expert framework**, **S25 · Suite runner** (grader lane) and **S35 · `benchtop data check` and broken-dataset fixtures** (doctor lane, now unblocked), as the runner's dependency graph allows |
-| Sessions done | 19 / 70 (S01–S12, S14, S17, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 27.1% |
-| Estimated sessions remaining | 51 |
-| Estimated build time remaining | ~11 five-hour usage windows (51 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.1 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S34 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S34 · resume to land** (PARTIAL: fixes for both cross-reviews done and gated; waiting on the parent's decision Q1201164459 / Q1201164526, then `land-pr.sh`), **S13 · `stack` and `obstacle_place`**, **S15 · Physical perturbations and regions**, **S18 · Expert framework** and **S25 · Suite runner**, as the runner's dependency graph allows |
+| Sessions done | 18 / 70 (S01–S12, S14, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 25.7% |
+| Estimated sessions remaining | 52 |
+| Estimated build time remaining | ~11 five-hour usage windows (52 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.2 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S14 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 4/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 3/5 | in progress |
+| M5 Dataset doctor | S31–S35 | 2/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -163,14 +163,18 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — DONE
+### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
 - Date (IST): 2026-12-01 (lanes 2, 1 then 3, in parallel with S11–S15 and S18; seven runs: the runner's
   paused WIP checkpoint, a PARTIAL stopped at the runner's cap after one review, a run that fixed the review, a
   run that linearised the branch onto `main` (its push failed), a run that fixed the cross-review (cut off
   before its gate), a run from 13:32 that rebased onto S14 and the ADR-025 typography (cut off during the gate,
-  its commits only local), and a lane-3 run from 14:04 that recovered those commits, ran the gate and landed
-  it). S09 took ADR-022, S12 ADR-023, S14 ADR-024 and the type-specimen work ADR-025, so this is ADR-026.
-- Branch / PR: `session/S34-doctor-vision-stats` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+  its commits only local), and a lane-3 run from 14:04 that recovered those commits, ran the gate, fixed a second
+  cross-review and stopped PARTIAL when `land-pr.sh` handed the merge to the parent). S09 took ADR-022, S12 ADR-023, S14 ADR-024 and the type-specimen work ADR-025, so this is ADR-026.
+- Branch / PR: `session/S34-doctor-vision-stats`, PR #23 (open, not merged). The rebased branch (on `main`
+  8fa2ca7) ends at the commit carrying this entry. It is **only local** in
+  `/workspace/projects/benchtop-lab-lanes/lane3`: origin still has the pre-rebase tip d4d50c1, which a plain
+  push cannot replace, and `land-pr.sh` force-pushes it (`--force-with-lease`) only once the cross-review
+  passes.
 - Done:
   - **D13 · Camera stability** (`checks/camera.py`, weight 10): each static camera's background plate is
     matched against a reference episode's (the first; the second or third when fewer than half the episodes
@@ -232,7 +236,14 @@ Template for each entry (newest first):
   `test_d16_statistics.py`, `test_d17_calibration.py`, `test_vision.py`, `test_video_path.py` (slow), and the
   `measure_video` tests in `test_load_dataset.py`.
 - New dependencies: none.
-- Blockers: none.
+- Blockers: the parent's decision. `land-pr.sh` exited 7: the cross-reviewer asked for changes twice, so the
+  parent must decide (Q1201164459; context and options in Q1201164526: every finding of both reviews is fixed
+  and gated except the deferred D13 zoom-window nit).
+- **Resume from (PARTIAL):** read `coord.py answers S34`. If approved, `git fetch
+  /workspace/projects/benchtop-lab-lanes/lane3 session/S34-doctor-vision-stats` (or check it out in lane 3),
+  confirm it contains 8d0f479 "read every listed episode's frames by position", run
+  `/workspace/projects/benchtop-lab-runner/land-pr.sh`, then set this entry to DONE and recount the status
+  and milestone tables (19/70, M5 3/5). If the parent names changes, make them, re-gate and land.
 - Notes for next session (S35): `benchtop data check` should expose `--video` (D13–D15 are skipped without it,
   with the reason) and `--calibration-reference`. Synthetic frames are 160 × 120: a tiny arm motion changes few
   pixels, so keep that in mind before tightening `frozen.max_change`. All D13–D17 thresholds were set on
