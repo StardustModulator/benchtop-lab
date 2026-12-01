@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S16 · Task suite review** (closes M2), **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 23 / 70 (S01–S15, S17, S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 32.9% |
-| Estimated sessions remaining | 47 |
-| Estimated build time remaining | ~10 five-hour usage windows (47 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S21 merge, rebase-merged by `land-pr.sh` once CI is green (onto `9dc3bb0`, the S18 landing) |
+| Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
+| Next session | **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 24 / 70 (S01–S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 34.3% |
+| Estimated sessions remaining | 46 |
+| Estimated build time remaining | ~9 five-hour usage windows (46 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S16 merge, rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 6/7 | in progress |
+| M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 3/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
@@ -180,6 +180,58 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S16 · EnvHub exports for all tasks and M2 review — DONE
+- Date (IST): 2026-12-01 22:42 – 2026-12-02 (lane 1, one run).
+- Branch / PR: `session/S16-envhub-exports` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **Every task exported.** `benchtop_sim.envhub.export_all(root, overwrite=False) -> tuple[ExportResult, ...]`
+    writes `root/<task>` for all seven tasks in `TASKS` order after checking every target first (a folder
+    `export` would refuse stops the run with nothing written). `benchtop envs export --all [--out envhub]
+    [--overwrite]` prints one row per task (files, MB, folder) and the verify/use commands; a task name and
+    `--all` together, or neither, exit 2 with the fix. `make envhub` runs it. Seven exports are 131 MB and
+    differ only in `README.md` and `benchtop_export.json`; `/envhub/` stays git-ignored (ADR-020).
+  - **Task cards.** Every card gains a Metrics table (`info["metrics"]`, task and environment metrics with
+    their help text) and a pointer to `info["stage"]`; `obstacle_place`'s card no longer cites "PLAN §6.2". A
+    test per task checks headings, summary, stages, limit, every metric, commands, the licences section, no
+    references into the planning docs and constant table widths.
+  - **Contract over all tasks** (acceptance): the S08 contract tests (LeRobot's `make_env` with worker
+    processes, `lerobot-eval` with an untrained ACT checkpoint, `lerobot-record --robot.type=sim` with the
+    scripted keys) are parametrized over all seven exports: 23 tests, all pass (~4 min, EGL).
+  - **Official Space.** `test_official_space_conventions.py` pins `pick_place` to the
+    `lerobot/so101-tabletop-mujoco` Space's `env.py` at revision `4f09010` (2026-11-19, Apache-2.0), read on
+    2026-12-01 and written as literals: `LEROBOT_SIM` (the exported `env.py` declares exactly the Space's dict,
+    lists included), joints, units, home pose, cameras, 480×640 uint8 HWC images, observation/action shapes
+    and dtypes, action bounds inside the Space's ±360, clipping instead of raising, 1/30 s steps, render
+    metadata, `is_success` a bool every step. Guide `docs/guides/official-space.md` lists what is the same,
+    what differs (task, image size, episode limit, joint noise, bounds, reward, extra `info`, optional
+    `environment_state`, task name) and the `make_env_kwargs` that match the Space. Finding: at `4f09010` the
+    Space also shortens its timestep to `1/(fps·substeps)`, so ADR-012's "4.8 ms instead of 5 ms" no longer holds.
+  - **M2 review fixes** (S13/S15 approve-review follow-ups): `ROUTE_MARGIN_M` = the cube's half-diagonal
+    (~2.1 cm, was 1 cm) with table-height overlap tests at 0° and 45°; `Sector.contains`/`distance` agree on
+    the `-x` axis for sectors reaching ±180° (regression + property test); wall-frame `+v` wording in
+    `route`/`carry_oracles`; `object_mass` no longer claims `stat.meaninertia` scales the solver (measured:
+    `mj_step` reads neither statistic in MuJoCo 4.0.1); an independent brute-force route property test; the
+    S13 nits. All recorded in **ADR-029** (supersedes ADR-027's 1 cm and corrects ADR-028 item 1).
+- Acceptance: every export passes the S08 contract test ✓ (parametrized, `slow`); README task cards with
+  licences for all tasks ✓; `pick_place` conventions match the official Space's `LEROBOT_SIM` ✓ (test and
+  guide); milestone review ✓ (reviewer pass over M2, below).
+- Tests: GATE_RESULTS
+- Reviewer: REVIEW_RESULTS
+- UI check: `benchtop envs export --all` with colour, `NO_COLOR` and 60 columns (table, glyphs, hints;
+  tested without ANSI). `/guides/official-space/` built with `mkdocs build --strict`; headless Chrome
+  screenshots at 375 px dark and 320 px light inspected: the first version's four-column "What differs"
+  table broke identifiers at 375 px, so it is now a labelled list; no horizontal page scroll. No axe run:
+  Playwright is still not in the dev group.
+- Dependencies added: none.
+- Next: S18 (land), S19/S20 after it, S25 suite runner, S33/S35, as the graph allows.
+- Blockers: none.
+- Notes for next session:
+  - Re-checking a newer Space revision: read its `env.py`, update the literals in
+    `test_official_space_conventions.py` and `docs/guides/official-space.md` together.
+  - Routes are in the wall's frame (`left` = `+v`), never world `+y` (ADR-030 item 4); S20/S25 read
+    `route_name(info["metrics"]["route"])`.
+  - The slow suite's contract tests now take ~4 min (7 tasks × env factory, eval, record).
 
 ### S21 · `benchtop demo` → LeRobotDataset v3 — DONE
 - Date (IST): 2026-12-02 02:02–landing (lane 3; in parallel with S16 and S19).
