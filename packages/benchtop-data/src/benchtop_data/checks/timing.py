@@ -48,7 +48,7 @@ class TimingCheck(Check):
             return [
                 self.finding(
                     Severity.ERROR,
-                    f"The metadata frame rate is {number(dataset.fps)} fps",
+                    f"The metadata frame rate is {number(dataset.fps)}\u00a0fps",
                     detail="meta/info.json must give a positive fps; LeRobot uses it to step through frames.",
                     fix='set "fps" in meta/info.json to the recording rate (30 for Benchtop Lab).',
                 )
@@ -63,9 +63,11 @@ class TimingCheck(Check):
             findings.append(
                 self.finding(
                     Severity.INFO,
-                    f"Recorded at {number(dataset.fps)} fps",
-                    detail=f"Benchtop Lab's simulator and reference policies run at {_BENCHTOP_FPS} fps.",
-                    fix=f"nothing to do, but resample to {_BENCHTOP_FPS} fps before mixing with sim data.",
+                    f"Recorded at {number(dataset.fps)}\u00a0fps",
+                    detail=f"Benchtop Lab's simulator and reference policies run at {_BENCHTOP_FPS}"
+                    f"\u00a0fps.",
+                    fix=f"nothing to do, but resample to {_BENCHTOP_FPS}"
+                    f"\u00a0fps before mixing with sim data.",
                 )
             )
         return findings
@@ -145,9 +147,11 @@ class TimingCheck(Check):
         return [
             self.finding(
                 Severity.ERROR,
-                f"Metadata says {number(dataset.fps)} fps, timestamps advance at {number(measured, 1)} fps",
+                f"Metadata says {number(dataset.fps)}\u00a0fps, timestamps advance at "
+                f"{number(measured, 1)}\u00a0fps",
                 detail="The typical step between frames is "
-                f"{number(1000 / measured, 1)} ms instead of {number(1000 / dataset.fps, 1)} ms, so a policy "
+                f"{number(1000 / measured, 1)}\u00a0ms instead of "
+                f"{number(1000 / dataset.fps, 1)}\u00a0ms, so a policy "
                 "trained on it acts at the wrong speed and video frames are matched to the wrong states.",
                 fix=fix,
             )
@@ -179,8 +183,8 @@ class TimingCheck(Check):
                     Severity.WARNING,
                     "Gaps between frames (dropped frames)",
                     detail=f"{plural(gaps, 'step')} longer than {number(config.timing.gap_factor)} frame "
-                    f"periods in {episode_list(gappy)}; the largest is {number(largest * 1000, 1)} ms "
-                    f"(expected {number(period * 1000, 1)} ms).",
+                    f"periods in {episode_list(gappy)}; the largest is {number(largest * 1000, 1)}\u00a0ms "
+                    f"(expected {number(period * 1000, 1)}\u00a0ms).",
                     fix="lerobot-record writes timestamps as frame_index / fps, so gaps come from a "
                     "converter or a custom recorder: fix its timestamps, or drop the affected episodes.",
                     episodes=gappy,

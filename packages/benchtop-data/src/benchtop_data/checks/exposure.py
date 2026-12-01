@@ -163,8 +163,9 @@ class ExposureCheck(Check):
                     f"The {label} camera's exposure hunts",
                     detail=f"In {episode_list(list(hunting))} the {label} camera's brightness swings up and "
                     f"down by at least {number((settings.hunt_ratio - 1) * 100, 0)}% at least "
-                    f"{settings.min_hunt_swings} times within {number(settings.hunt_window_s)} s (episode "
-                    f"{worst}: {plural(swings, 'swing')} from {number(at, 1)} s): an auto-exposure that "
+                    f"{settings.min_hunt_swings} times within {number(settings.hunt_window_s)}"
+                    f"\u00a0s (episode "
+                    f"{worst}: {plural(swings, 'swing')} from {number(at, 1)}\u00a0s): an auto-exposure that "
                     "never "
                     "settles. The policy sees the same scene flicker.",
                     fix="fix the exposure in the camera settings (auto-exposure off, e.g. with v4l2-ctl on "

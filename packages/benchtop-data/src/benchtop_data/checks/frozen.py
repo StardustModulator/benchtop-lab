@@ -237,7 +237,8 @@ class FrozenCheck(Check):
                     detail=f"In {episode_list(list(stalled))} the {label} picture stands still for at least "
                     f"{plural(settings.min_run_frames, 'frame')} while the arm moves on (the longest: "
                     "episode "
-                    f"{worst}, {plural(frames, 'frame')} = {number(frames / dataset.fps, 2)} s from frame "
+                    f"{worst}, {plural(frames, 'frame')} = {number(frames / dataset.fps, 2)}"
+                    f"\u00a0s from frame "
                     f"{first}). The policy is shown an old picture with new joint positions.{note}",
                     fix="check the camera's USB bandwidth (one camera per USB controller, or a lower "
                     "resolution) and the recording computer's load, then re-record these episodes.",
@@ -263,7 +264,8 @@ class FrozenCheck(Check):
                     f"moves are copies of the previous one (median {number(share * 100, 0)}%): the camera "
                     f"delivers about {number(effective, 0)} new frames per second, not "
                     f"{number(dataset.fps, 0)}.{note}",
-                    fix=f"set the camera to at least {number(dataset.fps, 0)} fps (some webcams halve their "
+                    fix=f"set the camera to at least {number(dataset.fps, 0)}"
+                    f"\u00a0fps (some webcams halve their "
                     "rate in low light or at high resolution), or record the dataset at the camera's rate.",
                     episodes=list(repeating),
                 )
