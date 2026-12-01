@@ -325,17 +325,23 @@ was put back slightly differently after a break shows it a different picture of 
 `diagnose(path, video=True)`. Each frame is reduced at once to a few numbers and a small *background plate* (the
 picture with the moving arm mostly removed), so memory stays flat.
 
-D13 matches each episode's background plate against the first episode's and fits the shift, rotation and zoom
-the background agrees on (at least `camera.min_inliers` = 12 matching features). Episodes whose camera sits
-farther than `camera.max_shift` = 0.02 of the image width (13 px on a 640 px image) from where it is in most
-episodes are reported. Cameras whose name contains one of `camera.arm_mounted` = `wrist, gripper, hand` ride on
-the arm, move by design and are left out.
+D13 matches each episode's background plate against a reference episode's (the first; if fewer than half the
+episodes match it, the second or third) and fits the shift, rotation and zoom the background agrees on: at least
+`camera.min_inliers` = 12 matching features, spread over at least `camera.min_spread` = 25% of a 4 × 4 grid
+over the picture. Features that agree in one part of the picture only may sit on an object that was moved, so
+such an episode is noted, not judged. Episodes whose camera sits farther than `camera.max_shift` = 2% of the
+image width (13 px on a 640 px image) from where it is in most episodes are reported. Cameras whose name
+contains one of `camera.arm_mounted` = `wrist, gripper, hand` (any case) ride on the arm, move by design and are
+left out.
+
+In the tables, *name* stands for the camera's name, such as `front`.
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| The *camera* camera moved | warning | Some episodes' background is shifted, turned or zoomed beyond the tolerance; the fix includes the command that deletes them |
-| The *camera* camera's view changed beyond recognition | warning | Too few background features match at all: the camera points somewhere else |
-| Could not measure where the *camera* camera points | info | Fewer than half of the episodes share enough features with the first (a plain or dark background, or a camera on the arm) |
+| The *name* camera moved | warning | Some episodes' background is shifted, turned or zoomed beyond the tolerance; the fix includes the command that deletes them |
+| The *name* camera's view changed beyond recognition | warning | Too few background features match at all: the camera points somewhere else |
+| Part of the *name* camera's view changed | info | Enough features match, but only in one part of the picture: an object moved, or the camera moved and little else is textured |
+| Could not measure where the *name* camera points | info | Fewer than half of the episodes share enough features with the reference (a plain or dark background, or a camera on the arm) |
 
 ## D14 · Exposure and blur { #d14 }
 
@@ -345,38 +351,47 @@ exposure, measured as the median brightness ratio of each pixel to the previous 
 the picture barely moves it. Sharpness is normalised by brightness, so a darker picture is not mistaken for a
 blurred one. Episodes are compared once there are `exposure.min_episodes` = 3.
 
+A camera on the arm sees another part of the table in every frame, so its brightness and sharpness follow the
+view. For it D14 does not look for jumps, hunting or blurred single frames, and reports brightness changes
+between episodes and focus as info: they may be what the camera looked at rather than its settings.
+
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| The *camera* camera's brightness changes between episodes | warning | An episode's median brightness differs from most episodes' by more than a factor of `exposure.max_brightness_ratio` = 1.35 |
-| The *camera* camera is too dark / overexposed | warning | The typical frame has more than `exposure.max_clipped` = 50% of its pixels crushed to black or clipped to white |
-| The *camera* camera's brightness jumps | warning | The exposure changes by more than a factor of `exposure.jump_ratio` = 1.2 from one frame to the next |
-| The *camera* camera's exposure hunts | warning | At least `exposure.min_hunt_swings` = 4 swings of a factor of `exposure.hunt_ratio` = 1.1 within `exposure.hunt_window_s` = 2.0 s: an auto-exposure that never settles |
-| The *camera* camera's frames are blurred | warning | More than `exposure.max_blurred_fraction` = 10% of an episode's frames are less sharp than `exposure.blur_ratio` = 40% of the camera's median (motion blur) |
-| The *camera* camera is out of focus | warning | An episode's median sharpness is below `exposure.focus_ratio` = 50% of most episodes' (focus or a dirty lens) |
+| The *name* camera's brightness changes between episodes | warning (info on the arm) | An episode's median brightness differs from most episodes' by more than a factor of `exposure.max_brightness_ratio` = 1.35 |
+| The *name* camera is too dark / overexposed | warning | The typical frame has more than `exposure.max_clipped` = 50% of its pixels crushed to black or clipped to white |
+| The *name* camera's brightness jumps | warning | The exposure changes by more than a factor of `exposure.jump_ratio` = 1.2 from one frame to the next |
+| The *name* camera's exposure hunts | warning | At least `exposure.min_hunt_swings` = 4 swings of a factor of `exposure.hunt_ratio` = 1.1 within `exposure.hunt_window_s` = 2.0 s: an auto-exposure that never settles |
+| The *name* camera's frames are blurred | warning | More than `exposure.max_blurred_fraction` = 10% of an episode's frames are less sharp than `exposure.blur_ratio` = 40% of the camera's median (motion blur) |
+| The *name* camera is out of focus | warning (info on the arm) | An episode's median sharpness is below `exposure.focus_ratio` = 50% of most episodes' (focus or a dirty lens) |
 
 ## D15 · Frozen frames { #d15 }
 
 A recording loop that reads a camera which has not produced a new frame stores the previous one again, and the
 policy sees a still picture while the joints move. A still picture by itself is normal, so D15 calls a frame a
-*copy* only when at most `frozen.max_change` = 0.001 of its pixels changed (by more than 12 of 255 luma levels)
+*copy* only when at most `frozen.max_change` = 0.1% of its pixels changed (by more than 12 of 255 luma levels)
 **while the arm moved**: some joint of `frozen.joints` = `shoulder_pan.pos, shoulder_lift.pos, elbow_flex.pos`
 moved at least `frozen.min_speed_deg` = 1.0° since the previous frame (other robots:
 `frozen.relative_speed` = 1% of its range).
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| The *camera* camera stalls | warning | At least `frozen.min_run_frames` = 3 copies in a row while some joint travels `frozen.min_travel_deg` = 2.0° (other robots: `frozen.relative_travel` = 2% of its range) |
-| The *camera* camera repeats frames | warning | More than `frozen.max_fraction` = 10% of the frames taken while the arm moves are copies: the camera delivers fewer frames than the dataset's fps (a 15 fps webcam in a 30 fps recording repeats every other frame) |
-| The *camera* camera does not seem to see the arm | info | Its picture changes in fewer than `frozen.min_response` = 20% of the moving frames, so a copy cannot be told from a still scene; D15 leaves it out |
+| The *name* camera stalls | warning | At least `frozen.min_run_frames` = 3 copies in a row while some joint travels `frozen.min_travel_deg` = 2.0° (other robots: `frozen.relative_travel` = 2% of its range) |
+| The *name* camera repeats frames | warning | More than `frozen.max_fraction` = 10% of the frames taken while the arm moves are copies: the camera delivers fewer frames than the dataset's fps (a 15 fps webcam in a 30 fps recording repeats every other frame) |
+| The *name* camera does not seem to see the arm | info | Its picture changes in fewer than `frozen.min_response` = 20% of the moving frames, so a copy cannot be told from a still scene; D15 leaves it out |
 
-D15 needs some motion to judge: with fewer than 30 moving frames in the whole dataset it stays quiet.
+| Too little arm motion to judge the *name* camera | info | The episodes with this camera's frames hold fewer than `frozen.min_moving_frames` = 30 moving frames |
+
+D15 needs some motion to judge: when the arm moves in fewer than `frozen.min_moving_frames` frames in the
+whole dataset, D15 is skipped and says so. On a camera that rides on the arm (see D13) a close, plain surface can
+look still, so its stalls and repeated frames are info, not warnings.
 
 ## D16 · Statistics sanity { #d16 }
 
 Policies normalise their inputs and outputs with the statistics in `meta/stats.json`, not with the data. D16
-recomputes min, max, mean, standard deviation, count and the quantiles from the data and compares. A stored
-min, max or mean may differ by `stats.tolerance` = 0.001 of the component's range, a standard deviation by
-`stats.std_tolerance` = 1% (plus that tolerance). D16 is skipped for a dataset in memory without statistics.
+recomputes min, max, mean, standard deviation and count from the data and compares them with the stored ones; it
+checks that the quantiles are present and in order (it does not recompute them). A stored min, max or mean may
+differ by `stats.tolerance` = 0.1% of the component's range, a standard deviation by `stats.std_tolerance` = 1%
+(plus that tolerance). D16 is skipped for a dataset in memory without statistics.
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
@@ -384,13 +399,16 @@ min, max or mean may differ by `stats.tolerance` = 0.001 of the component's rang
 | The dataset has no statistics | warning | `meta/stats.json` is missing or empty |
 | Statistics are missing for some features | warning | The state, action or environment state lacks min, max, mean or std |
 | The statistics do not match the data | warning | Recomputed values disagree beyond the tolerances: episodes were deleted, added or edited afterwards |
+| The statistics describe other data than the files hold | info | They disagree, but the data files hold other episode or frame counts than `meta/info.json` declares (D1): restore the data before recomputing anything |
 | The quantiles are out of order | warning | q01 … q99 do not rise within min and max |
 | The statistics have no quantiles | info | Only policies that normalise with quantiles (π0.5 and other recent VLAs) need them |
 | Camera statistics are not on the 0 to 1 scale | info | LeRobot stores pixel statistics on 0 to 1; training replaces them with ImageNet's unless `--dataset.use_imagenet_stats false` |
 
 The fix for stale, missing or quantile-less statistics is LeRobot 0.7's
 `lerobot-edit-dataset … --operation.type recompute_stats --operation.overwrite true`, which also writes the
-quantiles (for a local folder the doctor adds `--new_root`, so the folder itself is updated).
+quantiles (for a local folder the doctor adds `--new_root`, so the folder itself is updated). For a Hub dataset
+it rewrites only your local copy in LeRobot's cache; uploading it is a separate, deliberate step
+(`--push_to_hub true`).
 
 ## D17 · Calibration fingerprint { #d17 }
 
