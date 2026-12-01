@@ -7,10 +7,11 @@ from typing import Final
 import numpy as np
 import numpy.typing as npt
 
+from benchtop_data.config import CameraConfig
 from benchtop_data.dataset import DoctorDataset, EpisodeData
 from benchtop_data.vision import CameraTrack
 
-__all__ = ["NOT_READ", "camera_label", "densest_group", "level", "tracks", "video_skip_reason"]
+__all__ = ["NOT_READ", "arm_mounted", "camera_label", "densest_group", "level", "tracks", "video_skip_reason"]
 
 type FloatArray = npt.NDArray[np.float64]
 type BoolArray = npt.NDArray[np.bool_]
@@ -32,6 +33,16 @@ def video_skip_reason(dataset: DoctorDataset) -> str | None:
 def camera_label(name: str) -> str:
     """A short name for a camera feature: `observation.images.front` → `front`."""
     return name.rsplit(".", 1)[-1] or name
+
+
+def arm_mounted(camera: str, settings: CameraConfig) -> bool:
+    """Whether a camera rides on the arm (its name contains a word of `settings.arm_mounted`).
+
+    Its view moves with the arm by design, so whatever follows the view (its pose, the brightness from one
+    frame to the next, the sharpness of single frames, a still picture) says little about the camera itself.
+    """
+    name = camera.lower()
+    return any(word.lower() in name for word in settings.arm_mounted)
 
 
 def tracks(dataset: DoctorDataset, camera: str) -> list[tuple[EpisodeData, CameraTrack]]:

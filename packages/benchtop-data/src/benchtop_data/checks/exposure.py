@@ -11,16 +11,21 @@ From the per-frame measurements (`benchtop_data.vision`) the doctor looks for, p
   previous frame, so an arm moving through the picture barely moves it;
 - **blur**: frames much less sharp than the camera usually is (motion blur), or whole episodes out of focus.
   Sharpness is normalised by brightness, so a darker picture is not mistaken for a blurred one.
+
+A camera on the arm (a wrist camera, `DoctorConfig.camera.arm_mounted`) sweeps across the scene, so its
+brightness and sharpness follow what it looks at. For it jumps, hunting and blurred single frames are not
+looked for, and brightness shifts and focus between episodes are notes (they may be the view, not the camera);
+only clipping stays a warning.
 """
 
 import math
-from typing import override
+from typing import Final, override
 
 import numpy as np
 import numpy.typing as npt
 
 from benchtop_data.checks._text import episode_list, number, plural
-from benchtop_data.checks._video import camera_label, level, tracks, video_skip_reason
+from benchtop_data.checks._video import arm_mounted, camera_label, level, tracks, video_skip_reason
 from benchtop_data.checks.chatter import densest_swings, turning_points
 from benchtop_data.config import DoctorConfig, ExposureConfig
 from benchtop_data.dataset import DoctorDataset, EpisodeData
@@ -33,6 +38,11 @@ __all__ = ["ExposureCheck", "relative_sharpness"]
 
 type FloatArray = npt.NDArray[np.float64]
 type Measured = list[tuple[EpisodeData, CameraTrack]]
+
+_ON_ARM: Final = (
+    " The camera rides on the arm, so this may be what it looked at rather than its exposure or focus: this "
+    "is a note, compare a few frames before acting on it."
+)
 
 
 def relative_sharpness(track: CameraTrack) -> FloatArray:
@@ -61,13 +71,17 @@ class ExposureCheck(Check):
                 continue
             label = camera_label(camera)
             settings = config.exposure
-            findings.extend(self._brightness(measured, label, settings))
+            on_arm = arm_mounted(camera, config.camera)
+            findings.extend(self._brightness(measured, label, settings, on_arm=on_arm))
             findings.extend(self._clipped(measured, label, settings))
-            findings.extend(self._steadiness(measured, label, settings, dataset.fps))
-            findings.extend(self._blur(measured, label, settings))
+            if not on_arm:
+                findings.extend(self._steadiness(measured, label, settings, dataset.fps))
+            findings.extend(self._blur(measured, label, settings, on_arm=on_arm))
         return findings
 
-    def _brightness(self, measured: Measured, label: str, settings: ExposureConfig) -> list[Finding]:
+    def _brightness(
+        self, measured: Measured, label: str, settings: ExposureConfig, *, on_arm: bool
+    ) -> list[Finding]:
         if len(measured) < settings.min_episodes:
             return []
         medians = np.array([float(np.median(track.brightness)) for _, track in measured])
@@ -82,15 +96,14 @@ class ExposureCheck(Check):
         darker = logs[worst] < usual
         return [
             self.finding(
-                Severity.WARNING,
+                Severity.INFO if on_arm else Severity.WARNING,
                 f"The {label} camera's brightness changes between episodes",
                 detail=f"In {episode_list(episodes)} the {label} camera's median brightness differs from "
                 "most "
                 f"episodes' ({number(math.exp(usual), 0)} of 255) by more than a factor of "
                 f"{number(settings.max_brightness_ratio)}; episode {measured[worst][0].index} is "
                 f"{'darker' if darker else 'brighter'} at {number(float(medians[worst]), 0)}. A policy "
-                "trained "
-                "under one lighting can fail under another.",
+                f"trained under one lighting can fail under another.{_ON_ARM if on_arm else ''}",
                 fix="record under steady light (close the blinds, add a lamp) with a fixed camera exposure "
                 "(turn auto-exposure off in the camera settings), or record every lighting on purpose and "
                 "in similar amounts.",
@@ -182,7 +195,10 @@ class ExposureCheck(Check):
             )
         return findings
 
-    def _blur(self, measured: Measured, label: str, settings: ExposureConfig) -> list[Finding]:
+    def _blur(
+        self, measured: Measured, label: str, settings: ExposureConfig, *, on_arm: bool
+    ) -> list[Finding]:
+        """Episodes out of focus and, unless the camera rides on the arm, many blurred single frames."""
         sharp = [relative_sharpness(track) for _, track in measured]
         usual = float(np.median(np.concatenate(sharp)))
         if not usual > 0:
@@ -199,22 +215,25 @@ class ExposureCheck(Check):
                 for k in range(len(measured))
                 if medians[k] < settings.focus_ratio * typical
             }
-        blurred: dict[int, float] = {}
-        for (episode, _), values in zip(measured, sharp, strict=True):
-            fraction = float(np.mean(values < settings.blur_ratio * usual))
-            if episode.index not in unfocused and fraction > settings.max_blurred_fraction:
-                blurred[episode.index] = fraction
+        fractions = {
+            episode.index: float(np.mean(values < settings.blur_ratio * usual))
+            for (episode, _), values in zip(measured, sharp, strict=True)
+            if not on_arm and episode.index not in unfocused
+        }
+        blurred = {
+            index: share for index, share in fractions.items() if share > settings.max_blurred_fraction
+        }
         if unfocused:
             worst = min(unfocused, key=lambda index: unfocused[index])
             findings.append(
                 self.finding(
-                    Severity.WARNING,
+                    Severity.INFO if on_arm else Severity.WARNING,
                     f"The {label} camera is out of focus",
                     detail=f"In {episode_list(list(unfocused))} the {label} camera's frames are much less "
                     "sharp than in most episodes (median sharpness below "
                     f"{number(settings.focus_ratio * 100, 0)}% of theirs; episode {worst}: "
                     f"{number(unfocused[worst] * 100, 0)}%): the focus slipped or "
-                    "the lens is smudged.",
+                    f"the lens is smudged.{_ON_ARM if on_arm else ''}",
                     fix="clean the lens and lock the focus, then re-record these episodes.",
                     episodes=list(unfocused),
                 )

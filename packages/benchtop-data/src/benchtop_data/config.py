@@ -208,7 +208,9 @@ class CameraConfig(StrictModel):
             are in most episodes, as a fraction of the image width (0.02 = 13 px on a 640 px image).
         min_inliers: Fewest background features that must agree on a camera pose for it to count as measured.
         arm_mounted: Cameras whose name contains one of these words ride on the arm, so their view moves by
-            design; D13 leaves them out.
+            design: D13 leaves them out; D14 skips their frame-to-frame exposure and blur and reports their
+            brightness and focus between episodes as notes; D15 reports their frozen frames as notes (a close,
+            plain surface can look still).
     """
 
     max_shift: float = Field(default=0.02, gt=0, lt=1)
@@ -265,6 +267,8 @@ class FrozenConfig(StrictModel):
             frames (the camera delivers fewer frames than the dataset's fps).
         min_response: A camera whose picture changes in fewer than this fraction of the moving frames does
             not see the arm, so its copies cannot be told from a still scene; D15 leaves it out.
+        min_moving_frames: Fewest frames in which the arm moves (over the whole dataset) that D15 needs to
+            judge a camera; with fewer it is skipped.
         joints: The joints whose motion counts, when the state names them: those that move the whole arm. A
             small wrist roll barely changes a static camera's picture. Without these names (another robot),
             every arm joint counts.
@@ -278,6 +282,7 @@ class FrozenConfig(StrictModel):
     min_run_frames: int = Field(default=3, ge=2)
     max_fraction: float = Field(default=0.1, gt=0, lt=1)
     min_response: float = Field(default=0.2, ge=0, lt=1)
+    min_moving_frames: int = Field(default=30, ge=1)
     joints: tuple[str, ...] = ("shoulder_pan.pos", "shoulder_lift.pos", "elbow_flex.pos")
 
 
