@@ -9,7 +9,9 @@ out of habit (`benchtop_data.calibration`). Within one dataset D17 looks for one
 some episode on that is larger than `calibration.max_shift_deg` and stands well clear of how much rest poses
 vary from episode to episode; given a reference fingerprint of the same arm (`calibration_reference=`), it
 also compares the dataset with it. A single odd start is not a recalibration, and rest poses that vary widely
-never look like one. The gripper is left out: whether it starts open is a habit, not a calibration.
+never look like one. Rest poses that creep steadily over the recording (a straight line fits them at least as
+well as a step) are not a recalibration either; they are noted as a drift. The gripper is left out: whether it
+starts open is a habit, not a calibration.
 
 Why not `state − action`? In leader–follower teleoperation both arms read through their own calibration and
 the follower settles where its own reading equals the command, so their difference does not change when either
@@ -33,7 +35,16 @@ from benchtop_data.models import Finding
 from benchtop_data.registry import Check
 from benchtop_data.scoring import Severity
 
-__all__ = ["CalibrationCheck", "RestPoses", "Shift", "fingerprint", "largest_shift", "rest_poses"]
+__all__ = [
+    "CalibrationCheck",
+    "Drift",
+    "RestPoses",
+    "Shift",
+    "fingerprint",
+    "largest_shift",
+    "rest_poses",
+    "steady_drift",
+]
 
 type FloatArray = npt.NDArray[np.float64]
 
@@ -75,12 +86,32 @@ class Shift:
         z: Per joint, `change` in standard errors.
         moved: Per joint, whether it moved by more than its limit with every episode on its side of the split
             (at most one in ten excepted).
+        drifting: Per joint, whether a straight line through the episodes fits them at least as well as the
+            step does (summed absolute deviations): a gradual drift, not a recalibration's sudden step.
     """
 
     split: int
     change: FloatArray
     z: FloatArray
     moved: npt.NDArray[np.bool_]
+    drifting: npt.NDArray[np.bool_]
+
+
+@dataclass(frozen=True, slots=True)
+class Drift:
+    """A gradual change of the rest poses over the recording (episodes in recording order).
+
+    Attributes:
+        trend: Per joint, how far the straight line through the episodes (Theil–Sen) moves from the first
+            measured episode to the last.
+        z: Per joint, `trend` in standard errors (from the spread around the line).
+        drifting: Per joint, a trend beyond the joint's limit, at least `min_z` standard errors, that the line
+            fits at least as well as any single step.
+    """
+
+    trend: FloatArray
+    z: FloatArray
+    drifting: npt.NDArray[np.bool_]
 
 
 def _feature(dataset: DoctorDataset) -> str | None:
@@ -161,6 +192,27 @@ def _consistent(before: FloatArray, after: FloatArray) -> npt.NDArray[np.bool_]:
     )
 
 
+def _line(values: FloatArray) -> tuple[float, FloatArray]:
+    """Theil–Sen line through values at positions 0, 1, …: its slope and the residuals around it."""
+    positions = np.arange(len(values), dtype=np.float64)
+    first, second = np.triu_indices(len(values), 1)
+    slope = float(np.median((values[second] - values[first]) / (positions[second] - positions[first])))
+    residuals = values - slope * positions
+    return slope, residuals - np.median(residuals)
+
+
+def _step_costs(poses: FloatArray, minimum: int) -> FloatArray:
+    """Per joint, the smallest summed absolute deviation from a single step (split at `minimum` or later)."""
+    costs = np.array(
+        [
+            np.abs(poses[:split] - np.median(poses[:split], axis=0)).sum(axis=0)
+            + np.abs(poses[split:] - np.median(poses[split:], axis=0)).sum(axis=0)
+            for split in range(minimum, len(poses) - minimum + 1)
+        ],
+    )
+    return np.asarray(costs.min(axis=0), np.float64)
+
+
 def largest_shift(rest: RestPoses, settings: CalibrationConfig) -> Shift | None:
     """Where the episodes' rest poses (in recording order) most likely change, and by how much.
 
@@ -209,8 +261,53 @@ def largest_shift(rest: RestPoses, settings: CalibrationConfig) -> Shift | None:
     moved = (np.abs(change) > rest.limit) & _consistent(before, after)
     if not moved.any():
         return None
+    line_costs = np.array([np.abs(_line(poses[:, k])[1]).sum() for k in range(poses.shape[1])])
+    drifting = np.asarray(line_costs <= np.abs(residuals).sum(axis=0), np.bool_)
     position = int(np.flatnonzero(np.isfinite(rest.poses).all(axis=1))[split])
-    return Shift(split=position, change=change, z=z, moved=moved)
+    return Shift(split=position, change=change, z=z, moved=moved, drifting=drifting)
+
+
+def steady_drift(rest: RestPoses, settings: CalibrationConfig) -> Drift | None:
+    """Whether the rest poses creep steadily over the recording rather than step.
+
+    Per joint, a Theil–Sen line through the measured episodes in recording order. Its total rise is judged
+    against the joint's limit and against its standard error, from the largest of three spreads (at least
+    `_FLOOR` × the limit): the median and the mean absolute deviation around the line, and the spread between
+    consecutive episodes. A joint drifts when the rise exceeds the limit, stands `settings.min_z` standard
+    errors clear, and the line fits the episodes at least as well as the best single step does.
+
+    Args:
+        rest: The rest poses.
+        settings: D17's thresholds.
+
+    Returns:
+        The drift, or `None` when there are too few episodes or no joint drifts.
+    """
+    poses = rest.poses[np.isfinite(rest.poses).all(axis=1)]
+    count = len(poses)
+    if count < 2 * settings.min_episodes:
+        return None
+    scale = np.nan_to_num(rest.limit, nan=np.inf)
+    positions = np.arange(count, dtype=np.float64)
+    leverage = math.sqrt(float(np.sum((positions - positions.mean()) ** 2)))
+    fits = [_line(poses[:, k]) for k in range(poses.shape[1])]
+    trend = np.array([slope * (count - 1) for slope, _ in fits])
+    # the median absolute deviation around the line is unstable with few episodes (a seeded null simulation
+    # flags 5% of 10-episode datasets on it alone), so the mean absolute deviation and the spread of
+    # consecutive differences (which a steady trend does not inflate) are estimated too, and the largest used
+    spread = np.array(
+        [max(_spread(residuals), _MEDIAN_SE * float(np.mean(np.abs(residuals)))) for _, residuals in fits]
+    )
+    successive = np.array([_spread(np.diff(poses[:, k])) for k in range(poses.shape[1])]) / math.sqrt(2)
+    sigma = np.maximum(np.maximum(spread, successive), _FLOOR * scale)
+    z = np.abs(trend) / (_MEDIAN_SE * sigma / leverage * (count - 1))
+    line_costs = np.array([np.abs(residuals).sum() for _, residuals in fits])
+    drifting = (
+        (np.abs(trend) > rest.limit)
+        & (z >= settings.min_z)
+        & (line_costs <= _step_costs(poses, settings.min_episodes))
+    )
+    return Drift(trend=trend, z=z, drifting=np.asarray(drifting, np.bool_)) if drifting.any() else None
 
 
 def fingerprint(dataset: DoctorDataset, config: DoctorConfig | None = None) -> CalibrationFingerprint:
@@ -285,12 +382,13 @@ class CalibrationCheck(Check):
 
     def _within(self, dataset: DoctorDataset, rest: RestPoses, settings: CalibrationConfig) -> list[Finding]:
         shift = largest_shift(rest, settings)
-        if shift is None:
-            return []
-        moved = shift.moved & (shift.z >= settings.min_z)
-        if not moved.any():
-            return []
         measured = [rest.episodes[p] for p in np.flatnonzero(np.isfinite(rest.poses).all(axis=1))]
+        moved: npt.NDArray[np.bool_] = np.zeros(len(rest.names), np.bool_)
+        if shift is not None:
+            moved = shift.moved & (shift.z >= settings.min_z) & ~shift.drifting
+        if shift is None or not moved.any():
+            drift = steady_drift(rest, settings)
+            return [self._drift(rest, drift, measured)] if drift is not None else []
         cut = measured.index(rest.episodes[shift.split])
         before, after = measured[:cut], measured[cut:]
         odd, usual = (after, before) if len(after) <= len(before) else (before, after)
@@ -316,6 +414,24 @@ class CalibrationCheck(Check):
                 episodes=odd,
             )
         ]
+
+    def _drift(self, rest: RestPoses, drift: Drift, measured: list[int]) -> Finding:
+        described = ", ".join(
+            f"{rest.names[k]} by {self._signed(float(drift.trend[k]), rest.unit)}"
+            for k in sorted(np.flatnonzero(drift.drifting), key=lambda k: -abs(float(drift.trend[k])))
+        )
+        return self.finding(
+            Severity.INFO,
+            "The rest pose drifts across the recording",
+            detail=f"From episode {measured[0]} to episode {measured[-1]} the pose the arm rests at before "
+            f"it moves drifts gradually ({described}, along a straight line through the episodes, which fits "
+            "them at least as well as a single step). Recalibrating makes a sudden step, so this is more "
+            "likely a starting habit that changed slowly, or a servo horn slipping on its shaft.",
+            fix="compare the first frames of the first and last episodes; if the arm stood in the same place "
+            "but reads differently, tighten the slipping joint's horn screw and recalibrate before recording "
+            "more.",
+            episodes=[],
+        )
 
     def _against(
         self, rest: RestPoses, reference: CalibrationFingerprint, settings: CalibrationConfig
@@ -370,4 +486,6 @@ class CalibrationCheck(Check):
         ]
 
     def _signed(self, value: float, unit: str) -> str:
-        return f"{'+' if value > 0 else ''}{number(value, 1)}{unit}"
+        """`+4.1°`, `−3°` or `0°`: rounded first, so a value that rounds to zero carries no sign."""
+        text = number(value, 1)
+        return f"{'' if text == '0' or text.startswith(chr(0x2212)) else '+'}{text}{unit}"

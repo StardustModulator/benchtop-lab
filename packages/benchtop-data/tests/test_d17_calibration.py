@@ -23,7 +23,13 @@ from benchtop_data import (
     load_fingerprint,
     run_checks,
 )
-from benchtop_data.checks.calibration import largest_shift, rest_poses
+from benchtop_data.checks.calibration import (
+    CalibrationCheck,
+    RestPoses,
+    largest_shift,
+    rest_poses,
+    steady_drift,
+)
 from benchtop_data.dataset import ACTION, STATE
 from benchtop_data.synthetic import replace_episode, synthetic_dataset
 
@@ -271,3 +277,86 @@ def test_bad_fingerprint_files_are_explained(tmp_path: Path, content: str, messa
 def test_a_missing_fingerprint_file_is_explained(tmp_path: Path) -> None:
     with pytest.raises(BenchtopError, match="Cannot read the calibration fingerprint"):
         load_fingerprint(tmp_path / "missing.json")
+
+
+def _drifted(dataset: DoctorDataset, total: list[float]) -> DoctorDataset:
+    """Every reading moves a little more each episode, `total` degrees (per arm joint) over the recording."""
+    count = len(dataset.episodes)
+    for position in range(count):
+        dataset = _recalibrated(dataset, [position], [t * position / (count - 1) for t in total])
+    return dataset
+
+
+def test_a_slow_drift_is_a_note_not_a_recalibration(resting: DoctorDataset) -> None:
+    """A rest pose that creeps 6° over 20 episodes passes every step test; a line fits it better."""
+    drifting = _drifted(resting, [0.0, 6.0, 0.0, 0.0, 0.0])
+    settings = DoctorConfig().calibration
+    shift = largest_shift(_rest(drifting), settings)
+    assert shift is not None
+    assert shift.moved[1]  # a step test alone would call it a recalibration halfway
+    assert shift.drifting[1]
+    drift = steady_drift(_rest(drifting), settings)
+    assert drift is not None
+    assert drift.drifting.tolist() == [False, True, False, False, False]
+    assert drift.trend[1] == pytest.approx(6.0, abs=0.4)
+    report = run_checks(drifting, only=["D17"])
+    (finding,) = report.findings
+    assert finding.severity is Severity.INFO
+    assert finding.title == "The rest pose drifts across the recording"
+    assert re.search(r"shoulder_lift\.pos by \+(5\.[6-9]|6\.[0-4])°", finding.detail)
+    assert "From episode 0 to episode 19" in finding.detail
+    assert "horn" in finding.fix
+    assert report.score == 100
+
+
+def test_a_step_on_top_of_a_drift_is_still_a_recalibration(resting: DoctorDataset) -> None:
+    """One joint creeps, another jumps at episode 12: the jump is the finding, and only its joint is named."""
+    both = _recalibrated(
+        _drifted(resting, [6.0, 0.0, 0.0, 0.0, 0.0]), range(12, 20), [0.0, 0.0, -4.0, 0.0, 0.0]
+    )
+    (finding,) = _findings(both)
+    assert finding.severity is Severity.WARNING
+    assert finding.title == "Some episodes start from a shifted rest pose"
+    assert "elbow_flex.pos by −" in finding.detail
+    assert "shoulder_pan" not in finding.detail
+
+
+def _rest(dataset: DoctorDataset) -> RestPoses:
+    measured = rest_poses(dataset)
+    assert measured is not None
+    return measured
+
+
+def test_a_recalibration_is_never_mistaken_for_a_drift(resting: DoctorDataset) -> None:
+    shifted = _recalibrated(resting, range(12, 20), [0.0, 4.0, -3.0, 0.0, 0.0])
+    assert steady_drift(_rest(shifted), DoctorConfig().calibration) is None
+
+
+def test_a_steady_pose_does_not_drift(resting: DoctorDataset) -> None:
+    assert steady_drift(_rest(resting), DoctorConfig().calibration) is None
+    assert steady_drift(_rest(_resting(8)), DoctorConfig().calibration) is None  # too few episodes
+
+
+@pytest.mark.parametrize(("episodes", "limit"), [(10, 0.004), (20, 0.001)])
+def test_null_false_positive_rate_backs_adr_023(episodes: int, limit: float) -> None:
+    """ADR-023: with starts varying ±3° and no recalibration, D17 claims a shift or a drift in ≤ 0.4% of
+    datasets of 10 episodes and ≤ 0.1% from 20. Seeded: 2000 simulated datasets of five arm joints each."""
+    settings = DoctorConfig().calibration
+    rng = np.random.default_rng(2026)
+    names = tuple(f"joint {k}" for k in range(5))
+    claims = 0
+    for _ in range(2000):
+        poses = rng.uniform(-3.0, 3.0, (episodes, 5))
+        rest = RestPoses(STATE, names, tuple(range(episodes)), poses, np.full(5, settings.max_shift_deg), "°")
+        shift = largest_shift(rest, settings)
+        stepped = shift is not None and bool((shift.moved & (shift.z >= settings.min_z)).any())
+        claims += stepped or steady_drift(rest, settings) is not None
+    assert claims / 2000 <= limit
+
+
+def test_signed_values_are_rounded_before_they_are_signed() -> None:
+    check = CalibrationCheck()
+    assert check._signed(4.06, "°") == "+4.1°"
+    assert check._signed(-3.0, "°") == "\N{MINUS SIGN}3°"
+    assert check._signed(0.04, "°") == "0°"
+    assert check._signed(-0.04, "") == "0"
