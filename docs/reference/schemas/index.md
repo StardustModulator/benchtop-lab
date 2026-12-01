@@ -22,6 +22,10 @@ those models, so the schema and the code cannot disagree.
 - **Dataset annotations**, written by a person after recording a dataset (for example, which real episodes
   succeeded). Schema: [`dataset-annotations.schema.json`](dataset-annotations.schema.json); model:
   [`DatasetAnnotations`](../api/benchtop_data.md#benchtop_data.annotations.DatasetAnnotations); current version: 1.
+- **Calibration fingerprints**, saved from a dataset you trust to check later recordings of the same arm.
+  Schema: [`calibration-fingerprint.schema.json`](calibration-fingerprint.schema.json); model:
+  [`CalibrationFingerprint`](../api/benchtop_data.md#benchtop_data.calibration.CalibrationFingerprint); current
+  version: 1.
 
 ## `rubric.yaml`
 
@@ -127,6 +131,14 @@ annotations file and pass it to the doctor: one entry per episode with its `epis
 unknown fields are refused, so a typo is an error instead of a silently missing label. The doctor's
 [D9 check](../dataset-doctor.md#d9) shows an example and explains how the labels are used.
 
+## Calibration fingerprints
+
+A *calibration fingerprint* records where an arm rests before each episode starts, per joint: the median rest
+pose over a dataset's episodes (`rest`), how much it varies (`spread`, a robust standard deviation) and how many
+episodes were measured. Save one from a dataset you trust with `fingerprint(dataset).model_dump_json()` and pass
+the file to the doctor with later recordings; its [D17 check](../dataset-doctor.md#d17) explains the comparison.
+Each joint appears at most once.
+
 ## Versions and migrations
 
 Every file states its `schema_version`. When a format changes, its version goes up by one and a *migration*, a
@@ -137,6 +149,6 @@ newer release is refused with a message to upgrade Benchtop Lab.
 !!! note "For contributors"
 
     After changing a model, regenerate the schemas with `uv run python -m benchtop_grade.schemas` (or
-    `benchtop_data.schemas` for the doctor report and the annotations) and commit them; a test fails while the
+    `benchtop_data.schemas` for the doctor report, the annotations and the calibration fingerprint) and commit them; a test fails while the
     published files are out of date. If the change can break an existing file, bump
     `schema_version` and add a migration (see `benchtop_core.schema.VersionedModel`).

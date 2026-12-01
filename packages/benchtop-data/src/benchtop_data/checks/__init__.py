@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The doctor's checks (PLAN §8), registered in `benchtop_data.registry.REGISTRY` when imported."""
 
+from benchtop_data.checks.calibration import CalibrationCheck
 from benchtop_data.checks.camera import CameraCheck
 from benchtop_data.checks.chatter import ChatterCheck
 from benchtop_data.checks.exposure import ExposureCheck
@@ -10,7 +11,6 @@ from benchtop_data.checks.idle import IdleCheck
 from benchtop_data.checks.joints import JointCheck
 from benchtop_data.checks.lag import LagCheck
 from benchtop_data.checks.lengths import LengthCheck
-from benchtop_data.checks.offsets import CalibrationCheck
 from benchtop_data.checks.schema import SchemaCheck
 from benchtop_data.checks.smoothness import SmoothnessCheck
 from benchtop_data.checks.start_pose import StartPoseCheck

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/calibration-fingerprint.schema.json",
+  "$comment": "Generated from benchtop_data.models.CalibrationFingerprint (schema_version 1). Do not edit: run `uv run python -m benchtop_data.schemas`.",
+  "$defs": {
+    "JointRest": {
+      "additionalProperties": false,
+      "description": "The signature of one arm joint.",
+      "properties": {
+        "name": {
+          "description": "Component name, e.g. `shoulder_lift.pos`.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "rest": {
+          "description": "Median over episodes of the joint's rest pose (its position before the arm first moves), in the joint's units (degrees on an SO-101).",
+          "title": "Rest",
+          "type": "number"
+        },
+        "spread": {
+          "description": "Robust standard deviation of the per-episode rest poses (1.4826 × their median absolute deviation), in the same units.",
+          "minimum": 0,
+          "title": "Spread",
+          "type": "number"
+        },
+        "episodes": {
+          "description": "Number of episodes measured.",
+          "minimum": 1,
+          "title": "Episodes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "rest",
+        "spread",
+        "episodes"
+      ],
+      "title": "JointRest",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The rest-pose signature of one arm's calibration, measured on a dataset.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Format version of this file.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "source": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The dataset it was measured on (for people; the doctor does not check it).",
+      "title": "Source"
+    },
+    "robot_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The dataset's `robot_type`, or `null`.",
+      "title": "Robot Type"
+    },
+    "joints": {
+      "description": "One entry per arm joint, each name at most once.",
+      "items": {
+        "$ref": "#/$defs/JointRest"
+      },
+      "minItems": 1,
+      "title": "Joints",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "joints"
+  ],
+  "title": "CalibrationFingerprint",
+  "type": "object"
+}
