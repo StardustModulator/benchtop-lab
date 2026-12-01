@@ -146,6 +146,18 @@ def test_episode_lengths_must_match_meta_episodes(clean: DoctorDataset, findings
     assert [f.episodes for f in findings] == [(2,), (5,)]
 
 
+def test_episodes_listed_more_than_once_in_meta_episodes(
+    clean: DoctorDataset, findings_of: FindingsOf
+) -> None:
+    assert clean.duplicate_listings == ()
+    assert "Episodes listed more than once in meta/episodes" not in _titles(findings_of(clean, "D1"))
+    findings = findings_of(replace(clean, duplicate_listings=(3, 7)), "D1")
+    assert _titles(findings) == ["Episodes listed more than once in meta/episodes"]
+    assert findings[0].episodes == (3, 7)
+    assert findings[0].severity is Severity.ERROR
+    assert "episodes 3 and 7" in findings[0].detail
+
+
 def test_empty_dataset(clean: DoctorDataset) -> None:
     empty = replace(clean, episodes=(), declared_episodes=0, declared_frames=0)
     report = run_checks(empty)

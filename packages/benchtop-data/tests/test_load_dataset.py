@@ -309,3 +309,12 @@ def test_vision_checks_say_why_no_frames_were_read() -> None:
         assert check.skipped_reason is not None
         assert "the camera frames of episode 0 could not be read" in check.skipped_reason
         assert "does not list each of them exactly once (see D1)" in check.skipped_reason
+
+
+def test_from_view_records_duplicate_listings() -> None:
+    from benchtop_data import from_view
+
+    view = _FakeView()
+    view.episodes = (view.episodes[0], view.episodes[1], view.episodes[1])  # type: ignore[assignment]
+    dataset = from_view(view)  # type: ignore[arg-type]
+    assert dataset.duplicate_listings == (1,)
