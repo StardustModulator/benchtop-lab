@@ -68,9 +68,15 @@ def _region_row(region: RegionEntry) -> str:
     height = _span(region.height_m[0], region.height_m[1], "m", 3)
     return (
         f"| {_REGION_TITLE.get(region.name, region.name)} (`{region.name}`) "
-        f"| {_span(*region.radius_m, 'm')} | {_span(*region.yaw_deg, '°', 0)} | {height} "
+        f"| {_span(*region.radius_m, 'm', 3)} | {_span(*region.yaw_deg, '°', 0)} | {height} "
         f"| {region.description} |"
     )
+
+
+def _without_metrics(details: str) -> str:
+    """The task description without its **Metrics** paragraph, which the Metrics table replaces."""
+    paragraphs = [p for p in details.split("\n\n") if not p.lstrip().startswith("**Metrics**")]
+    return "\n\n".join(paragraphs)
 
 
 def task_card_markdown(info: TaskInfo) -> str:
@@ -85,7 +91,7 @@ def task_card_markdown(info: TaskInfo) -> str:
     seconds = info.episode_seconds
     objects = ", ".join(f"`{obj.name}` ({obj.role})" for obj in info.objects) or "none"
     glance = [
-        "| | |",
+        "| Property | Value |",
         "| --- | --- |",
         f"| Example instruction | “{info.instruction}” |",
         f"| Stages | {_ARROW.join(f'`{stage}`' for stage in info.stages)} |",
@@ -124,7 +130,7 @@ def task_card_markdown(info: TaskInfo) -> str:
     sections = [
         f"{info.summary}\n{{ .lead }}",
         "## At a glance\n\n" + "\n".join(glance),
-        f"## The task\n\n{info.details}" if info.details else "",
+        f"## The task\n\n{_without_metrics(info.details)}" if info.details else "",
         "## Observations\n\nWhat a policy receives every step. Images are RGB, 128 × 128 by default "
         "(`EnvConfig(image_size=...)`).\n\n" + "\n".join(observation),
         "## Actions\n\nSix absolute joint targets in LeRobot's SO-101 units, in this order; the measured "
@@ -169,7 +175,7 @@ def task_index_markdown(infos: Sequence[TaskInfo]) -> str:
         "| --- | --- | --- | ---: |",
         *(
             f"| [`{info.name}`]({info.name}.md) | {info.summary} | "
-            f"{_ARROW.join(info.stages)} | {info.episode_length}{_NBSP}steps |"
+            f"{_ARROW.join(f'`{stage}`' for stage in info.stages)} | {info.episode_length}{_NBSP}steps |"
             for info in infos
         ),
     ]

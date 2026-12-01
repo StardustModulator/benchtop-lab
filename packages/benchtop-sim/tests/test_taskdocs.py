@@ -62,3 +62,22 @@ def test_the_index_links_every_task_to_its_card() -> None:
 def test_markers() -> None:
     assert card_marker("push") == "<!-- benchtop:task-card push -->"
     assert INDEX_MARKER == "<!-- benchtop:task-index -->"
+
+
+def test_card_regions_match_the_workspaces_to_the_millimetre() -> None:
+    from benchtop_sim.tasks.pick_lift import PICK_LIFT_WORKSPACE
+    from benchtop_sim.tasks.push import PUSH_WORKSPACE
+
+    dash, nbsp = "\N{EN DASH}", "\N{NO-BREAK SPACE}"
+    for name, workspace in (("push", PUSH_WORKSPACE), ("pick_lift", PICK_LIFT_WORKSPACE)):
+        card = task_card_markdown(describe_task(name))
+        for sector in (workspace.in_distribution, workspace.outer):
+            low, high = (f"{v:.3f}".rstrip("0").rstrip(".") for v in sector.radius)
+            assert f"{low}{dash}{high}{nbsp}m" in card, (name, sector.radius)
+
+
+def test_the_card_drops_the_metrics_paragraph_the_table_replaces() -> None:
+    card = task_card_markdown(describe_task("push"))
+    assert "**Metrics**" not in card
+    assert "**Success.**" in card
+    assert "| Property | Value |" in card

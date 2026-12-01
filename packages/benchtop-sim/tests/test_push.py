@@ -138,7 +138,7 @@ def test_cube_in_the_goal_but_still_touched_by_the_arm_does_not_count(bench: Ben
 
 
 def test_cube_sliding_through_the_goal_does_not_count(bench: Bench) -> None:
-    for step in range(RESTING_STEPS + 3):  # 1 cm per step = 30 cm/s, across the circle
+    for step in range(RESTING_STEPS + 3):  # 3 mm per step = 9 cm/s, across the circle
         bench.place((GOAL_XY[0] - 0.02 + 0.003 * step, GOAL_XY[1]))
         assert not bench.tick()[0][0]
 
@@ -233,3 +233,19 @@ def test_env_places_the_goal_and_reports_the_metrics() -> None:
     assert set(PushTask.metric_help) <= set(info["metrics"])
     assert not info["is_success"]
     env.close()
+
+
+@pytest.mark.parametrize(
+    ("height", "counts"),
+    [
+        (0.020, True),  # 5 mm up, untouched and still: inside the 3.5 cm region
+        (0.025, False),  # 1 cm up: its top is above `max_height_m`
+        (0.0145, True),  # sunk 0.5 mm into the table: soft contact, still counts
+        (0.010, False),  # sunk 5 mm: tunnelled through the region's floor
+    ],
+)
+def test_the_goal_region_has_a_ceiling_and_a_floor(bench: Bench, height: float, counts: bool) -> None:
+    set_object_pose(bench.model, bench.data, CUBE, (*GOAL_XY, height))
+    results = bench.tick(RESTING_STEPS + 1)
+    assert bench.task._last.released
+    assert results[-1][0] is counts

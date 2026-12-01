@@ -177,6 +177,20 @@ Template for each entry (newest first):
   the circle, held above the goal, still pressed by the fingers, sliding through), drops vs set-down,
   stage order in oracle episodes, determinism (bitwise observation digests per seed), option validation,
   sampling in both regions; numbers in the PR / gate summary below.
+- UI check: `mkdocs build --strict` and `tools/check_site.py site` clean (36 pages, no external requests,
+  landmarks in place). Headless Chrome screenshots of `/reference/tasks/push/` at 375 and 1280 px in light
+  and dark themes were taken and the 375 px dark one inspected (tables reflow, minus signs and arrows render,
+  code chips legible). No axe run: Playwright is not in the dev group (unchanged since S04).
+- Reviewer (one pass): CHANGES REQUIRED, 5 Must fix, 5 Should fix, 10 nits. Must fix, all done: card radii
+  rounded to 2 digits (0.155 showed as 0.15; now 3 digits, with a test reading both workspaces back from the
+  cards); empty header row in "At a glance" (now `Property | Value`); `push` height ceiling and tunnelling
+  floor untested (four untouched-still-cube cases: 20 mm and 14.5 mm count, 25 mm and 10 mm do not);
+  screenshots and site check recorded above. Should fix done: the card drops the docstring's Metrics
+  paragraph (the table replaces it); index stages in backticks. Not done (follow-ups): drop counting misses a
+  cube that slips down one jaw onto the table; the 1 + 6 oracle failures in 400 push seeds are not
+  individually explained (they time out after re-aims); the feature code sits in the `test(sim)` commit
+  `d1868d0` (the first `feat(sim)` commit was rejected by the mypy hook and its files were folded in);
+  `joint_jerk` help says RMS while `EpisodeMetrics` says mean absolute (inherited from `reach`).
 - Dependencies added: none.
 - Next: S12 · `pick_place` and `sort` (task lane), S18 · Expert framework, S25 as the graph allows.
 - Blockers: none.
