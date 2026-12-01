@@ -9,8 +9,9 @@ tests; they are not curriculum experts and are not exported to EnvHub.
   clear it, turn the jaws to the blue cube's faces (so the red cube lands square on it), lower until it
   almost touches, open and back away.
 - `ObstacleOracle`: grasp the cube with the jaws along the wall, lift it a little, carry it sideways past one
-  end of the wall (`side="left"` or `"right"`, the arm's left being `+y`), then to the far side, over the
-  goal circle, lower, open and back away. The tests use it to check `route` on real trajectories.
+  end of the wall (`side="left"` or `"right"`: the wall frame's `+v` or `-v` end, see `benchtop_sim.route`),
+  then to the far side, over the goal circle, lower, open and back away. The tests use it to check `route`
+  on real trajectories.
 
 Examples:
     >>> from benchtop_sim import BenchtopEnv, EnvConfig, StackTask
@@ -148,7 +149,8 @@ class ObstacleOracle(_Planned):
 
     Args:
         env: An environment running `ObstaclePlaceTask`.
-        side: Which end of the wall to go around: `"left"` (the arm's `+y` side) or `"right"`.
+        side: Which end of the wall to go around: `"left"` (the wall frame's `+v` end, on the arm's left) or
+            `"right"`.
         grasp_height_m: Height of the tool-centre point above the table at the grasp, metres.
         carry_height_m: Height of the tool-centre point while carrying the cube, metres (below the wall's
             top, so only going around the wall gets the cube to the far side).

@@ -253,7 +253,9 @@ class StackTask(Task):
         {
             "final_object_error_m": "Red cube centre to blue cube centre in the table plane now, metres.",
             "min_object_error_m": "Closest the red cube's centre has come to the blue cube's, metres.",
-            "base_displacement_m": "Furthest the blue cube has been moved from its start so far, metres.",
+            "base_displacement_m": (
+                "Furthest the blue cube has moved from its start, in the table plane, metres."
+            ),
             "drops": "Times the jaws let go of the grasped red cube in the air, away from the blue cube.",
             "max_contact_force": "Largest total force of the arm on the table and cubes so far, newtons.",
             "path_length_m": "Distance the gripper tip has travelled so far, metres.",

@@ -20,7 +20,8 @@ not count: the task has exactly two routes, around one end of the wall or the ot
 arm's left, the counter-clockwise end), `right`, or `none`: still on the arm's side, or got to the far side
 over or through the wall. It is read from the cube's centre every step and decided where the cube last
 crossed the wall's centre line toward the far side; a crossing counts as going around an end only more than
-`ROUTE_MARGIN_M` (1 cm) beyond it, since a 3 cm cube crossing closer must have overlapped the wall. The
+`ROUTE_MARGIN_M` (2.1 cm, the cube's half-diagonal) beyond it, since a 3 cm cube crossing closer may have
+overlapped the wall, at table height or held over its end. The
 metric `route` reports it as `+1` (`left`), `−1` (`right`) or `0` (`none`), a category:
 `benchtop_sim.route.route_name` turns the code back into a name.
 
@@ -74,7 +75,7 @@ from benchtop_sim.tasks._shared import (
 )
 from benchtop_sim.tasks._wall import WALL, WALL_HALF_EXTENTS, wall_frame
 from benchtop_sim.tasks.pick_lift import PICK_CUBE
-from benchtop_sim.tasks.push import GOAL, GOAL_HALF_THICKNESS
+from benchtop_sim.tasks.push import GOAL, GOAL_HALF_THICKNESS, REGION_FLOOR_M
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -108,8 +109,10 @@ GOAL_OFFSET_M: Final[tuple[float, float]] = (0.06, 0.005)
 SIDEWAYS_M: Final[float] = 0.01
 """The cube and the goal are each up to this far to either side of the wall's middle, metres."""
 
-ROUTE_MARGIN_M: Final[float] = 0.01
-"""A crossing of the wall's line counts as going around an end only this far beyond it, metres."""
+ROUTE_MARGIN_M: Final[float] = math.sqrt(2.0) * CUBE_HALF_EDGE
+"""A crossing of the wall's line counts as going around an end only this far beyond it, metres: the cube's
+half-diagonal (about 2.1 cm), the farthest any part of it reaches from its centre in the table plane at any
+yaw, so a cube whose centre crosses farther out cannot have overlapped the wall."""
 
 WALL_TURN_DEG: Final[float] = 10.0
 """The wall is turned up to this far either way from standing square to the arm, degrees."""
@@ -177,7 +180,7 @@ class ObstaclePlaceTask(Task):
         self.max_height_m = float(max_height_m)
         self.reach_radius_m = float(reach_radius_m)
         self.workspace = workspace
-        bottom = -0.001 - GOAL_HALF_THICKNESS  # in the goal body's frame, whose origin is 0.5 mm up
+        bottom = REGION_FLOOR_M - GOAL_HALF_THICKNESS  # in the goal body's frame, whose origin is 0.5 mm up
         top = self.max_height_m - GOAL_HALF_THICKNESS
         self.goal_region = CylinderRegion(
             center=(0.0, 0.0, (bottom + top) / 2.0),

@@ -98,13 +98,23 @@ class Sector:
         r = math.hypot(dx, dy)
         if not self.radius[0] <= r <= self.radius[1]:
             return False
-        if r > 0.0:
-            yaw = math.degrees(math.atan2(dy, dx))
-            if not self.yaw_deg[0] <= yaw <= self.yaw_deg[1]:
-                return False
+        if r > 0.0 and not self._faces(dx, dy):
+            return False
         if p.shape[0] > 2:  # noqa: PLR2004
             return self.height[0] <= float(p[2]) <= self.height[1]
         return True
+
+    def _faces(self, dx: float, dy: float) -> bool:
+        """Whether the direction `(dx, dy)` (not both zero) lies inside `yaw_deg`, boundaries included.
+
+        `atan2` puts the `-x` axis at `+180` or `-180` by the sign of a zero `dy`; both are the same
+        direction, so it lies inside a sector that reaches either.
+        """
+        yaw = math.degrees(math.atan2(dy, dx))
+        low, high = self.yaw_deg
+        if abs(yaw) == 180.0:  # noqa: PLR2004
+            return low == -180.0 or high == 180.0  # noqa: PLR2004
+        return low <= yaw <= high
 
     def distance(self, point: npt.ArrayLike) -> float:
         """Euclidean distance from a point to the nearest point of the sector (0 inside it).
@@ -133,8 +143,7 @@ class Sector:
         dx, dy = float(p[0]) - self.origin[0], float(p[1]) - self.origin[1]
         r = math.hypot(dx, dy)
         r_lo, r_hi = self.radius
-        # At exactly ±180° atan2's sign is arbitrary; the edge-segment branch then gives the same distance.
-        if r > 0.0 and self.yaw_deg[0] <= math.degrees(math.atan2(dy, dx)) <= self.yaw_deg[1]:
+        if r > 0.0 and self._faces(dx, dy):
             planar = max(r_lo - r, r - r_hi, 0.0)
         elif r == 0.0:
             planar = r_lo

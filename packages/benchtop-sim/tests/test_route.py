@@ -111,17 +111,31 @@ def test_the_tracker_reports_the_route_after_every_step() -> None:
 
 
 def test_random_paths_agree_with_a_brute_force_reading() -> None:
+    """An independent reading: walk each step in 1000 small pieces, take the first piece on the far side as
+    the crossing, and judge it against the end plus a 1 cm margin. Paths that cross within 0.5 mm of a
+    threshold are ambiguous at that resolution and skipped."""
     rng = np.random.default_rng(7)
+    margin = 0.01
+    checked, seen = 0, set()
     for _ in range(200):
         path = np.cumsum(rng.normal(0.0, 0.03, size=(30, 2)), axis=0) + np.array(NEAR)
-        expected = "none"
-        for (u0, v0), (u1, v1) in itertools.pairwise(path):
-            if u0 <= 0 < u1:
-                v = v0 + (v1 - v0) * (-u0 / (u1 - u0))
-                expected = "left" if v > HALF else "right" if v < -HALF else "none"
-            elif u1 <= 0 < u0:
+        expected, ambiguous = "none", False
+        for a, b in itertools.pairwise(path):
+            far = np.linspace(a, b, 1001)
+            on_far_side = far[:, 0] > 0
+            if not on_far_side[0] and on_far_side.any():
+                v = float(far[int(np.argmax(on_far_side)), 1])
+                past = abs(v) - (HALF + margin)
+                ambiguous |= abs(past) < 5e-4
+                expected = ("left" if v > 0 else "right") if past > 0 else "none"
+            elif on_far_side[0] and not on_far_side[-1]:
                 expected = "none"
-        assert classify_route(path, HALF) == expected
+        if not ambiguous:
+            assert classify_route(path, HALF, margin) == expected
+            checked += 1
+            seen.add(expected)
+    assert checked >= 190
+    assert seen == {"left", "right", "none"}  # the walks exercise every route
 
 
 def test_route_codes_round_trip() -> None:

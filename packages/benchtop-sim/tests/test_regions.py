@@ -262,3 +262,32 @@ def test_every_task_starts_extrapolation_episodes_in_the_ring_and_others_in_dist
 def test_distance_refuses_non_finite_points(point: tuple[float, ...]) -> None:
     with pytest.raises(ValueError, match="must be finite"):
         INNER.distance(point)
+
+
+@pytest.mark.parametrize("yaw_deg", [(-180.0, -90.0), (90.0, 180.0), (-180.0, 180.0)])
+@pytest.mark.parametrize("dy", [0.0, -0.0])
+def test_the_minus_x_axis_lies_in_a_sector_that_reaches_either_180_degree_edge(
+    yaw_deg: tuple[float, float], dy: float
+) -> None:
+    """Regression (S15 cross-review): `atan2` gives +180 or -180 on the -x axis by the sign of a zero `dy`."""
+    sector = Sector(radius=(0.1, 0.2), yaw_deg=yaw_deg, height=(0.0, 0.1))
+    point = (-0.15, dy, 0.05)
+    assert sector.contains(point)
+    assert sector.distance(point) == 0.0
+
+
+@pytest.mark.parametrize("dy", [0.0, -0.0])
+def test_the_minus_x_axis_is_outside_a_sector_facing_plus_x(dy: float) -> None:
+    sector = Sector(radius=(0.1, 0.2), yaw_deg=(-30.0, 30.0), height=(0.0, 0.1))
+    point = (-0.15, dy, 0.05)
+    assert not sector.contains(point)
+    assert sector.distance(point) > 0.1
+
+
+@given(st.floats(-0.3, 0.3), st.floats(-0.3, 0.3), st.sampled_from([(-180.0, -60.0), (60.0, 180.0)]))
+@settings(max_examples=200, deadline=None)
+def test_distance_is_zero_exactly_where_a_planar_point_is_contained(
+    x: float, y: float, yaw_deg: tuple[float, float]
+) -> None:
+    sector = Sector(radius=(0.1, 0.2), yaw_deg=yaw_deg, height=(0.0, 0.1))
+    assert (sector.distance((x, y)) == 0.0) == sector.contains((x, y))
