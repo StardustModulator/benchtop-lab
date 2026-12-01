@@ -11,13 +11,19 @@ a push describe the wrist the same way.
 from __future__ import annotations
 
 import math
+from typing import Final
 
 import numpy as np
 import numpy.typing as npt
 
-__all__ = ["jaw_heading", "tool_down_rotation", "yaw_of"]
+__all__ = ["NEAR_OBSTACLE_M", "clear_heading", "jaw_heading", "tool_down_rotation", "yaw_of"]
 
 FloatArray = npt.NDArray[np.float64]
+
+NEAR_OBSTACLE_M: Final[float] = 0.12
+"""An obstacle centre this close to the cube may catch an open jaw (ADR-023)."""
+
+_COS_45: Final[float] = math.sqrt(0.5)
 
 
 def tool_down_rotation(heading: float) -> FloatArray:
@@ -70,3 +76,41 @@ def jaw_heading(cube_yaw: float, toward: float) -> float:
     """
     quarter = math.pi / 2.0
     return cube_yaw + round((toward - cube_yaw) / quarter) * quarter
+
+
+def clear_heading(
+    cube_yaw: float, cube_xy: npt.ArrayLike, obstacle_xy: npt.ArrayLike, *, near_m: float = NEAR_OBSTACLE_M
+) -> float:
+    """The grasp's jaw heading: the face normal nearest radial, unless a jaw would open into an obstacle.
+
+    The open jaws reach out along the jaw axis. When the obstacle (a box wall, the cube to stack on) is
+    within `near_m` of the cube and the radial jaw axis points within 45° of the cube-to-obstacle line,
+    the jaws take the other pair of faces instead, so they straddle the cube beside the obstacle. Of the two
+    headings across that line it returns the one closer to radial, which keeps the wrist roll small. This
+    is the rule `PlaceOracle` and `StackOracle` validated (ADR-023).
+
+    Args:
+        cube_yaw: Yaw of the cube, radians.
+        cube_xy: Cube centre in the table plane, metres.
+        obstacle_xy: Obstacle centre in the table plane, metres.
+        near_m: Obstacles further than this from the cube never change the heading, metres.
+
+    Returns:
+        The heading to pass to `tool_down_rotation`.
+
+    Examples:
+        >>> round(clear_heading(0.0, (0.2, 0.0), (0.4, 0.0)), 5)  # obstacle far away: radial
+        0.0
+        >>> round(abs(clear_heading(0.0, (0.2, 0.0), (0.28, 0.0))), 5)  # just beyond: across
+        1.5708
+    """
+    cube = np.asarray(cube_xy, dtype=np.float64)
+    obstacle = np.asarray(obstacle_xy, dtype=np.float64)
+    radial_angle = math.atan2(float(cube[1]), float(cube[0]))
+    radial = jaw_heading(cube_yaw, radial_angle)
+    gap = obstacle[:2] - cube[:2]
+    to_obstacle = math.atan2(float(gap[1]), float(gap[0]))
+    if float(np.hypot(gap[0], gap[1])) > near_m or abs(math.cos(radial - to_obstacle)) < _COS_45:
+        return radial
+    across = (radial + math.pi / 2.0, radial - math.pi / 2.0)
+    return min(across, key=lambda heading: abs(math.remainder(heading - radial_angle, 2.0 * math.pi)))

@@ -192,7 +192,7 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
 
 ## Scripted experts
 
-`make_expert` builds the expert for `reach`, `push` or `pick_lift` ([ADR-029](../../DECISIONS.md#adr-029-scripted-experts-read-the-policy-observation-and-track-cartesian-waypoints)). It reads `agent_pos` and `environment_state` — the observation a state-based policy receives — and returns joint targets in LeRobot units at 30&nbsp;fps. The arm chain comes from the environment’s model, including the mount. A free-space move is a minimum-jerk in joint space between two solved poses. A push follows a straight line one step at a time, so the cube stays against the fingers.
+`make_expert` builds the expert for `reach`, `push`, `pick_lift`, `pick_place`, `sort` or `stack` ([ADR-029](../../DECISIONS.md#adr-029-scripted-experts-read-the-policy-observation-and-track-cartesian-waypoints)). It reads `agent_pos` and `environment_state` — the observation a state-based policy receives — and returns joint targets in LeRobot units at 30&nbsp;fps. The `sort` expert also reads the episode’s instruction, the same text a language policy receives, to learn which cube to move. The arm chain comes from the environment’s model, including the mount. A free-space move is a minimum-jerk in joint space between two solved poses. A push follows a straight line one step at a time, so the cube stays against the fingers. The three carrying experts share one script, `CarryExpert`: grasp, lift, carry, lower, release and retreat, timed in seconds.
 
 ::: benchtop_sim.experts
     options:
@@ -204,6 +204,14 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
         - ReachExpert
         - PushExpert
         - PickLiftExpert
+        - CarryExpert
+        - CarryPlan
+        - CarryTiming
+        - PickPlaceExpert
+        - SortExpert
+        - StackExpert
+        - EXPERT_TASKS
+        - named_colour
         - CartesianPlanner
         - Trajectory
         - ExpertError
@@ -215,6 +223,8 @@ Each task's full card, generated from the same code, is under [Tasks](../tasks/i
         - CLOSED
         - tool_down_rotation
         - jaw_heading
+        - clear_heading
+        - NEAR_OBSTACLE_M
         - yaw_of
 
 ## Oracles for task tests

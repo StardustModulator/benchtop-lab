@@ -1,10 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Scripted experts solve `reach`, `push` and `pick_lift` from the observation alone.
+"""Scripted experts solve every task with an expert from the observation alone.
 
 The short tests run a few fixed seeds in the default CI suite. The 200-seed rates are `@pytest.mark.slow`:
 the pull-request slow job and nightly both run that marker, and there is no nightly-only marker. Acceptance
-for S18 is at least 190 of 200 seeds in each region; the slow test records the seeds that miss.
+for S18 (`reach`, `push`, `pick_lift`) and S19 (`pick_place`, `sort`, `stack`) is at least 190 of 200 seeds in
+each region; the slow test reports every seed that misses, with the stage it reached.
 """
 
 from __future__ import annotations
@@ -16,18 +17,33 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from benchtop_sim import JOINT_LIMITS, BenchtopEnv, EnvConfig, PickLiftTask, PushTask, ReachTask
+from benchtop_sim import (
+    JOINT_LIMITS,
+    BenchtopEnv,
+    EnvConfig,
+    PickLiftTask,
+    PickPlaceTask,
+    PushTask,
+    ReachTask,
+    SortTask,
+    StackTask,
+)
 from benchtop_sim.experts import FSMExpert, make_expert
 from benchtop_sim.kinematics import arm_radians, so101_chain
 
 if TYPE_CHECKING:
     from benchtop_sim.regions import Region
+    from benchtop_sim.task import Task
 
-TASKS: dict[str, type[ReachTask] | type[PushTask] | type[PickLiftTask]] = {
+TASKS: dict[str, type[Task]] = {
     "reach": ReachTask,
     "push": PushTask,
     "pick_lift": PickLiftTask,
+    "pick_place": PickPlaceTask,
+    "sort": SortTask,
+    "stack": StackTask,
 }
+CARRY = ("approach", "descend", "close", "lift", "carry", "lower", "release", "retreat", "hold")
 LOW = np.array([limit.lerobot_min for limit in JOINT_LIMITS])
 HIGH = np.array([limit.lerobot_max for limit in JOINT_LIMITS])
 # Phases the machine may visit, in order. A success can end the episode before the last phase.
@@ -35,6 +51,9 @@ ORDER: dict[str, tuple[str, ...]] = {
     "reach": ("move", "hold"),
     "push": ("approach", "push", "retreat", "settle"),
     "pick_lift": ("approach", "descend", "close", "lift", "hold"),
+    "pick_place": CARRY,
+    "sort": CARRY,
+    "stack": CARRY,
 }
 
 
@@ -154,12 +173,12 @@ def test_reach_follows_the_observed_target_and_ignores_target_joints() -> None:
 def test_expert_success_rate_over_200_seeds(task: str, region: Region) -> None:
     """At least 190 of 200 seeds. The assertion lists every seed that failed."""
     env, expert = make(task, region)
-    failures: list[int] = []
+    failures: list[tuple[int, str]] = []
     try:
         for seed in range(200):
             info, _phases, _actions = run(env, expert, seed)
             if not info["is_success"]:
-                failures.append(seed)
+                failures.append((seed, info["stage"] or "none"))
     finally:
         env.close()
     # Floor is the S18 acceptance: 95% of 200 seeds, in distribution and in the extrapolation ring.
@@ -168,5 +187,10 @@ def test_expert_success_rate_over_200_seeds(task: str, region: Region) -> None:
     # push in-distribution 198/200, seeds 83 and 130.
     # push extrapolation 193/200, seeds 31, 64, 81, 131, 157, 161 and 178.
     # pick_lift in-distribution 200/200; extrapolation 200/200.
+    # Measured on 2026-12-02 (S19).
+    # pick_place in-distribution 200/200; extrapolation 199/200, seed 167 (stage none: near the base the
+    # wrist camera mount meets the shoulder and the descent stalls; PlaceOracle misses the same seed).
+    # sort in-distribution 200/200; extrapolation 200/200.
+    # stack in-distribution 200/200; extrapolation 200/200.
     wins = 200 - len(failures)
     assert wins >= 190, (task, region, f"{wins}/200", failures)
