@@ -53,6 +53,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   ordinary spaces; `taskdocs` could insert U+00A0 between a number and a unit when it builds a card, so every
   card follows the UI skill without touching each docstring.
 
+- **Doctor typography (S34 review nit).** Findings and the doctor page put a plain space between numbers and
+  units ("13 px", "2.0 s", "30 fps"); the ui-excellence skill asks for a non-breaking space. Change it across
+  every check at once (S31–S34 text), with a test, rather than piecemeal. D13 could also word a changed camera
+  resolution on its own instead of "view changed beyond recognition".
+
+
 - **S28: grade on recomputed bounds.** `results.json` bounds load within ±1e-4 of the exact Wilson/Newcombe
   values (ADR-017), so a stored `lb95` may be rounded up by that much. Evaluate criteria such as
   `success_lb95 >= 0.60` on `wilson_interval(successes, n)`, never on the stored field, and tie
@@ -186,7 +192,13 @@ Template for each entry (newest first):
     of 20, claim a step or drift. It caught a first drift test (MAD-only spread) that flagged 5% of them.
   - ADR-023 (weights all 10, total 180; frames on request; arm-mounted cameras; D17 signature, drifts and null
     rates; D16 commands). Doctor page sections D13–D17, schemas regenerated, API reference pages.
-- Tests: see the gate results below. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
+- Review (one `reviewer` pass on this run's diff; CHANGES REQUIRED, all Must and Should fix items done):
+  `measure_video` reads an episode's video only when its `meta/episodes` row is its index (LeRobot looks videos
+  up by row), so a metadata gap no longer crashes or mixes up frames (`DoctorDataset.unmeasured`, regression
+  tests); a broken D15 docs table; fix commands now end the fix text; D16's incomplete-data note is worded by
+  direction; D15 notes frame/row mismatches; the change-point statistics moved to `benchtop_data.changepoint`;
+  D17 does not compare a reference of another robot type and keeps an episode with one missing reading.
+- Tests: GATE_RESULTS. New: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py`,
   `test_d16_statistics.py`, `test_d17_calibration.py`, `test_vision.py`, `test_video_path.py` (slow), and the
   `measure_video` tests in `test_load_dataset.py`.
 - New dependencies: none.
