@@ -77,7 +77,14 @@ _SATURATED_ENOUGH: Final[float] = 0.3
 
 
 def distractor_name(index: int) -> str:
-    """Name of the `index`-th distractor's body and geom."""
+    """Name the body and geom of a distractor.
+
+    Args:
+        index: The distractor's slot, from 0.
+
+    Returns:
+        The name, e.g. `perturbation_distractor_0`.
+    """
     return f"{NAME_PREFIX}distractor_{index}"
 
 
@@ -199,7 +206,10 @@ def _task_objects(model: mujoco.MjModel, data: mujoco.MjData) -> list[tuple[_Cir
         if name.startswith(NAME_PREFIX) or model.body_geomnum[body] == 0:
             continue
         geoms = range(int(model.body_geomadr[body]), int(model.body_geomadr[body] + model.body_geomnum[body]))
-        radius = max(float(model.geom_rbound[g]) for g in geoms)
+        # Each geom's bounding sphere, measured from the body's origin (bodies may hold several geoms).
+        radius = max(
+            float(np.linalg.norm(model.geom_pos[g][:2])) + float(model.geom_rbound[g]) for g in geoms
+        )
         first = int(model.body_geomadr[body])
         rgb = np.asarray(model.geom_rgba[first][:3], dtype=np.float64).copy()
         found.append((_Circle(np.asarray(data.xpos[body][:2], dtype=np.float64).copy(), radius), rgb))

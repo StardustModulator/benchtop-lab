@@ -70,8 +70,20 @@ def pristine_for(task: str, family: type[Perturbation], severity: int) -> mujoco
 def array_fields(model: mujoco.MjModel) -> dict[str, npt.NDArray[Any]]:
     fields = {name: getattr(model, name) for name in dir(model) if not name.startswith("_")}
     arrays = {name: value for name, value in fields.items() if isinstance(value, np.ndarray)}
-    for name in ("ambient", "diffuse", "specular", "active"):
-        arrays[f"vis.headlight.{name}"] = np.asarray(getattr(model.vis.headlight, name))
+    # Settings that are not arrays: physics options, statistics and every visual setting.
+    structs = {
+        "opt": model.opt,
+        "stat": model.stat,
+        **{
+            f"vis.{part}": getattr(model.vis, part)
+            for part in ("global_", "quality", "headlight", "map", "scale", "rgba")
+        },
+    }
+    for prefix, struct in structs.items():
+        for name in dir(struct):
+            value = getattr(struct, name)
+            if not name.startswith("_") and isinstance(value, int | float | np.ndarray):
+                arrays[f"{prefix}.{name}"] = np.asarray(value)
     return arrays
 
 
@@ -107,6 +119,8 @@ def test_placement_and_physics_are_identical_with_and_without_the_perturbation(
         assert np.array_equal(nominal.data.mocap_pos, perturbed.data.mocap_pos)
         assert np.array_equal(nominal.data.mocap_quat, perturbed.data.mocap_quat)
         assert nominal.task_description == perturbed.task_description
+        if family is not CameraPose:  # the nominal camera jitter is the same too
+            assert np.array_equal(nominal.model.cam_pos, perturbed.model.cam_pos)
         assert info_a == info_b
         rng = np.random.default_rng(seed)
         low, high = LEROBOT_MIN, LEROBOT_MAX
@@ -134,14 +148,14 @@ def test_apply_model_writes_only_the_declared_fields(
     touched: set[str] = set()
     for seed in range(3):
         env.reset(seed=seed)
-        changed = changed_fields(env.model, pristine) - {"opt_timestep"}
+        changed = changed_fields(env.model, pristine) - {"opt_timestep", "opt.timestep"}
         assert changed <= set(family.model_fields), (
             f"{family.family} also wrote {changed - set(family.model_fields)}"
         )
         touched |= changed
         assert env.perturbation is not None
         env.perturbation.restore_model(env.model, env.perturbation.snapshot(pristine))
-        assert changed_fields(env.model, pristine) == set()
+        assert changed_fields(env.model, pristine) <= {"opt_timestep", "opt.timestep"}  # set by the env
     reach_without_objects = task == "reach" and family is Textures
     assert touched or reach_without_objects, f"{family.family}:{severity} changed nothing on {task}"
 
@@ -196,7 +210,7 @@ def test_episodes_do_not_leak_into_each_other(family: type[Perturbation], severi
     reused.reset(seed=2)
     fresh = BenchtopEnv(make_task("push"), NO_JITTER, perturbation=family(severity))
     fresh.reset(seed=2)
-    assert changed_fields(reused.model, fresh.model) <= {"opt_timestep"}
+    assert changed_fields(reused.model, fresh.model) <= {"opt_timestep", "opt.timestep"}
     assert dict(reused.perturbation.params) == dict(fresh.perturbation.params)  # type: ignore[union-attr]
     assert dict(reused.perturbation.params) != params_after_one  # type: ignore[union-attr]
     fresh.close()
@@ -467,9 +481,9 @@ def test_saturated_distractors_keep_their_hue_away_from_the_task_and_each_other(
     for seed in range(20):
         env.reset(seed=seed)
         hues = [hue_deg(model.geom_rgba[g]) for g in vivid]
-        for hue in hues:
+        for geom, hue in zip(vivid, hues, strict=True):
             assert hue_gap(hue, hue_deg(model.geom_rgba[cube])) >= 45.0 - 1e-6
-            assert colorsys.rgb_to_hsv(*model.geom_rgba[vivid[0]][:3])[1] >= 0.6 - 1e-9
+            assert colorsys.rgb_to_hsv(*model.geom_rgba[geom][:3])[1] >= 0.6 - 1e-9
         if len(hues) == 2:
             assert hue_gap(*hues) >= 45.0 - 1e-6
 
@@ -521,7 +535,7 @@ def test_saturated_colours_stay_vivid_when_no_hue_is_free() -> None:
 
 
 def test_the_documented_severity_tables_match_the_bands() -> None:
-    from benchtop_sim.perturbations import camera_pose, lighting
+    from benchtop_sim.perturbations import camera_pose, distractors, lighting, textures
 
     for severity, (gain, tilt, tint) in LIGHTING_BANDS.items():
         row = (
@@ -533,3 +547,17 @@ def test_the_documented_severity_tables_match_the_bands() -> None:
     for severity, (shift, turn) in CAMERA_POSE_BANDS.items():
         row = f"| {severity} | {100 * shift.low:g}–{100 * shift.high:g} cm | {turn.low:g}–{turn.high:g}° |"
         assert row in (camera_pose.__doc__ or ""), row
+    for level in TEXTURE_LEVELS.values():
+        patterns = ", ".join(level.table_patterns)
+        assert f"{patterns} ({round(100 * level.table_contrast)}%)" in (textures.__doc__ or "")
+        if level.object_patterns:
+            objects = ", ".join(level.object_patterns)
+            assert f"{objects} ({round(100 * level.object_contrast)}%)" in (textures.__doc__ or "")
+    text = " ".join((distractors.__doc__ or "").split())
+    for claim in (
+        f"{100 * RADIUS_M[0]:g}–{100 * RADIUS_M[1]:g} cm from its base",
+        f"±{ANGLE_DEG:g}°",
+        f"at least {100 * OBJECT_CLEARANCE_M:g} cm clear of every task object",
+        f"{100 * DISTRACTOR_CLEARANCE_M:g} cm clear of each other",
+    ):
+        assert claim in text, claim

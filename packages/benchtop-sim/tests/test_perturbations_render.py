@@ -201,3 +201,20 @@ def test_every_distractor_shows_up_in_the_front_view(views: Any, task: str) -> N
         for geom in geoms:
             assert (seg == geom).sum() >= 4, (seed, geom)
         assert (seg == view.geom("cube")).any()  # and the task object is not hidden behind one
+
+
+def test_object_patterns_show_on_the_cube_at_policy_resolution(views: Any) -> None:
+    nominal = views("pick_lift")
+    spread = {}
+    for severity in (1, 3):
+        view = views("pick_lift", Textures(severity))
+        cube = view.geom("cube")
+        spreads = []
+        for seed in range(4):
+            base, image = nominal.reset(seed)[FRONT_CAMERA], view.reset(seed)[FRONT_CAMERA]
+            on_cube = nominal.segmentation(FRONT_CAMERA) == cube
+            red = (image[on_cube][:, 0].astype(float) + 1) / (base[on_cube][:, 0].astype(float) + 1)
+            spreads.append(float(red.std()))
+        spread[severity] = min(spreads)
+    assert spread[1] < 0.01
+    assert spread[3] > 0.03

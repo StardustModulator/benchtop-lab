@@ -9,9 +9,12 @@ the environment's nominal camera jitter (`EnvConfig.camera_jitter_m`, ±1 cm per
 
 | Severity | Shift | Rotation |
 | --- | --- | --- |
-| 1 | 1–2 cm | 1.5–3° |
-| 2 | 2–3.5 cm | 3–5.5° |
-| 3 | 3.5–5 cm | 5.5–8° |
+| 1 | 2–3 cm | 3–4.5° |
+| 2 | 3–4 cm | 4.5–6° |
+| 3 | 4–5 cm | 6–8° |
+
+Even severity 1 moves a camera at least twice as far as the nominal jitter usually does (PLAN §6.4: ± 2 to
+5 cm, ± 3 to 8°).
 
 Camera pose changes only the scene cameras' images: lights, materials, geometry and physics are untouched.
 """
@@ -30,15 +33,22 @@ from benchtop_sim.perturbations.base import Band, Perturbation
 __all__ = ["CAMERA_POSE_BANDS", "CameraPose", "scene_camera_ids"]
 
 CAMERA_POSE_BANDS: Final[dict[int, tuple[Band, Band]]] = {
-    1: (Band(0.010, 0.020), Band(1.5, 3.0)),
-    2: (Band(0.020, 0.035), Band(3.0, 5.5)),
-    3: (Band(0.035, 0.050), Band(5.5, 8.0)),
+    1: (Band(0.020, 0.030), Band(3.0, 4.5)),
+    2: (Band(0.030, 0.040), Band(4.5, 6.0)),
+    3: (Band(0.040, 0.050), Band(6.0, 8.0)),
 }
 """Per severity: (shift in metres, rotation in degrees)."""
 
 
 def scene_camera_ids(model: mujoco.MjModel) -> tuple[int, ...]:
-    """Ids of the cameras fixed in the world (not carried by a moving body such as the gripper)."""
+    """Find the cameras fixed in the world (not carried by a moving body such as the gripper).
+
+    Args:
+        model: A compiled scene.
+
+    Returns:
+        Their camera ids, in model order (`front` first in every Benchtop scene).
+    """
     return tuple(int(i) for i in np.flatnonzero(model.cam_bodyid == 0))
 
 
@@ -65,6 +75,6 @@ class CameraPose(Perturbation):
             model.cam_pos[cam] += shift * random_unit_vector(rng)
             turn = axis_angle_quat(random_unit_vector(rng), math.radians(angle_deg))
             model.cam_quat[cam] = rotate_quat(turn, model.cam_quat[cam])
-            name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, cam)
+            name = mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_CAMERA, cam) or f"camera_{cam}"
             self._params[f"{name}.shift_m"] = shift
             self._params[f"{name}.rotation_deg"] = angle_deg

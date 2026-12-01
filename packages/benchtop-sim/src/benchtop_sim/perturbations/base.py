@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, ClassVar, Final
 import numpy as np
 import numpy.typing as npt
 
+from benchtop_sim.builder import _explain_mujoco_errors as explain_mujoco_errors
 from benchtop_sim.builder import build_spec
 
 if TYPE_CHECKING:
@@ -61,8 +62,10 @@ NAME_PREFIX: Final[str] = "perturbation_"
 ParamValue = float | int | str
 """Type of one recorded episode parameter (see `Perturbation.params`)."""
 
-_VARIANT_CACHE_SIZE: Final[int] = 8  # a compiled SO-101 scene holds tens of megabytes
-_VARIANTS: OrderedDict[tuple[SceneSpec, tuple[object, ...]], mujoco.MjModel] = OrderedDict()
+_VARIANT_CACHE_SIZE: Final[int] = 3  # a compiled SO-101 scene holds ~45 MB
+_VARIANTS: OrderedDict[tuple[SceneSpec, type[Perturbation], tuple[object, ...]], mujoco.MjModel] = (
+    OrderedDict()
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -251,8 +254,9 @@ def model_field(model: mujoco.MjModel, name: str) -> npt.NDArray[np.generic]:
 def compile_scene(scene: SceneSpec, perturbation: Perturbation | None = None) -> mujoco.MjModel:
     """Compile `scene`, including the perturbation's spec edits when its family builds a variant.
 
-    Variants are compiled once and cached per `(scene, perturbation.variant_key)` (the 8 most recently
-    used); every call returns a fresh copy, so callers may edit their model in place.
+    Variants are compiled once and cached per `(scene, perturbation class, perturbation.variant_key)` (the
+    3 most recently used, ~45 MB each); every call returns a fresh copy, so callers may edit their model in
+    place.
 
     Args:
         scene: The task's scene.
@@ -264,12 +268,13 @@ def compile_scene(scene: SceneSpec, perturbation: Perturbation | None = None) ->
     key = None if perturbation is None else perturbation.variant_key
     if perturbation is None or key is None:
         return scene.build()
-    cache_key = (scene, key)
+    cache_key = (scene, type(perturbation), key)
     model = _VARIANTS.get(cache_key)
     if model is None:
         spec = build_spec(scene)
         perturbation.edit_spec(spec, scene)
-        model = spec.compile()
+        with explain_mujoco_errors():
+            model = spec.compile()
         _VARIANTS[cache_key] = model
         while len(_VARIANTS) > _VARIANT_CACHE_SIZE:
             _VARIANTS.popitem(last=False)
