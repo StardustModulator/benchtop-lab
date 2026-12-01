@@ -199,9 +199,9 @@ class ChatterCheck(Check):
         return self.finding(
             Severity.WARNING,
             title,
-            detail=f"{what} at least {settings.min_swings} times within {number(settings.window_s)} s "
+            detail=f"{what} at least {settings.min_swings} times within {number(settings.window_s)}\u00a0s "
             f"(by {size} or more each time) in {episode_list(list(bursts))}. The worst is episode "
-            f"{worst_index}: {worst.swings} swings in {number(seconds, 1)} s from frame {worst.start}.",
+            f"{worst_index}: {worst.swings} swings in {number(seconds, 1)}\u00a0s from frame {worst.start}.",
             fix=fix,
             episodes=list(bursts),
         )

@@ -116,7 +116,7 @@ def test_lerobot_timestamps_follow_its_fps_so_only_the_info_remains(tmp_path: Pa
     root = _write(tmp_path / "fast", synthetic_dataset(N_EPISODES, seed=11), fps=60)
     # LeRobot stamps frames at 1/60 s, so the data agree with the metadata; only the info remains
     report = diagnose(root, only=["D2"])
-    assert [f.title for f in report.findings] == ["Recorded at 60 fps"]
+    assert [f.title for f in report.findings] == ["Recorded at 60\u00a0fps"]
 
 
 def test_an_unreadable_path_is_explained(tmp_path: Path, offline: None) -> None:

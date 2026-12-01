@@ -174,7 +174,7 @@ class LagCheck(Check):
     def _ms(self, dataset: DoctorDataset, frames: float) -> str:
         if dataset.fps <= 0:
             return ""
-        return f" ({number(frames / dataset.fps * 1000, 0)} ms)"
+        return f" ({number(frames / dataset.fps * 1000, 0)}\u00a0ms)"
 
     def _late(self, dataset: DoctorDataset, late: dict[int, LagEstimate], limit: int) -> Finding:
         delays = np.asarray([estimate.refined for estimate in late.values()])

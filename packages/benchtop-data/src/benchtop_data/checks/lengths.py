@@ -90,7 +90,7 @@ class LengthCheck(Check):
             findings.append(
                 self.finding(
                     Severity.WARNING,
-                    f"Episodes shorter than {number(settings.min_length_s)} s",
+                    f"Episodes shorter than {number(settings.min_length_s)}\u00a0s",
                     detail=f"{episode_list(brief)} {verb(len(brief), 'lasts', 'last')} fewer than "
                     f"{number(math.ceil(min_frames), 0)} frames; usually a recording stopped by accident.",
                     fix="watch them (lerobot-dataset-viz) and delete the abandoned ones: "
@@ -115,7 +115,7 @@ class LengthCheck(Check):
         )
         median = float(np.median(lengths))
         typical = f"the median is {number(median, 0)} frames" + (
-            f" ({number(median / fps, 1)} s)" if fps else ""
+            f" ({number(median / fps, 1)}\u00a0s)" if fps else ""
         )
         short = [p for p in short if usable[p].index not in brief]  # already reported as too short
         if short:

@@ -36,7 +36,7 @@ frames dropped from episode 4:
 ...     print(finding.check_id, finding.severity, finding.title, finding.episodes)
 D2 warning Gaps between frames (dropped frames) (4,)
 >>> print(report.findings[0].detail)
-1 step longer than 1.5 frame periods in episode 4; the largest is 233.3 ms (expected 33.3 ms).
+1 step longer than 1.5 frame periods in episode 4; the largest is 233.3 ms (expected 33.3 ms).
 
 ```
 

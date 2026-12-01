@@ -57,7 +57,7 @@ def test_a_stall_while_the_arm_moves_is_found(sweeping: Filmed) -> None:
     assert finding.severity is Severity.WARNING
     assert finding.title == "The front camera stalls"
     assert finding.episodes == (3,)
-    assert "episode 3, 5 frames = 0.17 s from frame 41" in finding.detail
+    assert "episode 3, 5 frames = 0.17\u00a0s from frame 41" in finding.detail
     assert "USB" in finding.fix
     assert finding.docs_url.endswith("#d15")
 
@@ -97,7 +97,7 @@ def test_a_camera_slower_than_the_dataset_repeats_frames(sweeping: Filmed) -> No
     assert finding.episodes == (2,)
     assert "median 50%" in finding.detail
     assert "about 15 new frames per second, not 30" in finding.detail
-    assert "at least 30 fps" in finding.fix
+    assert "at least 30\u00a0fps" in finding.fix
 
 
 def test_a_stalled_episode_is_not_also_reported_as_repeating(sweeping: Filmed) -> None:
