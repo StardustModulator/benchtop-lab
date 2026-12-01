@@ -12,7 +12,18 @@ from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_ch
 from benchtop_data.checks.frozen import copy_runs
 from benchtop_data.dataset import STATE
 from benchtop_data.synthetic import replace_episode, synthetic_dataset
-from benchtop_data.synthetic_video import FRONT, Filmed, attach_frames, film_dataset, film_episode, frozen
+from benchtop_data.synthetic_video import (
+    FRONT,
+    Filmed,
+    attach_frames,
+    film_dataset,
+    film_episode,
+    film_wrist,
+    frozen,
+    with_sweep,
+)
+
+WRIST = "observation.images.wrist"
 
 
 @pytest.fixture(scope="module")
@@ -22,13 +33,7 @@ def sweeping() -> Filmed:
     The plain synthetic pick moves at about 0.3°/frame, below D15's 1°/frame "moving" line; a teleoperated arm
     sweeping across the table is the case D15 is about.
     """
-    dataset = synthetic_dataset(6, seed=21)
-    for position, episode in enumerate(dataset.episodes):
-        state = episode.values[STATE].copy()
-        seconds = np.arange(episode.length) / dataset.fps
-        state[:, 0] += 25.0 * np.sin(2 * np.pi * seconds / 2.0 + position)
-        dataset = replace_episode(dataset, position, **{STATE: state})
-    return film_dataset(dataset, seed=5)
+    return film_dataset(with_sweep(synthetic_dataset(6, seed=21)), seed=5)
 
 
 def _findings(dataset: DoctorDataset, config: DoctorConfig | None = None) -> list[Finding]:
@@ -113,11 +118,73 @@ def test_a_camera_that_never_sees_the_arm_is_left_out(sweeping: Filmed) -> None:
     assert report.score == 100
 
 
-def test_too_little_motion_to_judge_says_nothing() -> None:
-    """The plain synthetic pick barely reaches 1°/frame: D15 has nothing to compare and stays quiet."""
+def test_too_little_motion_to_judge_is_a_skip_reason() -> None:
+    """The plain synthetic pick barely reaches 1°/frame: D15 says it could not judge, it does not pass."""
     slow = film_dataset(synthetic_dataset(2, seed=4), seed=1)
     stalled = slow.with_frames(0, frozen(slow.frames[0], 0, len(slow.frames[0])))
-    assert run_checks(stalled, only=["D15"]).checks[0].status == "passed"
+    result = run_checks(stalled, only=["D15"]).checks[0]
+    assert result.status == "skipped"
+    assert result.skipped_reason is not None
+    assert result.skipped_reason.startswith("the arm moves in only ")
+    assert "DoctorConfig.frozen.min_moving_frames" in result.skipped_reason
+    lowered = DoctorConfig.model_validate({"frozen": {"min_moving_frames": 1}})
+    assert run_checks(stalled, only=["D15"], config=lowered).checks[0].status != "skipped"
+
+
+def _moving_frames(dataset: DoctorDataset, position: int) -> int:
+    """Frames in which the pan moved at least 1° (the only joint the sweep drives clearly)."""
+    state = dataset.episodes[position].values[STATE]
+    return int(np.sum(np.abs(np.diff(state[:, :3], axis=0)).max(axis=1) >= 1.0))
+
+
+def test_a_camera_filmed_in_too_few_moving_frames_gets_a_note(sweeping: Filmed) -> None:
+    """The dataset moves enough, but a second camera recorded only one episode: too little to judge it."""
+    dataset = sweeping.dataset
+    one = _moving_frames(dataset, 0)
+    config = DoctorConfig.model_validate({"frozen": {"min_moving_frames": one + 1}})
+    side = attach_frames(dataset, 0, "observation.images.side", film_episode(dataset, 0, seed=9))
+    report = run_checks(side, only=["D15"], config=config)
+    (finding,) = report.findings
+    assert finding.severity is Severity.INFO
+    assert finding.title == "Too little arm motion to judge the side camera"
+    assert f"moves in only {one} frames" in finding.detail
+    assert report.score == 100
+
+
+@pytest.fixture(scope="module")
+def wrist(sweeping: Filmed) -> Filmed:
+    """The sweeping dataset filmed by a camera riding on the arm, looking down at the hand."""
+    frames = tuple(film_wrist(sweeping.dataset, position, seed=3) for position in range(6))
+    dataset = sweeping.dataset
+    for position, episode_frames in enumerate(frames):
+        dataset = attach_frames(dataset, position, WRIST, episode_frames)
+    return Filmed(dataset=dataset, frames=frames, camera=WRIST)
+
+
+def test_a_live_wrist_camera_passes(wrist: Filmed) -> None:
+    assert not _findings(wrist.dataset)
+
+
+def test_a_wrist_camera_stall_is_a_note_not_a_warning(wrist: Filmed) -> None:
+    """A close, plain surface can look still from the hand, so a still wrist picture is only reported."""
+    (finding,) = _findings(wrist.with_frames(3, frozen(wrist.frames[3], 40, 46)))
+    assert finding.severity is Severity.INFO
+    assert finding.title == "The wrist camera stalls"
+    assert finding.episodes == (3,)
+    assert "rides on the arm" in finding.detail
+    static = DoctorConfig.model_validate({"camera": {"arm_mounted": []}})
+    (warning,) = _findings(wrist.with_frames(3, frozen(wrist.frames[3], 40, 46)), static)
+    assert warning.severity is Severity.WARNING
+    assert "rides on the arm" not in warning.detail
+
+
+def test_a_half_rate_wrist_camera_is_a_note(wrist: Filmed) -> None:
+    dataset = wrist.dataset
+    for position in range(len(wrist.frames)):
+        dataset = replace(wrist, dataset=dataset).with_frames(position, _half_rate(wrist.frames[position]))
+    (finding,) = _findings(dataset)
+    assert finding.severity is Severity.INFO
+    assert finding.title == "The wrist camera repeats frames"
 
 
 def test_other_robots_use_relative_limits(sweeping: Filmed) -> None:

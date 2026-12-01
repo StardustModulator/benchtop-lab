@@ -16,7 +16,7 @@ import numpy as np
 import numpy.typing as npt
 
 from benchtop_data.checks._text import delete_command, episode_list, number, plural
-from benchtop_data.checks._video import camera_label, densest_group, tracks, video_skip_reason
+from benchtop_data.checks._video import arm_mounted, camera_label, densest_group, tracks, video_skip_reason
 from benchtop_data.config import DoctorConfig
 from benchtop_data.dataset import DoctorDataset
 from benchtop_data.matching import SimilarityFit, frame_points, match_images
@@ -42,11 +42,10 @@ class CameraCheck(Check):
 
     def static_cameras(self, dataset: DoctorDataset, config: DoctorConfig) -> list[str]:
         """The measured cameras that are not on the arm."""
-        mounted = [word.lower() for word in config.camera.arm_mounted]
         return [
             camera
             for camera in dataset.camera_names
-            if tracks(dataset, camera) and not any(word in camera.lower() for word in mounted)
+            if tracks(dataset, camera) and not arm_mounted(camera, config.camera)
         ]
 
     @override
@@ -123,7 +122,7 @@ class CameraCheck(Check):
                     f"features match the other episodes: the {label} camera was moved a long way, turned to "
                     "another part of the scene, or something (a hand, a cloth, the lights) changed the view.",
                     fix="look at these episodes' videos; if the view really changed, re-record them from the "
-                    f"usual camera position or delete them: {delete},",
+                    f"usual camera position or delete them: {delete}",
                     episodes=unmatched,
                 )
             )

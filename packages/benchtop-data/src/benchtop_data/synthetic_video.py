@@ -11,6 +11,7 @@ is the shared clean film the tests start from.
 """
 
 import functools
+import itertools
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
@@ -21,7 +22,7 @@ import numpy.typing as npt
 
 from benchtop_core.compat import FeatureSpec
 from benchtop_data.dataset import STATE, DoctorDataset
-from benchtop_data.synthetic import synthetic_dataset
+from benchtop_data.synthetic import replace_episode, synthetic_dataset
 from benchtop_data.vision import CameraTrack, measure_frames
 
 __all__ = [
@@ -34,10 +35,12 @@ __all__ = [
     "blurred",
     "film_dataset",
     "film_episode",
+    "film_wrist",
     "frozen",
     "reference_film",
     "with_cameras",
     "with_gain",
+    "with_sweep",
 ]
 
 type UInt8Array = npt.NDArray[np.uint8]
@@ -113,19 +116,23 @@ class Scene:
         for (cx, cy, hx, hy), shade in zip(boxes, shades, strict=True):
             inside = (np.abs(world_x - cx) <= hx) & (np.abs(world_y - cy * aspect) <= hy * 0.75)
             image = np.where(inside, shade, image)
-        base = np.array([0.5, aspect * 0.95])
+        points = self.arm(state)
+        for start, stop in itertools.pairwise(points):
+            image = np.where(_near(world_x, world_y, start, stop) <= _ARM_WIDTH / 2, _ARM_SHADE, image)
+        image = image + rng.normal(0.0, self.noise, image.shape)
+        luma = np.clip(np.rint(image), 0, 255).astype(np.uint8)
+        return np.repeat(luma[:, :, None], 3, axis=2)
+
+    def arm(self, state: FloatArray) -> list[FloatArray]:
+        """The arm's base, elbow, wrist and hand points on the table (fractions of the width), from above."""
+        base = np.array([0.5, self.height / self.width * 0.95])
         pan = np.radians(90.0 + float(state[0]))
         elbow = pan + np.radians(float(state[2]) - 60.0)
         wrist = elbow + np.radians(float(state[3]) - 35.0)
         upper = _UPPER * (1.0 + (float(state[1]) + 60.0) / 90.0)
         joint = base + upper * np.array([np.cos(pan), -np.sin(pan)])
         tip = joint + _LOWER * np.array([np.cos(elbow), -np.sin(elbow)])
-        hand = tip + _HAND * np.array([np.cos(wrist), -np.sin(wrist)])
-        for start, stop in ((base, joint), (joint, tip), (tip, hand)):
-            image = np.where(_near(world_x, world_y, start, stop) <= _ARM_WIDTH / 2, _ARM_SHADE, image)
-        image = image + rng.normal(0.0, self.noise, image.shape)
-        luma = np.clip(np.rint(image), 0, 255).astype(np.uint8)
-        return np.repeat(luma[:, :, None], 3, axis=2)
+        return [base, joint, tip, tip + _HAND * np.array([np.cos(wrist), -np.sin(wrist)])]
 
     def _world(self, pose: CameraPose) -> tuple[FloatArray, FloatArray]:
         """Table coordinates (fractions of the width) seen by each pixel of a camera at `pose`."""
@@ -173,6 +180,69 @@ def film_episode(
     rng = np.random.default_rng([seed, episode.index])
     chosen, where = scene or Scene(), pose or CameraPose()
     return [chosen.render(row, where, rng) for row in state]
+
+
+def with_sweep(
+    dataset: DoctorDataset, *, amplitude_deg: float = 25.0, period_s: float = 2.0
+) -> DoctorDataset:
+    """Add a shoulder-pan sweep to every episode's state: a teleoperated arm moving clearly in most frames.
+
+    The plain synthetic pick moves about 0.3° per frame, below what D15 counts as moving (1° per frame).
+    Episode *k*'s sweep starts at phase *k* radians, so episodes differ.
+
+    Args:
+        dataset: The dataset (it must have `observation.state`).
+        amplitude_deg: Amplitude of the pan sweep, in degrees.
+        period_s: Period of the sweep, in seconds.
+
+    Returns:
+        The new dataset; the original is unchanged.
+    """
+    for position, episode in enumerate(dataset.episodes):
+        state = episode.get(STATE)
+        if state is None:
+            raise ValueError(f"episode {episode.index} has no {STATE} to sweep")
+        swept = state.copy()
+        seconds = np.arange(episode.length) / dataset.fps
+        swept[:, 0] += amplitude_deg * np.sin(2 * np.pi * seconds / period_s + position)
+        dataset = replace_episode(dataset, position, **{STATE: swept})
+    return dataset
+
+
+def film_wrist(
+    dataset: DoctorDataset, position: int, *, scene: Scene | None = None, zoom: float = 3.0, seed: int = 0
+) -> list[UInt8Array]:
+    """Film one episode from a camera riding on the arm: it looks down at the hand, turning with the forearm.
+
+    Every frame sees another part of the table, so the brightness and sharpness follow the view, not the
+    camera's settings: the case `DoctorConfig.camera.arm_mounted` is for.
+
+    Args:
+        dataset: The dataset (it must have `observation.state`).
+        position: Position of the episode in `dataset.episodes`.
+        scene: The table (default `Scene()`).
+        zoom: Magnification of the view against the static camera's.
+        seed: Seed of the sensor noise (combined with the episode index).
+
+    Returns:
+        The frames, RGB `uint8`.
+    """
+    episode = dataset.episodes[position]
+    state = episode.get(STATE)
+    if state is None:
+        raise ValueError(f"episode {episode.index} has no {STATE} to film")
+    rng = np.random.default_rng([seed, episode.index])
+    chosen = scene or Scene()
+    centre = complex((chosen.width - 1) / 2, (chosen.height - 1) / 2)
+    frames = []
+    for row in state:
+        tip, hand = chosen.arm(row)[-2:]
+        heading = float(np.degrees(np.arctan2(-(hand[1] - tip[1]), hand[0] - tip[0])))
+        a = zoom * np.exp(1j * np.radians(90.0 - heading))
+        shift = -a * (complex(hand[0], hand[1]) * chosen.width - centre) / chosen.width
+        pose = CameraPose(shift.real, shift.imag, 90.0 - heading, zoom)
+        frames.append(chosen.render(row, pose, rng))
+    return frames
 
 
 def with_gain(frames: Sequence[UInt8Array], gains: Sequence[float] | FloatArray) -> list[UInt8Array]:
