@@ -103,6 +103,8 @@ class DoctorDataset:
             missing), or `None` when unknown (an in-memory dataset built without it).
         calibration_reference: The joint-offset signature of a reference dataset recorded with the same arm
             (D17), or `None`.
+        unmeasured: Episodes whose camera frames were asked for (`video=True`) but could not be read, because
+            `meta/episodes` does not list them in their place (see D1).
     """
 
     source: str
@@ -118,6 +120,7 @@ class DoctorDataset:
     annotations: DatasetAnnotations | None = None
     stats: Mapping[str, Mapping[str, npt.NDArray[np.float64]]] | None = None
     calibration_reference: CalibrationFingerprint | None = None
+    unmeasured: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
         if not math.isfinite(self.fps):
@@ -206,7 +209,11 @@ def load_dataset(
 
 
 def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
-    """Decode and measure every camera's frames of every episode that the metadata lists.
+    """Decode and measure every camera's frames of every episode that the metadata lists in its place.
+
+    LeRobot finds an episode's video by its row in `meta/episodes`, so an episode is measured only when its
+    row there is its episode index. When rows are missing (D1 reports it), the episodes after the gap stay
+    without frames (`DoctorDataset.unmeasured`) rather than being given another episode's frames.
 
     Args:
         view: The open dataset.
@@ -218,10 +225,15 @@ def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
     Raises:
         BenchtopError: If a video cannot be found or decoded.
     """
-    listed = {episode.index for episode in view.episodes}
+    in_place = {info.index for position, info in enumerate(view.episodes) if info.index == position}
     episodes = []
+    unmeasured = []
     for episode in dataset.episodes:
-        if episode.index not in listed or not view.camera_keys:
+        if not view.camera_keys:
+            episodes.append(episode)
+            continue
+        if episode.index not in in_place:
+            unmeasured.append(episode.index)
             episodes.append(episode)
             continue
         cameras = {}
@@ -235,7 +247,7 @@ def measure_video(view: DatasetView, dataset: DoctorDataset) -> DoctorDataset:
                     fix="check the video files under videos/, or diagnose without video=True.",
                 ) from error
         episodes.append(replace(episode, cameras=MappingProxyType(cameras)))
-    return replace(dataset, episodes=tuple(episodes))
+    return replace(dataset, episodes=tuple(episodes), unmeasured=tuple(unmeasured))
 
 
 def from_view(view: DatasetView) -> DoctorDataset:

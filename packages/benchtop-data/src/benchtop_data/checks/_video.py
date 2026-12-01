@@ -25,6 +25,11 @@ def video_skip_reason(dataset: DoctorDataset) -> str | None:
     """Why a vision check cannot run, or `None` when camera frames were measured."""
     if not dataset.camera_names:
         return "the dataset has no cameras"
+    if not dataset.has_video and dataset.unmeasured:
+        return (
+            "no episode's camera frames could be read: meta/episodes does not list the episodes in order "
+            "(see D1)"
+        )
     if not dataset.has_video:
         return NOT_READ
     return None

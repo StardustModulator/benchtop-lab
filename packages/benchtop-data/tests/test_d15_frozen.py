@@ -212,3 +212,13 @@ def test_copy_runs() -> None:
     copies = np.array([False, True, True, False, True, False, False, True])
     assert copy_runs(copies) == [(1, 3), (4, 5), (7, 8)]
     assert copy_runs(np.zeros(4, bool)) == []
+
+
+def test_frames_that_do_not_match_the_joint_rows_are_noted(sweeping: Filmed) -> None:
+    short = sweeping.with_frames(2, sweeping.frames[2][:-5])
+    report = run_checks(short, only=["D15"])
+    (finding,) = report.findings
+    assert finding.severity is Severity.INFO
+    assert finding.title == "The front frames and the joint rows disagree"
+    assert finding.episodes == (2,)
+    assert report.score == 100
