@@ -190,6 +190,9 @@ class Perturbation(ABC):
     def reset(self, rng: np.random.Generator) -> None:
         """Start an episode: forget the last episode's parameters and clear step-level buffers.
 
+        Families that act only per step (no model fields, e.g. `action_noise`) draw their episode parameters
+        here rather than in `apply_model`.
+
         Args:
             rng: The episode's `perturbation` random stream (shared with `apply_model`, called next).
         """
