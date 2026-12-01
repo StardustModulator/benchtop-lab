@@ -15,12 +15,7 @@ from typing import Final, override
 import numpy as np
 import numpy.typing as npt
 
-from benchtop_data.checks._text import (
-    number,
-    plural,
-    quantile_stats_command,
-    recompute_stats_command,
-)
+from benchtop_data.checks._text import number, plural, recompute_stats_command
 from benchtop_data.config import DoctorConfig, StatsConfig
 from benchtop_data.dataset import ACTION, ENVIRONMENT_STATE, INDEX_COLUMNS, STATE, DoctorDataset
 from benchtop_data.models import Finding
@@ -110,10 +105,11 @@ class StatsCheck(Check):
                     fix=f"recompute them: {recompute}",
                 )
             )
-        stale = self._stale(dataset, config.stats, {name for name, _ in broken})
+        malformed = {name for name, _ in broken}
+        stale = self._stale(dataset, config.stats, malformed)
         if stale:
             findings.append(self._stale_finding(dataset, stale, recompute))
-        findings.extend(self._quantiles(dataset))
+        findings.extend(self._quantiles(dataset, recompute, malformed))
         findings.extend(self._cameras(dataset))
         return findings
 
@@ -210,10 +206,10 @@ class StatsCheck(Check):
             fix=f"recompute them: {recompute}",
         )
 
-    def _quantiles(self, dataset: DoctorDataset) -> list[Finding]:
+    def _quantiles(self, dataset: DoctorDataset, recompute: str, malformed: set[str]) -> list[Finding]:
+        """Quantiles missing (info) or out of order (warning); malformed entries are reported already."""
         stats = dataset.stats or {}
         present = [name for name in (STATE, ACTION) if name in stats and dataset.has(name)]
-        quantiles = quantile_stats_command(dataset.repo_id, dataset.path)
         lacking = [name for name in present if any(key not in stats[name] for key in QUANTILES)]
         findings = []
         if lacking:
@@ -224,18 +220,17 @@ class StatsCheck(Check):
                     detail=f"meta/stats.json has no complete q01, q10, q50, q90 and q99 for "
                     f"{', '.join(lacking)}. Policies that normalise with quantiles (π0.5 and other recent "
                     "VLAs) cannot train on this dataset; ACT and Diffusion do not need them.",
-                    fix=f"add them if you train such a policy: {quantiles}",
+                    fix="if you train such a policy, recompute the statistics (LeRobot 0.7 adds the "
+                    f"quantiles): {recompute}",
                 )
             )
         disordered = []
         for name in present:
-            if name in lacking:
+            if name in lacking or name in malformed:
                 continue
             ladder = np.stack([np.asarray(stats[name][key], np.float64).ravel() for key in QUANTILES])
             low = np.asarray(stats[name].get("min", ladder[0]), np.float64).ravel()
             high = np.asarray(stats[name].get("max", ladder[-1]), np.float64).ravel()
-            if ladder.shape[1] != low.size or low.size != high.size:
-                continue  # malformed: reported above
             slack = 1e-6 * np.maximum(1.0, np.abs(high))
             if (
                 (np.diff(ladder, axis=0) < -slack).any()
@@ -250,7 +245,7 @@ class StatsCheck(Check):
                     "The quantiles are out of order",
                     detail=f"For {', '.join(disordered)} the stored quantiles do not rise from q01 to q99 "
                     "within min and max, so a policy normalising with them maps values the wrong way.",
-                    fix=f"recompute them: {quantiles} --overwrite",
+                    fix=f"recompute them: {recompute}",
                 )
             )
         return findings
@@ -270,14 +265,14 @@ class StatsCheck(Check):
             return []
         return [
             self.finding(
-                Severity.WARNING,
+                Severity.INFO,
                 "Camera statistics are not on the 0 to 1 scale",
                 detail=f"The stored statistics of {', '.join(off_scale)} lie outside 0 to 1, the scale "
-                "LeRobot "
-                "uses for pixels (for example 0 to 255 values written by another tool), so images are "
-                "normalised wrongly.",
-                fix="recompute them, images included: "
-                f"{recompute_stats_command(dataset.repo_id, dataset.path)} "
-                "--operation.skip_image_video false",
+                "LeRobot uses for pixels (0 to 255 values written by another tool, for example). LeRobot's "
+                "training replaces camera statistics with ImageNet's by default, so they matter only when it "
+                "is run with --dataset.use_imagenet_stats false; then images are normalised wrongly.",
+                fix="keep the default --dataset.use_imagenet_stats true, or divide the min, max, mean and "
+                "std of these cameras in meta/stats.json by 255 (LeRobot 0.7's recompute_stats keeps camera "
+                "statistics as they are).",
             )
         ]
