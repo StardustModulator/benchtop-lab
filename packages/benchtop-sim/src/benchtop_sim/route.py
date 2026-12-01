@@ -5,15 +5,17 @@
 **The wall's frame** (`WallFrame`). `u` runs across the wall, from the side where the path starts (the
 *near* side, `u <= 0`) to the *far* side (`u > 0`); `v` runs along the wall, with `+v` on the left of a
 traveller crossing from near to far. For `obstacle_place`, whose wall stands across the line from the arm
-to the goal, `+v` is the arm's left (`+y`). The wall spans `|v| <= half_length` at `u = 0`.
+to the goal, `+v` is the arm's left in the wall's own frame: it is the world `+y` only for an unturned wall on
+the `+x` axis, and turns with the wall otherwise. The wall spans `|v| <= half_length` at `u = 0`.
 
 **Route** (`RouteTracker`, `classify_route`). The path is a sequence of points, one per control step (the
 object's centre). Each time a step crosses the line `u = 0` from the near side to the far side, the point
 where it crossed (linearly interpolated between the two steps) decides the route: more than `margin` beyond
 the left end (`v > half_length + margin`) is `left`, more than `margin` beyond the right end is `right`, and
 anywhere else (along the wall, over its top or through it, or so close past an end that the object must
-have overlapped the wall) is `none`. The margin is the object's own size, less a little slack for the
-straight chord between two steps cutting inside a curved path; `obstacle_place` uses 1 cm for its 3 cm cube.
+have overlapped the wall) is `none`. The margin is how far the object reaches from its centre in the
+travel plane at any heading, so a crossing beyond it cannot have overlapped the wall; `obstacle_place` uses
+its cube's half-diagonal, about 2.1 cm for the 3 cm cube.
 Crossing back to the near side resets the route to `none`. So the route always describes how the path
 reached the side it is on now: `none` on the near side, or on the far side reached over or through the wall;
 `left` or `right` once it went around an end and stayed. Only the latest crossing counts: a path that goes

@@ -180,8 +180,9 @@ classDiagram
   way; which way a cube went around it (`route`) is a pure function of its path in `benchtop_sim.route` (ADR-027).
 - **Task cards.** Each task's docs page is generated at build time (`benchtop_sim.taskdocs`, a marker comment
   rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
-- **Oracles.** `benchtop_sim.oracles` holds privileged, test-only policies that read true state (cube pose,
-  goal) and prove each task solvable on every seed. They read the simulator. The curriculum's experts do not.
+- **Oracles.** `benchtop_sim.oracles` (reach to `sort`) and `benchtop_sim.carry_oracles` (`stack`,
+  `obstacle_place`) hold privileged, test-only policies that read true state (cube pose, goal) and prove each
+  task solvable on every seed; they read the simulator. The curriculum's experts do not.
 - **Experts.** `benchtop_sim.experts` (ADR-029) is the scripted policy a learner is measured against.
   `make_expert(env)` returns an `FSMExpert` for `reach`, `push` and `pick_lift`. It reads only `agent_pos` and
   `environment_state` and returns joint targets in LeRobot units. `CartesianPlanner` tracks tool waypoints with

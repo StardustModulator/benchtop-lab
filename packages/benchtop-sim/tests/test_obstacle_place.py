@@ -28,6 +28,7 @@ from benchtop_sim.tasks.obstacle_place import (
     GOAL_OFFSET_M,
     OBSTACLE_CUBE,
     OBSTACLE_WORKSPACE,
+    ROUTE_MARGIN_M,
     SIDEWAYS_M,
     WALL_TURN_DEG,
 )
@@ -175,12 +176,50 @@ def test_a_cube_pushed_through_the_wall_never_succeeds(bench: Bench) -> None:
 
 
 @pytest.mark.parametrize(
-    ("beyond", "route"), [(0.009, "none"), (0.011, "left"), (-0.009, "none"), (-0.011, "right")]
+    ("beyond", "route"),
+    [(0.011, "none"), (0.021, "none"), (0.0215, "left"), (-0.021, "none"), (-0.0215, "right")],
 )
 def test_passing_just_beyond_an_end_must_clear_the_margin(bench: Bench, beyond: float, route: str) -> None:
     v = math.copysign(HALF + abs(beyond), beyond)
     bench.move((START[0], v, 0.08), (GOAL_AT[0], v, 0.08))
     assert bench.task.route == route
+
+
+def test_the_margin_is_the_cubes_half_diagonal() -> None:
+    assert pytest.approx(math.hypot(H, H)) == ROUTE_MARGIN_M
+
+
+@pytest.mark.parametrize(
+    ("beyond", "yaw_deg"), [(0.011, 0.0), (H + 0.002, 45.0), (ROUTE_MARGIN_M - 0.002, 45.0)]
+)
+def test_a_table_height_crossing_inside_the_margin_overlaps_the_wall(
+    bench: Bench, beyond: float, yaw_deg: float
+) -> None:
+    """Regression (S13 review): with the old 1 cm margin a cube 1.1 cm past the end, square to the wall,
+    was `left` although it overlaps the wall by 4 mm; turned 45°, it overlaps nearer than its half-diagonal.
+    """
+    v = HALF + beyond
+    turned = yaw_quat(math.radians(yaw_deg))
+    set_object_pose(bench.model, bench.data, CUBE, (WALL_AT[0], v, LOW), turned)
+    bench.tick()
+    assert bench.metrics()["collisions_with_obstacle"] >= 1.0  # the cube there is inside the wall's end
+    for x in (WALL_AT[0] - 0.01, WALL_AT[0] + 0.01):
+        set_object_pose(bench.model, bench.data, CUBE, (x, v, LOW), turned)
+        bench.tick()
+    assert bench.task.route == "none"
+
+
+@pytest.mark.parametrize("yaw_deg", [0.0, 45.0])
+def test_a_table_height_crossing_beyond_the_margin_clears_the_wall_and_counts(
+    bench: Bench, yaw_deg: float
+) -> None:
+    v = HALF + ROUTE_MARGIN_M + 0.001
+    turned = yaw_quat(math.radians(yaw_deg))
+    for x in (WALL_AT[0] - 0.01, WALL_AT[0], WALL_AT[0] + 0.01):
+        set_object_pose(bench.model, bench.data, CUBE, (x, v, LOW), turned)
+        bench.tick()
+    assert bench.metrics()["collisions_with_obstacle"] == 0.0
+    assert bench.task.route == "left"
 
 
 @pytest.mark.parametrize("yaw_deg", [40.0, -40.0])

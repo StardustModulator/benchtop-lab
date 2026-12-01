@@ -14,10 +14,11 @@ inertia scales by the same gain (a denser material, not a bigger block).
 | 3 | ×2.0–3.0 or ×0.33–0.50 | 40–60 g or 7–10 g |
 
 The model afterwards is the one MuJoCo would compile from a scene with those masses: the quantities the
-compiler derives from masses (subtree masses, the inverse weights that scale contact softness, the mean
-inertia that scales solver tolerances) are recomputed with `mujoco.mj_setConst`, on a scratch `MjData` so
-the episode's state is untouched, plus the two statistics it leaves stale (`stat.meaninertia` and
-`stat.meanmass`), computed as the compiler does. A test compares the result with a recompiled scene.
+compiler derives from masses (subtree masses, the inverse weights that scale contact softness) are
+recomputed with `mujoco.mj_setConst`, on a scratch `MjData` so the episode's state is untouched, plus the two
+statistics it leaves stale (`stat.meaninertia` and `stat.meanmass`), computed as the compiler does. `mj_step`
+does not read those two in MuJoCo 4.0.1 (scaling both by 1000 leaves a 300-step rollout bitwise identical with
+every solver); they are kept current so the model equals a recompiled one, which a test checks.
 """
 
 from __future__ import annotations
@@ -108,8 +109,8 @@ class ObjectMass(Perturbation):
             model.body_mass[bodies] *= gain
             model.body_inertia[bodies] *= gain
             mujoco.mj_setConst(model, self._scratch_data(model))
-            # Two statistics the compiler computes but mj_setConst (MuJoCo 4.0) leaves stale; `meaninertia`
-            # scales the solver's tolerance, so it matters for the dynamics, not just the drawings.
+            # Two statistics the compiler computes but mj_setConst (MuJoCo 4.0) leaves stale. The step does
+            # not read them in 4.0.1; they are kept current so the model equals a recompiled one.
             model.stat.meaninertia = float(np.mean(model.dof_M0))
             model.stat.meanmass = float(np.mean(model.body_mass[1:]))
         self._params.update(mass_gain=gain, objects=int(bodies.size))
