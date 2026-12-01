@@ -65,6 +65,12 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
+## Workspace regions
+
+::: benchtop_sim.regions
+    options:
+      heading_level: 3
+
 ## Regions, containment and resting
 
 ::: benchtop_sim.placement
@@ -111,6 +117,36 @@ description: API reference for the benchtop_sim package.
 ### `distractors`
 
 ::: benchtop_sim.perturbations.distractors
+    options:
+      heading_level: 4
+
+### `object_mass`
+
+::: benchtop_sim.perturbations.object_mass
+    options:
+      heading_level: 4
+
+### `friction`
+
+::: benchtop_sim.perturbations.friction
+    options:
+      heading_level: 4
+
+### `action_noise`
+
+::: benchtop_sim.perturbations.action_noise
+    options:
+      heading_level: 4
+
+### `latency`
+
+::: benchtop_sim.perturbations.latency
+    options:
+      heading_level: 4
+
+### Registry and `family:severity` specs
+
+::: benchtop_sim.perturbations.registry
     options:
       heading_level: 4
 

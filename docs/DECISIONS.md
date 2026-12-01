@@ -700,3 +700,46 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   0.17 ms (`stack`) and 0.20 ms (`obstacle_place`); state-only step rate 2,860/s and 3,045/s (PLAN §6.6
   provisional budget ≥ 2,000/s). Experts for P5 (M3) must carry with the jaw axis along the wall, as the
   oracle does, and pick a side at random to produce the equal left/right demo mix.
+
+## ADR-028 · Physical perturbations: recompiled-equivalent mass, every contact's friction, calibrated noise, held latency
+- Status: Accepted — 2026-12-01 (S15)
+- Context: PLAN §6.4 lists `object_mass`, `friction`, `action_noise` and `latency` with three severities each
+  and says model-field families are restored before every episode (ADR-024). It does not say what "change the
+  mass" or "change the friction" means inside MuJoCo, how strong each severity is, or how suites name a
+  perturbation. Building S15 showed five choices that need recording.
+- Decision:
+  1. **`object_mass` yields the model MuJoCo would compile with those masses.** It multiplies the mass and
+     inertia of every free body (a denser material, not a bigger object; the arm, table and mocap box are
+     untouched) by one gain `exp(±m)` per episode (×1.2–1.5, ×1.5–2, ×2–3, or the inverse). Changing
+     `body_mass` alone would leave the compiler's derived fields stale; `body_invweight0` sets contact
+     softness, so a heavier cube would sink into the table. The family calls `mj_setConst` on a scratch
+     `MjData` (the episode's state is untouched) and sets the two statistics MuJoCo 4.0's `mj_setConst`
+     skips: `stat.meaninertia`, which scales the solver's tolerance, and `stat.meanmass`. Every field it may
+     write is declared and restored (`DERIVED_FIELDS`, including camera and light reference poses
+     recomputed from the jittered cameras). A test compares the result with a recompiled scene: bitwise
+     equal apart from rounding in `stat`. `model_fields` may now name scalar settings (`stat.meaninertia`).
+  2. **`friction` scales every geom (and every explicit pair)**, by `exp(±m)` (×1.15–1.3, ×1.3–1.6,
+     ×1.6–2.2, or the inverse). MuJoCo takes a contact's friction from the higher-`priority` geom, or the
+     larger of the two, so scaling only the objects would often change nothing (a grippy fingertip wins).
+     Scaling everything scales every contact's friction by exactly the gain, which a test checks contact by
+     contact, and a flicked cube slides `1/gain` times as far.
+  3. **`action_noise` is calibrated against an open-loop grasp.** It adds independent Gaussian noise
+     (`sigma` 0.25–0.5°, 0.5–1°, 1–2°; the gripper gets the same jaw angle) to each joint target, from a
+     generator spawned off the episode's `perturbation` stream. The first bands tried (0.5–1°, 1–2°,
+     2–3.5°) left the test-only `pick_lift` oracle 75% and 5% successful at severities 1 and 3, so
+     "mild" was not mild. The calibrated ladder gives roughly 95–100%, 75% and 35–65% across `pick_lift`,
+     `push`, `pick_place` and `sort` (20 seeds each).
+  4. **`latency` is a fixed delay of 1, 2 or 3 control steps** (33–100 ms at 30 fps). Until the first action
+     arrives, the arm holds the joint targets it started the episode with (read in `apply_model`), so a
+     delayed episode is bitwise the nominal episode with its actions shifted, which a test checks. Actions
+     still in flight at the end of an episode are dropped, and `reset()` clears the queue.
+  5. **One registry and one spec syntax.** `FAMILIES` maps the eight family names (PLAN order) to their
+     classes, as a read-only mapping like `TASKS`; there is no runtime registration (a new family is a
+     reviewed code change). Suites and reports write `family:severity` (`"object_mass:2"`) or the mapping
+     `{family, severity}`; `PerturbationSpec` parses both, refuses zero-padded or out-of-range severities,
+     so every accepted string is the one `str(spec)` prints back, and suggests the nearest family name.
+- Consequences: Physical families keep ADR-024's contract (declared fields restored every episode; placement,
+  joint noise, camera jitter and instruction identical with and without them), and the test-only oracles
+  still solve `pick_lift` under `object_mass:3`, `friction:3` and `latency:3`, which is consistent with P2's
+  70% Merit bar under mass and friction. `Workspace.distance_outside` (exact distance to the
+  in-distribution sector) lets coverage studies bin `extrapolation` episodes by how far out they start.
