@@ -168,6 +168,10 @@ classDiagram
   `benchtop_sim.grasp` (contact-gated pinch grasp, release), `benchtop_sim.extent` (heights, shapes),
   `benchtop_sim.placement` (regions, containment, the resting window) and `benchtop_sim.stages` (hold
   windows, ordered stages); the definitions are in ADR-018.
+- **Task cards.** Each task's docs page is generated at build time (`benchtop_sim.taskdocs`, a marker comment
+  rendered by `tools/docs_hooks.py`) from its module docstring and a real environment, like the EnvHub card.
+- **Oracles.** `benchtop_sim.oracles` holds privileged, test-only policies that read true state (cube pose,
+  goal) and prove each task solvable on every seed; the curriculum's experts (M3) observe only what a policy does.
 - **Perturbation application.** In-place `MjModel` edits are restored from a pristine copy at each `reset()`;
   geometry/texture variants are pre-compiled and cached; step-level perturbations implement `reset()` (see PLAN §6.4).
 

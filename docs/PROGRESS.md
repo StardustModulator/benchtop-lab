@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S11 · `push` and `pick_lift`** (task lane; builds on S10's primitives), **S25 · Suite runner** (grader lane) and **S33 · D10 strategy consistency and D11 coverage** (doctor lane); **S18 · Expert framework** when the runner's dependency graph allows (it needs the tasks it scripts) |
-| Sessions done | 15 / 70 (S01–S10, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
-| Percent complete | 21.4% |
-| Estimated sessions remaining | 55 |
-| Estimated build time remaining | ~11 five-hour usage windows (55 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S09 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
+| Next session | **S12 · `pick_place` and `sort`** (task lane), **S18 · Expert framework** (now unblocked: `push` and `pick_lift` exist), **S25 · Suite runner** (grader lane) and the next doctor session, as the runner's dependency graph allows |
+| Sessions done | 16 / 70 (S01–S11, S17, S23, S24, S31, S32; + 0 contingency used of ~7) |
+| Percent complete | 22.9% |
+| Estimated sessions remaining | 54 |
+| Estimated build time remaining | ~11 five-hour usage windows (54 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 11–20 incl. contingency). Running non-stop from the owner's go, ~2.3 days (~4.8 windows a day; ~11 windows ≈ 55% of a weekly allowance); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S11 merge, rebase-merged by `land-pr.sh` once CI is green (see session log) |
 
 ## Milestones
 
@@ -22,7 +22,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- | --- | --- |
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
-| M2 Task suite | S10–S16 | 1/7 | in progress |
+| M2 Task suite | S10–S16 | 2/7 | in progress |
 | M3 Experts and demos | S17–S22 | 1/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 2/5 | in progress |
@@ -141,6 +141,56 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S11 · `push` and `pick_lift` — DONE
+- Date (IST): 2026-12-01 04:44–(landing) (lane 1, in parallel with S34 in lane 2).
+- Branch / PR: `session/S11-push-pick-lift` → PR, landed by `land-pr.sh` after green CI (ADR-008).
+- Done:
+  - **`push`** (`benchtop_sim/tasks/push.py`): a 3 cm blue cube and a flat 4.5 cm goal circle (mocap marker,
+    no collisions); cube and goal centre both drawn from the region (`PUSH_WORKSPACE`: 0.19–0.26 m, ±35°;
+    ring out to 0.165–0.29 m, ±50°), 7–12 cm apart, so the cube always starts wholly outside. Success = the
+    whole cube inside the goal region (circle × 1 mm below the table to 3.5 cm), resting 10 steps, and
+    released by the whole arm (ADR-018 primitives). Stages `contact → push → settle` via `StageMachine`.
+    Metrics `final_object_error_m`, `min_object_error_m`, `object_travel_m`, `max_contact_force`,
+    `path_length_m`, `joint_jerk`; flag `off_table`. Three instruction wordings.
+  - **`pick_lift`** (`tasks/pick_lift.py`): a 3 cm red cube anywhere in `PICK_LIFT_WORKSPACE` (0.17–0.26 m,
+    ±35°; ring 0.155–0.29 m, ±50°) at any yaw. Success = `grasp_check` grasped and the centre ≥ 5 cm above
+    its start, continuously for 1 s of sim time (pure `pick_lift_check`, like `reach_check`). Stages
+    `reach → grasp → lift → hold`; `drops` counts the jaws letting go in the air (set-down on the table is
+    not a drop) with flag `dropped`; also `lift_m`, `max_lift_m`, `final_object_error_m`,
+    `max_contact_force`, `path_length_m`, `joint_jerk`, flag `off_table`.
+  - **Oracles** (`benchtop_sim.oracles`, privileged, for tests only): `PickLiftOracle` (spike A's top-down
+    IK grasp, min-jerk joint trajectory) and `PushOracle` (closed gripper, straight pushes on the cube–goal
+    line, lifts away and re-aims when the cube drifts > 1.2 cm off the line, up to 4 pushes).
+  - **Per-task docs cards** (`benchtop_sim.taskdocs` + `tools/docs_hooks.py`): `<!-- benchtop:task-card
+    NAME -->` and `<!-- benchtop:task-index -->` render at build time from `describe_task` (task docstring,
+    observations with LeRobot names, actions, metrics, regions, try-it commands), with true minus signs, en
+    dashes and non-breaking spaces. Pages `docs/reference/tasks/{index,reach,push,pick_lift}.md` in the nav;
+    a docs-site test fails if a registered task has no card page.
+- Acceptance (measured on this box, MuJoCo 4.0.1): oracles over 200 seeds — `pick_lift` 200/200 in both
+  regions; `push` 199/200 in distribution, 194/200 in the extrapolation ring (the failures run out of the 300
+  steps after several re-aims). Random policies over 200 episodes (`uniform` = a fresh uniform joint target
+  per step; `random_walk` = ±5 per step): `push` 0.0% / 0.5%, `pick_lift` 0.0% / 0.0% (all < 2%). Slow tests
+  assert both on 100 seeds/episodes each.
+- Tests: success/failure on constructed states (positive and adversarial: floating cube, cube on top of the
+  closed gripper, grasped but low, pass-through hold, cube teleported in without contact, partly outside
+  the circle, held above the goal, still pressed by the fingers, sliding through), drops vs set-down,
+  stage order in oracle episodes, determinism (bitwise observation digests per seed), option validation,
+  sampling in both regions; numbers in the PR / gate summary below.
+- Dependencies added: none.
+- Next: S12 · `pick_place` and `sort` (task lane), S18 · Expert framework, S25 as the graph allows.
+- Blockers: none.
+- Notes for next session:
+  - New tasks: copy the `push`/`pick_lift` pattern (module docstring = docs card text; `metric_help` for
+    every metric; `StageMachine` for ordered stages; pure `*_check` function for the success condition) and
+    add `docs/reference/tasks/<name>.md` with the card marker plus a nav entry, or the docs-site test fails.
+  - `max_contact_force` is the total normal force of the arm on the table and the task's objects (no
+    self-contacts); `final_object_error_m` is task-specific (push: cube to goal in the plane; pick_lift: how
+    far below the lift target).
+  - The oracles read true state and are not experts; S18–S19 experts should observe only what a policy
+    observes. `PushOracle` is ~5× slower per episode than `PickLiftOracle` (an IK solve per push step).
+  - Ideas: a rendered scene image on each task card (rendering is slow here; pre-render with a tool script).
+- Usage: stopped early due to usage limit? no.
 
 ### S09 · `benchtop envs` CLI, risk spikes and M1 review — DONE
 - Date (IST): 2026-11-30 20:48–2026-12-01 01:15 (first run, cut off by the wall-clock cap), resumed
