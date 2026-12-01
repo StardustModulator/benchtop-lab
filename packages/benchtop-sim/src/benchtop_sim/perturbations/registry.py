@@ -69,12 +69,15 @@ FAMILIES: Final[Mapping[str, type[Perturbation]]] = MappingProxyType(
 )
 """Every family by name, in the order of PLAN §6.4 (visual first)."""
 
-_SPEC = re.compile(r"(?P<family>[a-z][a-z0-9_]*):(?P<severity>[0-9]+)")
+# No zero padding (`lighting:02`), so every accepted string is the canonical one `str(spec)` prints.
+_SPEC = re.compile(r"(?P<family>[a-z][a-z0-9_]*):(?P<severity>0|[1-9][0-9]*)")
 _KEYS: Final[frozenset[str]] = frozenset({"family", "severity"})
 
 
 def _unknown_family(family: str, given: object) -> ValueError:
     close = difflib.get_close_matches(family, list(FAMILIES), n=1)
+    if not close and family:  # a part of a name: "mass", "noise", "camera"
+        close = [name for name in FAMILIES if family in name.split("_")]
     hint = f" Did you mean {close[0]!r}?" if close else ""
     return ValueError(
         f"Unknown perturbation family {family!r} in {given!r}.{hint} Families: {', '.join(FAMILIES)}."
