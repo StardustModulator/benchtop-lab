@@ -41,6 +41,7 @@ __all__ = [
     "MANIFEST_NAME",
     "REQUIREMENTS",
     "VENDOR_DIR",
+    "ExportExistsError",
     "ExportResult",
     "export",
     "export_all",
@@ -81,6 +82,14 @@ Third-party component included in this folder, unmodified:
 """
 
 
+class ExportExistsError(FileExistsError):
+    """The target folder holds an earlier, unmodified export and `overwrite` was not set.
+
+    The only refusal that `overwrite=True` resolves; every other `FileExistsError` from `export` means the
+    folder must not be replaced at all.
+    """
+
+
 @dataclass(frozen=True, slots=True)
 class ExportResult:
     """What `export` wrote.
@@ -115,8 +124,9 @@ def export(task: str, out_dir: str | os.PathLike[str], *, overwrite: bool = Fals
 
     Raises:
         ValueError: If `task` is not a registered task.
-        FileExistsError: If `out_dir` holds anything but an earlier export, an earlier export without
-            `overwrite`, or an earlier export with files that are not part of it (which would be lost).
+        ExportExistsError: If `out_dir` holds an earlier export and `overwrite` is not set.
+        FileExistsError: If `out_dir` holds anything but an earlier export, or an earlier export with files
+            that are not part of it (which would be lost).
         NotADirectoryError: If `out_dir` is a file.
 
     Examples:
@@ -161,7 +171,8 @@ def export_all(out_root: str | os.PathLike[str], *, overwrite: bool = False) -> 
         One summary per task, in `TASKS` order.
 
     Raises:
-        FileExistsError: If a task's folder holds anything `export` would refuse to replace.
+        ExportExistsError: If a task's folder holds an earlier export and `overwrite` is not set.
+        FileExistsError: If a task's folder holds anything else `export` would refuse to replace.
         NotADirectoryError: If `out_root` or a task's folder is a file.
         ValueError: If `out_root` names the file-system root.
 
@@ -194,9 +205,7 @@ def _check_target(out: Path, *, overwrite: bool) -> None:
             "replace it. Choose a new or empty folder."
         )
     if not overwrite:
-        raise FileExistsError(
-            f"{out} already holds an EnvHub export; set overwrite (the CLI's --overwrite) to replace it."
-        )
+        raise ExportExistsError(f"{out} already holds an EnvHub export; replace it with overwrite.")
     try:
         listed = _read_manifest(out)
     except (ValueError, KeyError, TypeError) as error:

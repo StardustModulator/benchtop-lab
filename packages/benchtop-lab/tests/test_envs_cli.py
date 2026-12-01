@@ -372,6 +372,30 @@ def test_export_all_never_overwrites_a_foreign_folder(tmp_path: Path) -> None:
     assert sorted(path.name for path in root.iterdir()) == ["sort"]
 
 
+@pytest.mark.parametrize("args", [["export", "reach"], ["export", "--all"]])
+def test_a_foreign_folder_never_suggests_overwrite(tmp_path: Path, args: list[str]) -> None:
+    """Regression (S16 review): `--overwrite` cannot replace a folder that is not an export: never hint it."""
+    root = tmp_path / "hub"
+    folder = root / "reach" if "--all" in args else root
+    folder.mkdir(parents=True)
+    (folder / "notes.txt").write_text("precious\n")
+    result = invoke([*args, "--out", str(root)])
+    assert result.exit_code == 1
+    assert "Choose another folder." in result.output
+    assert "--overwrite" not in result.output
+    assert (folder / "notes.txt").read_text() == "precious\n"
+
+
+def test_export_all_on_a_narrow_terminal_drops_the_folder_column(tmp_path: Path) -> None:
+    root = tmp_path / "hub"
+    result = invoke(["export", "--all", "--out", str(root)], columns=60, NO_COLOR="1")
+    assert result.exit_code == 0, result.output
+    table = result.output.split("Task", 1)[1].split("Check one:", 1)[0]
+    assert "Folder" not in table
+    assert str(root) not in table
+    assert all(len(line) <= 60 for line in table.splitlines())
+
+
 def test_export_all_into_a_file_is_refused(tmp_path: Path) -> None:
     target = tmp_path / "file"
     target.write_text("x")

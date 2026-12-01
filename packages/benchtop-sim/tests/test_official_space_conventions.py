@@ -17,19 +17,21 @@ extra `info` keys, the action bounds a policy never reaches) is listed in the gu
 from __future__ import annotations
 
 import importlib.util
+import json
+import re
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 import numpy as np
 import pytest
 from gymnasium import spaces
 
-from benchtop_sim import JOINT_NAMES, LEROBOT_SIM, BenchtopEnv, EnvConfig, make_task
+from benchtop_sim import JOINT_NAMES, LEROBOT_SIM, BenchtopEnv, EnvConfig, PickPlaceTask, make_task
 from benchtop_sim.envhub import export
 from benchtop_sim.so101 import HOME, JOINT_LIMITS
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
-    from pathlib import Path
 
 # ---------------------------------------------------------------- the Space, revision 4f09010 (literals)
 
@@ -168,3 +170,43 @@ def test_is_success_is_a_bool_on_every_step(stepper: BenchtopEnv) -> None:
         assert isinstance(info["is_success"], bool)
         assert terminated is info["is_success"]
         assert truncated is False
+
+
+# ---------------------------------------------------------------- what differs, and the options that close it
+
+SPACE_EPISODE_LENGTH: Final = 3600  # SO101Env(episode_length=3600)
+SPACE_JOINT_NOISE: Final = 2.0  # DEFAULTS["randomize"]["joints"], degrees either way of HOME
+GUIDE: Final = Path(__file__).resolve().parents[3] / "docs" / "guides" / "official-space.md"
+
+
+def test_the_differences_the_guide_states_are_our_defaults() -> None:
+    config = EnvConfig()
+    assert config.image_size == (128, 128)
+    assert config.joint_noise == 3.0
+    assert PickPlaceTask.episode_length == 450
+    text = " ".join(GUIDE.read_text(encoding="utf-8").split())
+    assert f"within ± {SPACE_JOINT_NOISE:g}° of home; Benchtop within ± {config.joint_noise:g}°" in text
+    assert f"The Space allows {SPACE_EPISODE_LENGTH} steps" in text
+    assert "450 steps (15 s) for `pick_place`" in text
+    assert "The Space renders 480 × 640; Benchtop 128 × 128" in text
+
+
+def test_the_guides_options_make_pick_place_match_the_space() -> None:
+    """The JSON the guide passes in `--env.make_env_kwargs` is accepted and gives the Space's settings."""
+    text = GUIDE.read_text(encoding="utf-8")
+    match = re.search(r"--env\.make_env_kwargs='(\{[^']*\})'", text)
+    assert match, "the guide's example command lost its --env.make_env_kwargs"
+    options = json.loads(match.group(1))
+    config = EnvConfig(**options)
+    assert config.image_size == SPACE_IMAGE[:2]
+    assert config.episode_length == SPACE_EPISODE_LENGTH
+    assert config.joint_noise == SPACE_JOINT_NOISE
+    env = BenchtopEnv(make_task("pick_place"), config)  # nothing renders before the first reset
+    try:
+        pixels = env.observation_space["pixels"]
+        assert isinstance(pixels, spaces.Dict)
+        assert all(pixels[camera].shape == SPACE_IMAGE for camera in SPACE_CAMERAS)
+        # LeRobot reads the step limit from gymnasium's `_max_episode_steps`.
+        assert env._max_episode_steps == SPACE_EPISODE_LENGTH
+    finally:
+        env.close()

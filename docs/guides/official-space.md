@@ -20,13 +20,13 @@ and the LeRobot contract tests load every exported task through LeRobot's own `m
 
 ## What is the same
 
-| | Both |
+| Aspect | Both |
 | --- | --- |
 | `LEROBOT_SIM` | `{"fps": 30, "control_mode": "position", "semantics": "so101-joint-degrees-v1", "state_names": [...], "action_names": [...], "robot_type": "so_follower"}`, the same keys in the same order |
 | Joints, in order | `shoulder_pan`, `shoulder_lift`, `elbow_flex`, `wrist_flex`, `wrist_roll`, `gripper`, each named `<joint>.pos` |
 | Units | Degrees for the five arm joints (zero at mid-range); gripper 0 (closed) to 100 (open), linear over its actuator range |
 | Control | Absolute joint position targets at 30 fps; a target past a joint's range is clipped to it |
-| Step length | Exactly 1/30 s of simulated time: both run `round(1 / (30 × timestep))` physics steps and shorten the timestep to fit |
+| Step length | Exactly 1/30 s of simulated time: both run `round(1 / (30 * timestep))` physics steps and shorten the timestep to fit |
 | Home pose | `(0, −60, 60, 35, 0, 30)` |
 | Cameras | `front` and `wrist`, RGB, uint8, height × width × 3 |
 | What LeRobot sees | `observation.images.front`, `observation.images.wrist`, `observation.state` (6 float32), `action` (6 float32) |
@@ -40,16 +40,16 @@ Each difference is deliberate. Where it matters to you, one option makes Benchto
 
 - **Task.** The Space has one: put all four cubes in the box. Benchtop has seven, from `reach` to
   `obstacle_place`; `pick_place` puts one cube into a box. Pick the task that fits your project.
-- **Image size.** The Space renders 480 × 640; Benchtop 128 × 128, so CPU projects stay fast. To match:
+- **Image size.** The Space renders 480 × 640; Benchtop 128 × 128, so CPU projects stay fast. To match:
   `{"image_size": [480, 640]}`.
-- **Episode limit.** The Space allows 3600 steps (2 minutes); Benchtop sets one per task, 450 steps (15 s)
+- **Episode limit.** The Space allows 3600 steps (2 minutes); Benchtop sets one per task, 450 steps (15 s)
   for `pick_place`. To match: `{"episode_length": 3600}`.
-- **Initial joints.** The Space starts within ± 2° of home; Benchtop within ± 3°. To match:
+- **Initial joints.** The Space starts within ± 2° of home; Benchtop within ± 3°. To match:
   `{"joint_noise": 2.0}`.
-- **Action bounds.** The Space declares ± 360 for every joint; Benchtop declares each joint's own range. Both
+- **Action bounds.** The Space declares ± 360 for every joint; Benchtop declares each joint's own range. Both
   clip a target to the joint's range, so any action means the same in both. Nothing to set.
-- **State bounds.** The Space declares ± 360; Benchtop leaves them open. Measured joints stay at their
-  ranges, far inside ± 360. Nothing to set.
+- **State bounds.** The Space declares ± 360; Benchtop leaves them open. Measured joints stay within
+  their ranges, far inside ± 360. Nothing to set.
 - **Reward.** The Space pays the fraction of cubes in the box; Benchtop pays 1 on the success step and 0
   otherwise. Use `is_success`, which means the same in both.
 - **Extra `info`.** The Space adds `cubes_in_box`; Benchtop adds `metrics` and `stage` (each export's task

@@ -65,12 +65,13 @@ To export all seven tasks at once, each to `./envhub/<task>`, use the command li
 uv run benchtop envs export --all
 ```
 
-It prints one row per task (about 131 MB in all) and checks every target folder before writing anything, so a
+It prints one row per task (about 18 MB each) and checks every target folder before writing anything, so a
 folder it may not replace stops the run with nothing changed.
 
 !!! note "Re-exporting"
     `export` refuses to write into a folder that already holds something. Pass `overwrite=True` (the
-    command's `--overwrite`) to replace an earlier export; a folder that is not an export, or an export you have added files to, is never replaced.
+    command's `--overwrite`) to replace an earlier export; a folder that is not an export, or an export
+    you have added files to, is never replaced.
 
 !!! warning "Start local paths with `./`"
     LeRobot reads a path that is not an existing folder as a Hugging Face repository id, so

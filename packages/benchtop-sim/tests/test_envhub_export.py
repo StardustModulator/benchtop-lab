@@ -210,7 +210,7 @@ def test_an_empty_existing_folder_is_used(tmp_path: Path) -> None:
 def test_an_earlier_export_is_kept_unless_overwrite(tmp_path: Path) -> None:
     folder = export("reach", tmp_path / "out").path
     (folder / "README.md").write_text("edited\n", encoding="utf-8")
-    with pytest.raises(FileExistsError, match="set overwrite"):
+    with pytest.raises(envhub_module.ExportExistsError, match="replace it with overwrite"):
         export("reach", folder)
     assert (folder / "README.md").read_text(encoding="utf-8") == "edited\n"
     export("reach", folder, overwrite=True)

@@ -107,13 +107,14 @@ def task_card(task: Task, *, version: str, pins: Mapping[str, str]) -> str:
 def _metrics(task: Task) -> str:
     """The metrics table: the task's own, then those every Benchtop environment adds."""
     rows = "\n".join(
-        f"| `{entry.name}` | {'task' if entry.source == 'task' else 'every task'} | {entry.description} |"
+        f"| `{entry.name}` | {'task' if entry.source == 'task' else 'environment'} | {entry.description} |"
         for entry in describe_task(task.name).metrics
     )
     return (
         "## Metrics\n\n"
-        'Every step\'s `info["metrics"]` holds these numbers for the episode so far, and `info["stage"]` the '
-        "furthest stage reached. `lerobot-eval` summarises episodes by their success and does not report these; "
+        'Every step\'s `info["metrics"]` holds these numbers for the episode so far (`time_to_success` only '
+        'on the step that ends it), and `info["stage"]` the furthest stage reached. "Task" metrics are this '
+        "task's own; \"environment\" metrics come with every Benchtop task. `lerobot-eval` summarises episodes by their success and does not report these; "
         "read them from the environment.\n\n"
         f"| Metric | Reported by | Meaning |\n| --- | --- | --- |\n{rows}"
     )

@@ -881,7 +881,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   6. **`Sector` at ±180°.** `atan2` puts the `-x` axis at `+180°` or `-180°` by the sign of a zero `y`;
      `Sector.contains` and `Sector.distance` now treat both as the same direction, so a sector reaching either
      edge contains that axis and its distance is 0 exactly where `contains` is true (regression tests).
-- Consequences: `obstacle_place` classifies a few more close crossings as `none`; no oracle, expert or
+- Consequences: Metric sets differ by task (`Task.metric_help` plus `ENV_METRICS`); the grader treats a
+  metric a task does not report as not applicable, never 0 (ARCHITECTURE §3, "Metric sets"). `obstacle_place`
+  classifies a few more close crossings as `none`; no oracle, expert or
   recorded number depended on the 1 cm margin. The slow suite gains about four minutes for the per-task
   contract tests. A newer Space revision is checked by reading its `env.py` and updating the test's literals
   and the guide together.
