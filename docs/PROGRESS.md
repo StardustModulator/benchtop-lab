@@ -157,7 +157,18 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S13 · `stack` and `obstacle_place` — DONE
+### S13 · `stack` and `obstacle_place` — PARTIAL (landing only)
+- **Resume from: landing.** All tasks and acceptance items are done, gated green and cross-review APPROVED
+  (grok, `coord/reviews/S13-6637af3deabd.md`). `land-pr.sh` hit a rebase conflict at 18:00 because S34 landed
+  first and took **ADR-026**. Next run: `git rebase origin/main`; in `docs/DECISIONS.md` renumber this design
+  to the next free ADR (ADR-027 unless another lands first) and update its 3 references (ARCHITECTURE
+  "Fixtures" bullet, the Ideas "substeps" entry, the Docs line below); in this file keep S34's entry, put
+  this one on top and recompute the status and milestone tables from main plus S13; full gate
+  (`test-runner`); then rerun `land-pr.sh`. Optionally first fix the approve-review's Should fix items (the
+  route margin: a straight crossing at `half_length + 1.1 cm` still overlaps the wall by ~4 mm, so require
+  clearing by the cube's half-diagonal and add that constructed test; ARCHITECTURE "Oracles" bullet should name
+  `carry_oracles`) and its nits (`REGION_FLOOR_M` for the goal floor, an independent margin predicate in the
+  route property test, "in the table plane" in `base_displacement_m` help, the card's workspace caption).
 - Date (IST): 2026-12-01 11:43–(landing) (lane 2, in parallel with S14, S18 and S34).
 - Branch / PR: `session/S13-stack-obstacle` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
