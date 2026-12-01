@@ -18,4 +18,4 @@ real environment, so a card cannot drift from what `benchtop_sim` runs.
 All tasks share the SO-101 conventions (joint names, degrees, the gripper from 0 closed to 100 open, absolute
 joint targets at 30 fps; see [SO-101 conventions](../../start/conventions.md)). An episode ends on the first
 step whose full success condition holds, including any hold or resting window, and `info["is_success"]` is
-reported on every step. More tasks join the suite as they are built.
+reported on every step.

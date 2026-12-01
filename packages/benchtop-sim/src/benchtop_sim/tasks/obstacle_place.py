@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """`obstacle_place`: carry a cube around a wall to the goal circle on its far side (PLAN §6.2, P5).
 
-**Scene.** A 3 cm, 20 g red cube, a wall (12 cm long, 1.2 cm thick, 5 cm tall) and the green goal circle
+**Scene.** A 3 cm, 20 g red cube, a wall (12 cm long, 1 cm thick, 5 cm tall) and the green goal circle
 (radius 4.5 cm, as in `push`). Each episode puts the wall's centre at a random spot of the workspace region,
-standing across the line from the arm's base, turned by up to 10° more; the cube 4.5 cm (± 4 mm) in front
-of the wall's centre line, on the arm's side, and the goal circle 5.5 cm (± 5 mm) behind it, each up to
+standing across the line from the arm's base, turned by up to 10° more; the cube 6 cm (± 4 mm) in front
+of the wall's centre line, on the arm's side, and the goal circle 6 cm (± 5 mm) behind it, each up to
 1 cm to either side of the wall's middle and the cube at any yaw. The straight line from the cube to the goal
 runs through the wall, and going around either end is about as long: both routes are equally valid. Physics
 never moves the wall.

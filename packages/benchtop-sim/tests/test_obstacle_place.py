@@ -262,3 +262,15 @@ def test_bad_options_are_refused() -> None:
     outer = Sector(radius=(0.2, 0.24), yaw_deg=(-35.0, 35.0), height=(0.0, 0.05))
     with pytest.raises(ValueError, match="flat"):
         ObstaclePlaceTask(workspace=Workspace(in_distribution=sloped, outer=outer))
+
+
+def test_the_task_card_states_the_layout_the_code_uses() -> None:
+    from benchtop_sim.tasks import obstacle_place
+
+    doc = " ".join((obstacle_place.__doc__ or "").split())
+    length, thickness, height = (round(200 * v, 1) for v in (HALF, *WALL_HALF_EXTENTS[::2]))
+    assert f"({length:g} cm long, {thickness:g} cm thick, {height:g} cm tall)" in doc
+    assert f"the cube {CUBE_OFFSET_M[0] * 100:g} cm (± {CUBE_OFFSET_M[1] * 1000:g} mm) in front" in doc
+    assert f"goal circle {GOAL_OFFSET_M[0] * 100:g} cm (± {GOAL_OFFSET_M[1] * 1000:g} mm) behind" in doc
+    assert f"up to {WALL_TURN_DEG:g}° more" in doc
+    assert f"up to {SIDEWAYS_M * 100:g} cm to either side" in doc
