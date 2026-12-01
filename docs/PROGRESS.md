@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 24 / 70 (S01–S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 34.3% |
-| Estimated sessions remaining | 46 |
-| Estimated build time remaining | ~9 five-hour usage windows (46 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S16 merge, rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool** (unblocked by S19), **S22 · Teleop paths and M3 review** (needs S20), **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 25 / 70 (S01–S19, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 35.7% |
+| Estimated sessions remaining | 45 |
+| Estimated build time remaining | ~9 five-hour usage windows (45 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–18 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S19 merge (PR from `session/S19-place-experts`), rebase-merged by `land-pr.sh` once CI is green, on top of S16 (`a6657ed`) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
-| M3 Experts and demos | S17–S22 | 3/6 | in progress |
+| M3 Experts and demos | S17–S22 | 4/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -55,6 +55,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   a demo dataset whose `obstacle_place` routes are unbalanced. (3) Each checkpoint starts new data and video
   files; a `--checkpoint-every` near the episode count, or an aggregation pass at the end, would give fewer,
   larger files for big datasets.
+
+- **Self-collision-aware grasp heading (S19).** `pick_place` seed 167 in the extrapolation ring misses for
+  `PickPlaceExpert` and `PlaceOracle` alike: the cube is 16 cm from the base and the folded elbow swings the
+  wrist camera mount (`camera_box2`) into the shoulder, so the descent stalls 4 cm up. Turning the jaws 180°
+  fixes that seed but loses others (ADR-031 item 3). A check against the arm model (not the live simulator)
+  that picks the turned heading only when the planned pose self-collides could recover it; re-measure all
+  three carrying experts over 200 seeds per region if you try it.
 
 - **Expert robustness before S19/S20 (S18 cross-review, not blocking the ≥ 95% bar).** On `push`, a mid-episode `PlanError` from a re-aim or retreat still escapes `act` (seeds 0–199 never hit it). The 2 cm / 20° usable IK tolerance also applies to position-only solves, so a `reach` miss of that size executes instead of raising. `push` and `pick_lift` step counts are fixed numbers, not `steps_for` durations, so they assume 30 fps. The planner docstring still says `solve` stays on the strict IK tolerance. Fix these without changing the recorded 200-seed results, and re-measure if a timing change can move a miss.
 
@@ -185,6 +192,47 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S19 · `pick_place`, `sort`, `stack` experts — DONE
+- Date (IST): 2026-12-02 02:02–landing (lane 2; in parallel with S16 in lane 1).
+- Branch / PR: `session/S19-place-experts` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+  Parent is S18 on `main` (`9dc3bb0`).
+- Done:
+  - `benchtop_sim.experts.CarryExpert`: one open-loop script (approach, descend, close, lift, carry, lower,
+    release, retreat, hold) planned at `reset` from a `CarryPlan` (pick point, grasp heading, release point,
+    heading there). Durations are seconds (`CarryTiming`), so 30&nbsp;fps gives the oracles' step counts and
+    60&nbsp;fps lasts as long. Heights and headings are the ones `PlaceOracle` and `StackOracle` validated.
+  - `PickPlaceExpert` and `SortExpert` (`experts/place.py`) release over the box centre with the jaws turned
+    to its walls; `StackExpert` (`experts/stack.py`) releases over the blue cube and rises 2.5&nbsp;cm higher.
+    `clear_heading` and `NEAR_OBSTACLE_M` (`experts/frames.py`) turn the grasp off a nearby box or blue cube;
+    a test pins it to the oracle rule on 2,000 random poses.
+  - `SortExpert` reads the episode's instruction (`named_colour`: one whole-word colour, case-insensitive,
+    `train` and `held_out` wording) through `instruction=lambda: env.task_description`, which `make_expert`
+    wires. It never reads `SortTask.target`. ADR-031 records this extension of ADR-029 item 1.
+  - `make_expert` covers `EXPERT_TASKS` (`reach`, `push`, `pick_lift`, `pick_place`, `sort`, `stack`);
+    `obstacle_place` still raises (S20). Docs: ADR-031, ARCHITECTURE experts bullet, API page experts section.
+- Measured (MuJoCo 4.0.1, seeds 0–199, floor ≥ 190/200): `pick_place` 200/200 in distribution and 199/200 in
+  the extrapolation ring (seed 167, stage none: the wrist camera mount meets the shoulder near the base and
+  the descent stalls; `PlaceOracle` misses the same seed); `sort` 200/200 in both; `stack` 200/200 in both.
+  A 180° jaw turn that would fix seed 167 was measured and rejected (ADR-031 item 3).
+- Tests: GATE_PLACEHOLDER
+- Acceptance: ≥ 95% on 200 seeds for each task in each region, met (above); the slow test lists each missed
+  seed with its stage, and the misses are recorded here, in ADR-031 and in the test. Golden tests: seeds 0–2 in
+  distribution and 0–1 in the ring for each new task, replayed for identical actions and metrics, in the
+  default suite. Adversarial: a `sort` instruction naming another cube makes the expert put that cube in
+  (`wrong_object` 1, no success); an instruction naming no colour raises; moving the box or blue cube in
+  `environment_state` only moves the release point with it.
+- Reviewer: REVIEW_PLACEHOLDER
+- Next: S20 · `obstacle_place` expert and expert analysis tool; S21 · `benchtop demo` → LeRobotDataset v3
+  (critical path). S16 and S25 run as the runner allows.
+- Blockers: none.
+- Notes for next session:
+  - S20 can subclass `CarryExpert` for `obstacle_place` by overriding `script` (it needs extra waypoints
+    around the wall); `ObstacleOracle` turns the jaws round when the grasp pose self-collides, which an expert
+    must decide from the arm model, not `MjData`.
+  - S21 and S25 build experts with `make_expert(env)`; the `sort` expert then reads `env.task_description` at
+    every `reset`, so set the instruction before calling `expert.reset`.
+- Usage: stopped early due to usage limit? no.
 
 ### S16 · EnvHub exports for all tasks and M2 review — DONE
 - Date (IST): 2026-12-01 22:42 – 2026-12-02 00:45 (lane 1, cut off by the cap with the gate running); 2026-12-02 02:02 – 02:14 (lane 1: rebase onto S18 `9dc3bb0`, gate started; cut off); 2026-12-02 04:01 – landing (lane 1: gate on the S18 base, rebase onto S21 `7508f19`, gate, land).
