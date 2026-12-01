@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import partial
 from types import MappingProxyType
 from typing import TYPE_CHECKING, ClassVar, Final
 
@@ -49,7 +50,7 @@ from benchtop_sim.regions import Sector, Workspace
 from benchtop_sim.scene import SceneSpec
 from benchtop_sim.stages import StageMachine
 from benchtop_sim.task import InitState, ObjectPose, Task, TaskStatus
-from benchtop_sim.tasks._box import BOX, DropCounter, box_region, over_box, sample_layout
+from benchtop_sim.tasks._box import BOX, DropCounter, box_region, over_box, sample_layout, supported
 from benchtop_sim.tasks._shared import (
     CUBE_HALF_EDGE,
     OFF_TABLE_Z,
@@ -239,7 +240,9 @@ class PickPlaceTask(Task):
             released=not touching(model, data, PICK_CUBE.name, ROBOT),
         )
         flags: set[str] = set()
-        if self._drops.update(grasp, over_box=above):
+        if self._drops.update(
+            grasp, over_inside=above, supported=partial(supported, model, data, PICK_CUBE.name)
+        ):
             flags.add("dropped")
         if float(cube[2]) < OFF_TABLE_Z:
             flags.add("off_table")

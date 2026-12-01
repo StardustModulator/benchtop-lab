@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Final
 
 import numpy as np
 
-from benchtop_sim.contacts import ROBOT, TABLE, normal_force
+from benchtop_sim.contacts import ROBOT, TABLE, normal_force, resolve
 from benchtop_sim.scene import ObjectSpec
 from benchtop_sim.so101 import NUM_JOINTS
 from benchtop_sim.units import ctrl_to_lerobot
@@ -67,10 +67,7 @@ def arm_contact_force(model: mujoco.MjModel, data: mujoco.MjData, objects: tuple
 
     Contacts of the arm with itself are not counted: they are part of the robot, not the task.
     """
-    force = normal_force(model, data, ROBOT, TABLE)
-    for obj in objects:
-        force += normal_force(model, data, ROBOT, obj)
-    return force
+    return normal_force(model, data, ROBOT, resolve(model, TABLE, *objects))  # one pass over the contacts
 
 
 def horizontal_distance(a: npt.ArrayLike, b: npt.ArrayLike) -> float:

@@ -49,6 +49,10 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Task cards: non-breaking spaces in prose (from S12 review).** Docstring prose renders "3 cm", "20 g" with
+  ordinary spaces; `taskdocs` could insert U+00A0 between a number and a unit when it builds a card, so every
+  card follows the UI skill without touching each docstring.
+
 - **S28: grade on recomputed bounds.** `results.json` bounds load within ±1e-4 of the exact Wilson/Newcombe
   values (ADR-017), so a stored `lb95` may be rounded up by that much. Evaluate criteria such as
   `success_lb95 >= 0.60` on `wilson_interval(successes, n)`, never on the stored field, and tie
@@ -162,7 +166,7 @@ Template for each entry (newest first):
     `cube_yellow`) and the box in `SORT_WORKSPACE` (0.17–0.28 m, ±55°; ring 0.155–0.295 m, ±70°); one cube
     named per episode (objects stream). Success = the named cube placed as in `pick_place` *and no other cube in
     the box*; "in the box" for the others = centre over the inside and lowest point below the rim, or touching
-    the box or a cube in it (catches a cube stacked on the named one). `wrong_object` is sticky (1 once any
+    another cube in the box (catches a cube stacked on the named one). `wrong_object` is sticky (1 once any
     other cube has been in the box) with a per-step `wrong_object` flag; `<colour>_in_box` metrics for P6's
     confusion matrix. Four `train` templates and four `held_out` paraphrases (`SortTask(instructions=
     "held_out")`, every paraphrase uses at least one word never in training); `SortTask(target=...)` fixes the
@@ -172,7 +176,8 @@ Template for each entry (newest first):
     the outer sector (five objects in the thin ring made `reset()` take seconds). `reset()` median 0.2 ms.
   - **`PlaceOracle`** (`benchtop_sim.oracles`, test-only, true state): `PickLiftOracle`'s grasp, carry at 5.8 cm,
     release at 4.4 cm over the box centre with the jaws turned to the box walls; turns the jaws across the
-    cube-to-box line when the box is within 12 cm behind the cube (the open moving jaw hit the wall otherwise).
+    cube-to-box line when the box is within 12 cm and within 45° of the radial jaw axis (the open moving jaw hit
+    the wall otherwise).
     `cube=` moves another cube, which stages a wrong-cube episode.
   - Docs: task cards `docs/reference/tasks/{pick_place,sort}.md` in the nav, API reference, ARCHITECTURE
     "Fixtures" bullet, ADR-023.
@@ -182,13 +187,39 @@ Template for each entry (newest first):
   and positively: a wrong cube carried over the box touching nothing does not fail it) and in physics (the
   oracle moving a wrong cube ends with `wrong_object` = 1 and no success). Oracle over seeds 0–199 (MuJoCo
   4.0.1): `pick_place` 200/200 in distribution, 199/200 in the ring (seed 167: cube at the ring's inner edge);
-  `sort` 200/200 in both. Random policies: see Tests. Slow tests assert ≥ 99–100 of 100 oracle seeds and
+  `sort` 200/200 in both. Random policies over 200 episodes (`uniform` and `random_walk`, as in S11): 0/200
+  on both tasks, never a wrong cube in the box. Slow tests assert ≥ 99–100 of 100 oracle seeds and
   < 2% random success.
 - Tests: `test_box.py` (bin build and validation, a dropped cube lands on the floor and never moves the box,
   inside vs in-the-box on 11 constructed poses, layouts and gaps in both regions, drops), `test_pick_place.py`
   (positive, thrown in, teleported jitter, held above, still in the jaws, rim, through the wall, tunnelled,
-  stacked, beside, drops over and away from the box, sampling, options), `test_sort.py`, `test_place_env.py`.
-  Gate: see the gate line below.
+  stacked, beside, drops over and away from the box and onto the rim, sampling, options), `test_sort.py` (incl.
+  a wrong cube dropped in beside the named one and settled by physics, a set-down on another cube),
+  `test_place_env.py`. Gate (`test-runner`, before the review fixes): default 2599/2601 (the two failures were
+  CLI tests wrapping at 100 columns, fixed: the stage chains are checked on a wide console and the verify
+  message is unwrapped, which also removes a pre-existing tmp-path-length flake), coverage 98.5% (`_box.py`,
+  `pick_place.py`, `sort.py`, `builder.py` 100%); slow 35 passed, 1 skipped (spike B needs `accelerate`);
+  render 21/21; `ruff`, `mypy --strict`, import-linter, `mkdocs build --strict` and `check_site` clean. After
+  the fixes: targeted runs green and `packages/benchtop-sim` 927 passed; CI re-runs everything on the final
+  head.
+- Step rate (state only, median of 5 × 3,000 steps, this box): `push` 4,307/s, `pick_lift` 4,534/s,
+  `pick_place` 3,014/s, `sort` 2,147/s (PLAN §6.6 provisional budget ≥ 2,000/s). `sort` measured 1,960/s in
+  review; `box_contents` now transforms all four cubes into the box frame at once, the drop check scans
+  contacts only on the step the jaws let go, and `arm_contact_force` makes one contact pass for all objects.
+- UI check: `mkdocs build --strict` and `tools/check_site.py` clean (38 pages, no external requests,
+  landmarks in place). Headless Chrome screenshots of `/reference/tasks/sort/` at 320 px light, 375 px dark
+  and 1280 px light and dark; the 375 px dark and 320 px light ones inspected (the five-object row and the
+  stage chain wrap inside the table, no horizontal scroll; curly quotes and en dashes render). No axe run:
+  Playwright is still not in the dev group.
+- Reviewer (one pass): CHANGES REQUIRED, 1 Must fix, 4 Should fix, 8 nits; no way found to fake success.
+  Must fix done: the UI check above. Should fix done: a release onto a support (rim, another cube) is no
+  longer a drop (regression tests); the leaning-cube test now uses a physically settled state with no
+  interpenetration; `sort` step rate (above); this entry's gate and random-policy numbers. Nits done: card
+  wording for the extrapolation layout, ADR-023's jaw-turn rule, a test comment, the unused `frame="box"`
+  column, `over_inside` naming, a `Colour` literal type for `SortTask(target=...)`, a bin's mass shared by
+  its geoms. "Touching the box" was dropped from the in-the-box rule (every box geom tops out at the rim, so
+  it could only fire at exactly zero distance). Not done: non-breaking spaces between numbers and units in
+  card prose (all cards, S11 included; best fixed once in `taskdocs`), see Ideas.
 - Dependencies added: none.
 - Next: S13 · `stack` and `obstacle_place` (task lane), S18 · Expert framework, S25 as the graph allows.
 - Blockers: none.

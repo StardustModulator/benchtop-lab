@@ -12,13 +12,15 @@ walls (2.6 cm inside) because a 3 cm cube standing on the floor sticks out over 
 enough that a cube held above the box, or stacked on another cube in the box, is not in it.
 
 **In the box** (`box_contents`, for the cubes that must stay out): a cube is in the box when its centre is
-over the inside of the box and either its lowest point is below the rim (`entered_box`) or it touches the
-box or another cube that is in the box. This is deliberately looser than "placed": a cube tilted against a
-wall, or stacked on a cube in the box (whose top is above the 2.6 cm rim), is in the box; a cube carried
-over the box above the rim, touching nothing there, is not.
+over the inside of the box and either its lowest point is below the rim (`entered_box`) or it touches
+another cube that is in the box. This is deliberately looser than "placed": a cube tilted against a wall,
+or stacked on a cube in the box (whose top is above the 2.6 cm rim), is in the box; a cube carried over the
+box above the rim, touching nothing there, is not. (Touching the box itself needs no rule of its own: every
+part of the box is at or below the rim.)
 
 **Drops** (`DropCounter`): the jaws letting go of a grasped cube in the air, unless its centre is over the
-inside of the box (that is how a cube is put in the box). Setting it down on the table first is not a drop.
+inside of the box (that is how a cube is put in the box). Setting it down first, on the table, the box's rim
+or another cube (anything but the arm touches it when the jaws let go), is not a drop.
 """
 
 from __future__ import annotations
@@ -27,17 +29,18 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from benchtop_sim.contacts import touching
+import numpy as np
+
+from benchtop_sim.contacts import ROBOT, contacts_with, resolve, touching
 from benchtop_sim.extent import lowest_point_z
 from benchtop_sim.placement import BoxRegion, object_position
 from benchtop_sim.scene import ObjectSpec
 from benchtop_sim.tasks._shared import CUBE_HALF_EDGE, horizontal_distance
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     import mujoco
-    import numpy as np
     import numpy.typing as npt
 
     from benchtop_sim.grasp import GraspCheck
@@ -78,9 +81,6 @@ REGION_FLOOR_SLACK_M: Final[float] = 0.001
 
 _MAX_LAYOUTS: Final[int] = 2_000
 _MAX_TRIES: Final[int] = 200
-_COLUMN: Final = BoxRegion(
-    center=(0.0, 0.0, 0.0), half_size=(BOX_INNER_HALF, BOX_INNER_HALF, 1e3), frame="box"
-)
 
 
 def box_region(max_height_m: float) -> BoxRegion:
@@ -109,7 +109,7 @@ def box_region(max_height_m: float) -> BoxRegion:
 
 def over_box(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> bool:
     """Whether the object's centre is over the inside of the box, at any height."""
-    return bool(_COLUMN.contains(model, data, object_position(model, data, obj)).all())
+    return bool(_over_inside(data, np.asarray([object_position(model, data, obj)]))[0])
 
 
 def entered_box(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> bool:
@@ -120,18 +120,32 @@ def entered_box(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> bool:
 
 def box_contents(model: mujoco.MjModel, data: mujoco.MjData, objects: Sequence[str]) -> frozenset[str]:
     """Which of `objects` are in the box (see the module docstring), including ones stacked on each other."""
-    inside = {obj for obj in objects if entered_box(model, data, obj)}
-    candidates = [obj for obj in objects if obj not in inside and over_box(model, data, obj)]
+    centres = np.asarray([object_position(model, data, obj) for obj in objects])
+    over = [obj for obj, inside in zip(objects, _over_inside(data, centres), strict=True) if inside]
+    if not over:
+        return frozenset()
+    rim = float(data.body(BOX.name).xpos[2]) + BOX_RIM
+    inside = {obj for obj in over if lowest_point_z(model, data, obj) < rim}
     changed = True
     while changed:
         changed = False
-        for obj in candidates:
-            if obj not in inside and (
-                touching(model, data, obj, BOX.name) or any(touching(model, data, obj, o) for o in inside)
-            ):
+        for obj in over:
+            if obj not in inside and any(touching(model, data, obj, other) for other in inside):
                 inside.add(obj)
                 changed = True
     return frozenset(inside)
+
+
+def supported(model: mujoco.MjModel, data: mujoco.MjData, obj: str) -> bool:
+    """Whether anything but the arm touches the object (the table, the box, another object)."""
+    others, _ = contacts_with(model, data, obj)
+    return bool((~resolve(model, ROBOT).mask[others]).any())
+
+
+def _over_inside(data: mujoco.MjData, points: FloatArray) -> npt.NDArray[np.bool_]:
+    box = data.body(BOX.name)
+    local = (points - box.xpos) @ box.xmat.reshape(3, 3)
+    return np.asarray(np.all(np.abs(local[:, :2]) <= BOX_INNER_HALF, axis=1))
 
 
 @dataclass(frozen=True, slots=True)
@@ -229,15 +243,22 @@ class DropCounter:
         self._holding = False
         self.drops = 0
 
-    def update(self, grasp: GraspCheck, *, over_box: bool) -> bool:
-        """Record one step's grasp check; returns whether the cube was dropped in this step."""
+    def update(self, grasp: GraspCheck, *, over_inside: bool, supported: Callable[[], bool]) -> bool:
+        """Record one step's grasp check; returns whether the cube was dropped in this step.
+
+        Args:
+            grasp: This step's grasp check of the cube.
+            over_inside: Whether the cube's centre is over the inside of the box (`over_box`).
+            supported: Says whether anything but the arm touches the cube (e.g. a `functools.partial` of
+                `supported`); called only on the step the jaws let go, so most steps skip the contact scan.
+        """
         if grasp.grasped:
             self._holding = True
             return False
         if not self._holding or grasp.fixed_jaw or grasp.moving_jaw:
             return False
         self._holding = False
-        if grasp.on_table or grasp.clearance_m <= 0.0 or over_box:
+        if grasp.on_table or grasp.clearance_m <= 0.0 or over_inside or supported():
             return False
         self.drops += 1
         return True

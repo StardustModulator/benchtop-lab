@@ -275,14 +275,15 @@ def _add_object(spec: mujoco.MjSpec, obj: ObjectSpec) -> None:
     body = spec.worldbody.add_body(name=obj.name, pos=obj.pos, quat=obj.quat, mocap=obj.mocap)
     if obj.movable:
         body.add_freejoint(name=obj.name)
-    for name, shape, size, pos in _object_geoms(obj):
+    geoms = _object_geoms(obj)
+    for name, shape, size, pos in geoms:
         geom = body.add_geom(
             name=name,
             type=_SHAPES[shape],
             size=size,
             pos=pos,
             rgba=obj.rgba,
-            mass=obj.mass,
+            mass=obj.mass / len(geoms),  # the object's mass, shared by its geoms (a bin has five)
             friction=obj.friction,
         )
         if not obj.collide:
