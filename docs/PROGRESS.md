@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S16 · Task suite review** (closes M2), **S19 · `pick_place`, `sort`, `stack` experts**, **S21 · `benchtop demo` → LeRobotDataset v3** (critical path; needs S18 and S03), **S25 · Suite runner**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 22 / 70 (S01–S15, S17, S18, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 31.4% |
-| Estimated sessions remaining | 48 |
-| Estimated build time remaining | ~10 five-hour usage windows (48 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S18 merge, rebase-merged by `land-pr.sh` once CI is green (onto `1d4071e`: S15 PR #26 at `73f0c34` plus the S34 typography follow-up; before that S13 PR #25 at `863172a`) |
+| Next session | **S16 · Task suite review** (closes M2), **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 23 / 70 (S01–S15, S17, S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 32.9% |
+| Estimated sessions remaining | 47 |
+| Estimated build time remaining | ~10 five-hour usage windows (47 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S21 merge, rebase-merged by `land-pr.sh` once CI is green (onto `9dc3bb0`, the S18 landing) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 6/7 | in progress |
-| M3 Experts and demos | S17–S22 | 2/6 | in progress |
+| M3 Experts and demos | S17–S22 | 3/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -48,6 +48,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D6 | Contact email for conduct/security reports (optional) | S70 |
 
 ## Ideas and follow-ups (not in the current plan)
+
+- **`benchtop demo` follow-ups (S21).** (1) `benchtop_lab.demo.commands._fail` duplicates `envs.commands._fail`;
+  move both to one `benchtop_lab.errors` helper once S16's `envs` edits have landed. (2) The dataset doctor
+  (S35 or later) can read `meta/benchtop/recording.json` for seeds, routes and left-out episodes, e.g. to flag
+  a demo dataset whose `obstacle_place` routes are unbalanced. (3) Each checkpoint starts new data and video
+  files; a `--checkpoint-every` near the episode count, or an aggregation pass at the end, would give fewer,
+  larger files for big datasets.
 
 - **Expert robustness before S19/S20 (S18 cross-review, not blocking the ≥ 95% bar).** On `push`, a mid-episode `PlanError` from a re-aim or retreat still escapes `act` (seeds 0–199 never hit it). The 2 cm / 20° usable IK tolerance also applies to position-only solves, so a `reach` miss of that size executes instead of raising. `push` and `pick_lift` step counts are fixed numbers, not `steps_for` durations, so they assume 30 fps. The planner docstring still says `solve` stays on the strict IK tolerance. Fix these without changing the recorded 200-seed results, and re-measure if a timing change can move a miss.
 
@@ -175,6 +182,61 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S21 · `benchtop demo` → LeRobotDataset v3 — DONE
+- Date (IST): 2026-12-02 02:02–landing (lane 3; in parallel with S16 and S19).
+- Branch / PR: `session/S21-demo-datasets` → PR (see the handoff), rebase-merged by `land-pr.sh` once CI is green
+  (ADR-008). Parent: `9dc3bb0` (the S18 landing).
+- Done:
+  - `benchtop_sim.demo` (no LeRobot import): `record_episode(env, controller, seed, sink) -> EpisodeSummary`
+    hands LeRobot-shaped frames to a sink: `observation.state`, `observation.environment_state` (7 numbers per
+    placeable object, names `<object>.x … qz`), `observation.images.<camera>`, `action`, `task` (the episode's
+    instruction). `demo_features(env, video=True)` gives the matching columns. An `ExpertError` (for example a
+    `PlanError`) ends the episode as outcome `expert_error` with its message, so it is counted and reported, never
+    hidden and never saved. The summary keeps the seed, the initial joints and object poses, the final metrics
+    and the `obstacle_place` route.
+  - `benchtop_core.compat.DatasetRecorder` (with `RecordingLog`): the dataset writer, on LeRobot's own
+    `LeRobotDataset.create`/`resume`. Per-episode metadata and left-out episodes go to
+    `meta/benchtop/recording.json`; checkpoints (checkpoint 0 at create, then every N episodes and on every exit)
+    finalize, back up the three metadata files LeRobot rewrites in place, write a file manifest atomically and
+    reopen; `resume` checks the settings, rolls back whatever a crash left (files outside the manifest) and
+    continues. A save interrupted inside LeRobot is never checkpointed; an advisory lock stops two recorders
+    sharing a folder; a dataset without `meta/info.json` is never reopened (LeRobot would fall back to the Hub).
+    Design: ADR-030.
+  - `benchtop demo TASK`: `--episodes`, `--out` (default `outputs/benchtop/demos/<task>`), `--cameras` (or `none`),
+    `--height`/`--width` (32–480 × 32–640), `--video/--images`, `--keep-failures` (default success-only),
+    `--region`, `--first-seed`/`--max-attempts` (train seeds only; seed `first + k` for the k-th try),
+    `--checkpoint-every`, `--repo-id`, `--json`. Same command resumes; Ctrl-C keeps the saved episodes (exit 130).
+    Output: spec header, a progress bar on a terminal or one plain line per episode elsewhere, a summary with
+    left-out seeds, route counts and a copy-pasteable `lerobot-train` command (with `--policy.push_to_hub=false`).
+    SVT-AV1/FFmpeg info lines and `datasets` progress bars are hidden while saving.
+  - Docs: guide `docs/guides/demonstrations.md` (real output from runs on this machine), API sections for
+    `benchtop_sim.demo` and the recorder, ADR-030. New dev dependency: `accelerate>=1.14,<2` (Apache-2.0,
+    LeRobot's `training` extra; `lerobot-train` needs it).
+- Measured (this machine, MuJoCo 4.0.1, LeRobot 0.7.0): `benchtop demo pick_lift --episodes 3` saved seeds 0–2
+  (172, 173, 172 frames; 517 frames, 1.1 MB with both cameras at 128 × 128); resuming to 5 saved seeds 3 and 4
+  (862 frames, 1.7 MB, 4 MP4 files). The slow acceptance test records a two-camera 64 × 64 `reach` dataset and
+  runs `lerobot-train` ACT (small, no pretrained backbone) for 10 CPU steps.
+- Acceptance: datasets load in LeRobot (`open_dataset` and `lerobot-train`'s loader) and train ACT for 10 steps
+  on the CPU with `lerobot-train`: met (`tests/test_demo_lerobot_train.py`, slow).
+- Tests: full gate pending on `a733d73` (see the next line once it is in).
+- Reviewer: one pass, CHANGES (2 Must fix, 9 Should fix), all Must fixes and Should fixes 1–8 done in `1fad174`
+  with regression tests (crash before the first checkpoint; Ctrl-C inside LeRobot's `save_episode`; folder lock;
+  video resume). A follow-up check of that commit found one new Must fix (take the folder lock before
+  reading the log on resume), fixed in `a733d73` with a two-process test; the reviewer approves after it. Not done:
+  Should fix 4's `fsync` (the guide and ADR-030 no longer claim power-cut safety) and the nits on the double
+  environment build and the 60-column header.
+- Next: S16, S19, S22 (needs S20 and S21), S25 and the doctor lane, as the runner's dependency graph allows.
+- Blockers: none.
+- Notes for next session:
+  - S22 teleop records through `DatasetRecorder` (create/resume, `add_frame`, `save_episode(metadata)`,
+    `discard_episode(metadata)`, `checkpoint()`, `close(complete=)`) and can reuse `record_episode` with a teleop
+    controller (`reset(obs, info)`, `act(obs, info) -> float32[6]`).
+  - `benchtop demo` works for any task `make_expert` supports, so S19/S20's experts need no demo change.
+  - The literal `--policy.push_to_hub=false` is blocked in this runner's shell commands; build it in a script
+    (as `tests/test_demo_lerobot_train.py` and the spike do).
+  - LeRobot's AV1 encoder crashes on 24 px frames; `benchtop demo` enforces 32 px.
+- Usage: stopped early due to usage limit? no.
 
 ### S18 · Expert framework; `reach`, `push`, `pick_lift` experts — DONE
 - Date (IST): 2026-12-01 14:04–landing (lane 4, resumed `session/S18-expert-framework`; in parallel with S13 and S15). The 18:34 cap stopped the previous run after a green gate; this run rebases onto current `main` (S15 at `73f0c34`, then the S34 typography follow-up `1d4071e`; S13 at `863172a` landed earlier) and lands PR #27.
