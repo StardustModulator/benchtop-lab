@@ -66,7 +66,11 @@ class Latency(Perturbation):
         self._params.update(delay_steps=self.delay_steps)
 
     def apply_model(self, model: mujoco.MjModel, data: mujoco.MjData, rng: np.random.Generator) -> None:
-        """Remember the joint targets the episode starts with: the arm holds them until the first action."""
+        """Remember the joint targets the episode starts with: the arm holds them until the first action.
+
+        They are kept in LeRobot units, like actions, so the held targets go through the same conversion as
+        every action (and may differ from the initial `ctrl` by a rounding error).
+        """
         del model, rng
         self._hold = ctrl_to_lerobot(data.ctrl[:NUM_JOINTS])
 

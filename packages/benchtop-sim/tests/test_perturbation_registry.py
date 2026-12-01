@@ -88,18 +88,19 @@ def test_numpy_severities_are_accepted_and_stored_as_int() -> None:
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("lighting", r"write it as family:severity, e\.g\. 'lighting:2'"),
+        ("lighting", r"no ':severity' part\. Write it as family:severity .* e\.g\. 'lighting:2'"),
         ("object_mass", r"e\.g\. 'object_mass:2'"),
-        ("", r"Cannot read perturbation spec ''"),
-        ("lighting:", "family:severity"),
-        ("lighting:two", "family:severity"),
-        ("lighting:2:3", "family:severity"),
-        ("lighting 2", "family:severity"),
-        ("Lighting:2", "family:severity"),
-        ("lighting:-1", "family:severity"),
+        ("", r"Cannot read perturbation spec '': it is empty"),
+        ("lighting:", "the severity is missing"),
+        ("lighting:two", "must be a whole number"),
+        ("lighting:2:3", "must be a whole number"),
+        ("lighting 2", "no ':severity' part"),
+        ("lighting: 2", "a space around the colon"),
+        ("Lighting:2", r"family names are lower case.*e\.g\. 'lighting:2'"),
+        ("lighting:-1", "must be a whole number"),
         ("lighting:0", "severity must be 1, 2 or 3"),
         ("lighting:4", "severity must be 1, 2 or 3"),
-        ("lighting:02", "family:severity"),
+        ("lighting:02", "leading zero"),
         ("lightning:2", "Did you mean 'lighting'"),
         ("mass:2", "Did you mean 'object_mass'"),
         ("noise:1", "Did you mean 'action_noise'"),
@@ -135,6 +136,13 @@ def test_malformed_mappings_explain_what_is_wrong(mapping: dict[str, Any], messa
         PerturbationSpec.from_mapping(mapping)
     with pytest.raises(ValueError, match=message):
         make_perturbation(mapping)
+
+
+@pytest.mark.parametrize("value", [2, "2"])
+def test_a_yaml_space_after_the_colon_is_explained(value: object) -> None:
+    """In a suite file, `- lighting: 2` is the mapping {lighting: 2}, not the spec 'lighting:2'."""
+    with pytest.raises(ValueError, match=r"a space after the colon.*Write 'lighting:"):
+        make_perturbation({"lighting": value})
 
 
 def test_wrong_types_are_type_errors() -> None:
