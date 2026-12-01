@@ -142,6 +142,48 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S34 · Vision checks D13–D15, D16 stats, D17 calibration fingerprint — PARTIAL
+- Date (IST): 2026-12-01 (lane 2, in parallel with S11; resumed the runner's paused WIP checkpoint 24a4e07, then
+  stopped at 08:10 under the runner's 30-minutes-before-the-cap rule)
+- Branch / PR: `session/S34-doctor-vision-stats` (pushed; no PR yet).
+- Done (all on the branch, hooks green):
+  - **D13 · Camera stability** (`checks/camera.py`, 10), **D14 · Exposure and blur** (`checks/exposure.py`,
+    10), **D15 · Frozen frames** (`checks/frozen.py`, 10) on per-frame measurements (`benchtop_data.vision`,
+    `matching`), batched decoding through `benchtop_core.compat` (`DatasetView.camera_frames`) behind
+    `diagnose(..., video=True)`; synthetic films for tests (`benchtop_data.synthetic_video`, shared
+    `reference_film()`). Tests: `test_d13_camera.py`, `test_d14_exposure.py`, `test_d15_frozen.py` (stalls,
+    half-rate camera, paused arm, blind camera, other robots), `test_vision.py`.
+  - **D16 · Statistics sanity** (`checks/statistics.py`, 10) with tests (`test_d16_statistics.py`): stale,
+    malformed (error), missing, no quantiles (info), disordered quantiles, off-scale camera stats (info). Fixed
+    on resume: a crash on malformed quantiles; fix commands checked against LeRobot 0.7 (see ADR-023).
+  - **D17 · Calibration fingerprint** redesigned on resume (ADR-023): the WIP's `state − action` signature
+    cannot see a recalibration, so D17 now uses the rest pose, a change-point test and a reference
+    fingerprint (`CalibrationFingerprint` v1, `calibration-fingerprint.schema.json`, `fingerprint()`).
+    Tests: `test_d17_calibration.py` (24).
+  - ADR-023 (weights D13–D17 all 10, frames on request, D17 signature, D16 commands); schemas regenerated;
+    API reference pages for the new modules; the docs example score is now 97 (total weight 125 there).
+- Tests: `uv run pytest packages/benchtop-data` 359/361; the 2 failures are the docs-page tests waiting on
+  the D13–D17 sections (task 1 below). `ruff`, `mypy`, import-linter clean. Full gate, slow/render markers,
+  mkdocs and review not yet run.
+- Next: **resume S34 at "docs"**, then the gate, the review and landing:
+  1. `docs/reference/dataset-doctor.md`: add `## D13 · Camera stability { #d13 }` … `## D17 · Calibration
+     fingerprint { #d17 }` sections in the page's style (what, why, finding table, every threshold as
+     `` `group.name` = value ``), update the weights sentence to the registry's grouping (the test prints the
+     exact expected string), drop D13–D17 from "Checks still to come", mention `video=True`. The
+     thresholds test cannot match tuple fields (`camera.arm_mounted`, `frozen.joints`) yet: compare
+     `", ".join(value)` for tuples in `test_thresholds_and_weights_on_the_page_match_the_code`.
+  2. Full gate via `test-runner` (incl. `-m slow` and `-m render`: S34 touches compat video decoding), then
+     `mkdocs build --strict` (new API pages), one `reviewer` pass (UI checklist for the docs page), PROGRESS
+     status/milestone tables, PR and `land-pr.sh`. At landing, take the next free ADR number on main (023 if
+     S11 did not take it; the D17 module docstring cites it).
+- Blockers: none.
+- Notes for next session: D15 needs the arm to move ≥ 1°/frame to judge; the plain synthetic pick moves about
+  0.3°/frame, so D15's tests use a sweeping film (pan ±25° every 2 s) and a dataset with too little motion
+  passes silently (documented in a test). `synthetic_video` frames are 160×120, so a tiny arm motion changes few
+  pixels; keep that in mind before tightening `frozen.max_change`. The test-suite share of `benchtop-data`
+  takes about 2.5 min with coverage. D17 on real data is untested until S36.
+- Usage: stopped early due to the runner's wall-clock rule (not a usage-limit warning).
+
 ### S11 · `push` and `pick_lift` — DONE
 - Date (IST): 2026-12-01 04:44–(landing) (lane 1, in parallel with S34 in lane 2).
 - Branch / PR: `session/S11-push-pick-lift` → PR, landed by `land-pr.sh` after green CI (ADR-008).
