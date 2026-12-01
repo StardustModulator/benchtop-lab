@@ -56,11 +56,25 @@ def test_the_oracles_still_succeed_under_mass_friction_and_latency(task: str, sp
     assert successes(task, spec) >= len(SEEDS) - 1
 
 
+MEASURED_NOISE_LADDER: dict[str, tuple[int, int, int]] = {
+    "pick_lift": (20, 15, 8),
+    "push": (18, 16, 12),
+    "pick_place": (18, 14, 7),
+    "sort": (19, 16, 8),
+}
+"""Seeds solved (of 20) under `action_noise` severities 1, 2 and 3, as measured for ADR-028 item 3."""
+
+
 @pytest.mark.parametrize("task", ORACLES)
 def test_action_noise_costs_the_oracles_more_success_at_each_severity(task: str) -> None:
-    """The documented ladder: 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3."""
+    """The documented ladder: 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3.
+
+    The exact counts are pinned too: if MuJoCo, an oracle or a band moves even one seed, update
+    `MEASURED_NOISE_LADDER` and ADR-028 item 3 together.
+    """
     rates = [successes(task, f"action_noise:{severity}") for severity in SEVERITIES]
     assert rates == sorted(rates, reverse=True), rates
     assert rates[0] >= 18, rates  # mild: about a servo's own jitter
     assert 14 <= rates[1] <= 17, rates
     assert 7 <= rates[2] <= 13, rates  # strong: open-loop grasps fail often
+    assert tuple(rates) == MEASURED_NOISE_LADDER[task], rates

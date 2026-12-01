@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 import math
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import numpy.typing as npt
@@ -15,7 +15,13 @@ from hypothesis import strategies as st
 
 from benchtop_sim.regions import REGIONS, Sector, Workspace
 from benchtop_sim.tasks import TASKS, make_task
+from benchtop_sim.tasks._wall import WALL
 from benchtop_sim.tasks.reach import REACH_WORKSPACE
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from benchtop_sim.task import ObjectPose
 
 INNER = Sector(radius=(0.16, 0.28), yaw_deg=(-35.0, 35.0), height=(0.04, 0.14))
 OUTER = Sector(radius=(0.12, 0.33), yaw_deg=(-55.0, 55.0), height=(0.03, 0.18))
@@ -222,6 +228,11 @@ def test_distance_outside_is_zero_in_distribution_and_positive_in_the_ring(seed:
         assert WS.distance_outside(ring_point) <= math.hypot(0.33 + 0.28, 0.18)
 
 
+ANCHORS: dict[str, tuple[str, ...]] = {"obstacle_place": (WALL.name,)}
+"""Tasks whose workspace places one anchor object and sets the others around it (the cube and goal ~6 cm
+in front of and behind the wall); their own placement tests cover the rest."""
+
+
 @pytest.mark.parametrize("task", sorted(TASKS))
 def test_every_task_starts_extrapolation_episodes_in_the_ring_and_others_in_distribution(task: str) -> None:
     """In `extrapolation` something the task is about starts in the ring and nothing beyond `outer`."""
@@ -229,19 +240,21 @@ def test_every_task_starts_extrapolation_episodes_in_the_ring_and_others_in_dist
     workspace: Workspace = definition.workspace  # type: ignore[attr-defined]
     flat = workspace.outer.height[0] == workspace.outer.height[1]  # objects on the table: compare (x, y)
 
-    def where(pos: npt.NDArray[np.float64]) -> str | None:
-        return workspace.region_of(pos[:2] if flat else pos)
+    def placed(objects: Mapping[str, ObjectPose]) -> list[npt.NDArray[np.float64]]:
+        """The positions the workspace governs, as the points it compares ((x, y) for a flat sector)."""
+        names = ANCHORS.get(task, tuple(objects))
+        return [np.asarray(objects[name].pos)[: 2 if flat else 3] for name in names]
 
     rng = np.random.default_rng(0)
     farthest = 0.0
     for _ in range(40):
-        ring = definition.sample_init(rng, "extrapolation").objects
-        regions = [where(np.asarray(pose.pos)) for pose in ring.values()]
+        ring = placed(definition.sample_init(rng, "extrapolation").objects)
+        regions = [workspace.region_of(point) for point in ring]
         assert "extrapolation" in regions, (task, regions)
         assert None not in regions, (task, regions)
-        farthest = max(farthest, *(workspace.distance_outside(pose.pos) for pose in ring.values()))
-        inside = definition.sample_init(rng, "in_distribution").objects
-        assert all(where(np.asarray(pose.pos)) == "in_distribution" for pose in inside.values()), task
+        farthest = max(farthest, *(workspace.distance_outside(point) for point in ring))
+        inside = placed(definition.sample_init(rng, "in_distribution").objects)
+        assert all(workspace.region_of(point) == "in_distribution" for point in inside), task
     assert farthest > 0.02  # metres: the ring reaches clearly beyond the demonstrations
 
 
