@@ -188,7 +188,11 @@ Template for each entry (newest first):
   the bands), `test_perturbations_render.py` (9 `render` tests: brightness shifts in the drawn direction
   and grow with severity; lighting/textures leave segmentation and depth identical in both cameras;
   camera_pose moves the front view, more at severity 3, and leaves the wrist image bitwise identical;
-  textures repaint the table and keep the cube's hue; every distractor is visible). Gate: see below.
+  textures repaint the table and keep the cube's hue; object patterns show on the cube; every distractor
+  is visible). Gate (`test-runner` on the final head `dbb2802`): `ruff`, `ruff format`, `mypy --strict`
+  (217 files) and import-linter clean; default 2709 passed, coverage 98.58% (the perturbation modules
+  100% of lines); render 31 passed; slow 27 passed, 1 skipped (spike B needs `accelerate`, unchanged);
+  `mkdocs build --strict` and `check_site` clean.
 - UI check: `mkdocs build --strict` and `tools/check_site.py site` clean; docstring tables render as HTML
   tables. The API page is 3.3 MB, too heavy for a headless screenshot, so the lighting section was cut into
   a preview copy of the page and screenshotted at 375 px (light and dark; dark inspected): the severity
