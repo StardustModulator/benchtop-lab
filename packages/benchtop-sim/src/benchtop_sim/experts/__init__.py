@@ -6,10 +6,11 @@ An expert is a finite-state machine. It plans Cartesian waypoints for the grippe
 inverse kinematics, opening and closing the gripper along the way. It reads only what a state-based policy
 reads: `agent_pos` and `environment_state` (object poses, ADR-005). It does not read the simulator. The
 oracles in `benchtop_sim.oracles` do read the simulator; they prove a task can be solved, and they are not
-these experts.
+these experts. The `sort` expert also reads the episode's instruction, the text a language-conditioned
+policy receives, because nothing else says which cube to move (ADR-030).
 
-`make_expert` builds the expert for an environment. The environment must be created with
-`EnvConfig(environment_state=True)`.
+`make_expert` builds the expert for an environment (any task in `EXPERT_TASKS`). The environment must be
+created with `EnvConfig(environment_state=True)`.
 
 Examples:
     >>> from benchtop_sim import BenchtopEnv, EnvConfig, ReachTask
@@ -26,17 +27,26 @@ Examples:
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from benchtop_sim.experts.base import FSMExpert, PlaybackExpert
+from benchtop_sim.experts.carry import CarryExpert, CarryPlan, CarryTiming
 from benchtop_sim.experts.errors import ExpertError, PlanError
-from benchtop_sim.experts.frames import jaw_heading, tool_down_rotation, yaw_of
+from benchtop_sim.experts.frames import (
+    NEAR_OBSTACLE_M,
+    clear_heading,
+    jaw_heading,
+    tool_down_rotation,
+    yaw_of,
+)
 from benchtop_sim.experts.gripper import CLOSED, OPEN
 from benchtop_sim.experts.observe import ObservedObject, read_agent, read_objects
 from benchtop_sim.experts.pick_lift import PickLiftExpert
+from benchtop_sim.experts.place import PickPlaceExpert, SortExpert, named_colour
 from benchtop_sim.experts.planner import CartesianPlanner, Trajectory
 from benchtop_sim.experts.push import PushExpert
 from benchtop_sim.experts.reach import ReachExpert
+from benchtop_sim.experts.stack import StackExpert
 from benchtop_sim.kinematics import so101_chain
 
 if TYPE_CHECKING:
@@ -45,24 +55,38 @@ if TYPE_CHECKING:
 
 __all__ = [
     "CLOSED",
+    "EXPERT_TASKS",
+    "NEAR_OBSTACLE_M",
     "OPEN",
+    "CarryExpert",
+    "CarryPlan",
+    "CarryTiming",
     "CartesianPlanner",
     "ExpertError",
     "FSMExpert",
     "ObservedObject",
     "PickLiftExpert",
+    "PickPlaceExpert",
     "PlanError",
     "PlaybackExpert",
     "PushExpert",
     "ReachExpert",
+    "SortExpert",
+    "StackExpert",
     "Trajectory",
+    "clear_heading",
     "jaw_heading",
     "make_expert",
+    "named_colour",
     "read_agent",
     "read_objects",
     "tool_down_rotation",
     "yaw_of",
 ]
+
+
+EXPERT_TASKS: Final[tuple[str, ...]] = ("reach", "push", "pick_lift", "pick_place", "sort", "stack")
+"""The tasks `make_expert` has a scripted expert for."""
 
 
 def make_expert(env: BenchtopEnv) -> FSMExpert:
@@ -99,9 +123,17 @@ def make_expert(env: BenchtopEnv) -> FSMExpert:
         return _push(env, chain, names)
     if env.task == "pick_lift":
         return _pick_lift(env, chain, names)
+    if env.task == "pick_place":
+        return PickPlaceExpert(chain, fps=env.config.fps, object_names=names)
+    if env.task == "sort":
+        return SortExpert(
+            chain, fps=env.config.fps, object_names=names, instruction=lambda: env.task_description
+        )
+    if env.task == "stack":
+        return StackExpert(chain, fps=env.config.fps, object_names=names)
     raise ExpertError(
-        f"There is no scripted expert for task {env.task!r}. Experts exist for 'reach', 'push' and "
-        "'pick_lift'; the others are added with their tasks. "
+        f"There is no scripted expert for task {env.task!r}. Experts exist for "
+        f"{', '.join(repr(task) for task in EXPERT_TASKS)}; the others are added with their tasks. "
         "Next: make_expert(BenchtopEnv(ReachTask(), EnvConfig(cameras=(), environment_state=True)))."
     )
 
