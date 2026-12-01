@@ -643,3 +643,55 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: scores change again for every dataset (new total weight). D17 needs operators who start from a
   habitual rest pose; datasets whose starts vary widely pass without a claim either way. Thresholds were
   calibrated on synthetic data and are provisional until S36 runs the doctor on real reference datasets.
+
+## ADR-027 · `stack` and `obstacle_place`: what a stack is, the wall, and how `route` is read and reported
+- Status: Accepted — 2026-12-01 (S13)
+- Context: PLAN §6.2 lists `stack` ("stack cube A on cube B", stages reach, grasp, transport, align, release) and
+  `obstacle_place` ("place a cube on the far side of a wall; two equally valid routes", stages reach, grasp,
+  route, place), with the metrics `collisions_with_obstacle` and `route` (§6.5). MILESTONES S13 asks for an
+  alignment tolerance, `route ∈ {left, right, none}` and route detection that is correct for constructed
+  trajectories. P5 grades mode coverage from the route of successful episodes; the grader's `EpisodeMetrics`
+  already has `route: Identifier` and `collisions_with_obstacle: Count` ("steps in contact with the obstacle").
+  Environment metrics are `{name: float}` (`info["metrics"]`), so a categorical route needs an encoding.
+- Decision:
+  - **Stack.** The red cube (`cube_red`) on the blue one (`cube_blue`), both free. *Aligned*: the two centres
+    within `align_tolerance_m` (default 1 cm, inclusive, at most half an edge) in the table plane, a distance
+    and not a per-axis box; yaw is free. *Seated*: the cubes touch, the red centre is one edge (3 cm) above the
+    blue one ± 4 mm, both lie flat (some face within 10° of level, so a blue cube on its side still counts)
+    and the blue cube's lowest point is within 2 mm of the table. Plus the usual resting window on the red cube
+    and *released* by the whole arm from both cubes. This rejects a red cube held, hovering, leaning on an
+    edge, sunk into the blue one, offset beyond the tolerance, under the blue one, and a stack held or lying
+    off the table. Drops exclude letting go over the blue cube's top face. Extra metric
+    `base_displacement_m` (the furthest the blue cube has been from its start).
+  - **The wall.** A mocap fixture like the box (ADR-023): 12 cm × 1 cm × 5 cm, dark slate, never moved by
+    physics. Its centre is drawn from the task's workspace region (in distribution 0.21–0.23 m, ±25°; outer
+    0.20–0.24 m, ±35°), standing square to the arm ± 10°. The cube starts 6 cm (± 4 mm) in front of its centre
+    line, the goal circle (`push`'s, radius 4.5 cm) 6 cm (± 5 mm) behind it, each within 1 cm of the wall's
+    middle: the straight line always runs through the wall and both ends are about equally far, so both routes
+    are equally valid. The SO-101 gripper is narrow across its jaw axis (±1.6 cm) but reaches 2 cm past the
+    fixed fingertip and up to 6 cm past the moving one when open, which is why the cube and goal sit 6 cm from
+    the wall's centre line (at 4.5 cm the gripper hit the wall on most grasps).
+  - **Success** of `obstacle_place` is the placement check of PLAN §6.3 on the goal circle (whole cube inside,
+    up to 3.5 cm above the table, resting, released). It does not depend on the route: a cube lifted over the
+    wall and placed still succeeds, with route `none`.
+  - **Route** (`benchtop_sim.route`, pure). In the wall's frame (`u` across toward the far side, `v` along it,
+    `+v` the arm's left `+y`), each step that crosses `u = 0` from the near side (`u <= 0`) to the far side
+    sets the route from the linearly interpolated crossing point: `left` if `v > half_length`, `right` if
+    `v < -half_length`, `none` if along the wall (over or through it); a step back to the near side resets it
+    to `none`. The route therefore always says how the cube reached the side it is on now, and only the latest
+    crossing counts. The cube's centre is the point tracked.
+  - **As a metric** `route` is `+1.0` (left), `-1.0` (right), `0.0` (none), `ROUTE_CODES`; `route_name` maps
+    back. The grader (S25+) converts it to `EpisodeMetrics.route` with `route_name`. Task attribute
+    `ObstaclePlaceTask.route` gives the name directly. The `route` stage is reached once the route is `left`
+    or `right`.
+  - **Collisions.** `collisions_with_obstacle` counts control steps in which the arm or the cube touches the
+    wall (matching the grader's "steps in contact"); each such step carries the failure flag `collision`
+    (PLAN §7.4).
+  - **Oracles** `StackOracle` and `ObstacleOracle(side=...)` live in `benchtop_sim.carry_oracles` (test-only,
+    true state), keeping `oracles.py` under the 400-line guideline.
+- Consequences: oracle success over seeds 0–99 (MuJoCo 4.0.1): `stack` 100/100 in both regions;
+  `obstacle_place` 100/100 by each route in both regions, every episode reporting its own route and zero wall
+  contacts. Random policies (`uniform`, `random_walk`, 100 episodes each) stay under 2%. `reset()` median
+  0.17 ms (`stack`) and 0.20 ms (`obstacle_place`); state-only step rate 2,860/s and 3,045/s (PLAN §6.6
+  provisional budget ≥ 2,000/s). Experts for P5 (M3) must carry with the jaw axis along the wall, as the
+  oracle does, and pick a side at random to produce the equal left/right demo mix.
