@@ -170,7 +170,8 @@ def test_ctrl_c_keeps_saved_episodes_and_says_how_to_resume(
     out = tmp_path / "ds"
     result = demo(out, "--episodes", "3", "--checkpoint-every", "5")
     assert result.exit_code == 130
-    assert "Interrupted. The episodes saved so far are kept." in result.output
+    assert "Interrupted." in result.output
+    assert "The dataset keeps 1 saved episode" in result.output
     assert "resume with:" in result.output
     assert seeds(out) == ([0], [])
     monkeypatch.undo()
@@ -185,12 +186,13 @@ def test_unknown_task_and_task_without_expert(tmp_path: Path, monkeypatch: pytes
     assert "Unknown task 'reachh'" in unknown.output
 
     def no_expert(env: Any) -> Any:
-        raise benchtop_sim.ExpertError("There is no scripted expert for task 'reach'.")
+        raise benchtop_sim.ExpertError("No expert for 'reach'. Next: make_expert(...)")
 
     monkeypatch.setattr(benchtop_sim, "make_expert", no_expert)
     result = demo(tmp_path / "ds", "--episodes", "1")
     assert result.exit_code == 1
     assert "There is no scripted expert for 'reach' yet." in result.output
+    assert "make_expert(" not in result.output  # the Python API hint is not a CLI next step
     assert not (tmp_path / "ds").exists()
 
 
@@ -291,3 +293,35 @@ def test_png_images_of_both_cameras(tmp_path: Path) -> None:
     frame = view.frame(0, images=True)
     for key in ("observation.images.front", "observation.images.wrist"):
         assert np.asarray(frame[key]).shape == (48, 64, 3)
+
+
+def test_a_failed_first_render_leaves_no_dataset(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The cameras open lazily, so the CLI renders once before it creates the dataset folder."""
+    import benchtop_sim.env
+
+    def no_gl(self: Any, *args: Any, **kwargs: Any) -> Any:
+        raise RenderingUnavailableError("no OpenGL context")
+
+    monkeypatch.setattr(benchtop_sim.env.BenchtopEnv, "reset", no_gl)
+    out = tmp_path / "ds"
+    result = runner.invoke(app, ["demo", "reach", "--out", str(out)])
+    assert result.exit_code == 1
+    assert "Offscreen rendering is not available" in result.output
+    assert not out.exists()
+
+
+@pytest.mark.render
+def test_resuming_a_video_dataset_keeps_every_episode_decodable(tmp_path: Path) -> None:
+    """A resume starts new MP4 files; frames of episodes on both sides of it decode through LeRobot."""
+    out = tmp_path / "ds"
+    args = ["demo", "reach", "--height", "32", "--width", "32", "--out", str(out)]
+    assert runner.invoke(app, [*args, "--episodes", "1"]).exit_code == 0
+    resumed = runner.invoke(app, [*args, "--episodes", "2"])
+    assert resumed.exit_code == 0, resumed.output
+    view = open_dataset(out)
+    assert view.info.total_episodes == 2
+    assert len(list((out / "videos" / "observation.images.front").rglob("*.mp4"))) == 2
+    for episode in view.episodes:
+        for index in (episode.start, episode.stop - 1):
+            frame = view.frame(index, images=True)
+            assert np.asarray(frame["observation.images.wrist"]).shape == (32, 32, 3)

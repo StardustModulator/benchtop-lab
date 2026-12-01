@@ -24,33 +24,32 @@ from __future__ import annotations
 
 import contextlib
 import json
-import os
-import shutil
-from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final, Literal, Self
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 from pydantic import JsonValue, ValidationError
 
+from benchtop_core.compat._recorder_files import (
+    LOG_FILE,
+    drop_stale_snapshots,
+    lock,
+    manifest,
+    quiet,
+    reopen,
+    roll_back,
+    snapshot,
+)
 from benchtop_core.errors import BenchtopError
 from benchtop_core.schema import VersionedModel, format_validation_error
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Mapping
+    from pathlib import Path
     from types import TracebackType
+    from typing import IO
 
     from benchtop_core.compat._datasets import FeatureSpec
 
-__all__ = ["DatasetRecorder", "RecordingLog"]
-
-LOG_DIR: Final = Path("meta") / "benchtop"
-"""Where the recorder keeps its files, inside the dataset; LeRobot ignores this folder."""
-LOG_FILE: Final = LOG_DIR / "recording.json"
-_MUTABLE: Final = (Path("meta") / "info.json", Path("meta") / "stats.json", Path("meta") / "tasks.parquet")
-"""The files LeRobot rewrites in place after a reopen; everything else is only ever added."""
-_CHECKPOINT_DIR: Final = "checkpoint-"
-_SVT_ERRORS: Final = "1"
-"""SVT-AV1's `SVT_LOG` level for errors only. Its default (3) prints the encoder settings, and its one warning
-is about the preset LeRobot asks for ("Preset M12 is mapped to M10"), which a learner cannot act on."""
+__all__ = ["LOG_FILE", "DatasetRecorder", "RecordingLog", "manifest"]
 
 
 class RecordingLog(VersionedModel):
@@ -92,6 +91,8 @@ class DatasetRecorder:
 
     Examples:
         >>> import numpy as np, tempfile
+        >>> from pathlib import Path
+        >>> from benchtop_core.compat import DatasetRecorder, FeatureSpec
         >>> features = {
         ...     "observation.state": FeatureSpec("float32", (1,), ("x",)),
         ...     "action": FeatureSpec("float32", (1,), ("x",)),
@@ -109,13 +110,21 @@ class DatasetRecorder:
         ({'seed': 0},)
     """
 
-    def __init__(self, root: Path, dataset: Any, log: RecordingLog) -> None:  # noqa: ANN401  (LeRobotDataset)
+    def __init__(
+        self,
+        root: Path,
+        dataset: Any,  # noqa: ANN401  (LeRobotDataset)
+        log: RecordingLog,
+        held: IO[str] | None = None,
+    ) -> None:
         """Use `create` or `resume`."""
         self.root = root
         self.repo_id = log.repo_id
         self.log = log
         self._dataset = dataset
+        self._lock = held
         self._pending = 0
+        self._saving = False
         self._closed = False
 
     # ------------------------------------------------------------------ opening
@@ -180,8 +189,10 @@ class DatasetRecorder:
                 cause=f"the features or the repo id are not valid for LeRobotDataset v3 ({exc}).",
                 fix="check the feature names and shapes, then run: benchtop doctor",
             ) from exc
-        log = RecordingLog(repo_id=repo_id, config=dict(config))
-        recorder = cls(root, dataset, log)
+        held = lock(root)
+        # Checkpoint 0: an empty dataset, so a crash before the first checkpoint still rolls back cleanly.
+        log = RecordingLog(repo_id=repo_id, config=dict(config), files=snapshot(root, 0))
+        recorder = cls(root, dataset, log, held)
         recorder._write_log(log)
         return recorder
 
@@ -236,6 +247,12 @@ class DatasetRecorder:
                 way a roll back cannot undo.
         """
         log = cls.read_log(root)
+        if not (root / LOG_FILE).parent.joinpath(f"checkpoint-{log.checkpoint}").is_dir():
+            raise BenchtopError(
+                f"The recording in {root} has no backup for its checkpoint {log.checkpoint}.",
+                cause="it was recorded by an older Benchtop Lab, or files in meta/benchtop were deleted.",
+                fix=f"delete {root} and record again.",
+            )
         changed = sorted(
             key for key in set(log.config) | set(config) if log.config.get(key) != config.get(key)
         )
@@ -246,13 +263,21 @@ class DatasetRecorder:
             )
             raise BenchtopError(
                 f"The settings differ from the ones {root} was recorded with ({detail}).",
-                cause="every episode of a dataset is recorded the same way, so a resume keeps the settings.",
-                fix="run the same command as before, or record into a new folder.",
+                cause="every episode of a dataset is recorded the same way, so a resume keeps the settings "
+                "(a different software version counts as a different setting).",
+                fix="run the same command as before (with the same Benchtop Lab version), or record into "
+                "a new folder.",
             )
-        _roll_back(root, log)
-        dataset = _reopen(root, log.repo_id)
+        held = lock(root)
+        try:
+            roll_back(root, log.checkpoint, log.files)
+            dataset = reopen(root, log.repo_id)
+        except BaseException:
+            if held is not None:
+                held.close()
+            raise
         log = log.model_copy(update={"complete": False})
-        recorder = cls(root, dataset, log)
+        recorder = cls(root, dataset, log, held)
         recorder._write_log(log)
         return recorder
 
@@ -282,8 +307,13 @@ class DatasetRecorder:
                 cause="save_episode() was called before any add_frame() for this episode.",
                 fix="add the episode's frames first, or call discard_episode() to leave it out.",
             )
-        with _quiet():
+        # LeRobot writes the frames before it encodes the videos and updates its metadata; if that is
+        # interrupted, the episode is half on disk. `_saving` stays set then, and `close` leaves the files for
+        # the next resume to roll back instead of checkpointing them.
+        self._saving = True
+        with quiet():
             self._dataset.save_episode()
+        self._saving = False
         self._pending = 0
         self.log = self.log.model_copy(update={"episodes": (*self.log.episodes, dict(metadata))})
         return len(self.log.episodes) - 1
@@ -308,19 +338,33 @@ class DatasetRecorder:
                 fix="call save_episode() or discard_episode() first.",
             )
         self._commit(complete=False)
-        self._dataset = _reopen(self.root, self.repo_id)
+        self._dataset = reopen(self.root, self.repo_id)
 
     def close(self, *, complete: bool = False) -> None:
         """Drop an unfinished episode, checkpoint, and stop. Idempotent.
+
+        If a `save_episode` was interrupted, nothing is checkpointed: the dataset on disk stays as it was at
+        the last checkpoint plus a half-saved episode, which the next `resume` removes.
 
         Args:
             complete: Mark the recording finished in the log (a later resume still works, e.g. to add more).
         """
         if self._closed:
             return
-        self._clear_pending()
-        self._commit(complete=complete)
-        self._closed = True
+        try:
+            if self._saving:
+                # Close LeRobot's files now, so a later garbage collection cannot write to them after a resume
+                # in the same process has started new ones; the roll back deletes them.
+                with contextlib.suppress(Exception):
+                    self._dataset.finalize()
+            else:
+                self._clear_pending()
+                self._commit(complete=complete)
+        finally:
+            self._closed = True
+            if self._lock is not None:
+                self._lock.close()
+                self._lock = None
 
     def __enter__(self) -> Self:
         return self
@@ -328,7 +372,12 @@ class DatasetRecorder:
     def __exit__(
         self, exc_type: type[BaseException] | None, exc: BaseException | None, tb: TracebackType | None
     ) -> None:
-        self.close()
+        try:
+            self.close()
+        except Exception as error:
+            if exc is None:
+                raise
+            exc.add_note(f"While closing the recorder after this error, another failed: {error}")
 
     # ------------------------------------------------------------------ internals
 
@@ -348,22 +397,11 @@ class DatasetRecorder:
     def _commit(self, *, complete: bool) -> None:
         self._dataset.finalize()
         number = self.log.checkpoint + 1
-        backup = self.root / LOG_DIR / f"{_CHECKPOINT_DIR}{number}"
-        if backup.exists():
-            shutil.rmtree(backup)
-        for rel in _MUTABLE:
-            source = self.root / rel
-            if source.is_file():
-                (backup / rel).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(source, backup / rel)
-        log = self.log.model_copy(
-            update={"checkpoint": number, "files": _manifest(self.root), "complete": complete}
-        )
+        files = snapshot(self.root, number)
+        log = self.log.model_copy(update={"checkpoint": number, "files": files, "complete": complete})
         self._write_log(log)
         self.log = log
-        for stale in (self.root / LOG_DIR).glob(f"{_CHECKPOINT_DIR}*"):
-            if stale.name != backup.name:
-                shutil.rmtree(stale, ignore_errors=True)
+        drop_stale_snapshots(self.root, number)
 
     def _write_log(self, log: RecordingLog) -> None:
         path = self.root / LOG_FILE
@@ -371,79 +409,3 @@ class DatasetRecorder:
         tmp = path.with_suffix(".json.tmp")
         tmp.write_text(log.model_dump_json(indent=2) + "\n", encoding="utf-8")
         tmp.replace(path)
-
-
-@contextlib.contextmanager
-def _quiet() -> Iterator[None]:
-    """Hide the per-episode chatter of saving: `datasets` progress bars, FFmpeg and SVT-AV1 info lines.
-
-    FFmpeg warnings and all errors still show. `SVT_LOG` is read by the AV1 encoder (also in LeRobot's
-    encoder worker processes, which inherit the environment); a value the user set is kept.
-    """
-    import av.logging  # noqa: PLC0415  (lazy: LeRobot's video dependency)
-    from datasets.utils import logging as hf_logging  # type: ignore[import-untyped]  # noqa: PLC0415
-
-    was_enabled = hf_logging.is_progress_bar_enabled()
-    av_level = av.logging.get_level()
-    svt = os.environ.get("SVT_LOG")
-    hf_logging.disable_progress_bar()
-    av.logging.set_level(av.logging.WARNING)
-    os.environ.setdefault("SVT_LOG", _SVT_ERRORS)
-    try:
-        yield
-    finally:
-        if was_enabled:
-            hf_logging.enable_progress_bar()
-        av.logging.set_level(av_level)
-        if svt is None:
-            os.environ.pop("SVT_LOG", None)
-
-
-def _reopen(root: Path, repo_id: str) -> Any:  # noqa: ANN401  (LeRobotDataset)
-    """LeRobot's writer for an existing dataset; new episodes go to new files."""
-    from lerobot.datasets import LeRobotDataset  # noqa: PLC0415  (lazy: imports torch)
-
-    return LeRobotDataset.resume(repo_id, root=root)
-
-
-def _manifest(root: Path) -> dict[str, int]:
-    """Every file under `root` outside the recorder's own folder, as a POSIX path → size in bytes."""
-    files: dict[str, int] = {}
-    for path in sorted(root.rglob("*")):
-        rel = path.relative_to(root)
-        if path.is_file() and rel.parts[:2] != LOG_DIR.parts:
-            files[rel.as_posix()] = path.stat().st_size
-    return files
-
-
-def _roll_back(root: Path, log: RecordingLog) -> None:
-    """Return the files in `root` to the state of the log's last checkpoint."""
-    backup = root / LOG_DIR / f"{_CHECKPOINT_DIR}{log.checkpoint}"
-    mutable = {rel.as_posix() for rel in _MUTABLE}
-    current = _manifest(root)
-    missing = sorted(set(log.files) - set(current) - mutable)
-    changed = sorted(
-        rel
-        for rel, size in log.files.items()
-        if rel in current and rel not in mutable and current[rel] != size
-    )
-    if missing or changed:
-        listed = ", ".join((missing + changed)[:3])
-        raise BenchtopError(
-            f"The dataset in {root} changed since its last checkpoint, beyond a roll back ({listed}).",
-            cause="files of saved episodes were deleted or edited outside Benchtop Lab.",
-            fix=f"delete {root} and record again.",
-        )
-    for name in sorted(set(current) - set(log.files)):
-        (root / name).unlink()
-    for rel in _MUTABLE:
-        saved = backup / rel
-        if saved.is_file():
-            shutil.copy2(saved, root / rel)
-        elif rel.as_posix() not in log.files:
-            (root / rel).unlink(missing_ok=True)
-    for folder in sorted(
-        (p for p in root.rglob("*") if p.is_dir()), key=lambda p: len(p.parts), reverse=True
-    ):
-        with contextlib.suppress(OSError):
-            folder.rmdir()  # only empty folders, e.g. a crashed episode's temporary images
