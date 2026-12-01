@@ -77,6 +77,30 @@ description: API reference for the benchtop_sim package.
     options:
       heading_level: 3
 
+## Tasks: `push` and `pick_lift`
+
+Each task's full card, generated from the same code, is under [Tasks](../tasks/index.md).
+
+::: benchtop_sim.tasks.push
+    options:
+      heading_level: 3
+
+::: benchtop_sim.tasks.pick_lift
+    options:
+      heading_level: 3
+
+## Oracles for task tests
+
+::: benchtop_sim.oracles
+    options:
+      heading_level: 3
+
+## Task cards for the docs site
+
+::: benchtop_sim.taskdocs
+    options:
+      heading_level: 3
+
 ## Constructed states for tests
 
 ::: benchtop_sim.constructed
