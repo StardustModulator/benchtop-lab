@@ -217,7 +217,7 @@ Template for each entry (newest first):
     the `-x` axis for sectors reaching ±180° (regression + property test); wall-frame `+v` wording in
     `route`/`carry_oracles`; `object_mass` no longer claims `stat.meaninertia` scales the solver (measured:
     `mj_step` reads neither statistic in MuJoCo 4.0.1); an independent brute-force route property test; the
-    S13 nits. All recorded in **ADR-029** (supersedes ADR-027's 1 cm and corrects ADR-028 item 1).
+    S13 nits. All recorded in **ADR-030** (supersedes ADR-027's 1 cm and corrects ADR-028 item 1).
 - Acceptance: every export passes the S08 contract test ✓ (parametrized, `slow`); README task cards with
   licences for all tasks ✓; `pick_place` conventions match the official Space's `LEROBOT_SIM` ✓ (test and
   guide); milestone review ✓ (reviewer pass over M2, below).
