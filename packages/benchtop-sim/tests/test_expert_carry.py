@@ -257,7 +257,7 @@ def test_stack_uses_the_place_timing_which_lowers_faster_than_stack_oracle() -> 
 
 
 def test_make_expert_builds_the_carrying_experts() -> None:
-    assert EXPERT_TASKS == ("reach", "push", "pick_lift", "pick_place", "sort", "stack")
+    assert EXPERT_TASKS == ("reach", "push", "pick_lift", "pick_place", "sort", "stack", "obstacle_place")
     envs = [_env(PickPlaceTask()), _env(SortTask()), _env(StackTask())]
     try:
         kinds = [type(make_expert(env)) for env in envs]

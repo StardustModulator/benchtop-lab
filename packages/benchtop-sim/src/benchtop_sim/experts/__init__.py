@@ -41,6 +41,7 @@ from benchtop_sim.experts.frames import (
 )
 from benchtop_sim.experts.gripper import CLOSED, OPEN
 from benchtop_sim.experts.observe import ObservedObject, read_agent, read_objects
+from benchtop_sim.experts.obstacle import DetourTiming, ObstaclePlaceExpert, draw_route
 from benchtop_sim.experts.pick_lift import PickLiftExpert
 from benchtop_sim.experts.place import PickPlaceExpert, SortExpert, named_colour
 from benchtop_sim.experts.planner import CartesianPlanner, Trajectory
@@ -50,6 +51,8 @@ from benchtop_sim.experts.stack import StackExpert
 from benchtop_sim.kinematics import so101_chain
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
     from benchtop_sim.env import BenchtopEnv
     from benchtop_sim.kinematics import KinematicChain
 
@@ -62,9 +65,11 @@ __all__ = [
     "CarryPlan",
     "CarryTiming",
     "CartesianPlanner",
+    "DetourTiming",
     "ExpertError",
     "FSMExpert",
     "ObservedObject",
+    "ObstaclePlaceExpert",
     "PickLiftExpert",
     "PickPlaceExpert",
     "PlanError",
@@ -75,6 +80,7 @@ __all__ = [
     "StackExpert",
     "Trajectory",
     "clear_heading",
+    "draw_route",
     "jaw_heading",
     "make_expert",
     "named_colour",
@@ -86,7 +92,15 @@ __all__ = [
 ]
 
 
-EXPERT_TASKS: Final[tuple[str, ...]] = ("reach", "push", "pick_lift", "pick_place", "sort", "stack")
+EXPERT_TASKS: Final[tuple[str, ...]] = (
+    "reach",
+    "push",
+    "pick_lift",
+    "pick_place",
+    "sort",
+    "stack",
+    "obstacle_place",
+)
 """The tasks `make_expert` has a scripted expert for."""
 
 
@@ -117,25 +131,36 @@ def make_expert(env: BenchtopEnv) -> FSMExpert:
             "Next: BenchtopEnv(task, EnvConfig(cameras=(), environment_state=True))."
         )
     names = tuple(obj.name for obj in env.task_def.scene_spec().objects if obj.placeable)
-    chain = so101_chain(env.model)
-    if env.task == "reach":
-        return ReachExpert(chain, fps=env.config.fps, object_names=names)
-    if env.task == "push":
-        return _push(env, chain, names)
-    if env.task == "pick_lift":
-        return _pick_lift(env, chain, names)
-    if env.task == "pick_place":
-        return PickPlaceExpert(chain, fps=env.config.fps, object_names=names)
-    if env.task == "sort":
-        return SortExpert(
-            chain, fps=env.config.fps, object_names=names, instruction=lambda: env.task_description
+    build = _BUILDERS.get(env.task)
+    if build is None:
+        raise ExpertError(
+            f"There is no scripted expert for task {env.task!r}. Experts exist for "
+            f"{', '.join(repr(task) for task in EXPERT_TASKS)}; the others are added with their tasks. "
+            "Next: make_expert(BenchtopEnv(ReachTask(), EnvConfig(cameras=(), environment_state=True)))."
         )
-    if env.task == "stack":
-        return StackExpert(chain, fps=env.config.fps, object_names=names)
-    raise ExpertError(
-        f"There is no scripted expert for task {env.task!r}. Experts exist for "
-        f"{', '.join(repr(task) for task in EXPERT_TASKS)}; the others are added with their tasks. "
-        "Next: make_expert(BenchtopEnv(ReachTask(), EnvConfig(cameras=(), environment_state=True)))."
+    return build(env, so101_chain(env.model), names)
+
+
+def _reach(env: BenchtopEnv, chain: KinematicChain, names: tuple[str, ...]) -> ReachExpert:
+    return ReachExpert(chain, fps=env.config.fps, object_names=names)
+
+
+def _pick_place(env: BenchtopEnv, chain: KinematicChain, names: tuple[str, ...]) -> PickPlaceExpert:
+    return PickPlaceExpert(chain, fps=env.config.fps, object_names=names)
+
+
+def _sort(env: BenchtopEnv, chain: KinematicChain, names: tuple[str, ...]) -> SortExpert:
+    return SortExpert(chain, fps=env.config.fps, object_names=names, instruction=lambda: env.task_description)
+
+
+def _stack(env: BenchtopEnv, chain: KinematicChain, names: tuple[str, ...]) -> StackExpert:
+    return StackExpert(chain, fps=env.config.fps, object_names=names)
+
+
+def _obstacle_place(env: BenchtopEnv, chain: KinematicChain, names: tuple[str, ...]) -> ObstaclePlaceExpert:
+    # The route is drawn from the episode seed, so it does not depend on the order episodes run in.
+    return ObstaclePlaceExpert(
+        chain, fps=env.config.fps, object_names=names, episode_seed=lambda: env.episode_seed
     )
 
 
@@ -161,3 +186,16 @@ def _pick_lift(env: BenchtopEnv, chain: KinematicChain, names: tuple[str, ...]) 
     if isinstance(min_lift, int | float) and not isinstance(min_lift, bool) and math.isfinite(min_lift):
         lift = max(0.07, float(min_lift) + 0.02)
     return PickLiftExpert(chain, fps=env.config.fps, object_names=names, lift_m=lift)
+
+
+_BUILDERS: Final[Mapping[str, Callable[[BenchtopEnv, KinematicChain, tuple[str, ...]], FSMExpert]]] = {
+    "reach": _reach,
+    "push": _push,
+    "pick_lift": _pick_lift,
+    "pick_place": _pick_place,
+    "sort": _sort,
+    "stack": _stack,
+    "obstacle_place": _obstacle_place,
+}
+if tuple(_BUILDERS) != EXPERT_TASKS:  # pragma: no cover - a guard for whoever adds the next expert
+    raise RuntimeError("benchtop_sim.experts: EXPERT_TASKS and the expert builders disagree.")
