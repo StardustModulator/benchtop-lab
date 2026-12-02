@@ -237,7 +237,7 @@ def test_the_script_at_30_fps_is_the_oracle_timing_and_lasts_as_long_at_60_fps()
 
 
 def test_stack_uses_the_place_timing_which_lowers_faster_than_stack_oracle() -> None:
-    """ADR-032: `StackExpert` keeps the default timing (200/200), not `StackOracle`'s slower lower."""
+    """ADR-033: `StackExpert` keeps the default timing (200/200), not `StackOracle`'s slower lower."""
     env = _env(StackTask())
     try:
         obs, info = env.reset(seed=0)

@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 25 / 70 (S01–S18, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 35.7% |
-| Estimated sessions remaining | 45 |
-| Estimated build time remaining | ~9 five-hour usage windows (45 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S25 merge, rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool** (S19 done), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 26 / 70 (S01–S19, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 37.1% |
+| Estimated sessions remaining | 44 |
+| Estimated build time remaining | ~9 five-hour usage windows (44 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S19 merge (PR #32), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
-| M3 Experts and demos | S17–S22 | 3/6 | in progress |
+| M3 Experts and demos | S17–S22 | 4/6 | in progress |
 | M4 Grader | S23–S30 | 3/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -61,6 +61,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   a demo dataset whose `obstacle_place` routes are unbalanced. (3) Each checkpoint starts new data and video
   files; a `--checkpoint-every` near the episode count, or an aggregation pass at the end, would give fewer,
   larger files for big datasets.
+
+- **Self-collision-aware grasp heading (S19).** `pick_place` seed 167 in the extrapolation ring misses for
+  `PickPlaceExpert` and `PlaceOracle` alike: the cube is 16 cm from the base and the folded elbow swings the
+  wrist camera mount (`camera_box2`) into the shoulder, so the descent stalls 4 cm up. Turning the jaws 180°
+  fixes that seed but loses others (ADR-033 item 3). A check against the arm model (not the live simulator)
+  that picks the turned heading only when the planned pose self-collides could recover it; re-measure all
+  three carrying experts over 200 seeds per region if you try it.
 
 - **Expert robustness before S19/S20 (S18 cross-review, not blocking the ≥ 95% bar).** On `push`, a mid-episode `PlanError` from a re-aim or retreat still escapes `act` (seeds 0–199 never hit it). The 2 cm / 20° usable IK tolerance also applies to position-only solves, so a `reach` miss of that size executes instead of raising. `push` and `pick_lift` step counts are fixed numbers, not `steps_for` durations, so they assume 30 fps. The planner docstring still says `solve` stays on the strict IK tolerance. Fix these without changing the recorded 200-seed results, and re-measure if a timing change can move a miss.
 
@@ -191,6 +198,65 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S19 · `pick_place`, `sort`, `stack` experts — DONE
+- Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
+- Branch / PR: `session/S19-place-experts` → PR #32, to be rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+  Built on S18 (`9dc3bb0`), rebased onto S21 (`7508f19`), S16 (`a6657ed`) and S25 (`efad083`): S21, S16 and S25 took ADR-030 to
+  ADR-033, so this is ADR-033.
+- Done:
+  - `benchtop_sim.experts.CarryExpert`: one open-loop script (approach, descend, close, lift, carry, lower,
+    release, retreat, hold) planned at `reset` from a `CarryPlan` (pick point, grasp heading, release point,
+    heading there), built by `onto(item, destination)`. Durations are seconds (`CarryTiming`); the defaults
+    are `PlaceOracle`'s step counts at 30&nbsp;fps and 60&nbsp;fps lasts as long. `stack` uses them too, so it
+    lowers in 25 steps where `StackOracle` takes 33. Heights and headings are the ones `PlaceOracle` and
+    `StackOracle` validated.
+  - `FSMExpert.reset` (S18 code) now leaves the expert unready when planning raises, so `act` refuses instead
+    of replaying the previous episode's plan (found in review; regression test with a `sort` instruction).
+  - `PickPlaceExpert` and `SortExpert` (`experts/place.py`) release over the box centre with the jaws turned
+    to its walls; `StackExpert` (`experts/stack.py`) releases over the blue cube and rises 2.5&nbsp;cm higher.
+    `clear_heading` and `NEAR_OBSTACLE_M` (`experts/frames.py`) turn the grasp off a nearby box or blue cube;
+    a test pins it to the oracle rule on 2,000 random poses.
+  - `SortExpert` reads the episode's instruction (`named_colour`: one whole-word colour, case-insensitive,
+    `train` and `held_out` wording) through `instruction=lambda: env.task_description`, which `make_expert`
+    wires. It never reads `SortTask.target`. ADR-033 records this extension of ADR-029 item 1.
+  - `make_expert` covers `EXPERT_TASKS` (`reach`, `push`, `pick_lift`, `pick_place`, `sort`, `stack`);
+    `obstacle_place` still raises (S20). Docs: ADR-033, ARCHITECTURE experts bullet, API page experts section.
+- Measured (MuJoCo 4.0.1, seeds 0–199, floor ≥ 190/200): `pick_place` 200/200 in distribution and 199/200 in
+  the extrapolation ring (seed 167, stage none: the wrist camera mount meets the shoulder near the base and
+  the descent stalls; `PlaceOracle` misses the same seed); `sort` 200/200 in both; `stack` 200/200 in both.
+  A 180° jaw turn that would fix seed 167 was measured and rejected (ADR-033 item 3).
+- Tests: full gate on `696460b` (rebased onto S16, `a6657ed`): ruff, format, mypy strict (292 files),
+  import-linter (4 contracts); default 3730 passed, coverage 98.47%; slow 325 passed (incl. the 200-seed
+  rollouts and `test_perturbations_oracles`); render 34 passed; `mkdocs build --strict` clean. Grok's
+  cross-review: APPROVE (one nit, below). Re-gated after the rebase onto S25 (`efad083`): GATE_RESULTS.
+- Acceptance: ≥ 95% on 200 seeds for each task in each region, met (above); the slow test lists each missed
+  seed with its stage, and the misses are recorded here, in ADR-033 and in the test. Golden tests: seeds 0–2 in
+  distribution and 0–1 in the ring for each new task, replayed for identical actions and metrics, in the
+  default suite. Adversarial: a `sort` instruction naming another cube makes the expert put that cube in
+  (`wrong_object` 1, no success); an instruction naming no colour raises; moving the box or blue cube in
+  `environment_state` only moves the release point with it.
+- Reviewer: one pass over the full diff. Must fix addressed in `fix(sim): leave an expert unready when reset
+  fails`: a `reset` whose planning raises no longer leaves the previous episode's plan playing (regression
+  test). Should fix addressed: the three carrying experts share `onto()`; `CarryTiming` and wrong-object errors
+  name the field and the next step; `named_colour` refuses non-text; docs say `stack` keeps `PlaceOracle`'s
+  timing. No open Must fix.
+- Next: S20 · `obstacle_place` expert and expert analysis tool (critical path), then S22. S25 runs as the
+  runner allows.
+- `main`'s CI: the Slow tests job was red from the S16 merge (`a6657ed`) on the exact action-noise ladder pin
+  (`push` `[18, 16, 10]` on GitHub's runners, `[18, 16, 12]` locally). This resume wrote a fix
+  (`LADDER_DRIFT_SEEDS = 2`, bands kept), but S25 landed the same fix first, so S19 dropped its commit on
+  rebase and takes S25's.
+- Blockers: none.
+- Notes for next session:
+  - S20 can subclass `CarryExpert` for `obstacle_place` by overriding `script` (it needs extra waypoints
+    around the wall); `ObstacleOracle` turns the jaws round when the grasp pose self-collides, which an expert
+    must decide from the arm model, not `MjData`.
+  - `benchtop demo` (S21) and S25 build experts with `make_expert(env)`; the `sort` expert then reads `env.task_description` at
+    every `reset`, so set the instruction before calling `expert.reset`.
+  - Cross-review nit for S25: the `sort` expert's instruction closure keeps the live `BenchtopEnv` reachable, so
+    it does not cross a `spawn` boundary; build it in the worker that owns the env.
+- Usage: stopped early due to usage limit? no.
 
 ### S25 · Suite runner — DONE
 - Date (IST): 2026-12-02 02:02–06:25 (lane 4, Grok Build: implementation, PARTIAL at the cap); 06:23–09:20 (lane 4, Grok Build: review fixes, run failed before pushing them); 10:17–14:20 (lane 1, Claude Code: resumed from `b6559bf`, rebased onto S16 `a6657ed`, review fixes reapplied and extended, second review fixed, full gate green; stopped 31 minutes before the 14:47 cap with landing blocked by main's red CI); 14:17– (lane 1, Claude Code: fixed main's red Slow-tests job, landed).
