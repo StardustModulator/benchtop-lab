@@ -64,6 +64,14 @@ ReplayAdapter` works; each class is documented once, in the module that defines 
     options:
       heading_level: 3
 
+::: benchtop_grade.checkpoint_adapter
+    options:
+      heading_level: 3
+
+::: benchtop_grade.policy_inputs
+    options:
+      heading_level: 3
+
 ## Episodes
 
 ::: benchtop_grade.episode

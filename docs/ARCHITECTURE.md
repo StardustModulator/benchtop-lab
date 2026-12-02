@@ -249,7 +249,9 @@ sequenceDiagram
   (`info` carries the episode `seed`; a `PolicyActError` fails one episode, anything else stops the suite;
   ADR-032). Implementations:
   `LeRobotCheckpointAdapter` (loads `pretrained_model/` with its pre/post-processors through `compat`, handles
-  `PolicyOutput` vs tensor returns, action chunk queues, `--rename_map` equivalent), `CallableAdapter`
+  `PolicyOutput` vs tensor returns, action chunk queues, `--rename_map` equivalent; checks the checkpoint's inputs
+  against the rubric's `policy_inputs` and `image_size` before any worker starts, and reseeds torch with each
+  episode seed; a GPU checkpoint runs with one worker, ADR-034), `CallableAdapter`
   (`module:object`), `ExpertAdapter`, `ReplayAdapter`.
 - **Execution.** Episodes run in a process pool (`--workers`, default = usable logical processors − 1, ADR-032) for CPU policies, created
   with the `spawn` start method (never `fork`, which is unsafe with GL/EGL contexts and torch threads); each worker
@@ -394,7 +396,8 @@ small `benchtop_mlp` LeRobot policy plugin used in P3 and therefore imports `ler
 
 | Function | Purpose |
 | --- | --- |
-| `load_policy(path, device) -> LoadedPolicy` | Load a pretrained policy and its processors; normalize return types |
+| `load_policy(path, device="cpu", *, rename_map=None, threads=1) -> LoadedPolicy` | Load a pretrained policy and its processors; normalize `PolicyOutput`, tensor and chunk returns; `reset(seed)` seeds torch per episode (ADR-034) |
+| `read_policy_card(path) -> PolicyCard`, `resolve_device(device) -> str` | A checkpoint's inputs and action shape without loading weights; `auto`/`cpu`/`cuda[:N]`/`mps` checked against this machine |
 | `open_dataset(repo_or_path) -> DatasetView` | Read-only access to frames, episodes, metadata, stats, videos |
 | `make_hub_env(path, **kwargs)` | Load an EnvHub folder through LeRobot (contract tests) |
 | `lerobot_version()` | Report and verify the pinned range |
