@@ -4,7 +4,7 @@
 
 The cube poses come from `environment_state`. The motion is the `CarryExpert` script with the heights
 `StackOracle` validated (ADR-027) and the default `CarryTiming`, which lowers a little faster than
-`StackOracle` does (ADR-032): grasp the red cube (the jaws take the faces across the line to the blue
+`StackOracle` does (ADR-033): grasp the red cube (the jaws take the faces across the line to the blue
 cube when it is close behind along the radial axis), carry it at 6 cm, high enough to clear the blue cube,
 turn the jaws to the blue cube's faces so the red cube lands square on it, lower to 4 cm, open, and rise
 2.5 cm above the carry height so the open fingertips do not graze the top of the stack.

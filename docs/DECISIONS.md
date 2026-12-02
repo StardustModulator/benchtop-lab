@@ -941,7 +941,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   S28 calls `SuiteRunner.run`. One worker and N workers return the same records for the same seeds. An
   interrupted run is resumed by calling `run` again with the same checkpoint path.
 
-## ADR-032 · Carrying experts share one script, and the `sort` expert reads the instruction
+## ADR-033 · Carrying experts share one script, and the `sort` expert reads the instruction
 - Status: Accepted — 2026-12-02 (S19)
 - Context: S19 adds scripted experts for `pick_place`, `sort` and `stack` (MILESTONES S19: at least 95% of 200
   seeds in each region, failures logged with their seeds). ADR-029 item 1 lets an expert read only `agent_pos`

@@ -7,7 +7,7 @@ inverse kinematics, opening and closing the gripper along the way. It reads only
 reads: `agent_pos` and `environment_state` (object poses, ADR-005). It does not read the simulator. The
 oracles in `benchtop_sim.oracles` do read the simulator; they prove a task can be solved, and they are not
 these experts. The `sort` expert also reads the episode's instruction, the text a language-conditioned
-policy receives, because nothing else says which cube to move (ADR-032).
+policy receives, because nothing else says which cube to move (ADR-033).
 
 `make_expert` builds the expert for an environment (any task in `EXPERT_TASKS`). The environment must be
 created with `EnvConfig(environment_state=True)`.
