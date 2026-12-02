@@ -1045,3 +1045,54 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   checkpoints run end to end through `SuiteRunner` in the slow suite, and an image ACT with a renamed camera
   in the render suite. `LoadedPolicy.reset` gained `seed` and `act` gained `task`. A GPU run is
   single-worker until batched GPU stepping lands.
+
+## ADR-035 · The failure taxonomy is an ordered rule list over a per-step trace, and every episode is filmed
+- Status: Accepted — 2026-12-02 (S27)
+- Context: PLAN §7.4 names ten failure categories "assigned automatically from per-step info", and PLAN §7.3
+  asks for a failure gallery of MP4s and GIFs (failures and a sample of successes). The environment reports,
+  per step, the furthest stage (`info["stage"]`), the task's running metrics (`info["metrics"]`) and the
+  measured joints (`agent_pos`). It does not report a per-step grasp flag, and tasks' `failure_flags` stay
+  inside `TaskStatus`. S25's runner leaves `failure_category`, `taxonomy_counts` and `video` empty.
+- Decision:
+  1. **Read only what the environment already reports.** `benchtop_grade.trace.TraceRecorder` keeps the stage
+     index, the joints and the cumulative `drops` / `collisions_with_obstacle` per step, and the final metrics.
+     No change to `benchtop_sim` (no task-version bump, EnvHub exports unchanged).
+  2. **An ordered rule list, first match wins** (`benchtop_grade.taxonomy.classify`): wrong object, collision,
+     jitter, two or more drops (unstable grasp), one drop (dropped in transport), not released, misplaced
+     (`pick_lift`: unstable grasp), jaws closed on nothing after reaching (missed grasp), hesitation, grasped
+     but never carried (unstable grasp), reached but never closed (missed grasp), never reached. Earlier rules
+     name causes, later ones consequences. A per-task `TaskProfile` maps each task's stages onto approach,
+     grasp, carry and release; a test pins it to the real stage tuples. Successes, policy errors
+     (`PolicyActError`) and zero-step episodes are not classified. `classify` also returns one sentence of
+     evidence; it is not stored in `results.json` (the schema has no field for it) and is for the report and
+     debugging.
+  3. **Thresholds, measured on 2026-12-02 at 30 fps** with the reach, push and pick_lift experts (seeds 0–5)
+     and broken versions of them (`/tmp` scripts; the `slow` tests in `test_taxonomy_episodes.py` rerun the
+     broken experts): expert RMS jerk 0.8k–14.2k deg/s³, ±8° alternating targets 108k–116k, a held pose under
+     `action_noise` 3 ~115k and the pick_lift expert under `action_noise` 1 50k–60k → `JITTER_JERK = 40,000`,
+     skipped in `action_noise` suites. Peak arm contact force is ~150 N for an ordinary pick_lift grip, so
+     force is not used for `collision`; only obstacle contact for ≥ 3 steps is. Gripper reads ~17 on a cube,
+     ~28–32 in the home pose, 0 closed on nothing → `HELD_GRIPPER_MAX = 25`, `EMPTY_GRIPPER_MAX = 8`. A held
+     pose under `action_noise` 3 moves each joint's 0.5 s moving average by ≤ 1.5° → idle when every joint's
+     smoothed range over the final max(1 s, 25 % of the episode) is < 3°.
+  4. **Film every episode, keep failures and a deterministic sample of successes**
+     (`benchtop_grade.video`). A worker renders the chosen camera with its own `CameraRenderer` at the video
+     size (default `front`, 320 × 240; the policy's observation is untouched) and streams frames to an MP4
+     through the new `benchtop_core.video.Mp4Writer`, so memory stays flat. At the end the video is kept for
+     a failure, or for a success whose SHA-256 draw of `suite_id:seed` is below `success_fraction` (default
+     0.1), so the choice is the same for 1 or N workers; otherwise it is deleted (with any stale copy from an
+     earlier run of that seed). A kept episode also gets a GIF thumbnail (24–47 evenly spaced frames, 240 px,
+     one shared palette, **plays once** in ≤ 4.8 s and rests on the outcome: WCAG 2.2.2) and a PNG poster of
+     the first frame. Paths are `<folder>/<suite_id>/seed-<seed>.{mp4,gif,png}` under `VideoPlan.run_dir`;
+     the record stores the MP4 path relative to the run folder.
+  5. **API**: `SuiteRunner.run(..., videos: VideoPlan | None = None)` (keyword-only, default unchanged);
+     `run_episode(..., *, capture=None, perturbation=None)`; `WorkerSpec` gains `suite_id` and `videos` with
+     defaults.
+- Consequences: S29's report reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO` (title, summary,
+  docs anchor on `concepts/failure-taxonomy`) and the video/thumbnail/poster paths. S28 decides the run folder
+  and passes `VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when it grades several policies.
+  Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on the build machine; far
+  less with a GPU). `benchtop-grade` now depends on `mujoco` and `pillow` (MIT-CMU) directly; both were already
+  in the lock. Known limits: without a per-step grasp flag, "not released" for tasks without a release stage
+  reads the final gripper aperture; a grasp lost on the table is only caught as "grasped but never carried".
+  Exposing `failure_flags` and a grasp flag in `info` is a possible later refinement (PROGRESS Ideas).
