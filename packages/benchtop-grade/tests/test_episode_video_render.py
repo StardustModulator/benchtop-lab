@@ -63,3 +63,21 @@ def test_resume_keeps_the_videos_already_recorded(tmp_path: Path) -> None:
     assert first == again
     assert videos == videos_again
     assert all((tmp_path / str(video)).is_file() for video in videos)
+
+
+def test_partial_resume_replaces_a_stale_video(tmp_path: Path) -> None:
+    checkpoint = tmp_path / "filmed.jsonl"
+    runner = SuiteRunner(
+        "p-2026", env_config=EnvConfig(cameras=(), episode_length=STEPS), workers=1, progress=False
+    )
+    suite = Suite(id="filmed", task="reach", split="train", episodes=2)
+    adapter = CallableAdapter(f"{hold_position.__module__}:hold_position")
+    plan = VideoPlan(tmp_path, options=OPTIONS)
+    first = runner.run(suite, adapter, videos=plan, checkpoint=checkpoint, max_episodes=1)
+    assert first.remaining == (1,)
+    stale = plan.path("filmed", 1)  # an earlier run was killed while filming seed 1
+    stale.write_bytes(b"not a video")
+    done = runner.run(suite, adapter, videos=plan, checkpoint=checkpoint)
+    assert done.result is not None
+    assert [episode.video for episode in done.episodes] == [plan.relative_path("filmed", s) for s in (0, 1)]
+    assert read_mp4(stale).shape == (STEPS + 1, 64, 96, 3)

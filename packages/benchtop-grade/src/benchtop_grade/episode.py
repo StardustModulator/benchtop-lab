@@ -244,17 +244,26 @@ def run_episode(
             recorder.step(obs, info)
             if capture is not None:
                 capture.frame(env)
+        success = bool(terminated)
     except PolicyActError:
         policy_failed = True
+        success = False
     except BaseException:
         if capture is not None:
             capture.abort()
         raise
-    success = bool(terminated) and not policy_failed
-    trace = recorder.finish(success=success, truncated=bool(truncated), policy_failed=policy_failed)
-    diagnosis = classify(trace)
     try:
+        trace = recorder.finish(success=success, truncated=bool(truncated), policy_failed=policy_failed)
+        diagnosis = classify(trace)
         video = capture.finish(success=success) if capture is not None else None
+    except ValueError as exc:
+        if capture is not None:
+            capture.abort()
+        raise SuiteRunnerError(
+            f"Could not classify episode {seed}: {exc}",
+            cause="The episode's trace is inconsistent or its task has no failure profile.",
+            fix="This is a bug in the grader; report it with the seed.",
+        ) from exc
     except BaseException:
         if capture is not None:
             capture.abort()

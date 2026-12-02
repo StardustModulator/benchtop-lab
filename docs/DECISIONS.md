@@ -1060,7 +1060,10 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   2. **An ordered rule list, first match wins** (`benchtop_grade.taxonomy.classify`): wrong object, collision,
      jitter, two or more drops (unstable grasp), one drop (dropped in transport), not released, misplaced
      (`pick_lift`: unstable grasp), jaws closed on nothing after reaching (missed grasp), hesitation, grasped
-     but never carried (unstable grasp), reached but never closed (missed grasp), never reached. Earlier rules
+     but never carried (unstable grasp), reached but never closed (missed grasp), never reached. "Not
+     released" needs the object at the goal: the stage before `release`, or `final_object_error_m` within the
+     task's `goal_tolerance_m` (box half-width 4 cm, goal radius 4.5 cm, stacking tolerance 1 cm; a test pins
+     them to the simulator's constants) with the gripper still closed. Earlier rules
      name causes, later ones consequences. A per-task `TaskProfile` maps each task's stages onto approach,
      grasp, carry and release; a test pins it to the real stage tuples. Successes, policy errors
      (`PolicyActError`) and zero-step episodes are not classified. `classify` also returns one sentence of
@@ -1081,9 +1084,10 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      through the new `benchtop_core.video.Mp4Writer`, so memory stays flat. At the end the video is kept for
      a failure, or for a success whose SHA-256 draw of `suite_id:seed` is below `success_fraction` (default
      0.1), so the choice is the same for 1 or N workers; otherwise it is deleted (with any stale copy from an
-     earlier run of that seed). A kept episode also gets a GIF thumbnail (24–47 evenly spaced frames, 240 px,
-     one shared palette, **plays once** in ≤ 4.8 s and rests on the outcome: WCAG 2.2.2) and a PNG poster of
-     the first frame. Paths are `<folder>/<suite_id>/seed-<seed>.{mp4,gif,png}` under `VideoPlan.run_dir`;
+     earlier run of that seed); when failures are off and a success would not be sampled, nothing is rendered.
+     A kept episode also gets a GIF thumbnail (by default 24–48 evenly spaced frames, at most 91 so every
+     frame shows ≥ 40 ms; 240 px; one shared palette) that **plays once** in ≤ 3.6 s and rests 1.2 s on the
+     outcome (≤ 4.8 s in all, WCAG 2.2.2), and a PNG poster of the first frame (PLAN §7.3 "first frames"). Paths are `<folder>/<suite_id>/seed-<seed>.{mp4,gif,png}` under `VideoPlan.run_dir`;
      the record stores the MP4 path relative to the run folder.
   5. **API**: `SuiteRunner.run(..., videos: VideoPlan | None = None)` (keyword-only, default unchanged);
      `run_episode(..., *, capture=None, perturbation=None)`; `WorkerSpec` gains `suite_id` and `videos` with
