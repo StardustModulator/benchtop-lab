@@ -15,6 +15,7 @@ lesson that uses it.
 | --- | --- | --- |
 | [Wilson score interval](wilson-interval.md) | Every graded project | Available |
 | [Comparing two policies](comparing-policies.md) | P3, P4, P5 | Available |
+| [Failure taxonomy](failure-taxonomy.md) | Every graded project | Available |
 | Joint space and task space | P1 | Planned |
 | Behaviour cloning and compounding error | P3 | Planned |
 | Action chunking | P3 | Planned |
