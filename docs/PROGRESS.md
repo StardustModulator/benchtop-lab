@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 26 / 70 (S01–S19, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 37.1% |
-| Estimated sessions remaining | 44 |
-| Estimated build time remaining | ~9 five-hour usage windows (44 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S19 merge (PR #32), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S27 · Taxonomy, stage funnel, video capture**, **S28 · `benchtop grade` CLI** (needs S27), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 27 / 70 (S01–S19, S21, S23–S26, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 38.6% |
+| Estimated sessions remaining | 43 |
+| Estimated build time remaining | ~9 five-hour usage windows (43 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.8 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S26 merge (PR #TBD), rebase-merged by `land-pr.sh` once CI is green; before it the S19 merge (PR #32, `5ac0e22`), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 4/6 | in progress |
-| M4 Grader | S23–S30 | 3/8 | in progress |
+| M4 Grader | S23–S30 | 4/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |

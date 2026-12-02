@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""What a LeRobot checkpoint may observe under a rubric (ARCHITECTURE §8, ADR-033).
+"""What a LeRobot checkpoint may observe under a rubric (ARCHITECTURE §8, ADR-034).
 
 A rubric's `policy_inputs` lists what the graded policy may see: `state`, `environment_state`, the `front`
 and `wrist` cameras and, on `sort`, the `language` instruction. A checkpoint declares the inputs it reads in

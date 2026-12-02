@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`LeRobotCheckpointAdapter` with a fake loaded policy: fast, no torch (S26, ADR-033).
+"""`LeRobotCheckpointAdapter` with a fake loaded policy: fast, no torch (S26, ADR-034).
 
 The real ACT and Diffusion checkpoints run in `test_checkpoint_adapter_e2e.py` (slow).
 """

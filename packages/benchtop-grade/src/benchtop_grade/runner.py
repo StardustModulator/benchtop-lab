@@ -13,7 +13,7 @@ summary checks its counts against the episodes. Stopping early leaves the file c
 with the same plan skips the seeds that are already in it.
 
 A checkpoint on a GPU (`LeRobotCheckpointAdapter(device=...)`) runs with one worker, in this process
-(ADR-033); stepping a batch of environments per GPU call is a follow-up.
+(ADR-034); stepping a batch of environments per GPU call is a follow-up.
 """
 
 from __future__ import annotations

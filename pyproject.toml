@@ -18,7 +18,7 @@ dev = [
     "accelerate>=1.14,<2",
     "benchtop-sim[mink]",
     # Apache-2.0. LeRobot's Diffusion policy needs it (the `diffusion` extra); S26's slow tests run a tiny Diffusion
-    # checkpoint end to end. It pins huggingface-hub below 2, so the workspace lock holds hub 1.x (ADR-033).
+    # checkpoint end to end. It pins huggingface-hub below 2, so the workspace lock holds hub 1.x (ADR-034).
     "diffusers>=0.38,<0.40",
     "git-cliff>=2.14",
     "hypothesis>=6.100",
