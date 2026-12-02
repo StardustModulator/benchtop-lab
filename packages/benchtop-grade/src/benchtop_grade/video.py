@@ -9,7 +9,7 @@ flat. When the episode ends the video is kept if it failed, or if it is one of t
 dropped otherwise. A kept episode gets three files under `<run_dir>/<folder>/<suite_id>/`:
 
 - `seed-<seed>.mp4`: the whole episode at the control rate (H.264, `benchtop_core.video`).
-- `seed-<seed>.gif`: a thumbnail of 24–48 evenly spaced frames that plays **once** in under five seconds
+- `seed-<seed>.gif`: a thumbnail of evenly spaced frames that plays **once** in at most 4.8 seconds
   and stops on the last frame, the outcome (WCAG 2.2.2: no motion longer than 5 s without a pause control).
 - `seed-<seed>.png`: the first frame, a still poster for reduced-motion readers and the gallery grid.
 
@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import hashlib
 import math
+import re
 import secrets
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
@@ -47,6 +48,7 @@ __all__ = [
     "EpisodeCapture",
     "VideoOptions",
     "VideoPlan",
+    "gif_durations",
     "keep_video",
     "poster_path",
     "thumbnail_path",
@@ -59,6 +61,9 @@ GIF_PLAY_MS: Final[int] = 3600
 
 GIF_FINAL_HOLD_MS: Final[int] = 1200
 """How long the last frame (the outcome) is shown; play plus hold stays under five seconds."""
+
+_SUITE_ID: Final = re.compile(r"[a-z][a-z0-9_]{0,63}")
+"""Suite ids as the rubric allows them (`Identifier`), so a suite id is always a safe folder name."""
 
 _GIF_FRAME_MS: Final[tuple[int, int]] = (40, 200)
 """Shortest and longest time a thumbnail frame is shown, in milliseconds."""
@@ -126,8 +131,10 @@ class VideoPlan:
     options: VideoOptions = field(default_factory=VideoOptions)
 
     def __post_init__(self) -> None:
+        object.__setattr__(self, "run_dir", Path(self.run_dir))
         parts = PurePosixPath(self.folder).parts
-        if not parts or self.folder.startswith(("/", "\\")) or ".." in parts or "\\" in self.folder:
+        bad = not parts or self.folder.startswith(("/", "\\")) or ".." in parts or "\\" in self.folder
+        if bad or ":" in self.folder:
             raise ValueError(
                 f"VideoPlan: folder {self.folder!r} must be a relative '/'-separated path inside the run "
                 "folder, e.g. 'artifacts/videos'."
@@ -219,6 +226,12 @@ class EpisodeCapture:
     """
 
     def __init__(self, plan: VideoPlan, suite_id: str) -> None:
+        if not _SUITE_ID.fullmatch(suite_id):
+            raise SuiteRunnerError(
+                f"Suite id {suite_id!r} cannot name a video folder.",
+                cause="Video paths are <folder>/<suite_id>/seed-<seed>.mp4 inside the run folder.",
+                fix="Use a suite id like 'exam_nominal': a lower-case letter, then letters, digits or '_'.",
+            )
         self.plan = plan
         self.suite_id = suite_id
         self._renderer: CameraRenderer | None = None
@@ -234,11 +247,23 @@ class EpisodeCapture:
             SuiteRunnerError: If the camera does not exist, the size does not fit, or rendering fails.
         """
         self.abort()
+        options = self.plan.options
+        if not options.failures and not keep_video(
+            success=True, seed=seed, suite_id=self.suite_id, options=options
+        ):
+            self._seed = None  # this video could never be kept: skip rendering it
+            return
         target = self.plan.path(self.suite_id, seed)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        fps = round(env.fps)
-        self._writer = Mp4Writer(target, fps=fps)
-        self._reservoir = _Reservoir(self.plan.options.thumbnail_frames)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            self._writer = Mp4Writer(target, fps=max(1, round(env.fps)))
+        except OSError as exc:
+            raise SuiteRunnerError(
+                f"Could not start the video of seed {seed} in {target.parent}: {exc}.",
+                cause="The run folder is not writable, or the disk is full.",
+                fix="Choose another run folder for VideoPlan(run_dir=...), or pass videos=None.",
+            ) from exc
+        self._reservoir = _Reservoir(options.thumbnail_frames)
         self._seed = seed
         self.frame(env)
 
@@ -272,11 +297,17 @@ class EpisodeCapture:
             frames = self._reservoir.frames()
             write_gif(frames, Path(thumbnail_path(writer.path)), width=options.thumbnail_width)
             write_poster(frames[0], Path(poster_path(writer.path)), width=options.thumbnail_width)
-        except (OSError, ValueError) as exc:
+        except OSError as exc:
             raise SuiteRunnerError(
                 f"Could not save the video of seed {seed}: {exc}.",
                 cause="The disk is full or the run folder is not writable.",
                 fix=f"Free space or choose another run folder than {self.plan.run_dir}.",
+            ) from exc
+        except ValueError as exc:
+            raise SuiteRunnerError(
+                f"Could not save the video of seed {seed}: {exc}.",
+                cause="The rendered frames were not usable RGB images.",
+                fix="This is a bug in the video capture; report it with the seed.",
             ) from exc
         return self.plan.relative_path(self.suite_id, seed)
 
@@ -349,11 +380,8 @@ def write_gif(
     Raises:
         ValueError: If there are no frames or a frame is not an RGB `uint8` image of the first one's size.
     """
-    images = _thumbnails(frames, width)
-    count = len(images)
-    low, high = _GIF_FRAME_MS
-    each = min(high, max(low, 10 * round(play_ms / max(1, count - 1) / 10)))
-    durations = [each] * (count - 1) + [hold_ms]
+    images = _fit(_thumbnails(frames, width), play_ms)
+    durations = gif_durations(len(images), play_ms=play_ms, hold_ms=hold_ms)
     palette = _palette(images)
     quantized = [image.quantize(palette=palette, dither=Image.Dither.NONE) for image in images]
     temporary = path.with_name(f".{path.name}.{secrets.token_hex(6)}.part")
@@ -373,6 +401,34 @@ def write_gif(
         temporary.unlink(missing_ok=True)
         raise
     return path
+
+
+def gif_durations(count: int, *, play_ms: int = GIF_PLAY_MS, hold_ms: int = GIF_FINAL_HOLD_MS) -> list[int]:
+    """Frame times of a thumbnail: equal steps (40–200 ms, whole 10 ms) that fit in `play_ms`, then the hold.
+
+    The total is at most `play_ms + hold_ms` whenever `count - 1 <= play_ms // 40` (`write_gif` drops frames
+    evenly until that holds).
+
+    Examples:
+        >>> gif_durations(4)
+        [200, 200, 200, 1200]
+        >>> sum(gif_durations(91)) <= GIF_PLAY_MS + GIF_FINAL_HOLD_MS
+        True
+    """
+    if count < 1:
+        raise ValueError(f"gif_durations: a GIF needs at least one frame, got {count}.")
+    low, high = _GIF_FRAME_MS
+    each = min(high, max(low, (play_ms // max(1, count - 1)) // 10 * 10))
+    return [each] * (count - 1) + [hold_ms]
+
+
+def _fit(images: list[Image.Image], play_ms: int) -> list[Image.Image]:
+    """Drop frames evenly (keeping the first and the last) until every frame but the last gets >= 40 ms."""
+    room = max(1, play_ms // _GIF_FRAME_MS[0])  # frames that can play before the last one
+    if len(images) - 1 <= room:
+        return images
+    picks = np.unique(np.round(np.linspace(0, len(images) - 2, room)).astype(int))
+    return [images[int(i)] for i in picks] + [images[-1]]
 
 
 def write_poster(frame: npt.NDArray[np.uint8], path: Path, *, width: int = 240) -> Path:

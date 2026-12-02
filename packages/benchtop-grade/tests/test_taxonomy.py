@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import re
 from types import MappingProxyType
 
 import numpy as np
@@ -108,6 +109,18 @@ def test_every_task_has_a_profile_that_names_its_real_stages() -> None:
         assert profile.approach == stages[0]
         if profile.release is not None:
             assert profile.release == stages[-1]
+        assert (profile.goal_tolerance_m is not None) == profile.carries_object
+
+
+def test_goal_tolerances_match_the_simulator() -> None:
+    from benchtop_sim.tasks._box import BOX_HALF_EXTENTS
+    from benchtop_sim.tasks.push import GOAL
+    from benchtop_sim.tasks.stack import StackTask
+
+    assert TASK_PROFILES["pick_place"].goal_tolerance_m == BOX_HALF_EXTENTS[0]
+    assert TASK_PROFILES["sort"].goal_tolerance_m == BOX_HALF_EXTENTS[0]
+    assert TASK_PROFILES["obstacle_place"].goal_tolerance_m == GOAL.size[0]
+    assert TASK_PROFILES["stack"].goal_tolerance_m == StackTask().align_tolerance_m
 
 
 def test_every_category_has_a_title_summary_and_docs_anchor_in_order() -> None:
@@ -127,7 +140,7 @@ def test_the_docs_page_has_a_section_for_every_category() -> None:
     page = Path(__file__).parents[3] / "docs" / "concepts" / "failure-taxonomy.md"
     text = page.read_text(encoding="utf-8")
     for info in CATEGORY_INFO.values():
-        assert f"{{#{info.anchor}}}" in text, info.anchor
+        assert re.search(rf"^### .+\{{\s*#{re.escape(info.anchor)}\s*\}}$", text, re.MULTILINE), info.anchor
 
 
 # ------------------------------------------------------------------------------------- no category at all
@@ -229,13 +242,44 @@ def test_not_released_at_the_stage_before_release() -> None:
         assert placed in found.evidence
 
 
-def test_not_released_when_still_holding_the_carried_object() -> None:
+def test_not_released_when_still_holding_the_carried_object_at_the_goal() -> None:
     stage_at = {"reach": 30, "grasp": 60, "route": 90}
-    held = _trace("obstacle_place", stage_at=stage_at, gripper=[(60, HOLDING)])
-    assert _category(held) == "not_released"
+    near = {"final_object_error_m": 0.02}
+    held = _trace("obstacle_place", stage_at=stage_at, gripper=[(60, HOLDING)], metrics=near)
+    found = classify(held)
+    assert found is not None
+    assert found.category == "not_released"
+    assert "2.0 cm" in found.evidence
     # Adversarial: same stages, the gripper opened at the end -> it let go in the wrong place.
-    opened = _trace("obstacle_place", stage_at=stage_at, gripper=[(60, HOLDING), (200, HELD_GRIPPER_MAX + 1)])
+    opened = _trace(
+        "obstacle_place",
+        stage_at=stage_at,
+        gripper=[(60, HOLDING), (200, HELD_GRIPPER_MAX + 1)],
+        metrics=near,
+    )
     assert _category(opened) == "misplaced"
+    # Adversarial: still holding it mid-route, far from the goal, when time runs out: not "not released".
+    far = _trace(
+        "obstacle_place", stage_at=stage_at, gripper=[(60, HOLDING)], metrics={"final_object_error_m": 0.2}
+    )
+    assert _category(far) == "misplaced"
+    frozen_far = _trace(
+        "sort",
+        stage_at={"reach": 30, "grasp": 60, "transport": 90},
+        gripper=[(60, HOLDING)],
+        moving_until=120,
+    )
+    assert _category(frozen_far) == "misplaced"  # no error reported: never assume it reached the goal
+    nan = _trace(
+        "sort",
+        stage_at={"reach": 30, "grasp": 60, "transport": 90},
+        gripper=[(60, HOLDING)],
+        metrics={"final_object_error_m": float("nan")},
+    )
+    found = classify(nan)
+    assert found is not None
+    assert found.category == "misplaced"
+    assert "nan" not in found.evidence
 
 
 def test_pick_lift_after_the_lift_is_an_unstable_grasp_not_misplaced() -> None:
