@@ -27,7 +27,7 @@ explains each, with typical causes and fixes):
 12. `never_reached`: the episode never entered the task's first stage.
 
 Thresholds were calibrated on the scripted experts and on adversarial policies (frozen, jittering,
-never closing the gripper) at 30 fps; see ADR-033.
+never closing the gripper) at 30 fps; see ADR-034.
 """
 
 from __future__ import annotations
