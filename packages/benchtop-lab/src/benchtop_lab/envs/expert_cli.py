@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import shlex
 from contextlib import contextmanager
-from pathlib import Path  # noqa: TC003 (Typer reads the option annotations at runtime)
+from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
@@ -63,6 +63,7 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
     from benchtop_sim.experts import EXPERT_TASKS, ExpertError  # noqa: PLC0415
     from benchtop_sim.regions import REGIONS  # noqa: PLC0415
     from benchtop_sim.render import RenderingUnavailableError  # noqa: PLC0415
+    from benchtop_sim.rng import MAX_SEED  # noqa: PLC0415
 
     _check_task(task)
     if task not in EXPERT_TASKS:
@@ -79,7 +80,14 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
             run=f"benchtop envs expert-report {task} --region {REGIONS[0]}",
             code=2,
         )
-    folder = _video_folder(videos, task, _fail)
+    if seed + episodes - 1 > MAX_SEED:
+        _fail(
+            f"Seeds {seed}\N{EN DASH}{seed + episodes - 1} run past the largest episode seed, {MAX_SEED}.",
+            cause="Episode seeds are 0 to 2**63 - 1, and the run uses --seed, --seed + 1, ...",
+            run=f"benchtop envs expert-report {task} --seed 0 --episodes {episodes}",
+            code=2,
+        )
+    _check_video_folder(videos, task, _fail)
     console = make_console()
     command = _command(task, episodes=episodes, seed=seed, region=region, videos=videos)
     try:
@@ -90,31 +98,43 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
     except ExpertError as error:
         _fail(str(error), run=f"benchtop envs expert-report {task} --episodes 1")
     written: list[EpisodeVideo] = []
-    if folder is not None:
+    if videos is not None:
         chosen = video_seeds(report, max_failures=max_videos)
         try:
+            videos.mkdir(exist_ok=True)
             with _progress(console, "Videos", len(chosen), quiet=json_output) as advance:
                 written = record_videos(
-                    report, chosen, folder, cameras=_CAMERAS, size=_VIDEO_SIZE, on_video=lambda _: advance()
+                    report, chosen, videos, cameras=_CAMERAS, size=_VIDEO_SIZE, on_video=lambda _: advance()
                 )
+            data = _json(report, written)
+            (videos / "report.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         except RenderingUnavailableError as error:
             _fail(
                 "Offscreen rendering is not available here, so no video was written.",
                 cause=f"{error} On a machine without a display, MuJoCo needs MUJOCO_GL=egl (or osmesa).",
                 run=f"MUJOCO_GL=egl {command}",
             )
-        data = _json(report, written)
-        (folder / "report.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        except OSError as error:
+            _fail(
+                f"Could not write the videos or report.json to {videos}.",
+                cause=f"{error.strerror or error}: the folder may be read-only, or the disk full.",
+                run=_command(
+                    task, episodes=episodes, seed=seed, region=region, videos=Path(f"{task}-expert")
+                ),
+            )
     if json_output:
         typer.echo(json.dumps(_json(report, written), indent=2))
         return
     print_expert_report(report, console, videos=written, command=command)
 
 
-def _video_folder(videos: Path | None, task: str, fail: Callable[..., Any]) -> Path | None:
-    """The folder for videos, created if its parent exists; `None` when no videos were asked for."""
+def _check_video_folder(videos: Path | None, task: str, fail: Callable[..., Any]) -> None:
+    """Refuse a `--videos` path that is a file or whose parent is missing, before any episode runs.
+
+    The folder itself is created only once the episodes are done, so a failed run leaves nothing behind.
+    """
     if videos is None:
-        return None
+        return
     if videos.exists() and not videos.is_dir():
         fail(
             f"{videos} is a file.",
@@ -123,8 +143,6 @@ def _video_folder(videos: Path | None, task: str, fail: Callable[..., Any]) -> P
         )
     if not videos.parent.is_dir():
         fail(f"The folder {videos.parent} does not exist.", run=f"mkdir -p {shlex.quote(str(videos.parent))}")
-    videos.mkdir(exist_ok=True)
-    return videos
 
 
 def _command(task: str, *, episodes: int, seed: int, region: str, videos: Path | None) -> str:

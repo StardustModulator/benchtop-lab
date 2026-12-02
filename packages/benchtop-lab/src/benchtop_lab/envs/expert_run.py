@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
     from benchtop_core.video import VideoInfo
     from benchtop_sim import BenchtopEnv
+    from benchtop_sim.experts import FSMExpert
 
 __all__ = ["EpisodeVideo", "make_expert_env", "record_videos", "run_expert_report", "video_seeds"]
 
@@ -50,9 +51,11 @@ def make_expert_env(
     return BenchtopEnv(make_task(task), config, render_mode="rgb_array" if cameras else None)
 
 
-def _episode(env: BenchtopEnv, expert: Any, seed: int) -> Generator[Mapping[str, Any], None, ExpertEpisode]:  # noqa: ANN401
-    """Run one episode of `expert` (an `FSMExpert`): yield every observation, return the summary."""
-    from benchtop_sim.experts import ExpertError  # noqa: PLC0415
+def _episode(
+    env: BenchtopEnv, expert: FSMExpert, seed: int
+) -> Generator[Mapping[str, Any], None, ExpertEpisode]:
+    """Run one episode of `expert`: yield every observation, return the summary."""
+    from benchtop_sim.experts import ExpertError, ObstaclePlaceExpert  # noqa: PLC0415
     from benchtop_sim.route import route_name  # noqa: PLC0415
 
     obs, info = env.reset(seed=seed)
@@ -62,7 +65,7 @@ def _episode(env: BenchtopEnv, expert: Any, seed: int) -> Generator[Mapping[str,
     planned: str | None = None
     try:
         expert.reset(obs, info)
-        planned = getattr(expert, "route", None) or None
+        planned = (expert.route or None) if isinstance(expert, ObstaclePlaceExpert) else None
         while True:
             obs, _reward, terminated, truncated, info = env.step(expert.act(obs, info))
             steps += 1
@@ -85,7 +88,7 @@ def _episode(env: BenchtopEnv, expert: Any, seed: int) -> Generator[Mapping[str,
     )
 
 
-def _play(env: BenchtopEnv, expert: Any, seed: int) -> ExpertEpisode:  # noqa: ANN401
+def _play(env: BenchtopEnv, expert: FSMExpert, seed: int) -> ExpertEpisode:
     """Run one episode without looking at the observations."""
     steps = _episode(env, expert, seed)
     while True:
@@ -132,14 +135,23 @@ def run_expert_report(
         The report.
 
     Raises:
-        ValueError: If `episodes` is not positive, or the task or region is unknown.
+        ValueError: If `episodes` is not positive, a seed of the run is invalid, or the task or region is
+            unknown.
         benchtop_sim.experts.ExpertError: If the task has no scripted expert.
     """
     from benchtop_sim.experts import make_expert  # noqa: PLC0415
+    from benchtop_sim.rng import check_seed  # noqa: PLC0415
 
     count: object = episodes
     if isinstance(count, bool) or not isinstance(count, int) or count < 1:
         raise ValueError(f"run_expert_report: `episodes` must be a positive integer, got {episodes!r}.")
+    try:
+        check_seed(seed)
+        check_seed(seed + episodes - 1)
+    except (TypeError, ValueError) as error:
+        raise ValueError(
+            f"run_expert_report: seeds {seed!r} to {seed!r} + {episodes - 1} are not all valid. {error}"
+        ) from error
     env = make_expert_env(task, region=region)
     try:
         expert = make_expert(env)
@@ -237,11 +249,7 @@ def record_videos(
             ended: list[ExpertEpisode] = []
             info = write_mp4(_frames(_episode(env, expert, seed), cameras, ended), path, fps=env.fps)
             replay = ended[0]
-            same = (replay.outcome, replay.steps, replay.stage) == (
-                expected.outcome,
-                expected.steps,
-                expected.stage,
-            )
+            same = _ending(replay) == _ending(expected)
             video = EpisodeVideo(seed=seed, path=path, info=info, episode=replay, matches=same)
             videos.append(video)
             if on_video is not None:
