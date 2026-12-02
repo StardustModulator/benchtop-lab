@@ -5,11 +5,13 @@
 from pydantic import Field
 
 from benchtop_core.schema import StrictModel
+from benchtop_data.coverage import CoverageArea
 
 __all__ = [
     "CalibrationConfig",
     "CameraConfig",
     "ChatterConfig",
+    "CoverageConfig",
     "DoctorConfig",
     "ExposureConfig",
     "FrozenConfig",
@@ -20,6 +22,7 @@ __all__ = [
     "SmoothnessConfig",
     "StartPoseConfig",
     "StatsConfig",
+    "StrategyConfig",
     "SuccessConfig",
     "TimingConfig",
 ]
@@ -184,6 +187,66 @@ class SuccessConfig(StrictModel):
     feature: str = Field(default="next.success", min_length=1)
 
 
+class StrategyConfig(StrictModel):
+    """D10 · Strategy consistency.
+
+    Attributes:
+        points: Every episode's arm path is resampled to this many points, and the straight line from its
+            first to its last pose is subtracted, before comparing.
+        band: Largest time shift dynamic time warping may make, as a fraction of the episode.
+        separation: Groups of episodes are separate strategies when every link between them is longer than
+            this many times the typical distance from an episode to its nearest neighbour.
+        min_gap_deg: ...and longer than this many degrees (DTW distance per point), so that tiny, harmless
+            differences between near-identical episodes never count.
+        relative_min_gap: The same for robots other than the SO-101, as a fraction of the arm joints' median
+            range.
+        min_group: Fewest episodes a strategy needs (smaller groups are odd episodes, not strategies)...
+        min_group_fraction: ...and the smallest share of the episodes it needs.
+        min_episodes: Fewest episodes to look for strategies in.
+        min_frames: Episodes with fewer finite frames than this are left out.
+        max_episodes: Larger datasets are judged from this many episodes, evenly spread over the dataset
+            (the comparison grows with the square of the number of episodes).
+    """
+
+    points: int = Field(default=64, ge=8, le=512)
+    band: float = Field(default=0.1, ge=0, le=1)
+    separation: float = Field(default=2.5, gt=1)
+    min_gap_deg: float = Field(default=5.0, gt=0)
+    relative_min_gap: float = Field(default=0.05, gt=0, lt=1)
+    min_group: int = Field(default=3, ge=2)
+    min_group_fraction: float = Field(default=0.1, gt=0, le=0.5)
+    min_episodes: int = Field(default=6, ge=4)
+    min_frames: int = Field(default=10, ge=2)
+    max_episodes: int = Field(default=500, ge=10)
+
+
+class CoverageConfig(StrictModel):
+    """D11 · Workspace coverage.
+
+    Attributes:
+        rows: Cells of the coverage grid along the first coordinate (`x`, or the radius).
+        cols: Cells along the second coordinate (`y`, or the direction).
+        same_place_m: An object whose start position varies across episodes by less than this standard
+            deviation (metres, along both axes) always starts in the same place.
+        significance: A grid cell is under-covered when an even spread over the area would put so few starts
+            in it with less than this probability, for the grid as a whole.
+        margin_m: Start positions up to this far outside the area (metres) count in its nearest cell
+            (measurement error).
+        min_episodes: Fewest episodes with start positions to judge coverage on.
+        area: The area the starts should cover (`benchtop_data.coverage.Rectangle` or `Sector`, in the frame
+            of the positions); overrides the annotations file's `workspace`. Without either, D11 reports the
+            area the starts span, and cannot tell whether part of the intended area is missing.
+    """
+
+    rows: int = Field(default=3, ge=1, le=20)
+    cols: int = Field(default=3, ge=1, le=20)
+    same_place_m: float = Field(default=0.005, gt=0)
+    significance: float = Field(default=0.01, gt=0, lt=1)
+    margin_m: float = Field(default=0.01, ge=0)
+    min_episodes: int = Field(default=3, ge=2)
+    area: CoverageArea | None = None
+
+
 class StartPoseConfig(StrictModel):
     """D12 · Start-pose diversity.
 
@@ -338,6 +401,8 @@ class DoctorConfig(StrictModel):
         smoothness: D7 · Action smoothness.
         chatter: D8 · Gripper chatter.
         success: D9 · Success labels.
+        strategy: D10 · Strategy consistency.
+        coverage: D11 · Workspace coverage.
         start_pose: D12 · Start-pose diversity.
         camera: D13 · Camera stability.
         exposure: D14 · Exposure and blur.
@@ -354,6 +419,8 @@ class DoctorConfig(StrictModel):
     smoothness: SmoothnessConfig = SmoothnessConfig()
     chatter: ChatterConfig = ChatterConfig()
     success: SuccessConfig = SuccessConfig()
+    strategy: StrategyConfig = StrategyConfig()
+    coverage: CoverageConfig = CoverageConfig()
     start_pose: StartPoseConfig = StartPoseConfig()
     camera: CameraConfig = CameraConfig()
     exposure: ExposureConfig = ExposureConfig()

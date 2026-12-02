@@ -64,6 +64,8 @@ def test_round_trip_through_json(clean: DoctorDataset) -> None:
         "D7",
         "D8",
         "D9",
+        "D10",
+        "D11",
         "D12",
         "D13",
         "D14",

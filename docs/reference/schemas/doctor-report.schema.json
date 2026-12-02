@@ -204,6 +204,88 @@
       "title": "CheckStatus",
       "type": "string"
     },
+    "CoverageArea": {
+      "discriminator": {
+        "mapping": {
+          "rectangle": "#/$defs/Rectangle",
+          "sector": "#/$defs/Sector"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Rectangle"
+        },
+        {
+          "$ref": "#/$defs/Sector"
+        }
+      ]
+    },
+    "CoverageConfig": {
+      "additionalProperties": false,
+      "description": "D11 · Workspace coverage.",
+      "properties": {
+        "rows": {
+          "default": 3,
+          "description": "Cells of the coverage grid along the first coordinate (`x`, or the radius).",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Rows",
+          "type": "integer"
+        },
+        "cols": {
+          "default": 3,
+          "description": "Cells along the second coordinate (`y`, or the direction).",
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Cols",
+          "type": "integer"
+        },
+        "same_place_m": {
+          "default": 0.005,
+          "description": "An object whose start position varies across episodes by less than this standard deviation (metres, along both axes) always starts in the same place.",
+          "exclusiveMinimum": 0,
+          "title": "Same Place M",
+          "type": "number"
+        },
+        "significance": {
+          "default": 0.01,
+          "description": "A grid cell is under-covered when an even spread over the area would put so few starts in it with less than this probability, for the grid as a whole.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Significance",
+          "type": "number"
+        },
+        "margin_m": {
+          "default": 0.01,
+          "description": "Start positions up to this far outside the area (metres) count in its nearest cell (measurement error).",
+          "minimum": 0,
+          "title": "Margin M",
+          "type": "number"
+        },
+        "min_episodes": {
+          "default": 3,
+          "description": "Fewest episodes with start positions to judge coverage on.",
+          "minimum": 2,
+          "title": "Min Episodes",
+          "type": "integer"
+        },
+        "area": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CoverageArea"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The area the starts should cover (`benchtop_data.coverage.Rectangle` or `Sector`, in the frame of the positions); overrides the annotations file's `workspace`. Without either, D11 reports the area the starts span, and cannot tell whether part of the intended area is missing."
+        }
+      },
+      "title": "CoverageConfig",
+      "type": "object"
+    },
     "DatasetSummary": {
       "additionalProperties": false,
       "description": "Which dataset was examined.",
@@ -377,6 +459,35 @@
             "feature": "next.success"
           },
           "description": "D9 · Success labels."
+        },
+        "strategy": {
+          "$ref": "#/$defs/StrategyConfig",
+          "default": {
+            "points": 64,
+            "band": 0.1,
+            "separation": 2.5,
+            "min_gap_deg": 5.0,
+            "relative_min_gap": 0.05,
+            "min_group": 3,
+            "min_group_fraction": 0.1,
+            "min_episodes": 6,
+            "min_frames": 10,
+            "max_episodes": 500
+          },
+          "description": "D10 · Strategy consistency."
+        },
+        "coverage": {
+          "$ref": "#/$defs/CoverageConfig",
+          "default": {
+            "rows": 3,
+            "cols": 3,
+            "same_place_m": 0.005,
+            "significance": 0.01,
+            "margin_m": 0.01,
+            "min_episodes": 3,
+            "area": null
+          },
+          "description": "D11 · Workspace coverage."
         },
         "start_pose": {
           "$ref": "#/$defs/StartPoseConfig",
@@ -933,6 +1044,123 @@
       "title": "Plot",
       "type": "object"
     },
+    "Rectangle": {
+      "additionalProperties": false,
+      "description": "A rectangle on the table, in metres.",
+      "properties": {
+        "kind": {
+          "const": "rectangle",
+          "default": "rectangle",
+          "description": "Always `rectangle`.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "x": {
+          "description": "`(min, max)` of the first coordinate; the grid's rows split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "X",
+          "type": "array"
+        },
+        "y": {
+          "description": "`(min, max)` of the second coordinate; the grid's columns split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Y",
+          "type": "array"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Rectangle",
+      "type": "object"
+    },
+    "Sector": {
+      "additionalProperties": false,
+      "description": "A band of radii and directions around an origin, like the workspaces of Benchtop's simulated tasks.",
+      "properties": {
+        "kind": {
+          "const": "sector",
+          "default": "sector",
+          "description": "Always `sector`.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "radius": {
+          "description": "`(min, max)` distance from `origin` in the table plane, metres; the grid's rows split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Radius",
+          "type": "array"
+        },
+        "yaw_deg": {
+          "description": "`(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-180, 180]`; the grid's columns split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Yaw Deg",
+          "type": "array"
+        },
+        "origin": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "description": "`(x, y)` of the centre, normally the arm's base.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Origin",
+          "type": "array"
+        }
+      },
+      "required": [
+        "radius",
+        "yaw_deg"
+      ],
+      "title": "Sector",
+      "type": "object"
+    },
     "Severity": {
       "description": "How serious a finding is.\n\nAttributes:\n    ERROR: The data are wrong or unusable as they are; fix before training.\n    WARNING: Likely to hurt training or evaluation; look before training.\n    INFO: Worth knowing; costs no points.",
       "enum": [
@@ -1090,6 +1318,88 @@
         }
       },
       "title": "StatsConfig",
+      "type": "object"
+    },
+    "StrategyConfig": {
+      "additionalProperties": false,
+      "description": "D10 · Strategy consistency.",
+      "properties": {
+        "points": {
+          "default": 64,
+          "description": "Every episode's arm path is resampled to this many points, and the straight line from its first to its last pose is subtracted, before comparing.",
+          "maximum": 512,
+          "minimum": 8,
+          "title": "Points",
+          "type": "integer"
+        },
+        "band": {
+          "default": 0.1,
+          "description": "Largest time shift dynamic time warping may make, as a fraction of the episode.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Band",
+          "type": "number"
+        },
+        "separation": {
+          "default": 2.5,
+          "description": "Groups of episodes are separate strategies when every link between them is longer than this many times the typical distance from an episode to its nearest neighbour.",
+          "exclusiveMinimum": 1,
+          "title": "Separation",
+          "type": "number"
+        },
+        "min_gap_deg": {
+          "default": 5.0,
+          "description": "...and longer than this many degrees (DTW distance per point), so that tiny, harmless differences between near-identical episodes never count.",
+          "exclusiveMinimum": 0,
+          "title": "Min Gap Deg",
+          "type": "number"
+        },
+        "relative_min_gap": {
+          "default": 0.05,
+          "description": "The same for robots other than the SO-101, as a fraction of the arm joints' median range.",
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Relative Min Gap",
+          "type": "number"
+        },
+        "min_group": {
+          "default": 3,
+          "description": "Fewest episodes a strategy needs (smaller groups are odd episodes, not strategies)...",
+          "minimum": 2,
+          "title": "Min Group",
+          "type": "integer"
+        },
+        "min_group_fraction": {
+          "default": 0.1,
+          "description": "...and the smallest share of the episodes it needs.",
+          "exclusiveMinimum": 0,
+          "maximum": 0.5,
+          "title": "Min Group Fraction",
+          "type": "number"
+        },
+        "min_episodes": {
+          "default": 6,
+          "description": "Fewest episodes to look for strategies in.",
+          "minimum": 4,
+          "title": "Min Episodes",
+          "type": "integer"
+        },
+        "min_frames": {
+          "default": 10,
+          "description": "Episodes with fewer finite frames than this are left out.",
+          "minimum": 2,
+          "title": "Min Frames",
+          "type": "integer"
+        },
+        "max_episodes": {
+          "default": 500,
+          "description": "Larger datasets are judged from this many episodes, evenly spread over the dataset (the comparison grows with the square of the number of episodes).",
+          "minimum": 10,
+          "title": "Max Episodes",
+          "type": "integer"
+        }
+      },
+      "title": "StrategyConfig",
       "type": "object"
     },
     "SuccessConfig": {
