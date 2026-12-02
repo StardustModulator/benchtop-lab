@@ -910,23 +910,29 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      re-exports all of them.
   2. **Workers.** `workers=1` runs in this process. More than one uses `ProcessPoolExecutor` with a `spawn`
      context and does not call `set_start_method`. The pool is never larger than the episodes still to run, so
-     one pending episode stays in-process. The default is `max(1, (os.cpu_count() or 2) - 1)`: logical
-     processors, because Python cannot report physical cores portably. Records are stored in the plan's seed
-     order, not the order they finish. The grade `PerturbationSpec` is built into the sim perturbation inside
-     the worker (ADR-028).
+     one pending episode stays in-process. The default is one less than the usable logical processors
+     (`os.process_cpu_count()` on 3.13+, else the affinity mask, else `os.cpu_count()`; at least 1), because
+     Python cannot report physical cores portably and a container may allow fewer CPUs than the host has. The
+     pool keeps at most two jobs per worker submitted; on an error or Ctrl-C it cancels the rest and waits
+     only for the episodes already running. A worker whose setup fails returns that error with its first seed
+     rather than dying. Records are stored in the plan's seed order, not the order they finish. The grade
+     `PerturbationSpec` is built into the sim perturbation inside the worker (ADR-028).
   3. **Resume.** The checkpoint is JSONL, not a partial `SuiteResult`: a `RunPlan` line (`schema_version` 1;
-     not one of `schemas.DOCUMENTS`) and then one `EpisodeRecord` per finished episode, flushed and fsynced.
-     A last line that is not valid JSON is cut off in place with `os.truncate` at the end of the last
-     complete line, and a complete last line missing its newline only gains it; both are fsynced, and the file
-     is never rewritten, so a second kill during the repair cannot lose a finished episode. A finished plan is returned without re-running and the
-     file does not grow. `max_episodes` and a replay's missing seeds are checked before the file is created.
-  4. **Progress.** A stream that is a TTY, can redraw a line (`TERM` is not `dumb`) and has no `NO_COLOR`
-     gets a Rich bar (no spinner) named with the suite, the task and the successes and failures in words,
-     finished in the semantic `success` style. Anything else, including a pipe with `FORCE_COLOR` (which may
-     colour the lines but never draws a bar), prints a start line, one unwrapped line per episode and a
-     summary. The summary
-     states the rate to four decimals and the 95% Wilson interval. Grade cannot import `benchtop_lab`, so it
-     duplicates that package's colour theme and status glyphs and a test keeps the two copies equal.
+     not one of `schemas.DOCUMENTS`) and then one `EpisodeRecord` per finished episode, flushed and fsynced. A
+     last line that is not valid JSON is cut off in place with `os.truncate` at the end of the last complete
+     line, and a complete last line missing its newline only gains it; both are fsynced, and the file is never
+     rewritten, so a second kill during the repair cannot lose a finished episode. A finished plan is returned
+     without re-running and the file does not grow. `max_episodes` and a replay's missing seeds are checked
+     before the file is created. Lines are ASCII JSON, so a cut at any byte still decodes. Known limit: the
+     plan names the policy only by kind and ref, so editing the code behind `module:object`, or swapping a
+     replay file of the same name, resumes into the old checkpoint; use a new checkpoint path after changing a
+     policy (a policy fingerprint is a follow-up).
+  4. **Progress.** A stream that is a TTY, can redraw a line (`TERM` is not `dumb`) and has no `NO_COLOR` gets
+     a Rich bar (no spinner) named with the suite, the task and the successes and failures in words, finished
+     in the semantic `success` style. Anything else, including a pipe with `FORCE_COLOR` (which may colour the
+     lines but never draws a bar), prints a start line, one unwrapped line per episode and a summary. The
+     summary states the rate to four decimals and the 95% Wilson interval. Grade cannot import `benchtop_lab`,
+     so it duplicates that package's colour theme and status glyphs and a test keeps the two copies equal.
   5. **Dependencies.** `benchtop-grade` declares `numpy>=2.1` and `rich>=13.9`. Both were already in the
      workspace. `taxonomy_counts`, `failure_category` and `video` stay empty until S27. The stage funnel is
      filled now, including zeros, so a finished suite validates.

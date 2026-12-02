@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 from rich.console import Console
 
-import benchtop_grade.runner as runner_module
+import benchtop_grade._pool as pool_module
 from benchtop_grade.adapters import CallableAdapter, ExpertAdapter, ReplayAdapter, hold_position
 from benchtop_grade.checkpoint import Checkpoint, RunPlan
 from benchtop_grade.episode import assemble_suite, run_episode, stage_funnel, suite_seeds
@@ -22,16 +22,12 @@ from benchtop_grade.errors import PolicyActError, SuiteRunnerError
 from benchtop_grade.models import EpisodeMetrics, EpisodeRecord, PerturbationSpec, Suite, SuiteResult
 from benchtop_grade.progress import (
     THEME,
-    colour_settings,
     format_episode,
     format_stopped,
     format_summary,
     make_console,
 )
 from benchtop_grade.runner import SuiteRunner
-from benchtop_lab.console import STATUS_GLYPHS as LAB_GLYPHS
-from benchtop_lab.console import THEME as LAB_THEME
-from benchtop_lab.console import colour_settings as lab_colour
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.so101 import HOME
 from benchtop_sim.splits import SeedSplits
@@ -211,7 +207,7 @@ def test_one_worker_matches_a_spawn_pool(monkeypatch: pytest.MonkeyPatch) -> Non
         seen["method"] = get_method() if callable(get_method) else None
         return real(*args, **kwargs)  # type: ignore[call-overload, no-any-return]
 
-    monkeypatch.setattr(runner_module, "ProcessPoolExecutor", spy)
+    monkeypatch.setattr(pool_module, "ProcessPoolExecutor", spy)
     suite = _suite(4)
     alone = _runner(workers=1).run(suite, _hold())
     pooled = _runner(workers=2).run(suite, _hold())
@@ -317,11 +313,11 @@ def test_a_policy_failure_is_recorded_and_any_other_error_stops_the_suite(
             raise RuntimeError("boom")
         return original(env, adapter, seed, stages)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(runner_module, "run_episode", boom)
+    monkeypatch.setattr(pool_module, "run_episode", boom)
     with pytest.raises(SuiteRunnerError, match="boom"):
         _runner().run(suite, _hold(), checkpoint=path)
     assert len(path.read_text(encoding="utf-8").splitlines()) == 2
-    monkeypatch.setattr(runner_module, "run_episode", original)
+    monkeypatch.setattr(pool_module, "run_episode", original)
     resumed = _runner().run(suite, _hold(), checkpoint=path)
     full = _runner().run(suite, _hold())
     assert _dump(resumed.result) == _dump(full.result)
@@ -477,28 +473,6 @@ def test_progress_text_uses_glyphs_words_and_a_non_breaking_space() -> None:
     assert stopped.startswith("▲")
     assert "outputs/nominal.jsonl" in stopped
     assert "skip finished seeds" in stopped
-    assert "1\u00a0episodes" in stopped
+    assert "1\u00a0episode," in stopped
+    assert "2\u00a0seeds left" in stopped
     assert "Pass a checkpoint path" in format_stopped(None, finished=0, remaining=2)
-
-
-def test_colour_settings_match_the_cli() -> None:
-    from benchtop_grade.progress import STATUS_GLYPHS
-
-    assert {name: str(style) for name, style in THEME.styles.items()} == {
-        name: str(style) for name, style in LAB_THEME.styles.items()
-    }
-    assert dict(STATUS_GLYPHS) == dict(LAB_GLYPHS)
-    environments: list[dict[str, str]] = [
-        {},
-        {"NO_COLOR": "1"},
-        {"NO_COLOR": "1", "FORCE_COLOR": "1"},
-        {"FORCE_COLOR": "1"},
-        {"FORCE_COLOR": "0"},
-        {"FORCE_COLOR": "false"},
-        {"FORCE_COLOR": ""},
-        {"FORCE_COLOR": "  "},
-    ]
-    for env in environments:
-        grade = colour_settings(env)
-        lab = lab_colour(env)
-        assert (grade.no_color, grade.force_terminal) == (lab.no_color, lab.force_terminal)

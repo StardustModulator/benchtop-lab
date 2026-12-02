@@ -242,14 +242,17 @@ sequenceDiagram
     REP-->>U: grade + path to report
 ```
 
-- **Policy adapters** implement `PolicyAdapter.reset()` and `act(obs: dict) -> np.ndarray`. Implementations:
+- **Policy adapters** implement `PolicyAdapter.bind(env)`, `reset(obs, info)` and `act(obs, info) -> float32[6]`
+  (`info` carries the episode `seed`; a `PolicyActError` fails one episode, anything else stops the suite;
+  ADR-032). Implementations:
   `LeRobotCheckpointAdapter` (loads `pretrained_model/` with its pre/post-processors through `compat`, handles
   `PolicyOutput` vs tensor returns, action chunk queues, `--rename_map` equivalent), `CallableAdapter`
   (`module:object`), `ExpertAdapter`, `ReplayAdapter`.
-- **Execution.** Episodes run in a process pool (`--workers`, default = physical cores − 1) for CPU policies, created
+- **Execution.** Episodes run in a process pool (`--workers`, default = usable logical processors − 1, ADR-032) for CPU policies, created
   with the `spawn` start method (never `fork`, which is unsafe with GL/EGL contexts and torch threads); each worker
   builds its own env and renderer. GPU policies run in-process with batched envs (gymnasium `SyncVectorEnv`).
   Results are identical regardless of worker count because every episode is fully determined by its seed.
+  A JSONL checkpoint (plan line + one record per finished episode) makes a run resumable (ADR-032).
 - **Cross-check.** A test runs the same checkpoint through `lerobot-eval` on our EnvHub export and asserts the success
   count matches the grader on the same seeds.
 

@@ -18,30 +18,25 @@ GPU policies and batched vector environments are S26. This runner is the CPU pat
 from __future__ import annotations
 
 import logging
-import multiprocessing as mp
 import os
-from concurrent.futures import Future, ProcessPoolExecutor, as_completed
-from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
-from multiprocessing.util import Finalize
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
+from benchtop_grade._pool import WorkerSpec, run_in_pool, run_in_process
 from benchtop_grade.checkpoint import Checkpoint, RunPlan
 from benchtop_grade.episode import (
     assemble_suite,
-    build_env,
     check_salt,
     resolved_config,
-    run_episode,
     suite_seeds,
 )
 from benchtop_grade.errors import SuiteRunnerError
 from benchtop_grade.models import TASK_NAMES, Suite, SuiteResult
 from benchtop_grade.progress import RunProgress, make_console
-from benchtop_sim.env import BenchtopEnv, EnvConfig
+from benchtop_sim.env import EnvConfig
 from benchtop_sim.tasks import make_task
 
 _LOG = logging.getLogger(__name__)
@@ -52,7 +47,7 @@ if TYPE_CHECKING:
     from rich.console import Console
 
     from benchtop_grade.adapters import PolicyAdapter
-    from benchtop_grade.models import EpisodeRecord, PerturbationSpec, TaskName
+    from benchtop_grade.models import EpisodeRecord, TaskName
 
 __all__ = ["SuiteRun", "SuiteRunner", "default_worker_count"]
 
@@ -63,14 +58,31 @@ _MISSING_PREVIEW = 8
 def default_worker_count() -> int:
     """How many workers a suite uses when the caller does not choose.
 
-    One less than the processor count `os.cpu_count()` reports, and at least one. The parent keeps a
-    processor free. A machine that reports a single processor still gets one worker, which runs in the
-    parent process. Python does not report physical cores portably, so this is the logical count.
+    One less than the processors this process may use, and at least one. The parent keeps a processor
+    free. A machine (or container) with a single usable processor still gets one worker, which runs in the
+    parent process. The count is `os.process_cpu_count()` on Python 3.13+, else the CPU affinity mask
+    (`os.sched_getaffinity`, which honours `taskset` and cpusets), else `os.cpu_count()`. Python does not
+    report physical cores portably, so these are logical processors.
 
     Returns:
         A positive integer.
     """
-    return max(1, (os.cpu_count() or 2) - 1)
+    return max(1, _usable_cpus() - 1)
+
+
+def _usable_cpus() -> int:
+    process_count = getattr(os, "process_cpu_count", None)
+    if callable(process_count):
+        found = process_count()
+        if isinstance(found, int) and found > 0:
+            return found
+    affinity = getattr(os, "sched_getaffinity", None)
+    if callable(affinity):
+        try:
+            return max(1, len(affinity(0)))
+        except OSError:
+            pass
+    return os.cpu_count() or 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,105 +105,6 @@ class SuiteRun:
     def complete(self) -> bool:
         """Whether every seed in the plan has a record."""
         return self.result is not None
-
-
-@dataclass(frozen=True, slots=True)
-class _WorkerSpec:
-    """What one worker needs to build its environment and run episodes. Sent to spawned processes."""
-
-    task: str
-    config: EnvConfig
-    perturbation: PerturbationSpec | None
-    adapter: PolicyAdapter
-    stages: tuple[str, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class _WorkerFailure:
-    """A failure that survived the trip back from a worker. Rebuilt into a `SuiteRunnerError`."""
-
-    what: str
-    cause: str
-    fix: str
-
-
-@dataclass
-class _Worker:
-    """The environment and adapter bound inside one process."""
-
-    env: BenchtopEnv
-    adapter: PolicyAdapter
-    stages: tuple[str, ...]
-
-
-class _Slot:
-    """The worker state for this process. A pool worker has its own copy of the module."""
-
-    state: _Worker | None = None
-    finalizer: Finalize | None = None
-
-
-_SLOT = _Slot()
-
-
-def _worker_init(spec: _WorkerSpec) -> None:
-    """Build this process's environment and bind the policy. Close the environment if binding fails."""
-    if _SLOT.state is not None:
-        _worker_close()
-    env = build_env(spec.task, spec.config, spec.perturbation)
-    try:
-        spec.adapter.bind(env)
-    except BaseException:
-        env.close()
-        raise
-    state = _Worker(env=env, adapter=spec.adapter, stages=spec.stages)
-    _SLOT.state = state
-    # A spawned worker closes its environment through this Finalize when the pool shuts it down (the
-    # worker leaves through sys.exit, which runs multiprocessing's finalizers). In-process runs cancel
-    # it in _worker_close, so the environment is not kept alive past the run.
-    _SLOT.finalizer = Finalize(state, _worker_close, exitpriority=10)
-
-
-def _worker_episode(seed: int) -> EpisodeRecord:
-    """Run one seed on this process's environment."""
-    state = _SLOT.state
-    if state is None:
-        raise SuiteRunnerError(
-            "A worker was asked to run an episode before it had an environment.",
-            cause="The process started without the suite runner's initializer.",
-            fix="This is a bug in the suite runner; report it.",
-        )
-    return run_episode(state.env, state.adapter, seed, state.stages)
-
-
-def _worker_episode_safe(seed: int) -> EpisodeRecord | _WorkerFailure:
-    """Run one seed and turn an unexpected exception into a value the parent can unpickle."""
-    try:
-        return _worker_episode(seed)
-    except SuiteRunnerError as exc:
-        return _WorkerFailure(exc.what, exc.cause, exc.fix)
-    except Exception as exc:  # noqa: BLE001  (the parent reports it and stops the suite)
-        return _WorkerFailure(
-            f"Seed {seed} stopped the suite: {type(exc).__name__}: {exc}",
-            "The episode raised something other than a policy failure.",
-            "Rerun with workers=1 to see the traceback. Finished seeds stay in the checkpoint.",
-        )
-
-
-def _worker_close() -> None:
-    """Close this process's policy and environment. Safe to call more than once."""
-    finalizer = _SLOT.finalizer
-    _SLOT.finalizer = None
-    if finalizer is not None and finalizer.still_active():
-        finalizer.cancel()
-    state = _SLOT.state
-    _SLOT.state = None
-    if state is None:
-        return
-    try:
-        state.adapter.close()
-    finally:
-        state.env.close()
 
 
 class SuiteRunner:
@@ -297,7 +210,7 @@ class SuiteRunner:
         worker_count = _worker_count(self.workers, len(budget))
         adapter.ensure_workers(worker_count)
         view.workers = worker_count
-        spec = _WorkerSpec(
+        spec = WorkerSpec(
             task=plan.task,
             config=config,
             perturbation=plan.perturbation,
@@ -307,9 +220,9 @@ class SuiteRunner:
         try:
             with view:
                 if worker_count == 1:
-                    _run_here(spec, budget, store, view)
+                    run_in_process(spec, budget, store, view)
                 else:
-                    _run_pool(spec, budget, worker_count, store, view)
+                    run_in_pool(spec, budget, worker_count, store, view)
         except KeyboardInterrupt:
             view.stopped(path, len(store.pending()))
             raise
@@ -471,89 +384,3 @@ def _done(result: SuiteResult, path: Path | None) -> SuiteRun:
 
 def _partial(episodes: Sequence[EpisodeRecord], remaining: Sequence[int], path: Path | None) -> SuiteRun:
     return SuiteRun(None, tuple(episodes), tuple(remaining), path)
-
-
-def _seed_failure(seed: int, exc: Exception) -> SuiteRunnerError:
-    return SuiteRunnerError(
-        f"Seed {seed} stopped the suite: {type(exc).__name__}: {exc}",
-        cause="The episode raised something other than a policy failure.",
-        fix="The traceback above is the error. Finished seeds stay in the checkpoint.",
-    )
-
-
-def _run_here(spec: _WorkerSpec, seeds: Sequence[int], store: Checkpoint, view: RunProgress) -> None:
-    """Run seeds in this process. The environment is closed before this returns."""
-    _worker_init(spec)
-    try:
-        for seed in seeds:
-            try:
-                record = _worker_episode(seed)
-            except SuiteRunnerError:
-                raise
-            except Exception as exc:
-                raise _seed_failure(seed, exc) from exc
-            store.append(record)
-            view.episode(record)
-    finally:
-        # An episode error is the one to report, and a finished run's records are already stored, so a
-        # failing close() is logged rather than raised. A spawned worker's close runs in its Finalize,
-        # where multiprocessing also only reports it.
-        _close_quietly()
-
-
-def _close_quietly() -> None:
-    """Close the in-process worker. Close errors are logged, never raised."""
-    try:
-        _worker_close()
-    except Exception:  # noqa: BLE001  (logged; the episode error in flight is re-raised)
-        _LOG.warning("Closing the policy or the environment also failed.", exc_info=True)
-
-
-def _run_pool(
-    spec: _WorkerSpec, seeds: Sequence[int], workers: int, store: Checkpoint, view: RunProgress
-) -> None:
-    """Run seeds in a spawn pool. Results are appended as they finish; the caller sorts them."""
-    pool = ProcessPoolExecutor(
-        max_workers=workers,
-        mp_context=mp.get_context("spawn"),
-        initializer=_worker_init,
-        initargs=(spec,),
-    )
-    failed = False
-    try:
-        futures = {pool.submit(_worker_episode_safe, seed): seed for seed in seeds}
-        for future in as_completed(futures):
-            record = _take(future, futures[future])
-            store.append(record)
-            view.episode(record)
-    except BaseException:
-        failed = True
-        raise
-    finally:
-        _shutdown(pool, failed=failed)
-
-
-def _take(future: Future[EpisodeRecord | _WorkerFailure], seed: int) -> EpisodeRecord:
-    try:
-        outcome = future.result()
-    except BrokenProcessPool as exc:
-        raise SuiteRunnerError(
-            f"A worker process died while running seed {seed}.",
-            cause="The worker crashed, often while building the environment or the policy.",
-            fix=(
-                "Rerun with workers=1 to see the error in this process. "
-                "Finished seeds stay in the checkpoint."
-            ),
-        ) from exc
-    if isinstance(outcome, _WorkerFailure):
-        raise SuiteRunnerError(outcome.what, cause=outcome.cause, fix=outcome.fix)
-    return outcome
-
-
-def _shutdown(pool: ProcessPoolExecutor, *, failed: bool) -> None:
-    """Stop the pool. A shutdown error must not hide the exception that aborted the run."""
-    try:
-        pool.shutdown(wait=not failed, cancel_futures=failed)
-    except Exception:
-        if not failed:
-            raise

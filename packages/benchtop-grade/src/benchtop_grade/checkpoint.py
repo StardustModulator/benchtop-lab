@@ -107,6 +107,7 @@ class Checkpoint:
         self.plan = plan
         self.path = path
         self._episodes: dict[int, EpisodeRecord] = {}
+        self._allowed = frozenset(plan.seeds)
         if path is not None:
             self._load_or_create(path)
 
@@ -143,10 +144,6 @@ class Checkpoint:
             _append_line(self.path, record.model_dump(mode="json"))
         self._episodes[record.seed] = record
 
-    @property
-    def _allowed(self) -> frozenset[int]:
-        return frozenset(self.plan.seeds)
-
     def _load_or_create(self, path: Path) -> None:
         if path.exists() and path.is_dir():
             raise SuiteRunnerError(
@@ -164,7 +161,17 @@ class Checkpoint:
             ) from exc
         if not path.exists() or path.stat().st_size == 0:
             _create(path, self.plan)
-        plan, episodes = _read(path)
+        loaded = _read(path)
+        if loaded is None:  # the plan line itself was cut off, so nothing was recorded yet
+            _create(path, self.plan)
+            loaded = _read(path)
+        if loaded is None:  # pragma: no cover  (_create just wrote the plan line)
+            raise SuiteRunnerError(
+                f"Checkpoint {path} is still empty after writing its plan line.",
+                cause="Another process truncated the file while this run opened it.",
+                fix="Make sure only one run uses this checkpoint path, then rerun.",
+            )
+        plan, episodes = loaded
         if plan != self.plan:
             fields = _differing(plan, self.plan)
             listed = ", ".join(fields) if fields else "the plan"
@@ -203,6 +210,21 @@ def _create(path: Path, plan: RunPlan) -> None:
         handle.write(line)
         handle.flush()
         os.fsync(handle.fileno())
+    _fsync_directory(path.parent)
+
+
+def _fsync_directory(directory: Path) -> None:
+    """Make the new file's directory entry durable. Skipped where a directory cannot be opened (Windows)."""
+    try:
+        descriptor = os.open(directory, os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        pass
+    finally:
+        os.close(descriptor)
 
 
 def _append_line(path: Path, payload: object) -> None:
@@ -220,11 +242,15 @@ def _append_line(path: Path, payload: object) -> None:
 
 
 def _dumps(payload: object) -> str:
-    return json.dumps(payload, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
+    # ASCII only: every byte is a whole character, so a write cut off anywhere still leaves valid UTF-8.
+    return json.dumps(payload, allow_nan=False, ensure_ascii=True, separators=(",", ":"))
 
 
-def _read(path: Path) -> tuple[RunPlan, dict[int, EpisodeRecord]]:
-    """Return the plan and the episodes. A truncated final line is removed from the file."""
+def _read(path: Path) -> tuple[RunPlan, dict[int, EpisodeRecord]] | None:
+    """Return the plan and the episodes, or `None` when the file is empty once a torn tail is cut off.
+
+    A truncated final line is removed from the file.
+    """
     try:
         raw = path.read_text(encoding="utf-8")
     except OSError as exc:
@@ -233,12 +259,20 @@ def _read(path: Path) -> tuple[RunPlan, dict[int, EpisodeRecord]]:
             cause="The file is not readable.",
             fix="Check the path and the permissions, then rerun.",
         ) from exc
+    except UnicodeDecodeError as exc:
+        raise SuiteRunnerError(
+            f"Checkpoint {path} is not UTF-8 text ({exc.reason} at byte {exc.start}).",
+            cause="The file was edited, or it is not a suite checkpoint (they are plain ASCII JSON lines).",
+            fix="Delete the file and rerun, or pass the path of the run's own checkpoint.",
+        ) from exc
     raw = _drop_truncated_tail(path, raw)
     lines = raw.splitlines()
-    if not lines or not lines[0].strip():
+    if not lines:
+        return None
+    if not lines[0].strip():
         raise SuiteRunnerError(
             f"Checkpoint {path} has no plan line.",
-            cause="The file was cut off while its first line was being written, or it is not a checkpoint.",
+            cause="Its first line is blank, so it is not a checkpoint this runner wrote.",
             fix="Delete the file and rerun. Nothing in it can be resumed.",
         )
     plan = _parse_plan(lines[0], path)
