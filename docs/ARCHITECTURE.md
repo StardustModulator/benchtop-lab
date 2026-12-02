@@ -384,8 +384,9 @@ n_frames, features}, config, score, checks[{check_id, title, weight, status, pen
 findings[{check_id, severity, title, detail, episodes[], fix, docs_url}], plots[]}`, validated by
 `benchtop_data.models.DoctorReport`. Statuses, penalties and the score are recomputed on load; the scoring rule
 is ADR-019. Success labels for real datasets (D9) come from a hand-written
-`DatasetAnnotations{schema_version, dataset, episodes[{episode_index, success, note}]}` file (ADR-021); S33 may
-extend it with annotated start frames for D11.
+`DatasetAnnotations{schema_version, dataset, workspace, episodes[{episode_index, success, note,
+start_positions}]}` file (ADR-021); `start_positions` (object → `[x, y]` metres on the first frame) and the
+`workspace` they should cover (a rectangle or sector) feed D11 on real data (ADR-040).
 
 ### 5.4 Real evaluation log
 
