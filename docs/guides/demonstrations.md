@@ -29,8 +29,76 @@ You need a source install of Benchtop Lab ([Install from source](../start/instal
 the repository root and prefix them with `uv run`. On a Linux machine without a display (a server, CI, WSL),
 set `MUJOCO_GL=egl` so MuJoCo can render the cameras offscreen; `benchtop doctor` checks this for you.
 
-Scripted experts exist for `reach`, `push`, `pick_lift`, `pick_place`, `sort` and `stack`; `obstacle_place` gets
-its expert in a later release, and `benchtop demo` says so if you ask for it too early.
+Every task has a scripted expert. Before you record, check that it does the task well on the seeds you will
+use (next section).
+
+## Check the expert first
+
+A dataset is only as good as the expert that recorded it. `benchtop envs expert-report` runs a task's expert on
+a run of seeds (200 from seed 0 by default) without recording anything, and reports how often it succeeds,
+how far each episode got, how the metrics are spread and every seed that failed, with the reason.
+
+*Predict* before you run it: `obstacle_place` has two equally good ways around the wall. If the expert always
+took the same one, what would a policy trained on its demonstrations learn about the other?
+
+This run is the `obstacle_place` expert on seeds 0–199 (about a minute and a half on a laptop CPU):
+
+```console
+$ NO_COLOR=1 uv run benchtop envs expert-report obstacle_place
+Expert report  obstacle_place
+  Region      in_distribution
+  Seeds       0–199 (200 episodes)
+  Time limit  450 steps (15 s at 30 fps)
+
+✓ 200 of 200 episodes succeeded (100%). With 95% confidence the true success rate is between 98% and
+100%.
+
+Stages  how far the episodes got
+  Stage   Reached   Share
+  ───────────────────────
+  reach       200    100%
+  grasp       200    100%
+  route       200    100%
+  place       200    100%
+
+Routes  which way the cube went around the wall
+  Route   Drawn   Taken   Share
+  ─────────────────────────────
+  left      100     100     50%
+  right     100     100     50%
+  none        —       0      0%
+  ✓ Balanced: left is 50% of the routes taken (target 45–55%). Every episode took the route it drew.
+
+Metrics  over every episode; names as in info["metrics"]
+  Metric                     Unit    Median   90th pct       Max
+  ──────────────────────────────────────────────────────────────
+  episode_s                  s        9.667      9.700    10.200
+  collisions_with_obstacle   count        0          0         0
+  drops                      count        0          0         0
+  final_object_error_m       m        0.009      0.011     0.013
+  joint_jerk                 °/s³    8028.9     8970.3   11462.0
+  max_contact_force          N         98.3      102.6     107.5
+  min_object_error_m         m        0.007      0.010     0.012
+  path_length_m              m        0.614      0.638     0.671
+
+Failures  none
+
+Run again: benchtop envs expert-report obstacle_place --episodes 200 --seed 0
+```
+
+*Explain*: the expert does not pick the route from what it sees. It flips a seeded coin for each pair of
+seeds and sends the two episodes of a pair opposite ways, so any run of consecutive seeds holds both routes
+in equal numbers, and the same seed always takes the same route ([ADR-034](../DECISIONS.md#adr-034-the-obstacle_place-expert-draws-its-route-from-the-episode-seed-and-envs-expert-report)).
+**Drawn** is the route the expert chose and **Taken** the way the cube actually went. A policy trained on these
+demonstrations sees both routes from the same kind of scene, which is what P5 studies.
+
+| Option | Default | What it changes |
+| --- | --- | --- |
+| `--episodes N`, `--seed S` | 200, 0 | Run seeds `S` to `S + N − 1` |
+| `--region` | `in_distribution` | `extrapolation` runs the ring around the training region |
+| `--videos DIR` | off | Replay the failed seeds (and one success per route) into MP4 files with the front and wrist cameras side by side, and save `report.json`; needs `MUJOCO_GL=egl` without a display |
+| `--max-videos N` | 5 | At most this many failed seeds get a video |
+| `--json` | off | Print the whole report, every episode included, as JSON |
 
 ## Record a dataset
 
