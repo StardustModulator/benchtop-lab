@@ -10,21 +10,19 @@ is counted here so a finished suite validates.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
-import numpy as np
 from pydantic import ValidationError
 
 from benchtop_core.stats import wilson_interval
+from benchtop_grade._metrics import episode_metrics
 from benchtop_grade.adapters import PolicyAdapter, as_action
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
-from benchtop_grade.models import TASK_NAMES, EpisodeMetrics, EpisodeRecord, Region, StageCount, SuiteResult
+from benchtop_grade.models import TASK_NAMES, EpisodeRecord, Region, StageCount, SuiteResult
 from benchtop_sim.env import BenchtopEnv, EnvConfig
 from benchtop_sim.perturbations import PerturbationSpec as SimPerturbationSpec
-from benchtop_sim.route import route_name
 from benchtop_sim.splits import SeedSplits
 from benchtop_sim.tasks import make_task
 
@@ -40,16 +38,6 @@ __all__ = [
     "stage_funnel",
     "suite_seeds",
 ]
-
-_FLOAT_METRICS: tuple[str, ...] = (
-    "path_length_m",
-    "joint_jerk",
-    "max_contact_force",
-    "final_object_error_m",
-)
-_COUNT_METRICS: tuple[str, ...] = ("collisions_with_obstacle", "drops")
-_COUNT_TOLERANCE: float = 1e-6
-"""How far a reported count may sit from a whole number and still be that count."""
 
 
 def suite_seeds(split: Split, task: str, n: int, exam_salt: str) -> list[int]:
@@ -383,7 +371,7 @@ def _record(
             success=success,
             stage_reached=stage,
             steps=env.elapsed_steps,
-            metrics=_metrics(raw, success=success, steps=env.elapsed_steps, fps=env.fps),
+            metrics=episode_metrics(raw, success=success, steps=env.elapsed_steps, fps=env.fps),
             instruction=text,
         )
     except (ValidationError, ValueError) as exc:
@@ -392,88 +380,6 @@ def _record(
             cause="A metric was negative or infinite, or the outcome contradicts itself.",
             fix="This is a bug in the task metrics or the runner; report it with the seed.",
         ) from exc
-
-
-def _metrics(raw: Mapping[str, object], *, success: bool, steps: int, fps: float) -> EpisodeMetrics:
-    fields: dict[str, object] = {}
-    for name in _FLOAT_METRICS:
-        if name in raw:
-            fields[name] = _nonnegative(raw[name], name)
-    for name in _COUNT_METRICS:
-        if name in raw:
-            fields[name] = _count(raw[name], name)
-    if "wrong_object" in raw:
-        fields["wrong_object"] = _flag(raw["wrong_object"])
-    if "route" in raw:
-        fields["route"] = _route(raw["route"])
-    if success:
-        fields["time_to_success"] = steps / fps
-    return EpisodeMetrics.model_validate(fields)
-
-
-def _nonnegative(value: object, name: str) -> float:
-    number = _finite(value, name)
-    if number < 0:
-        raise SuiteRunnerError(
-            f"Metric {name} is {number}, which is negative.",
-            cause="The results schema stores this metric as a number >= 0.",
-            fix="This is a bug in the task's metrics(); report it.",
-        )
-    return number
-
-
-def _count(value: object, name: str) -> int:
-    number = _finite(value, name)
-    nearest = round(number)
-    if number < 0 or abs(number - nearest) > _COUNT_TOLERANCE:
-        raise SuiteRunnerError(
-            f"Metric {name} is {number}, not a whole number >= 0.",
-            cause="Drops and collision counts are integers.",
-            fix="This is a bug in the task's metrics(); report it.",
-        )
-    return nearest
-
-
-def _flag(value: object) -> bool:
-    number = _finite(value, "wrong_object")
-    if number == 0.0:
-        return False
-    if number == 1.0:
-        return True
-    raise SuiteRunnerError(
-        f"Metric wrong_object is {number}, not 0 or 1.",
-        cause="The task reports 1 once any other cube has been in the box, else 0.",
-        fix="This is a bug in the task's metrics(); report it.",
-    )
-
-
-def _route(value: object) -> str:
-    number = _finite(value, "route")
-    try:
-        return route_name(number)
-    except ValueError as exc:
-        raise SuiteRunnerError(
-            f"Metric route is {number}, not a route code.",
-            cause="obstacle_place reports +1 left, −1 right and 0 none.",
-            fix="This is a bug in the task's metrics(); report it.",
-        ) from exc
-
-
-def _finite(value: object, name: str) -> float:
-    if isinstance(value, bool) or not isinstance(value, int | float | np.number):
-        raise SuiteRunnerError(
-            f"Metric {name} is {value!r}, not a number.",
-            cause="Environment metrics are floats.",
-            fix="This is a bug in the task's metrics(); report it.",
-        )
-    number = float(value)
-    if not math.isfinite(number):
-        raise SuiteRunnerError(
-            f"Metric {name} is {value!r}, which is not finite.",
-            cause="A metric was NaN or infinite, and results.json cannot store that.",
-            fix="This is a bug in the task's metrics(); report it.",
-        )
-    return number
 
 
 def _with_seed(info: Mapping[str, object], seed: int) -> dict[str, object]:
