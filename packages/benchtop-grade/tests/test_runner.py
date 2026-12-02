@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -32,7 +33,7 @@ from benchtop_grade.runner import SuiteRunner
 from benchtop_lab.console import STATUS_GLYPHS as LAB_GLYPHS
 from benchtop_lab.console import THEME as LAB_THEME
 from benchtop_lab.console import colour_settings as lab_colour
-from benchtop_sim.env import EnvConfig
+from benchtop_sim.env import BenchtopEnv, EnvConfig
 from benchtop_sim.so101 import HOME
 from benchtop_sim.splits import SeedSplits
 
@@ -502,3 +503,92 @@ def test_colour_settings_match_the_cli() -> None:
         grade = colour_settings(env)
         lab = lab_colour(env)
         assert (grade.no_color, grade.force_terminal) == (lab.no_color, lab.force_terminal)
+
+
+def test_a_torn_tail_is_truncated_in_place(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    path = tmp_path / "run.jsonl"
+    Checkpoint(_plan(), path).append(_failure(0))
+    original = path.read_bytes()
+    assert original.endswith(b"\n")
+    path.write_bytes(original + b'{"seed":')
+
+    def refuse_rewrite(*_args: object, **_kwargs: object) -> None:
+        raise AssertionError("checkpoint repair rewrote the file")
+
+    monkeypatch.setattr(Path, "write_text", refuse_rewrite)
+    monkeypatch.setattr(Path, "write_bytes", refuse_rewrite)
+    reloaded = Checkpoint(_plan(), path)
+    assert [episode.seed for episode in reloaded.ordered()] == [0]
+    assert path.read_bytes() == original
+
+
+def test_a_checkpoint_repair_that_cannot_sync_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "run.jsonl"
+    Checkpoint(_plan(), path).append(_failure(0))
+    path.write_bytes(path.read_bytes() + b'{"seed":')
+
+    def fail_sync(_fd: int) -> None:
+        raise OSError(30, "Read-only file system")
+
+    monkeypatch.setattr(os, "fsync", fail_sync)
+    with pytest.raises(SuiteRunnerError, match="Could not repair checkpoint"):
+        Checkpoint(_plan(), path)
+
+
+def test_a_task_bug_stops_the_suite_and_close_cannot_hide_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def boom(_env: object, _action: object) -> object:
+        raise ValueError("Task 'reach': evaluate() reported stage 'nope', which is not in this task.")
+
+    def close_boom(_adapter: object) -> None:
+        raise RuntimeError("close failed")
+
+    monkeypatch.setattr(BenchtopEnv, "step", boom)
+    monkeypatch.setattr(CallableAdapter, "close", close_boom)
+    path = tmp_path / "run.jsonl"
+    with pytest.raises(SuiteRunnerError, match="stage 'nope'"):
+        _runner().run(_suite(2), _hold(), checkpoint=path)
+    text = path.read_text(encoding="utf-8")
+    assert text.endswith("\n")
+    assert text.count("\n") == 1
+    assert "nope" not in text
+
+
+def _refuse(_obs: object, _info: object) -> np.ndarray:
+    raise PolicyActError(
+        "The policy refused to act.",
+        cause="It was built to fail this episode.",
+        fix="Use a policy that returns six joint targets.",
+    )
+
+
+def test_force_color_on_a_pipe_stays_one_line_per_episode() -> None:
+    stream = io.StringIO()
+    console = make_console(stream, env={"FORCE_COLOR": "1"})
+    adapter = CallableAdapter.from_callable(_refuse, ref="refuse")
+    _runner(console=console, progress=True).run(_suite(1), adapter)
+    text = stream.getvalue()
+    assert "\x1b[?25" not in text
+    assert "\r" not in text
+    assert "failed" in text
+    assert "\u00a0steps" in text
+
+
+class _Tty(io.StringIO):
+    """A buffer that claims to be a terminal, so the suite runner draws a live bar."""
+
+    def isatty(self) -> bool:
+        return True
+
+
+def test_a_finished_bar_uses_the_success_style() -> None:
+    stream = _Tty()
+    console = make_console(stream, env={})
+    _runner(console=console, progress=True).run(_suite(1), _hold())
+    text = stream.getvalue()
+    assert "38;2;114;156;31" not in text
+    assert "succeeded" in text
+    assert "failed" in text

@@ -196,7 +196,9 @@ def run_episode(env: BenchtopEnv, adapter: PolicyAdapter, seed: int, stages: Seq
     """Run one episode and return its record.
 
     A policy that fails to act (`PolicyActError`) ends the episode as a failure at the stage reached so
-    far. The other seeds still run. Anything else — a broken environment, a bug — propagates.
+    far. The other seeds still run. A `ValueError` from the environment after the action was accepted is a
+    task bug (a stage name or a metrics clash), not a rejected action, so it propagates and stops the suite.
+    Anything else — a broken environment, a bug — propagates too.
 
     Args:
         env: An open environment. `reset(seed=seed)` is called here.
@@ -225,14 +227,7 @@ def run_episode(env: BenchtopEnv, adapter: PolicyAdapter, seed: int, stages: Seq
         truncated = False
         while not (terminated or truncated):
             action = _as_action(adapter.act(obs, step_info))
-            try:
-                obs, _reward, terminated, truncated, info = env.step(action)
-            except ValueError as exc:
-                raise PolicyActError(
-                    f"The environment rejected the action: {exc}.",
-                    cause="An action has to be six finite joint targets in LeRobot units.",
-                    fix="Return a shape (6,) float32 array from act().",
-                ) from exc
+            obs, _reward, terminated, truncated, info = env.step(action)
             step_info = _with_seed(info, seed)
     except PolicyActError:
         return _record(env, step_info, seed=seed, success=False, stages=stages)

@@ -8,9 +8,11 @@ line for the [RunPlan][benchtop_grade.checkpoint.RunPlan], then one JSON line pe
 [EpisodeRecord][benchtop_grade.models.EpisodeRecord]. Each line is flushed and `fsync`ed before the next
 episode starts, so a killed process loses at most the episode that was in flight.
 
-A last line that was cut off mid-write (no newline, and not valid JSON) is dropped on the next load. Any
-earlier line that does not parse is an error. Resuming with a different suite, salt, seed list, policy or
-environment is refused; the message names the fields that differ.
+A last line that was cut off mid-write (no newline, and not valid JSON) is dropped on the next load by
+truncating the file. The good prefix is already durable, so the repair never rewrites it. A finished JSON
+value that is only missing its newline gets that newline appended. Either repair is flushed and fsynced.
+Any earlier line that does not parse is an error. Resuming with a different suite, salt, seed list, policy
+or environment is refused; the message names the fields that differ.
 """
 
 from __future__ import annotations
@@ -265,7 +267,12 @@ def _read(path: Path) -> tuple[RunPlan, dict[int, EpisodeRecord]]:
 
 
 def _drop_truncated_tail(path: Path, raw: str) -> str:
-    """Drop a final line that was cut off mid-write, and rewrite the file without it."""
+    """Drop a torn final line, or finish a complete line that has no newline.
+
+    The bytes already on disk stay there. A torn tail is removed with `truncate`, and a finished JSON
+    value gains its missing newline by appending. The file is never rewritten, so a second kill cannot
+    replace a finished checkpoint with an empty file. The repair is flushed and fsynced.
+    """
     if not raw or raw.endswith("\n"):
         return raw
     head, newline, last = raw.rpartition("\n")
@@ -273,12 +280,30 @@ def _drop_truncated_tail(path: Path, raw: str) -> str:
         json.loads(last)
     except json.JSONDecodeError:
         kept = f"{head}{newline}" if head else ""
-        path.write_text(kept, encoding="utf-8")
+        _resize_checkpoint(path, len(kept.encode("utf-8")))
         return kept
     # A complete JSON value with no trailing newline is still a finished line.
-    fixed = raw + "\n"
-    path.write_text(fixed, encoding="utf-8")
-    return fixed
+    _resize_checkpoint(path, None)
+    return raw + "\n"
+
+
+def _resize_checkpoint(path: Path, truncate_to: int | None) -> None:
+    """Truncate to `truncate_to` bytes, or append a newline when `truncate_to` is `None`."""
+    try:
+        with path.open("r+b") as handle:
+            if truncate_to is None:
+                handle.seek(0, os.SEEK_END)
+                handle.write(b"\n")
+            else:
+                handle.truncate(truncate_to)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except OSError as exc:
+        raise SuiteRunnerError(
+            f"Could not repair checkpoint {path}: {exc}.",
+            cause="The file cannot be updated (permissions, a full disk, or a directory in the way).",
+            fix="Choose a checkpoint path you can write to and rerun; finished lines stay in the file.",
+        ) from exc
 
 
 def _parse_plan(line: str, path: Path) -> RunPlan:

@@ -5,8 +5,8 @@
 `benchtop_grade` cannot import `benchtop_lab` (the CLI sits above this package), so the theme and the
 `NO_COLOR` / `FORCE_COLOR` rules are duplicated from `benchtop_lab.console`. A test locks the two copies
 together. Status is a glyph plus a word, in the semantic styles `success`, `warning`, `error`, `muted` and
-`accent`. There is no spinner: a bar on a terminal, one line per episode when the output is a pipe or
-`NO_COLOR` is set.
+`accent`. There is no spinner: a bar only when the stream is a real terminal and `NO_COLOR` is unset.
+A pipe prints one line per episode. `FORCE_COLOR` may colour those lines; it does not turn a pipe into a bar.
 """
 
 from __future__ import annotations
@@ -119,6 +119,19 @@ def make_console(
     )
 
 
+def _terminal_bar(console: Console) -> bool:
+    """Whether this console should draw a live bar.
+
+    `FORCE_COLOR` makes Rich report `is_terminal` for a pipe. A bar then writes cursor-hide and carriage
+    returns into a log. The bar is only for a stream whose file says it is a terminal, and never when
+    `NO_COLOR` has stripped colour.
+    """
+    if console.no_color:
+        return False
+    isatty = getattr(console.file, "isatty", None)
+    return callable(isatty) and bool(isatty())
+
+
 def format_start(*, suite_id: str, task: str, episodes: int, workers: int) -> str:
     """One line that says which suite is about to run, for pipes and log files."""
     return f"•  {suite_id}  {task}  {episodes}{_NBSP}episodes  {workers}{_NBSP}workers"
@@ -183,9 +196,9 @@ def format_stopped(checkpoint: Path | None, *, finished: int, remaining: int) ->
 class RunProgress:
     """Progress for one `SuiteRunner.run` call.
 
-    On a terminal this is a transient bar (how many episodes are done, how many succeeded). On a pipe, or
-    when `NO_COLOR` is set, it prints one line per episode and a summary at the end. `enabled=False` prints
-    nothing.
+    A real terminal gets a transient bar (how many episodes succeeded and failed, in words). A pipe, a
+    forced-colour stream that is not a terminal, or `NO_COLOR` prints one line per episode and a summary
+    at the end. `enabled=False` prints nothing.
 
     Args:
         console: Where to write.
@@ -224,14 +237,19 @@ class RunProgress:
     def __enter__(self) -> RunProgress:
         if not self.enabled:
             return self
-        if self.console.is_terminal:
+        if _terminal_bar(self.console):
             self._progress = Progress(
                 TextColumn("{task.description}"),
-                BarColumn(bar_width=24, style="muted", complete_style="success"),
+                BarColumn(
+                    bar_width=None,
+                    style="muted",
+                    complete_style="success",
+                    finished_style="success",
+                ),
                 MofNCompleteColumn(),
                 console=self.console,
                 transient=True,
-                expand=False,
+                expand=True,
             )
             self._progress.start()
             self._task = self._progress.add_task(
@@ -301,7 +319,10 @@ class RunProgress:
 
     def _description(self) -> str:
         failures = self.completed - self.successes
-        return f"{self.suite_id}  {self.task_name}  ✓ {self.successes}  ✕ {failures}"
+        return (
+            f"{self.suite_id}  {self.task_name}  "
+            f"✓ {self.successes} succeeded  ✕ {failures} failed"
+        )
 
     def _stop(self) -> None:
         progress = self._progress

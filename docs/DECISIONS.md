@@ -864,10 +864,15 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      the worker (ADR-028).
   3. **Resume.** The checkpoint is JSONL, not a partial `SuiteResult`: a `RunPlan` line (`schema_version` 1;
      not one of `schemas.DOCUMENTS`) and then one `EpisodeRecord` per finished episode, flushed and fsynced.
-     A last line that is not valid JSON is dropped. A finished plan is returned without re-running and the
-     file does not grow. `max_episodes` and a replay's missing seeds are checked before the file is created.
-  4. **Progress.** A terminal gets a Rich bar (no spinner) named with the suite, the task, successes and
-     failures. A pipe, or `NO_COLOR`, prints a start line, one line per episode and a summary. The summary
+     A last line that is not valid JSON is dropped by truncating the file in place (the finished prefix is
+     not rewritten) and the repair is flushed and fsynced. A finished JSON value that is only missing its
+     newline gets that newline appended the same way. A finished plan is returned without re-running and
+     the file does not grow. `max_episodes` and a replay's missing seeds are checked before the file is
+     created.
+  4. **Progress.** A real terminal gets a Rich bar (no spinner) named with the suite, the task, and how
+     many episodes succeeded and failed, in words. The finished bar uses the semantic `success` style.
+     `FORCE_COLOR` colours the plain lines of a pipe and does not turn that pipe into a bar. A pipe, or
+     `NO_COLOR`, prints a start line, one line per episode and a summary. The summary
      states the rate to four decimals and the 95% Wilson interval. Grade cannot import `benchtop_lab`, so it
      duplicates that package's colour theme and status glyphs and a test keeps the two copies equal.
   5. **Dependencies.** `benchtop-grade` declares `numpy>=2.1` and `rich>=13.9`. Both were already in the

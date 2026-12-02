@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import multiprocessing as mp
 import os
+import sys
 from concurrent.futures import Future, ProcessPoolExecutor, as_completed
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass
@@ -143,8 +144,8 @@ def _worker_init(spec: _WorkerSpec) -> None:
         raise
     state = _Worker(env=env, adapter=spec.adapter, stages=spec.stages)
     _SLOT.state = state
-    # Spawned workers exit through os._exit, which skips atexit. Finalize runs on that path.
-    # The parent cancels it when it closes the worker itself, so the environment is not kept alive.
+    # Spawned workers leave through sys.exit, which runs atexit and this finalizer. The parent cancels
+    # it when it closes the worker itself, so the environment is not closed twice.
     _SLOT.finalizer = Finalize(state, _worker_close, exitpriority=10)
 
 
@@ -184,10 +185,20 @@ def _worker_close() -> None:
     _SLOT.state = None
     if state is None:
         return
+    # Called from a `finally` while an episode error is already propagating. A close failure must not
+    # replace that error. The environment is still closed.
+    in_flight = sys.exc_info()[0] is not None
     try:
         state.adapter.close()
+    except Exception:  # noqa: BLE001  (a close failure must not replace the episode error)
+        if not in_flight:
+            raise
     finally:
-        state.env.close()
+        try:
+            state.env.close()
+        except Exception:  # noqa: BLE001  (a close failure must not replace the episode error)
+            if not in_flight:
+                raise
 
 
 class SuiteRunner:

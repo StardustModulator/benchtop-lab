@@ -194,6 +194,14 @@ def test_replay_refuses_an_absolute_ref_and_roundtrips_through_pickle() -> None:
     restored.reset({}, {"seed": 0})
     assert np.array_equal(restored.act({}, {}), HOME)
     assert np.array_equal(restored.act({}, {}), HOME)
+    state = original.__getstate__()
+    state["pad"] = "clip"
+    with pytest.raises(SuiteRunnerError, match="restore"):
+        restored.__setstate__(state)
+    state["pad"] = "hold"
+    state["episodes"] = [HOME]
+    with pytest.raises(SuiteRunnerError, match="restore"):
+        restored.__setstate__(state)
 
 
 def test_errors_survive_pickle() -> None:

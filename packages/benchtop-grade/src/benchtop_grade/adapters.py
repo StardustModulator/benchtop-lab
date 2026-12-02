@@ -17,7 +17,7 @@ import inspect
 import re
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
 
@@ -274,7 +274,7 @@ class ExpertAdapter(PolicyAdapter):
         expert = self._require()
         try:
             return _as_action(expert.act(obs, info))
-        except PolicyActError:
+        except (PolicyActError, SuiteRunnerError):
             raise
         except Exception as exc:
             raise _act_failed(exc) from exc
@@ -577,13 +577,26 @@ class ReplayAdapter(PolicyAdapter):
         return {"ref": self.ref, "pad": self.pad, "episodes": self._episodes}
 
     def __setstate__(self, state: dict[str, object]) -> None:
-        ref = state["ref"]
-        pad = state["pad"]
-        episodes = state["episodes"]
+        ref = state.get("ref")
+        pad = state.get("pad")
+        episodes = state.get("episodes")
+        if pad == "hold":
+            chosen: Pad = "hold"
+        elif pad == "error":
+            chosen = "error"
+        else:
+            chosen = "hold"
+            pad = None
+        if not isinstance(ref, str) or pad is None or not isinstance(episodes, dict):
+            raise SuiteRunnerError(
+                "Could not restore this ReplayAdapter.",
+                cause="The pickled adapter is missing its recordings or its pad mode.",
+                fix="Build it again with ReplayAdapter(episodes, ref='episodes.npz', pad='hold').",
+            )
         self.kind = "replay"
-        self.ref = ref if isinstance(ref, str) else "replay"
-        self.pad = pad if pad in ("hold", "error") else "hold"
-        self._episodes = episodes if isinstance(episodes, dict) else {}
+        self.ref = ref
+        self.pad = chosen
+        self._episodes = cast("dict[int, npt.NDArray[np.float32]]", episodes)
         self._actions = None
         self._index = 0
 
