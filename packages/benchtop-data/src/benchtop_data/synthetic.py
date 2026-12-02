@@ -11,7 +11,7 @@ frame (Benchtop episodes end on the first successful step).
 Everything is drawn from a `numpy.random.Generator` seeded explicitly, so the same seed gives the same data.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from types import MappingProxyType
 from typing import Any, Final
@@ -53,6 +53,7 @@ def synthetic_episode(
     fps: float = 30.0,
     start_pose: Sequence[float] | None = None,
     success_labels: bool = False,
+    detour_deg: float = 0.0,
 ) -> EpisodeData:
     """Draw one clean pick episode of 3 to 5 seconds.
 
@@ -62,6 +63,8 @@ def synthetic_episode(
         fps: Frame rate.
         start_pose: The pose the episode starts from (default `HOME`); the targets are drawn around `HOME`.
         success_labels: Add a `next.success` column, true on the last frame.
+        detour_deg: Swing `shoulder_pan` out by this many degrees halfway through the reach (and back), as if
+            going round something: a different strategy (D10). Draws nothing extra from `rng`.
 
     Returns:
         The episode, with timestamps from 0 at `1/fps` steps.
@@ -82,6 +85,7 @@ def synthetic_episode(
     action = np.concatenate(
         [_min_jerk(start, target, reach), _min_jerk(target, closed, close), _min_jerk(closed, lifted, lift)]
     )
+    action[:reach, 0] += detour_deg * np.sin(np.linspace(0.0, np.pi, reach)) ** 2
     state = np.concatenate([np.repeat(action[:1], _LAG, axis=0), action[:-_LAG]])
     state[:, 5] = np.maximum(state[:, 5], _GRASPED)  # the object stops the fingers
     state = state + noise
@@ -110,6 +114,7 @@ def synthetic_dataset(
     fps: float = 30.0,
     success_labels: bool = False,
     stats: bool = False,
+    detours: Mapping[int, float] | None = None,
 ) -> DoctorDataset:
     """Build a clean SO-101 dataset that passes every check.
 
@@ -121,6 +126,8 @@ def synthetic_dataset(
             D9 runs instead of being skipped.
         stats: Attach statistics computed from the data, as LeRobot stores them in `meta/stats.json`, so
             D16 runs instead of being skipped.
+        detours: Episode index → degrees by which that episode's reach swings out sideways (see
+            `synthetic_episode`); for a dataset that mixes strategies (D10).
 
     Returns:
         The dataset, labelled `synthetic://so101-pick?seed=<seed>`.
@@ -132,7 +139,14 @@ def synthetic_dataset(
         ((0, 0), (0, 1)),
     )
     episodes = tuple(
-        synthetic_episode(index, rng, fps=fps, start_pose=starts[index], success_labels=success_labels)
+        synthetic_episode(
+            index,
+            rng,
+            fps=fps,
+            start_pose=starts[index],
+            success_labels=success_labels,
+            detour_deg=(detours or {}).get(index, 0.0),
+        )
         for index in range(n_episodes)
     )
     joint = FeatureSpec(dtype="float32", shape=(len(JOINT_NAMES),), names=JOINT_NAMES)

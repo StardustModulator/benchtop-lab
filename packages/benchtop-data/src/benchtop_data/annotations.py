@@ -16,6 +16,19 @@ annotations file (`dataset-annotations.schema.json`):
 }
 ```
 
+For workspace coverage (D11) on a real robot, the file can also say where each object started, measured on
+the first frame in metres in a frame fixed to the table (a printed mat, say), and the area they should cover:
+
+```json
+{
+  "schema_version": 1,
+  "workspace": {"kind": "rectangle", "x": [0.0, 0.3], "y": [0.0, 0.3]},
+  "episodes": [
+    {"episode_index": 0, "success": true, "start_positions": {"cube": [0.05, 0.25]}}
+  ]
+}
+```
+
 The doctor reads it when given (`diagnose(..., annotations="annotations.json")`). Episode indices refer to
 the dataset as it is now: deleting episodes with `lerobot-edit-dataset` renumbers the rest, so update the file
 too.
@@ -31,6 +44,7 @@ from pydantic import Field, model_validator
 
 from benchtop_core.errors import BenchtopError
 from benchtop_core.schema import StrictModel, VersionedModel, parse_document
+from benchtop_data.coverage import CoverageArea
 
 __all__ = ["DatasetAnnotations", "EpisodeAnnotation", "load_annotations"]
 
@@ -47,11 +61,21 @@ class EpisodeAnnotation(StrictModel):
         episode_index: The episode's `episode_index` in the dataset.
         success: Whether the episode achieved the task; `null` when nobody judged it.
         note: Free text, e.g. what went wrong.
+        start_positions: Where each object was at the start of the episode: object name → `(x, y)` in metres,
+            in the frame of the file's `workspace` (D11).
     """
 
     episode_index: int = Field(ge=0)
     success: bool | None = None
     note: str = ""
+    start_positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _named(self) -> Self:
+        if any(not name.strip() for name in self.start_positions):
+            msg = '`start_positions` needs a name for every object, e.g. {"cube": [0.21, -0.03]}'
+            raise ValueError(msg)
+        return self
 
 
 class DatasetAnnotations(VersionedModel):
@@ -61,11 +85,14 @@ class DatasetAnnotations(VersionedModel):
         schema_version: Format version of this file.
         dataset: The Hub id or folder the labels belong to (for people; the doctor does not check it).
         episodes: One entry per labelled episode, each episode at most once.
+        workspace: The area the objects' start positions should cover, in the same frame as
+            `start_positions` (D11); without it, D11 only reports the area the starts span.
     """
 
     schema_version: Literal[1] = 1
     dataset: str | None = None
     episodes: tuple[EpisodeAnnotation, ...] = ()
+    workspace: CoverageArea | None = None
 
     @model_validator(mode="after")
     def _unique(self) -> Self:
@@ -75,6 +102,10 @@ class DatasetAnnotations(VersionedModel):
             msg = f"episodes {repeated} are annotated more than once; keep one entry per episode"
             raise ValueError(msg)
         return self
+
+    def start_positions(self) -> Mapping[int, Mapping[str, tuple[float, float]]]:
+        """Episode index → object → `(x, y)`, for the episodes whose start positions were recorded."""
+        return {e.episode_index: e.start_positions for e in self.episodes if e.start_positions}
 
     def success_labels(self) -> Mapping[int, bool]:
         """Episode index → success, for the episodes that were judged."""

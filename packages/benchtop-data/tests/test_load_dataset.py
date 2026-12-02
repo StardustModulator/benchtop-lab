@@ -96,13 +96,16 @@ def test_a_clean_lerobot_dataset_scores_100(written: Path) -> None:
     assert report.dataset.n_episodes == N_EPISODES
     cameraless = {"D13", "D14", "D15"}
     skipped = {*cameraless, "D17"}  # D17 compares at least 10 episodes, or the dataset with a reference
+    skipped.add("D11")  # no object positions: no environment state, no annotations
     assert [c.status for c in report.checks if c.check_id not in skipped] == ["passed"] * (
         len(REGISTRY) - len(skipped)
     )
     reasons = {c.check_id: c.skipped_reason for c in report.checks if c.check_id in skipped}
     assert reasons == dict.fromkeys(cameraless, "the dataset has no cameras") | {
         "D17": "comparing calibrations needs at least 10 episodes or a reference fingerprint "
-        "(calibration_reference=...)"
+        "(calibration_reference=...)",
+        "D11": "no object start positions: record observation.environment_state in simulation, or add "
+        "start_positions to an annotations file",
     }
 
 
