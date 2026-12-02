@@ -29,8 +29,8 @@ You need a source install of Benchtop Lab ([Install from source](../start/instal
 the repository root and prefix them with `uv run`. On a Linux machine without a display (a server, CI, WSL),
 set `MUJOCO_GL=egl` so MuJoCo can render the cameras offscreen; `benchtop doctor` checks this for you.
 
-Scripted experts exist for `reach`, `push` and `pick_lift`; the other tasks get theirs in later releases, and
-`benchtop demo` says so if you ask for one too early.
+Scripted experts exist for `reach`, `push`, `pick_lift`, `pick_place`, `sort` and `stack`; `obstacle_place` gets
+its expert in a later release, and `benchtop demo` says so if you ask for it too early.
 
 ## Record a dataset
 

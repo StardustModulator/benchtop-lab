@@ -194,9 +194,9 @@ Template for each entry (newest first):
 -->
 
 ### S19 · `pick_place`, `sort`, `stack` experts — DONE
-- Date (IST): 2026-12-02 02:02–landing (lane 2; in parallel with S16 in lane 1).
+- Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
 - Branch / PR: `session/S19-place-experts` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
-  Parent is S18 on `main` (`9dc3bb0`).
+  Built on S18 (`9dc3bb0`), rebased onto S21 (`7508f19`): S21 took ADR-030, so this is ADR-031.
 - Done:
   - `benchtop_sim.experts.CarryExpert`: one open-loop script (approach, descend, close, lift, carry, lower,
     release, retreat, hold) planned at `reset` from a `CarryPlan` (pick point, grasp heading, release point,
@@ -226,15 +226,19 @@ Template for each entry (newest first):
   default suite. Adversarial: a `sort` instruction naming another cube makes the expert put that cube in
   (`wrong_object` 1, no success); an instruction naming no colour raises; moving the box or blue cube in
   `environment_state` only moves the release point with it.
-- Reviewer: REVIEW_PLACEHOLDER
-- Next: S20 · `obstacle_place` expert and expert analysis tool; S21 · `benchtop demo` → LeRobotDataset v3
-  (critical path). S16 and S25 run as the runner allows.
+- Reviewer: one pass over the full diff. Must fix addressed in `fix(sim): leave an expert unready when reset
+  fails`: a `reset` whose planning raises no longer leaves the previous episode's plan playing (regression
+  test). Should fix addressed: the three carrying experts share `onto()`; `CarryTiming` and wrong-object errors
+  name the field and the next step; `named_colour` refuses non-text; docs say `stack` keeps `PlaceOracle`'s
+  timing. No open Must fix.
+- Next: S20 · `obstacle_place` expert and expert analysis tool (critical path), then S22. S16 and S25 run as
+  the runner allows.
 - Blockers: none.
 - Notes for next session:
   - S20 can subclass `CarryExpert` for `obstacle_place` by overriding `script` (it needs extra waypoints
     around the wall); `ObstacleOracle` turns the jaws round when the grasp pose self-collides, which an expert
     must decide from the arm model, not `MjData`.
-  - S21 and S25 build experts with `make_expert(env)`; the `sort` expert then reads `env.task_description` at
+  - `benchtop demo` (S21) and S25 build experts with `make_expert(env)`; the `sort` expert then reads `env.task_description` at
     every `reset`, so set the instruction before calling `expert.reset`.
 - Usage: stopped early due to usage limit? no.
 
