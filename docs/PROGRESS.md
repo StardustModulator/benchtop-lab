@@ -9,8 +9,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations and M1 Sim core complete) |
-| Next session | **S16 · Task suite review** (closes M2), **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 23 / 70 (S01–S15, S17, S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Next session | **Resume S25** at `uv run pytest -q -m slow`, `mkdocs build --strict`, the reviewer pass, the PR and `land-pr.sh` (rebased onto S21 at `7508f19`; the suite runner is ADR-031). Also open: **S16**, **S19**, **S20** (after S19), **S22** (needs S20 and S21), and **S33 / S35** |
+| Sessions done | 23 / 70 (S01–S15, S17, S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7). S25 is implemented on its branch and not counted until it lands |
 | Percent complete | 32.9% |
 | Estimated sessions remaining | 47 |
 | Estimated build time remaining | ~10 five-hour usage windows (47 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 10–19 incl. contingency). Running non-stop from the owner's go, ~2.0 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
@@ -182,6 +182,20 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S25 · Suite runner — PARTIAL
+- Date (IST): 2026-12-02 02:02–06:25, resumed the same day (lane 4, Grok Build). The first run stopped at the wall-clock cap. This run rebased onto S21 (`7508f19`).
+- Branch / PR: `session/S25-suite-runner`. Implementation `dc07f75`, contract `ef25449` (renumbered to ADR-031 because S21 took ADR-030). No PR yet.
+- Done:
+  - `SuiteRunner.run` builds one environment per worker, records every episode, and returns a `SuiteResult` only when the plan is complete. `workers=1` runs in-process; more than one uses a `spawn` pool (never `fork`, never `set_start_method`), capped at the episodes still to run. Records are stored in plan order. The default worker count is `max(1, (os.cpu_count() or 2) - 1)`.
+  - `ExpertAdapter`, `CallableAdapter` (`module:object` or `from_callable`) and `ReplayAdapter` share `bind`, `reset(obs, info)` and `act(obs, info) -> float32[6]` (ADR-031). A policy exception fails that episode. Any other error stops the suite.
+  - Resume is a JSONL checkpoint: a `RunPlan` line, then one `EpisodeRecord` per finished episode (flush and fsync). A torn last line is dropped. A finished file is not rewritten. Rich progress on a TTY (no spinner); plain lines when output is a pipe or `NO_COLOR` is set. Grade duplicates the lab CLI colours and a test keeps the copies equal.
+  - Tests on the pre-rebase tree: worker-count invariance (hold, replay, short expert), resume after `max_episodes` and after `KeyboardInterrupt`, adapter tests, metric mapping, progress text.
+- Tests: default suite on the pre-rebase parent (`9dc3bb0`) **3528 passed**, 331 deselected, coverage **97.47%** (294 s). `ruff check`, `ruff format`, `mypy` (284 files) and `lint-imports` were clean then. After the rebase onto `7508f19` the gate has not been re-run. The slow suite was started once and killed by a tool timeout before it printed a result. `mkdocs build --strict` was not run. Render suite not run (no cameras).
+- Next: resume S25 at this task, in order: `uv run pytest -q -m slow`; `uv run mkdocs build --strict`; one `reviewer` pass over `git diff main...HEAD` applying the ui-excellence CLI checklist (terminal output, so no browser screenshots); fix every must-fix and re-run the gate; `gh pr create --fill --base main`; `/workspace/projects/benchtop-lab-runner/land-pr.sh`.
+- Blockers: none.
+- Notes for next session: do not edit experts (S19), the lab CLI or the root `pyproject.toml` (S21 owns those on main now), or envhub/route (S16). `LeRobotCheckpointAdapter` is S26 and should subclass `PolicyAdapter`. The funnel is already filled; `taxonomy_counts`, `failure_category` and `video` stay empty for S27. S28 calls `SuiteRunner.run`. Public surface: `SuiteRunner(exam_salt, env_config=None, workers=None, console=None, progress=True).run(suite, adapter, *, task=None, checkpoint=None, max_episodes=None) -> SuiteRun`; `default_worker_count() -> int`; `hold_position(obs, info)`. ADR-031 is the next free number on main at `7508f19`; S16's unmerged branch may also claim 031.
+- Usage: stopped early due to usage limit? no (wall-clock cap on the first run)
 
 ### S21 · `benchtop demo` → LeRobotDataset v3 — DONE
 - Date (IST): 2026-12-02 02:02–landing (lane 3; in parallel with S16 and S19).
