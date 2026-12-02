@@ -16,7 +16,7 @@ explains each, with typical causes and fixes):
 4. `unstable_grasp`: the grasped object was dropped in the air two or more times.
 5. `dropped_in_transport`: it was dropped in the air once.
 6. `not_released`: the object reached the goal but was never let go (the stage before `release`), or it
-   was carried and the gripper was still closed on it at the end.
+   was carried to within `TaskProfile.goal_tolerance_m` of the goal and the gripper was still closed on it.
 7. `misplaced`: the object was carried (or pushed, or the tip reached the target) but did not end at the
    goal. For `pick_lift`, whose goal is to keep the cube up, this is `unstable_grasp`.
 8. `missed_grasp`: after reaching the object the jaws closed on nothing (a grasp was tried and missed).
@@ -32,6 +32,7 @@ never closing the gripper) at 30 fps; see ADR-033.
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import dataclass
 from types import MappingProxyType
@@ -103,6 +104,9 @@ class TaskProfile:
         release: The last stage, when it means "let go at the goal" (`pick_place`, `stack`), else `None`.
         carries_object: Whether the gripper carries the object to a goal and has to let go there.
         after_carry: The category for a failure after `carry` that matches no earlier rule.
+        goal_tolerance_m: For a carried object, the largest `final_object_error_m` (metres, in the table
+            plane) that still counts as "at the goal": half the box's inside, the goal circle's radius, or
+            the stacking tolerance. `None` for tasks that carry nothing.
     """
 
     approach: str
@@ -111,6 +115,7 @@ class TaskProfile:
     release: str | None
     carries_object: bool
     after_carry: FailureCategory = "misplaced"
+    goal_tolerance_m: float | None = None
 
 
 TASK_PROFILES: Final[Mapping[str, TaskProfile]] = MappingProxyType(
@@ -120,10 +125,16 @@ TASK_PROFILES: Final[Mapping[str, TaskProfile]] = MappingProxyType(
         "pick_lift": TaskProfile(
             "reach", "grasp", "lift", None, carries_object=False, after_carry="unstable_grasp"
         ),
-        "pick_place": TaskProfile("reach", "grasp", "transport", "release", carries_object=True),
-        "sort": TaskProfile("reach", "grasp", "transport", None, carries_object=True),
-        "stack": TaskProfile("reach", "grasp", "transport", "release", carries_object=True),
-        "obstacle_place": TaskProfile("reach", "grasp", "route", None, carries_object=True),
+        "pick_place": TaskProfile(
+            "reach", "grasp", "transport", "release", carries_object=True, goal_tolerance_m=0.04
+        ),
+        "sort": TaskProfile("reach", "grasp", "transport", None, carries_object=True, goal_tolerance_m=0.04),
+        "stack": TaskProfile(
+            "reach", "grasp", "transport", "release", carries_object=True, goal_tolerance_m=0.01
+        ),
+        "obstacle_place": TaskProfile(
+            "reach", "grasp", "route", None, carries_object=True, goal_tolerance_m=0.045
+        ),
     }
 )
 """The classifier's reading of every task's stages. A test checks each against the task's real stages."""
@@ -328,13 +339,16 @@ def _not_released(trace: EpisodeTrace, profile: TaskProfile) -> Diagnosis | None
                 "not_released",
                 f"Reached the {placed} stage at {trace.seconds(when):.1f} s but never let go of the object.",
             )
-    if profile.carries_object and trace.reached(profile.carry):
+    error = trace.metrics.get("final_object_error_m", math.inf)
+    tolerance = profile.goal_tolerance_m
+    at_goal = tolerance is not None and math.isfinite(error) and error <= tolerance
+    if profile.carries_object and trace.reached(profile.carry) and at_goal:
         gripper = float(trace.joints[-1, -1])
         if gripper <= HELD_GRIPPER_MAX:
             return Diagnosis(
                 "not_released",
-                "Carried the object but the gripper was still closed on it at the end "
-                f"(reading {gripper:.0f}).",
+                f"Carried the object to the goal ({error * 100:.1f} cm off) but the gripper was still "
+                f"closed on it at the end (reading {gripper:.0f}).",
             )
     return None
 
@@ -343,7 +357,9 @@ def _after_carry(trace: EpisodeTrace, profile: TaskProfile) -> Diagnosis | None:
     if not trace.reached(profile.carry):
         return None
     error = trace.metrics.get("final_object_error_m")
-    where = f", ending {error * 100:.1f} cm from the goal" if error is not None else ""
+    where = (
+        f", ending {error * 100:.1f} cm from the goal" if error is not None and math.isfinite(error) else ""
+    )
     if profile.after_carry == "unstable_grasp":
         return Diagnosis("unstable_grasp", f"Lifted the object but could not keep it up{where}.")
     return Diagnosis(

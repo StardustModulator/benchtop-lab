@@ -28,10 +28,10 @@ earlier rule names the cause rather than the consequence.
 | ---: | --- | --- |
 | 1 | [Wrong object](#wrong-object) | another cube went into the box (`sort`) |
 | 2 | [Collision](#collision) | the arm or the cube touched the obstacle for at least 3 control steps |
-| 3 | [Jitter](#jitter) | RMS joint jerk ≥ 40,000 deg/s³ (not checked under `action_noise`) |
+| 3 | [Jitter](#jitter) | RMS joint jerk ≥ 40,000 deg/s³ (not checked under `action_noise`) |
 | 4 | [Unstable grasp](#unstable-grasp) | the held object was dropped in the air two or more times |
 | 5 | [Dropped in transport](#dropped-in-transport) | it was dropped in the air once |
-| 6 | [Not released](#not-released) | the object reached the goal, or was carried, and the gripper never let go |
+| 6 | [Not released](#not-released) | the object reached the goal and the gripper never let go of it |
 | 7 | [Misplaced](#misplaced) | the object was carried, pushed or reached, but did not end at the goal |
 | 8 | [Missed grasp](#missed-grasp) | after reaching the object the jaws closed on nothing |
 | 9 | [Hesitation](#timeout-hesitation) | time ran out and the arm had been still for the final stretch |
@@ -101,7 +101,7 @@ The object was grasped and then fell once, in the air, away from the goal.
 ### Misplaced { #misplaced }
 
 The object was carried (or pushed, or for `reach` the tip got to the target), but the episode ended with it
-away from the goal. The evidence gives the final distance, e.g. “ending 8.4 cm from the goal”.
+away from the goal. The evidence gives the final distance, e.g. “ending 8.4 cm from the goal”.
 
 - **Typical causes**: letting go too early or in the wrong place; overshooting a push; the cube rolled or tipped
   after release; for `reach`, passing through the target without holding still in it.
@@ -110,7 +110,9 @@ away from the goal. The evidence gives the final distance, e.g. “ending 8.4 cm
 
 ### Not released { #not-released }
 
-The object got to the goal, or was carried there, but the gripper was still closed on it when time ran out.
+The object got to the goal (for `pick_place` and `stack`, the stage before `release`; otherwise within the
+box, the goal circle or the stacking tolerance), but the gripper was still closed on it when time ran out. An
+object still held far from the goal is [misplaced](#misplaced) instead.
 
 - **Typical causes**: the policy learned to carry but not to open (too few frames of the release in the data);
   a gripper action that never reaches “open” because of normalisation.
@@ -128,9 +130,9 @@ The object got to the goal, or was carried there, but the gripper was still clos
 
 ### Collision { #collision }
 
-`obstacle_place`: the arm or the carried cube touched the wall for at least three control steps (0.1 s at
-30 fps). A single-step graze is contact noise and does not count. Contact forces on the table and the cube are
-not used: an ordinary firm grip already pushes about 150 N, so force alone cannot tell a grip from a crash.
+`obstacle_place`: the arm or the carried cube touched the wall for at least three control steps (0.1 s at
+30 fps). A single-step graze is contact noise and does not count. Contact forces on the table and the cube are
+not used: an ordinary firm grip already pushes about 150 N, so force alone cannot tell a grip from a crash.
 
 - **Typical causes**: a straight-line path through the wall; cutting the corner around it.
 - **Fixes**: demonstrations that go around with clearance on both sides; check the policy sees the wall.
@@ -138,7 +140,7 @@ not used: an ordinary firm grip already pushes about 150 N, so force alone canno
 ### Hesitation { #timeout-hesitation }
 
 Time ran out and, for the final stretch (the last quarter of the episode, and at least one second), no joint's
-half-second average moved more than 3° and the gripper stayed put. The policy stopped deciding: it hovers over
+half-second average moved by 3° or more, and neither did the gripper's. The policy stopped deciding: it hovers over
 the cube, or never starts.
 
 - **Typical causes**: the observation looks unlike anything in training, so the policy outputs “stay here”;
@@ -149,7 +151,7 @@ the cube, or never starts.
 ### Jitter { #jitter }
 
 The arm shook: the root-mean-square joint jerk (how fast the acceleration changes) was at least
-40,000 deg/s³. Smooth expert motions measure below about 15,000; a policy that alternates its targets every step
+40,000 deg/s³. Smooth expert motions measure below about 15,000; a policy that alternates its targets every step
 measures around 110,000. This rule is skipped in `action_noise` suites, because the injected noise alone gives
 every policy, even a successful expert, about 50,000.
 
@@ -171,7 +173,7 @@ before it could be carried, or (`pick_lift`) it was lifted but could not be kept
 
 Run with videos on, the grader films every episode from the `front` camera and keeps the failures and about one
 success in ten (the same ones on every run, whatever the number of workers). Each kept episode has an MP4, a GIF
-thumbnail that plays once in under five seconds and stops on the outcome, and a still poster frame; the report's
+thumbnail that plays once in at most 4.8 seconds and stops on the outcome, and a still poster frame; the report's
 failure gallery shows them next to the category and its evidence.
 
 ```python
