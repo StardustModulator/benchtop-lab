@@ -14,7 +14,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | Percent complete | 38.6% |
 | Estimated sessions remaining | 43 |
 | Estimated build time remaining | ~9 five-hour usage windows (43 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.8 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S26 merge (PR #TBD), rebase-merged by `land-pr.sh` once CI is green; before it the S19 merge (PR #32, `5ac0e22`), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Last green `main` commit | S26 merge (PR #35), rebase-merged by `land-pr.sh` once CI is green; before it the S19 merge (PR #32, `5ac0e22`), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -213,7 +213,7 @@ Template for each entry (newest first):
 
 ### S26 · LeRobot checkpoint adapter — DONE
 - Date (IST): 2026-12-02 16:16–20:11 (lane 1, Claude Code: implementation, review and fixes; cut off while the first gate ran); 20:11– (lane 1, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered 033 -> 034, full gate green, landed).
-- Branch / PR: `session/S26-checkpoint-adapter`, PR opened with `gh pr create` and rebase-merged by `land-pr.sh` once CI is green (PR #TBD).
+- Branch / PR: `session/S26-checkpoint-adapter`, PR opened with `gh pr create` and rebase-merged by `land-pr.sh` once CI is green (PR #35).
 - Done:
   - **`benchtop_core.compat.load_policy(path, device="cpu", *, rename_map=None, threads=1) -> LoadedPolicy`** (ADR-034). Loads a `pretrained_model/` folder (or a checkpoint folder holding one, or a Hub id) like `lerobot-eval`: registers LeRobot's policy types and `lerobot_policy_*` plugins (a spawned worker knows none otherwise; regression-tested in a fresh process), `from_pretrained`, the saved pre/post-processors with a device override, `select_action` under `inference_mode`, `PolicyOutput` or tensor through `policy_output_to_transition`, a `(1, T, 6)` chunk queued step by step, `bind_relative_anchor`. `LoadedPolicy.reset(seed)` seeds torch per episode (Diffusion draws noise from it); `act(observation, task="")`. One torch thread per worker by default. LeRobot's stdout print while loading is swallowed. Also `read_policy_card(path) -> PolicyCard` (inputs and action shape, no weights), `resolve_device` (`auto`/`cpu`/`cuda[:N]`/`mps`, refuses what the machine lacks) and the `STATE_KEY` / `ENV_STATE_KEY` / `IMAGE_PREFIX` constants.
   - **`benchtop_grade.checkpoint_adapter.LeRobotCheckpointAdapter(path, *, policy_inputs, image_size=None, rename_map=None, device="cpu", ref=None, threads=1)`** and `.for_rubric(path, rubric, **options)`. Reads the card in the parent and checks it against the rubric before any worker starts; `bind` checks the worker's environment renders what the policy reads, then loads the weights; only granted inputs reach the policy (the instruction only with `language`). Policy errors fail one episode (`act_failed`); load, device and rubric errors stop the suite. A GPU runs with one worker. A checkpoint outside the working directory needs an explicit `ref`. Re-exported from `benchtop_grade.adapters`.
