@@ -12,7 +12,8 @@ A checkpoint is a JSON line for the plan and then one JSON line per finished epi
 summary checks its counts against the episodes. Stopping early leaves the file consistent: a later call
 with the same plan skips the seeds that are already in it.
 
-GPU policies and batched vector environments are S26. This runner is the CPU path.
+A checkpoint on a GPU (`LeRobotCheckpointAdapter(device=...)`) runs with one worker, in this process
+(ADR-033); stepping a batch of environments per GPU call is a follow-up.
 """
 
 from __future__ import annotations
