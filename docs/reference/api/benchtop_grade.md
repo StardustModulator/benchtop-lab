@@ -34,3 +34,39 @@ description: API reference for the benchtop_grade package.
 ::: benchtop_grade.examples
     options:
       heading_level: 3
+
+## Errors
+
+::: benchtop_grade.errors
+    options:
+      heading_level: 3
+
+## Policy adapters
+
+::: benchtop_grade.adapters
+    options:
+      heading_level: 3
+
+## Episodes
+
+::: benchtop_grade.episode
+    options:
+      heading_level: 3
+
+## Checkpoints
+
+::: benchtop_grade.checkpoint
+    options:
+      heading_level: 3
+
+## Progress
+
+::: benchtop_grade.progress
+    options:
+      heading_level: 3
+
+## Suite runner
+
+::: benchtop_grade.runner
+    options:
+      heading_level: 3
