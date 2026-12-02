@@ -1254,7 +1254,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     recorded task's in-distribution sector from the recording log.
   - **D11 test**: a 3×3 grid (like the real-evaluation mat); every row, column and cell is tested with an exact
     binomial lower tail against an even spread weighted by area, at 0.01 for the whole grid (Bonferroni over the
-    15 parts), so a missing third is found from 18 episodes and a single empty cell from about 62. Objects whose
+    15 parts), so a missing third is found from 19 episodes and a single empty cell from 63. Objects whose
     start varies by less than 5 mm are fixtures unless every object does, which is the same-place warning.
   - **Annotations**: `EpisodeAnnotation.start_positions` and `DatasetAnnotations.workspace` are optional fields
     added to schema version 1 (files without them read as before; ADR-021's note allowed this).

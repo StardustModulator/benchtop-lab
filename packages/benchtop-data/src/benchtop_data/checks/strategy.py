@@ -41,6 +41,7 @@ __all__ = ["StrategyCheck", "StrategyGroups", "strategy_groups"]
 
 type FloatArray = npt.NDArray[np.float64]
 
+_SAME: Final = 1e-9
 _ORDINALS: Final = ("first", "second", "third", "fourth", "fifth")
 
 
@@ -55,7 +56,7 @@ class StrategyGroups:
             first to last pose), in the units compared (degrees for the SO-101; otherwise
             fractions of the arm joints' median range).
         distances: DTW distance between every pair of episodes.
-        scale: The typical distance from an episode to its nearest neighbour (the median).
+        scale: The typical distance from an episode to its nearest different neighbour (the median).
         groups: The episodes split at the separation threshold.
         strategies: Group numbers large enough to count as strategies, largest first.
         names: Name of each arm joint compared.
@@ -133,7 +134,7 @@ def strategy_groups(dataset: DoctorDataset, settings: StrategyConfig) -> Strateg
         return None
     trajectories = np.stack(paths)
     distances = dtw_distances(trajectories, band=round(settings.band * (settings.points - 1)))
-    scale = float(np.median(nearest_neighbour_distances(distances)))
+    scale = _spacing(distances)
     floor = settings.min_gap_deg if scale_by is None else settings.relative_min_gap
     groups = groups_at(
         minimum_spanning_tree(distances), len(picked), threshold=max(settings.separation * scale, floor)
@@ -151,6 +152,18 @@ def strategy_groups(dataset: DoctorDataset, settings: StrategyConfig) -> Strateg
         names=tuple(components.names[c] for c in columns),
         so101=scale_by is None,
     )
+
+
+def _spacing(distances: FloatArray) -> float:
+    """The typical distance from an episode to its nearest *different* neighbour (the median).
+
+    Exact duplicates (distance 0) are ignored, so a dataset where every episode was saved twice is judged like
+    the same dataset saved once; only when every episode is identical is the spacing 0.
+    """
+    apart = np.where(distances > _SAME, distances, np.inf)
+    nearest = nearest_neighbour_distances(apart)
+    nearest = nearest[np.isfinite(nearest)]
+    return float(np.median(nearest)) if len(nearest) else 0.0
 
 
 def _feature(dataset: DoctorDataset) -> str | None:
@@ -188,13 +201,15 @@ class StrategyCheck(Check):
         if feature is None:
             return f"the dataset has neither a usable {ACTION} nor {STATE} (see D1)"
         components = layout(dataset, feature)
-        if components is not None and not components.arm:
+        if components is None:  # pragma: no cover - _feature only returns features with a layout
+            return f"{feature} is not a flat vector (see D1)"
+        if not components.arm:
             return f"{feature} has no arm joints"
         usable = sum(
             1
             for episode in dataset.episodes
             if (values := episode.get(feature)) is not None
-            and int(np.isfinite(values).all(axis=1).sum()) >= settings.min_frames
+            and int(np.isfinite(values[:, list(components.arm)]).all(axis=1).sum()) >= settings.min_frames
         )
         if usable < settings.min_episodes:
             return (
@@ -227,7 +242,7 @@ class StrategyCheck(Check):
                 if rest
                 else ""
             )
-            + f". The closest episodes of different groups are {number(gap / max(result.scale, 1e-12), 1)} "
+            + f". The closest episodes of different groups are {number(gap / result.scale, 1)} "
             f"times further apart than neighbouring episodes usually are ({self._amount(gap, result.so101)}"
             f"{unit} per point against {self._amount(result.scale, result.so101)}{unit}). "
             + " ".join(
@@ -239,7 +254,7 @@ class StrategyCheck(Check):
             f"{self._amount(difference, result.so101)}{unit}. A policy that represents one way of acting "
             "may average the strategies into a path that follows neither."
         )
-        minority = sorted(e for k in range(1, count) for e in result.members(k))
+        minority = sorted(set(result.episodes) - set(result.members(0)))  # other strategies and odd episodes
         fix = (
             f"watch the typical episodes ({_and(str(result.episodes[m]) for m in medoids)}). If only one "
             "strategy is intended, re-record or delete the others; to keep only the largest group: "
@@ -247,6 +262,12 @@ class StrategyCheck(Check):
             "round an obstacle either way, say), keep them, record enough of each, and train a policy that "
             "can represent several modes, such as Diffusion Policy or ACT with its variational encoder. "
             "Groups can also come from objects placed in a few separate spots (see D11)."
+            + (
+                f" D10 compared {compared} of the {len(dataset.episodes)} episodes "
+                "(`strategy.max_episodes`), so the others are not named; raise it to judge them all."
+                if compared < len(dataset.episodes) and compared >= config.strategy.max_episodes
+                else ""
+            )
         )
         return [
             self.finding(

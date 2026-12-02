@@ -250,7 +250,7 @@
         },
         "significance": {
           "default": 0.01,
-          "description": "A grid cell is under-covered when an even spread over the area would put so few starts in it with less than this probability, for the grid as a whole.",
+          "description": "A row, column or cell of the grid is under-covered when an even spread over the area would put so few starts in it with less than this probability, for the grid as a whole.",
           "exclusiveMaximum": 1,
           "exclusiveMinimum": 0,
           "title": "Significance",
@@ -1120,7 +1120,7 @@
           "type": "array"
         },
         "yaw_deg": {
-          "description": "`(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-180, 180]`; the grid's columns split it.",
+          "description": "`(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-360, 360]` and at most a full turn apart (`(150, 210)` is the band either side of `-x`); the grid's columns split it.",
           "maxItems": 2,
           "minItems": 2,
           "prefixItems": [
@@ -1349,7 +1349,7 @@
         },
         "min_gap_deg": {
           "default": 5.0,
-          "description": "...and longer than this many degrees (DTW distance per point), so that tiny, harmless differences between near-identical episodes never count.",
+          "description": "…and longer than this many degrees (DTW distance per point), so that tiny, harmless differences between near-identical episodes never count.",
           "exclusiveMinimum": 0,
           "title": "Min Gap Deg",
           "type": "number"
@@ -1364,14 +1364,14 @@
         },
         "min_group": {
           "default": 3,
-          "description": "Fewest episodes a strategy needs (smaller groups are odd episodes, not strategies)...",
+          "description": "Fewest episodes a strategy needs (smaller groups are odd episodes, not strategies)…",
           "minimum": 2,
           "title": "Min Group",
           "type": "integer"
         },
         "min_group_fraction": {
           "default": 0.1,
-          "description": "...and the smallest share of the episodes it needs.",
+          "description": "…and the smallest share of the episodes it needs.",
           "exclusiveMinimum": 0,
           "maximum": 0.5,
           "title": "Min Group Fraction",

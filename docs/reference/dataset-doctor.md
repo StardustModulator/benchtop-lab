@@ -323,15 +323,16 @@ It compares the arm joints of the commanded action (the state when there is no a
    allowing shifts of up to `strategy.band` = 10% of the episode. The distance is the summed gap between
    matched points divided by 64: in degrees, roughly how far apart the paths bend at a typical moment.
 4. **Look for a gap.** Each episode's distance to its nearest neighbour gives the typical spacing (the median).
-   Episodes are linked when their distance is at most `strategy.separation` = 2.5 times that spacing, and at
-   least `strategy.min_gap_deg` = 5° (other robots, whose arm joints are first divided by their median range:
-   `strategy.relative_min_gap` = 5% of it). Groups that no link joins are separate strategies when each has at
+   Episodes are linked when their distance is at most the larger of `strategy.separation` = 2.5 times that
+   spacing and `strategy.min_gap_deg` = 5° (other robots, whose arm joints are first divided by their median
+   range: `strategy.relative_min_gap` = 5% of it), so tiny differences between near-identical episodes never
+   count. Exact duplicates are left out of the spacing. Groups that no link joins are separate strategies when each has at
    least `strategy.min_group` = 3 episodes and `strategy.min_group_fraction` = 10% of them; smaller groups are odd
    episodes, which D3, D4 and D7 judge.
 
 D10 needs `strategy.min_episodes` = 6 such episodes, and compares at most `strategy.max_episodes` = 500, spread
-evenly over a larger dataset (the work grows with the square of the number of episodes; 500 take about four
-seconds). Here every other episode of the synthetic dataset swings 60° to the left on its way to the object and
+evenly over a larger dataset (the work grows with the square of the number of episodes; 500 take about
+4 s). Here every other episode of the synthetic dataset swings 60° to the left on its way to the object and
 the rest 60° to the right:
 
 ```pycon
@@ -380,7 +381,7 @@ position at the start of every episode from one of two places:
 
 The area is a rectangle (`x` and `y` ranges) or a sector (`{"kind": "sector", "radius": [0.17, 0.27],
 "yaw_deg": [-45, 45]}`, directions counter-clockwise from `+x` around an optional `origin`), the shape of every
-simulated task's workspace. The configuration's `coverage.area` = `None` (unset) can name an area too; when set,
+simulated task's workspace. The configuration's `coverage.area` (unset by default) can name an area too; when set,
 it overrides the file's workspace and applies to simulated positions as well
 (`DoctorConfig.model_validate({"coverage": {"area": {"kind": "sector", ...}}})`). A grid of
 `coverage.rows` = 3 by `coverage.cols` = 3 cells splits the first coordinate (`x`, or the radius) into rows and
@@ -389,9 +390,9 @@ the second (`y`, or the direction) into columns, like the 3×3 zones of the real
 If the starts were spread evenly over the area, each cell, row and column would hold a share of them in
 proportion to its area (a sector's outer rings are larger). D11 flags a row, column or cell that holds so few
 that an even spread would do so with probability below `coverage.significance` = 0.01 for the whole grid (an
-exact binomial test, divided among the 15 parts tested). A missing third of the area is found from about 18
-episodes on; a single empty cell of nine needs about 60, because with fewer it could be chance. Starts up to
-`coverage.margin_m` = 0.01 m outside the area count in the nearest cell. Here the cube is never put on the
+exact binomial test, divided among the 15 parts tested). A missing third of the area is found from 19
+episodes on; a single empty cell of nine needs 63, because with fewer it could be chance. Starts up to
+`coverage.margin_m` = 0.01 m outside the area count in the nearest cell. Here the cube is never put on the
 left third of the mat:
 
 ```pycon
@@ -412,7 +413,7 @@ The cube never starts in part of the workspace
 
 | Finding | Severity | How it is recognised |
 | --- | --- | --- |
-| Every episode starts with the objects in the same place | warning (dataset-wide) | Every object's start position has a standard deviation across episodes below `coverage.same_place_m` = 0.005 m (5 mm) along both axes. An object that never moves while another does is a fixture, and is left out |
+| Every episode starts with the objects in the same place | warning (dataset-wide) | Every object's start position has a standard deviation across episodes below `coverage.same_place_m` = 0.005 m (5 mm) along both axes. An object that never moves while another does is a fixture, and is left out |
 | The *object* never (or rarely) starts in part of the workspace | warning (dataset-wide) | A row, column or cell of the declared area holds improbably few starts, as above; the detail lists them with the counts an even spread would give |
 | The *object* starts outside the workspace | warning, naming the episodes | A start more than the margin outside the declared area: a wrong frame, centimetres instead of metres, or an area drawn too small |
 | Where the *object* starts | info | Without a declared area, the rectangle the starts span and how many of its cells they fall in. It cannot show that part of the intended area is missing |

@@ -63,14 +63,18 @@ def test_thresholds_and_weights_on_the_page_match_the_code() -> None:
         for group in type(config).model_fields
         for name in type(getattr(config, group)).model_fields
     }
-    documented = {(group, name) for group, name, _, _ in stated} | {(group, name) for group, name, _ in named}
+    unset = set(re.findall(r"`(\w+)\.(\w+)` \(unset by default\)", text))
+    assert all(fields.get(key, 0) is None for key in unset), "'unset by default' only for None defaults"
+    documented = (
+        {(group, name) for group, name, _, _ in stated} | {(group, name) for group, name, _ in named} | unset
+    )
     assert documented == set(fields), "every threshold is documented, and only real ones"
     for group, name, value, percent in stated:
         number = float(value.replace("\N{MINUS SIGN}", "-")) / (100 if percent else 1)
         assert fields[group, name] == pytest.approx(number), f"{group}.{name}"
     for group, name, value in named:
         default = fields[group, name]
-        shown = ", ".join(default) if isinstance(default, tuple) else "None" if default is None else default
+        shown = ", ".join(default) if isinstance(default, tuple) else default
         assert shown == value, f"{group}.{name}"
     weights = {check.id: check.weight for check in REGISTRY}
     by_weight: dict[int, list[str]] = {}

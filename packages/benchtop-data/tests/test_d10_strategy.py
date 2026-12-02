@@ -10,6 +10,7 @@ import pytest
 
 from benchtop_core.compat import FeatureSpec
 from benchtop_data import DoctorConfig, DoctorDataset, Finding, Severity, run_checks
+from benchtop_data.checks._text import number
 from benchtop_data.checks.strategy import strategy_groups
 from benchtop_data.config import StrategyConfig
 from benchtop_data.synthetic import replace_episode, synthetic_dataset
@@ -209,3 +210,55 @@ def test_false_alarms_are_rare_on_clean_data_and_two_routes_are_found() -> None:
     assert alarms == 0
     found = sum(bool(_findings(_either_side(20, seed=seed))) for seed in range(100))
     assert found == 100
+
+
+def test_odd_episodes_beside_two_strategies_are_named_and_deleted_too() -> None:
+    """Review S33: episodes in no strategy group are outside the largest group as well."""
+    swings = {i: 60.0 if i % 2 else -60.0 for i in range(20)} | {4: 150.0, 6: 150.0}
+    (finding,) = _findings(synthetic_dataset(20, seed=0, detours=swings))
+    assert "(2 more episodes fit none of them)" in finding.detail
+    assert "groups of 10 and 8 episodes" in finding.detail  # the odd route is now the largest
+    assert finding.episodes == tuple(range(0, 20, 2))  # the even route and the two odd episodes 4 and 6
+    assert '"[0, 2, 4, 6, 8, 10, 12, 14, 16, 18]"' in finding.fix
+
+
+def test_duplicated_episodes_do_not_hide_strategies() -> None:
+    """Review S33: with every episode saved twice the nearest neighbour is a copy; copies are ignored."""
+    dataset = _either_side()
+    doubled = tuple(replace(e, index=i) for i, e in enumerate(dataset.episodes + dataset.episodes))
+    (finding,) = _findings(replace(dataset, episodes=doubled, declared_episodes=40))
+    assert "groups of 20 and 20 episodes" in finding.detail
+
+
+def test_the_numbers_in_the_detail_are_the_comparison() -> None:
+    dataset = _either_side()
+    result = strategy_groups(dataset, StrategyConfig())
+    assert result is not None
+    (finding,) = _findings(dataset)
+    gap = result.gap()
+    assert f"are {number(gap / result.scale, 1)} times further apart" in finding.detail
+    assert f"({number(gap, 1)}° per point against {number(result.scale, 1)}°)" in finding.detail
+    first, second = result.medoid(0), result.medoid(1)
+    widest = np.abs(result.trajectories[first] - result.trajectories[second]).max(axis=0)
+    assert (
+        f"bend apart most in shoulder_pan.pos, by up to {number(float(widest.max()), 1)}°" in finding.detail
+    )
+    assert int(np.argmax(widest)) == 0
+    assert f"(typical episode {result.episodes[first]}) is episodes" in finding.detail
+
+
+def test_a_missing_gripper_does_not_stop_the_comparison() -> None:
+    """Review S33: only the arm joints need finite frames, in the skip rule as in the comparison."""
+    dataset = _either_side()
+    for i in range(20):
+        action = dataset.episodes[i].values[ACTION].copy()
+        action[:, 5] = np.nan
+        dataset = replace_episode(dataset, i, action=action)
+    (finding,) = _findings(dataset)
+    assert finding.title == "Episodes follow 2 different strategies"
+
+
+def test_a_sampled_dataset_says_who_was_not_judged() -> None:
+    (finding,) = _findings(_either_side(30), DoctorConfig(strategy=StrategyConfig(max_episodes=10)))
+    assert "D10 compared 10 of the 30 episodes (`strategy.max_episodes`)" in finding.fix
+    assert "D10 compared" not in _findings(_either_side())[0].fix
