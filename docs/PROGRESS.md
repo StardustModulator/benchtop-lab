@@ -212,7 +212,7 @@ Template for each entry (newest first):
 
 ### S27 · Taxonomy, stage funnel, video capture — DONE
 - Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11– (lane 2, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered to ADR-034, gate, landing).
-- Branch / PR: `session/S27-taxonomy-video`, PR opened with `gh pr create` and rebase-merged by `land-pr.sh` once CI is green.
+- Branch / PR: `session/S27-taxonomy-video` → PR #36, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Failure classifier (ADR-034).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
     (furthest stage, measured joints, cumulative drops and obstacle contacts, final metrics; no images) from
