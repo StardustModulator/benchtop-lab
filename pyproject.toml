@@ -16,7 +16,10 @@ dev = [
     # Apache-2.0. `lerobot-train` needs it (LeRobot's `training` extra); the S21 slow test trains ACT for 10 steps
     # on a `benchtop demo` dataset. Torch already comes with LeRobot, so this adds only accelerate itself.
     "accelerate>=1.14,<2",
+    # Apache-2.0. LeRobot's Diffusion policy needs it (the `diffusion` extra); S26's slow tests run a tiny Diffusion
+    # checkpoint end to end. It pins huggingface-hub below 2, so the workspace lock holds hub 1.x (ADR-033).
     "benchtop-sim[mink]",
+    "diffusers>=0.38,<0.40",
     "git-cliff>=2.14",
     "hypothesis>=6.100",
     "import-linter>=2.1",
