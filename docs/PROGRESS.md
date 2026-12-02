@@ -9,7 +9,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S19** (PARTIAL: landing only, run `land-pr.sh` for PR #32), then **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
 | Sessions done | 26 / 70 (S01–S19, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
 | Percent complete | 37.1% |
 | Estimated sessions remaining | 44 |
@@ -199,11 +199,11 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S19 · `pick_place`, `sort`, `stack` experts — PARTIAL (landing only)
+### S19 · `pick_place`, `sort`, `stack` experts — DONE
 - Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
-- Branch / PR: `session/S19-place-experts` → PR #32, to be rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Branch / PR: `session/S19-place-experts` → PR #32, rebase-merged by `land-pr.sh` once CI was green (ADR-008).
   Built on S18 (`9dc3bb0`), rebased onto S21 (`7508f19`), S16 (`a6657ed`) and S25 (`efad083`): S21, S16 and S25 took ADR-030 to
-  ADR-033, so this is ADR-033.
+  ADR-032, so this is ADR-033.
 - Done:
   - `benchtop_sim.experts.CarryExpert`: one open-loop script (approach, descend, close, lift, carry, lower,
     release, retreat, hold) planned at `reset` from a `CarryPlan` (pick point, grasp heading, release point,
@@ -249,12 +249,9 @@ Template for each entry (newest first):
   (`push` `[18, 16, 10]` on GitHub's runners, `[18, 16, 12]` locally). This resume wrote a fix
   (`LADDER_DRIFT_SEEDS = 2`, bands kept), but S25 landed the same fix first, so S19 dropped its commit on
   rebase and takes S25's.
-- Blockers: none. PARTIAL, resume from: **landing**. All Tasks and Acceptance are met and the full gate is
-  green on the rebased head; the run hit the runner's wall-clock cap before `land-pr.sh`. The head is pushed
-  as `wip/S19-place-experts-rebased-s25` (origin's `session/S19-place-experts` is the pre-rebase copy; only
-  `land-pr.sh` may force-push it). Resume: check out that tip, flip this heading to DONE and the Next-session
-  row (the counts already assume S19 done: 26/70, 37.1%, M3 4/6), re-gate only if `main` moved, then run
-  `land-pr.sh` (PR #32).
+- Blockers: none. Landed by the fourth runner attempt: the head re-gated green after the S25 rebase
+  (`5a2e056`, `main` unchanged since) was checked out from `wip/S19-place-experts-rebased-s25` and landed with
+  `land-pr.sh`.
 - Notes for next session:
   - S20 can subclass `CarryExpert` for `obstacle_place` by overriding `script` (it needs extra waypoints
     around the wall); `ObstacleOracle` turns the jaws round when the grasp pose self-collides, which an expert
