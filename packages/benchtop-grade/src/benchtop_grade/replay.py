@@ -153,7 +153,12 @@ class ReplayAdapter(PolicyAdapter):
         ref = state.get("ref")
         pad = state.get("pad")
         episodes = state.get("episodes")
-        if not isinstance(ref, str) or pad not in ("hold", "error") or not isinstance(episodes, dict):
+        if (
+            not isinstance(ref, str)
+            or pad not in ("hold", "error")
+            or not isinstance(episodes, dict)
+            or not all(_is_recording(seed, actions) for seed, actions in episodes.items())
+        ):
             # Playing a default here would grade the wrong policy without saying so.
             raise SuiteRunnerError(
                 "A ReplayAdapter arrived in a worker in a state it cannot play.",
@@ -166,6 +171,21 @@ class ReplayAdapter(PolicyAdapter):
         self._episodes = episodes
         self._actions = None
         self._index = 0
+
+
+def _is_recording(seed: object, actions: object) -> bool:
+    """Whether a pickled entry is what `_recordings` stores: a seed and a finite `(T, 6)` float32 array."""
+    return (
+        isinstance(seed, int)
+        and not isinstance(seed, bool)
+        and seed >= 0
+        and isinstance(actions, np.ndarray)
+        and actions.dtype == np.float32
+        and actions.ndim == 2  # noqa: PLR2004  (steps × joints)
+        and actions.shape[0] > 0
+        and actions.shape[1] == NUM_JOINTS
+        and bool(np.all(np.isfinite(actions)))
+    )
 
 
 def _recordings(episodes: Mapping[int, npt.ArrayLike]) -> dict[int, npt.NDArray[np.float32]]:
@@ -182,6 +202,8 @@ def _recordings(episodes: Mapping[int, npt.ArrayLike]) -> dict[int, npt.NDArray[
     stored: dict[int, npt.NDArray[np.float32]] = {}
     for raw_seed, actions in episodes.items():
         seed: object = raw_seed
+        if isinstance(seed, np.integer):
+            seed = int(seed)  # numpy integer keys, as np.load or np.arange produce
         if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
             raise SuiteRunnerError(
                 f"Replay seeds must be integers >= 0, got {seed!r}.",
@@ -286,7 +308,7 @@ def _read_directory(path: Path) -> dict[int, npt.NDArray[np.float32]]:
 
 def _seed_key(text: str, where: Path) -> int:
     """A file key or stem that is exactly the decimal spelling of a seed (`"0"`, not `"00"` or `"-1"`)."""
-    if not text.isdigit() or text != str(int(text)):
+    if not (text.isascii() and text.isdecimal()) or text != str(int(text)):
         raise SuiteRunnerError(
             f"Replay name {text!r} in {where} is not a seed.",
             cause="A recording is named with the episode seed: the key '0' in an archive, or the file 0.npy.",

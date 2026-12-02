@@ -136,9 +136,15 @@ class PolicyAdapter(ABC):
     def reset(self, obs: Mapping[str, object], info: Mapping[str, object]) -> None:
         """Start one episode from the observation `env.reset` returned.
 
+        Clear every piece of per-episode state here. One adapter serves every episode a worker runs, so
+        state left over from the previous episode would make results depend on the worker count.
+
         Args:
             obs: The first observation.
             info: The reset info dict, plus `seed` (the episode seed the runner asked for).
+
+        Raises:
+            PolicyActError: If the policy cannot start this episode. The runner records it as a failure.
         """
 
     @abstractmethod
@@ -153,7 +159,9 @@ class PolicyAdapter(ABC):
             Six absolute joint targets.
 
         Raises:
-            PolicyActError: If the policy cannot act. The runner records the episode as a failure.
+            PolicyActError: If the policy cannot act. The runner records the episode as a failure and the
+                other seeds still run. Any other exception stops the whole suite (ADR-032), so an
+                implementation wraps its own policy's errors, for example with `act_failed(exc)`.
         """
 
     def close(self) -> None:

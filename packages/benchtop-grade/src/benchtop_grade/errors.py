@@ -46,8 +46,8 @@ class PolicyActError(BenchtopError):
 class SuiteRunnerError(BenchtopError):
     """A suite cannot start, continue or resume.
 
-    No new episode is recorded for the call that raises this. Episodes already written to a checkpoint
-    stay there and a later call can resume them.
+    The episode in progress when this is raised is not recorded. Episodes that finished before it (in
+    this call or an earlier one) stay in the checkpoint, and a later call with the same path resumes them.
     """
 
     def __reduce__(self) -> tuple[Callable[..., BenchtopError], tuple[type[BenchtopError], str, str, str]]:

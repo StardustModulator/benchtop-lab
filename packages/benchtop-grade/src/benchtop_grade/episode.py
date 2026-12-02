@@ -21,7 +21,7 @@ from pydantic import ValidationError
 from benchtop_core.stats import wilson_interval
 from benchtop_grade.adapters import PolicyAdapter, as_action
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
-from benchtop_grade.models import EpisodeMetrics, EpisodeRecord, Region, StageCount, SuiteResult
+from benchtop_grade.models import TASK_NAMES, EpisodeMetrics, EpisodeRecord, Region, StageCount, SuiteResult
 from benchtop_sim.env import BenchtopEnv, EnvConfig
 from benchtop_sim.perturbations import PerturbationSpec as SimPerturbationSpec
 from benchtop_sim.route import route_name
@@ -148,7 +148,7 @@ def resolved_config(base: EnvConfig, *, region: str, task: str, environment_stat
         raise SuiteRunnerError(
             str(exc),
             cause="The suite names a task this version of Benchtop Lab does not have.",
-            fix="Use one of: reach, push, pick_lift, pick_place, sort, stack, obstacle_place.",
+            fix=f"Use one of: {', '.join(TASK_NAMES)}.",
         ) from exc
     state = True if environment_state else base.environment_state
     # `region` is checked above. replace() still sees a plain str.
@@ -216,7 +216,7 @@ def run_episode(env: BenchtopEnv, adapter: PolicyAdapter, seed: int, stages: Seq
         raise SuiteRunnerError(
             f"Could not reset seed {seed}: {exc}.",
             cause="The seed is out of range or the environment is closed.",
-            fix="Use a seed in [0, 2**63 − 1] and build a new environment if this one was closed.",
+            fix="Use a seed in [0, 2**63 - 1] and build a new environment if this one was closed.",
         ) from exc
     step_info = _with_seed(info, seed)
     try:
@@ -482,6 +482,11 @@ def _with_seed(info: Mapping[str, object], seed: int) -> dict[str, object]:
 
 
 def check_salt(exam_salt: object) -> None:
+    """Refuse an exam salt `results.json` cannot store: it must be a trimmed, non-empty string of ≤ 200 chars.
+
+    Raises:
+        SuiteRunnerError: If the salt is not such a string.
+    """
     if not isinstance(exam_salt, str) or not exam_salt.strip() or exam_salt != exam_salt.strip():
         raise SuiteRunnerError(
             f"exam_salt must be a non-empty string, got {exam_salt!r}.",

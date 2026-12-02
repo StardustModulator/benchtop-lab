@@ -121,9 +121,21 @@ def make_console(
     )
 
 
+def count(number: int, noun: str) -> str:
+    """`number` and `noun`, joined by a non-breaking space, plural unless `number` is 1.
+
+    Examples:
+        >>> count(1, "worker") == "1\u00a0worker"
+        True
+        >>> count(3, "seed") == "3\u00a0seeds"
+        True
+    """
+    return f"{number}{_NBSP}{noun}{'' if number == 1 else 's'}"
+
+
 def format_start(*, suite_id: str, task: str, episodes: int, workers: int) -> str:
     """One line that says which suite is about to run, for pipes and log files."""
-    return f"•  {suite_id}  {task}  {episodes}{_NBSP}episodes  {workers}{_NBSP}workers"
+    return f"•  {suite_id}  {task}  {count(episodes, 'episode')}  {count(workers, 'worker')}"
 
 
 def format_episode(record: EpisodeRecord) -> tuple[str, str]:
@@ -137,7 +149,7 @@ def format_episode(record: EpisodeRecord) -> tuple[str, str]:
     else:
         mark, style, word = "✕", "error", "failed"
     stage = record.stage_reached if record.stage_reached is not None else "no stage"
-    text = f"{mark}  seed {record.seed}  {word}  stage {stage}  {record.steps}{_NBSP}steps"
+    text = f"{mark}  seed {record.seed}  {word}  stage {stage}  {count(record.steps, 'step')}"
     return text, style
 
 
@@ -173,7 +185,7 @@ def format_stopped(checkpoint: Path | None, *, finished: int, remaining: int) ->
     Returns:
         A warning line. It names the checkpoint and says a rerun skips finished seeds.
     """
-    counts = f"Stopped after {finished}{_NBSP}episodes, {remaining}{_NBSP}seeds left."
+    counts = f"Stopped after {count(finished, 'episode')}, {count(remaining, 'seed')} left."
     if checkpoint is None:
         return (
             f"▲  {counts} Nothing was written to disk. "
@@ -195,7 +207,9 @@ def live_bar(console: Console) -> bool:
         `True` when the console's stream is a TTY that can redraw a line (`TERM` is not `dumb`) and
         colour is not disabled.
     """
-    if console.no_color or console.is_dumb_terminal:  # TERM=dumb cannot redraw a line in place
+    # `is_terminal` is False when FORCE_COLOR=0 asks for plain output on a real terminal; TERM=dumb
+    # cannot redraw a line in place.
+    if console.no_color or not console.is_terminal or console.is_dumb_terminal:
         return False
     isatty = getattr(console.file, "isatty", None)
     try:

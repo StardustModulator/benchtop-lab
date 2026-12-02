@@ -30,8 +30,10 @@ class CallableAdapter(PolicyAdapter):
     """A policy imported as `module:object` (PLAN §7.1).
 
     `object` may be a function `act(obs)` or `act(obs, info)`, or a class with those methods (constructed
-    with no arguments). `reset`, when present, is called the same way. A class may also define `bind(env)`
-    and `close()`.
+    with no arguments). `reset`, when present, is called the same way and must clear all per-episode state:
+    one policy object serves every episode in a worker, so leftover state would make results depend on the
+    worker count. A class may also define `bind(env)` and `close()`. An exception from `reset` or `act`
+    fails that episode only; one from the import, the constructor or `bind` stops the suite.
 
     For a function that already lives in this process, use `from_callable`. That form cannot be sent to
     worker processes; pass the import path when `workers` is greater than 1.
@@ -104,7 +106,16 @@ class CallableAdapter(PolicyAdapter):
             self._policy = _import_target(target)
         user_bind = getattr(self._policy, "bind", None)
         if callable(user_bind):
-            user_bind(env)
+            try:
+                user_bind(env)
+            except SuiteRunnerError:
+                raise
+            except Exception as exc:
+                raise SuiteRunnerError(
+                    f"The policy's bind(env) raised {type(exc).__name__}: {exc}",
+                    cause="The policy could not set itself up for this environment.",
+                    fix="Fix the policy's bind() and rerun; it runs once per worker before any episode.",
+                ) from exc
 
     def reset(self, obs: Mapping[str, object], info: Mapping[str, object]) -> None:
         """Call the policy's `reset` if it has one."""
@@ -199,6 +210,12 @@ def _import_target(target: str) -> object:
             cause="The module is not installed, or the name is misspelled.",
             fix=f'Check it with: python -c "import {module_name}".',
         ) from exc
+    except Exception as exc:  # SyntaxError, or anything the module raises while it is imported
+        raise SuiteRunnerError(
+            f"Importing {module_name} raised {type(exc).__name__}: {exc}",
+            cause="The module has an error that runs at import time.",
+            fix=f'See the traceback with: python -c "import {module_name}".',
+        ) from exc
     obj: object = module
     for part in qualname.split("."):
         try:
@@ -219,6 +236,14 @@ def _import_target(target: str) -> object:
                 fix=(
                     "Give the class an __init__ that takes no arguments, "
                     "or pass a function instead of a class."
+                ),
+            ) from exc
+        except Exception as exc:
+            raise SuiteRunnerError(
+                f"Constructing {target} raised {type(exc).__name__}: {exc}",
+                cause="The class's __init__ failed.",
+                fix=(
+                    f'See the traceback with: python -c "from {module_name} import {qualname}; {qualname}()".'
                 ),
             ) from exc
     if not callable(obj) and not callable(getattr(obj, "act", None)):
