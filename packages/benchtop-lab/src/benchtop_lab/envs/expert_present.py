@@ -24,13 +24,16 @@ if TYPE_CHECKING:
 
     from rich.console import Console
 
-    from benchtop_lab.envs.expert_report import ExpertEpisode, ExpertReport
+    from benchtop_lab.envs.expert_report import ExpertEpisode, ExpertReport, MetricSpread
     from benchtop_lab.envs.expert_run import EpisodeVideo
 
-__all__ = ["BALANCE_BAND", "failure_reason", "print_expert_report", "route_balance"]
+__all__ = ["BALANCE_BAND", "BALANCE_EPISODES", "failure_reason", "print_expert_report", "route_balance"]
 
 BALANCE_BAND: Final[tuple[float, float]] = (0.45, 0.55)
 """The share of `left` among the routes taken that counts as balanced (MILESTONES S20)."""
+
+BALANCE_EPISODES: Final = 200
+"""Episodes around the wall the balance verdict needs (MILESTONES S20); fewer get a neutral note."""
 
 _COUNTS: Final = frozenset({"drops", "collisions_with_obstacle", "wrong_object"})
 """Metrics that count events: printed as whole numbers."""
@@ -123,7 +126,7 @@ def print_expert_report(
     look = _Look(console)
     trials = len(report.episodes)
     title = Text("Expert report", style="accent")
-    title.append(f"  {report.task}", style="accent")
+    title.append(f"  {report.task}", style="bold")
     console.print(title)
     spec = Table(box=None, show_header=False, pad_edge=False, padding=(0, 2, 0, 0))
     spec.add_column(style="muted", no_wrap=True)
@@ -180,14 +183,21 @@ def _routes(report: ExpertReport, console: Console, look: _Look) -> None:
         table.add_row(name, look(planned), str(taken[name]), look(_percent(taken[name], total)))
     console.print(Padding(table, (0, 0, 0, 2), expand=False))
     share = route_balance(taken)
+    around = taken["left"] + taken["right"]
     low, high = BALANCE_BAND
     band = f"{100 * low:.0f}\N{EN DASH}{100 * high:.0f}%"
+    observed = f"left is {share:.0%} of the {around} routes taken" if share is not None else ""
     if share is None:
         message, status = "No episode went around the wall.", "warning"
+    elif around < BALANCE_EPISODES:
+        message = (
+            f"Too few episodes to judge the balance: {observed} (target {band} over {BALANCE_EPISODES})."
+        )
+        status = "info"
     elif low <= share <= high:
-        message, status = f"Balanced: left is {share:.0%} of the routes taken (target {band}).", "success"
+        message, status = f"Balanced: {observed} (target {band}).", "success"
     else:
-        message, status = f"Unbalanced: left is {share:.0%} of the routes taken (target {band}).", "warning"
+        message, status = f"Unbalanced: {observed} (target {band}).", "warning"
     off = report.off_route()
     if drawn is not None:
         message += (
@@ -195,7 +205,7 @@ def _routes(report: ExpertReport, console: Console, look: _Look) -> None:
             if not off
             else f" {len(off)} took another route than drawn (seeds {_seeds([e.seed for e in off])})."
         )
-    line = Text(f"{_glyph(look, status)} ", style=status)
+    line = Text(f"{_glyph(look, status)} ", style="muted" if status == "info" else status)
     line.append(look(message))
     console.print(Padding(line, (0, 0, 0, 2), expand=False))
 
@@ -205,9 +215,14 @@ def _metrics(report: ExpertReport, console: Console, look: _Look) -> None:
     if not spreads:
         return
     _heading(console, "Metrics", 'over every episode; names as in info["metrics"]')
+    if console.width < NARROW_COLUMNS:
+        _narrow_metrics(spreads, console, look)
+        return
     table = look.table(
         ("Metric", False), ("Unit", False), ("Median", True), ("90th pct", True), ("Max", True)
     )
+    for column in table.columns[2:]:
+        column.no_wrap = True
     for spread in spreads:
         digits = _digits(spread.name, spread.maximum)
         cells = (look.number(value, digits) for value in (spread.median, spread.p90, spread.maximum))
@@ -216,10 +231,36 @@ def _metrics(report: ExpertReport, console: Console, look: _Look) -> None:
     console.print(Padding(table, (0, 0, 0, 2), expand=False))
 
 
+def _narrow_metrics(spreads: Sequence[MetricSpread], console: Console, look: _Look) -> None:
+    """One block per metric: the name (and unit) on a line, then its three labelled numbers.
+
+    The numbers share one line when it fits and get a line each when it does not, so a number is never
+    cropped or split, however narrow the terminal.
+    """
+    for spread in spreads:
+        digits = _digits(spread.name, spread.maximum)
+        unit = _unit(spread.name)
+        name = Text(spread.name)
+        if unit:
+            name.append(f" ({look(unit)})", style="muted")
+        console.print(Padding(name, (0, 0, 0, 2), expand=False))
+        pairs = []
+        for label, value in (("median", spread.median), ("p90", spread.p90), ("max", spread.maximum)):
+            pair = Text(f"{label} ", style="muted")
+            pair.append(look.number(value, digits))
+            pairs.append(pair)
+        joined = Text("   ").join(pairs)
+        for line in [joined] if joined.cell_len + 4 <= console.width else pairs:
+            console.print(Padding(line, (0, 0, 0, 4), expand=False))
+
+
 def _failures(report: ExpertReport, console: Console, look: _Look) -> None:
     failures = report.failures
-    _heading(console, "Failures", f"{len(failures)} of {len(report.episodes)}" if failures else "none")
+    _heading(console, "Failures", f"{len(failures)} of {len(report.episodes)}" if failures else "")
     if not failures:
+        line = Text(f"{_glyph(look, 'success')} ", style="success")
+        line.append("No failed seeds.")
+        console.print(Padding(line, (0, 0, 0, 2), expand=False))
         return
     narrow = console.width < NARROW_COLUMNS
     if narrow:
