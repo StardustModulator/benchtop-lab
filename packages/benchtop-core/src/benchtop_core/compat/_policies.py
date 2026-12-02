@@ -13,6 +13,8 @@ action chunk when a policy returns several steps at once.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import re
 from collections import deque
 from dataclasses import dataclass
@@ -229,7 +231,10 @@ def load_policy(
         from lerobot.policies.factory import get_policy_class  # noqa: PLC0415  (lazy: imports torch)
         from lerobot.processor import bind_relative_anchor  # noqa: PLC0415  (lazy: imports torch)
 
-        policy = get_policy_class(config.type).from_pretrained(source, config=config)
+        # LeRobot prints "Loading weights from local directory" to stdout; it would break the grader's
+        # progress lines, so it is swallowed here.
+        with contextlib.redirect_stdout(io.StringIO()):
+            policy = get_policy_class(config.type).from_pretrained(source, config=config)
         preprocessor, postprocessor = make_pre_post_processors(
             policy_cfg=config,
             pretrained_path=source,
