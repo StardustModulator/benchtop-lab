@@ -3,6 +3,23 @@
   "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/dataset-annotations.schema.json",
   "$comment": "Generated from benchtop_data.annotations.DatasetAnnotations (schema_version 1). Do not edit: run `uv run python -m benchtop_data.schemas`.",
   "$defs": {
+    "CoverageArea": {
+      "discriminator": {
+        "mapping": {
+          "rectangle": "#/$defs/Rectangle",
+          "sector": "#/$defs/Sector"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Rectangle"
+        },
+        {
+          "$ref": "#/$defs/Sector"
+        }
+      ]
+    },
     "EpisodeAnnotation": {
       "additionalProperties": false,
       "description": "What a person recorded about one episode.",
@@ -31,12 +48,147 @@
           "description": "Free text, e.g. what went wrong.",
           "title": "Note",
           "type": "string"
+        },
+        "start_positions": {
+          "additionalProperties": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "description": "Where each object was at the start of the episode: object name → `(x, y)` in metres, in the frame of the file's `workspace` (D11).",
+          "title": "Start Positions",
+          "type": "object"
         }
       },
       "required": [
         "episode_index"
       ],
       "title": "EpisodeAnnotation",
+      "type": "object"
+    },
+    "Rectangle": {
+      "additionalProperties": false,
+      "description": "A rectangle on the table, in metres.",
+      "properties": {
+        "kind": {
+          "const": "rectangle",
+          "default": "rectangle",
+          "description": "Always `rectangle`.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "x": {
+          "description": "`(min, max)` of the first coordinate; the grid's rows split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "X",
+          "type": "array"
+        },
+        "y": {
+          "description": "`(min, max)` of the second coordinate; the grid's columns split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Y",
+          "type": "array"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Rectangle",
+      "type": "object"
+    },
+    "Sector": {
+      "additionalProperties": false,
+      "description": "A band of radii and directions around an origin, like the workspaces of Benchtop's simulated tasks.",
+      "properties": {
+        "kind": {
+          "const": "sector",
+          "default": "sector",
+          "description": "Always `sector`.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "radius": {
+          "description": "`(min, max)` distance from `origin` in the table plane, metres; the grid's rows split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Radius",
+          "type": "array"
+        },
+        "yaw_deg": {
+          "description": "`(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-180, 180]`; the grid's columns split it.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Yaw Deg",
+          "type": "array"
+        },
+        "origin": {
+          "default": [
+            0.0,
+            0.0
+          ],
+          "description": "`(x, y)` of the centre, normally the arm's base.",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "number"
+            }
+          ],
+          "title": "Origin",
+          "type": "array"
+        }
+      },
+      "required": [
+        "radius",
+        "yaw_deg"
+      ],
+      "title": "Sector",
       "type": "object"
     }
   },
@@ -71,6 +223,18 @@
       },
       "title": "Episodes",
       "type": "array"
+    },
+    "workspace": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CoverageArea"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The area the objects' start positions should cover, in the same frame as `start_positions` (D11); without it, D11 only reports the area the starts span."
     }
   },
   "required": [

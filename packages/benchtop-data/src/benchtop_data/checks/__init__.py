@@ -15,8 +15,10 @@ from benchtop_data.checks.schema import SchemaCheck
 from benchtop_data.checks.smoothness import SmoothnessCheck
 from benchtop_data.checks.start_pose import StartPoseCheck
 from benchtop_data.checks.statistics import StatsCheck
+from benchtop_data.checks.strategy import StrategyCheck
 from benchtop_data.checks.success import SuccessCheck
 from benchtop_data.checks.timing import TimingCheck
+from benchtop_data.checks.workspace import WorkspaceCheck
 from benchtop_data.registry import REGISTRY
 
 __all__ = [
@@ -33,8 +35,10 @@ __all__ = [
     "SmoothnessCheck",
     "StartPoseCheck",
     "StatsCheck",
+    "StrategyCheck",
     "SuccessCheck",
     "TimingCheck",
+    "WorkspaceCheck",
 ]
 
 for _check in (
@@ -47,6 +51,8 @@ for _check in (
     SmoothnessCheck(),
     ChatterCheck(),
     SuccessCheck(),
+    StrategyCheck(),
+    WorkspaceCheck(),
     StartPoseCheck(),
     CameraCheck(),
     ExposureCheck(),
