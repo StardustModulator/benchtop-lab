@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 26 / 70 (S01–S19, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 37.1% |
-| Estimated sessions remaining | 44 |
-| Estimated build time remaining | ~9 five-hour usage windows (44 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S19 merge (PR #32), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter**, then **S28 · Grading and `benchtop grade`** (needs S26) and **S29 · Report cards**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 27 / 70 (S01–S19, S21, S23–S25, S27, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 38.6% |
+| Estimated sessions remaining | 43 |
+| Estimated build time remaining | ~9 five-hour usage windows (43 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–18 incl. contingency). Running non-stop from the owner's go, ~1.8 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S27 merge, rebase-merged by `land-pr.sh` once CI is green; before it S19 (PR #32, `5ac0e22`) and S25 (PR #34, `efad083`, which also fixed the red Slow-tests job left by S16's `a6657ed`) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 4/6 | in progress |
-| M4 Grader | S23–S30 | 3/8 | in progress |
+| M4 Grader | S23–S30 | 4/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -49,6 +49,14 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Taxonomy follow-ups (S27, ADR-033).** (1) Expose each step's `TaskStatus.failure_flags` and a `grasped`
+  flag in `info` (a `benchtop_sim` change, with a `task_version` note), so "not released" for tasks without a
+  release stage and a grasp lost on the table no longer have to be inferred from the gripper aperture and the
+  stage. (2) Store the classifier's one-line evidence in `EpisodeRecord` (needs a results-schema field, so a
+  schema version bump and a migration). (3) Re-measure `JITTER_JERK` on the first learned ACT / Diffusion
+  checkpoints (S36+): chunk boundaries may sit closer to 40,000 deg/s³ than the scripted experts do.
+  (4) Recalibrate on the `pick_place`, `sort`, `stack` and `obstacle_place` experts once S19/S20 land (only
+  reach, push and pick_lift experts existed in S27).
 - **Suite runner follow-ups (S25).** (1) A policy fingerprint in `RunPlan` (`PolicyAdapter.fingerprint()`:
   sha256 of replay recordings, S26 a hash of the weights) plus the `benchtop_sim` / `benchtop_grade` versions,
   so editing the code behind `module:object` or swapping a same-named replay file cannot resume into an old
@@ -198,6 +206,40 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S27 · Taxonomy, stage funnel, video capture — DONE
+- Date (IST): 2026-12-02 16:16– (lane 3, Claude Code).
+- Branch / PR: `session/S27-taxonomy-video`, PR opened with `gh pr create` and rebase-merged by `land-pr.sh` once CI is green.
+- Done:
+  - **Failure classifier (ADR-033).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
+    (furthest stage, measured joints, cumulative drops and obstacle contacts, final metrics; no images) from
+    what the environment already reports, so `benchtop_sim` is unchanged. `benchtop_grade.taxonomy.classify(trace)
+    -> Diagnosis(category, evidence) | None` runs twelve ordered rules (causes before consequences) over a
+    per-task `TaskProfile`, pinned by a test to each task's real stages; successes, policy errors and zero-step
+    episodes are not classified. `CATEGORY_INFO` gives each category a title, a one-line summary and its docs
+    anchor; `taxonomy_counts(episodes)`. Thresholds measured on the reach/push/pick_lift experts and broken
+    versions of them (ADR-033 §3): jitter ≥ 40,000 deg/s³ (skipped under `action_noise`, which alone gives a
+    successful expert 50k–60k), obstacle contact ≥ 3 steps (contact force is not used: a normal grip is
+    ~150 N), idle = every joint's 0.5 s average within 3° over the final max(1 s, 25 %).
+  - **Stage funnel.** Already filled by S25 (`episode.stage_funnel`); `assemble_suite` now also fills
+    `taxonomy_counts`, and `run_episode` fills `failure_category`.
+  - **Video capture.** `SuiteRunner.run(..., videos=VideoPlan(run_dir, folder="artifacts/videos",
+    options=VideoOptions()))` films every episode from `front` at 320 × 240 with the worker's own
+    `CameraRenderer` (observations untouched), streamed through the new `benchtop_core.video.Mp4Writer`. Kept:
+    every failure and a SHA-256-sampled 10 % of successes (identical for 1 and N workers); a kept episode gets
+    `seed-<n>.mp4`, a GIF thumbnail (24–48 frames by default, one shared palette, plays once and rests on the
+    outcome; ≤ 4.8 s in all, WCAG 2.2.2) and a PNG poster; a dropped episode also deletes stale files from an earlier run of
+    that seed. `EpisodeRecord.video` is the MP4 path relative to the run folder.
+  - **Docs.** `docs/concepts/failure-taxonomy.md` (rule table, one anchored section per category with typical
+    causes and fixes, a predict block, the video API), concepts index and nav, API reference for `trace`,
+    `taxonomy` and `video`, ADR-033.
+- Tests: GATE_RESULTS_PENDING
+- Dependencies: `benchtop-grade` declares `mujoco>=4.0,<4.1` (Apache-2.0) and `pillow>=11.0` (MIT-CMU, permissive) directly; both were already in the lock.
+- Review: REVIEW_PENDING
+- Next: S28 · Grading and `benchtop grade` (needs S26 too), S29 · Report cards.
+- Blockers: none.
+- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-033 was the next free number on main at 17:45; if S19/S33 land first, the second to land renumbers.
+- Usage: stopped early due to usage limit? no
 
 ### S19 · `pick_place`, `sort`, `stack` experts — DONE
 - Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
