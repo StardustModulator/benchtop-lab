@@ -183,7 +183,7 @@ classDiagram
 - **Metric sets.** A task reports its own metrics (exactly the keys of `Task.metric_help`) plus the environment's
   `ENV_METRICS`; tasks differ (`reach` has no `drops` or `max_contact_force`). LeRobot reads a metric that was
   never reported as 0, so the grader treats a metric missing from a task as not applicable, never as 0, and
-  aggregates only within one task (ADR-030).
+  aggregates only within one task (ADR-031).
 - **Oracles.** `benchtop_sim.oracles` (reach to `sort`) and `benchtop_sim.carry_oracles` (`stack`,
   `obstacle_place`) hold privileged, test-only policies that read true state (cube pose, goal) and prove each
   task solvable on every seed; they read the simulator. The curriculum's experts do not.

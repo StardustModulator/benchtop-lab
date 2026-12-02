@@ -159,7 +159,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   so a graze inside one step's substeps is missed. A `BenchtopEnv` hook letting a task observe each substep
   would make P5's ACT-vs-Diffusion collision comparison see every bump (ADR-027).
 - **S13 and S15 approve-review follow-ups**: done in S16 (route margin = cube half-diagonal, `Sector` at ±180°,
-  wall-frame wording, `meaninertia` note, ARCHITECTURE Oracles bullet, the S13 nits; ADR-030). Still open
+  wall-frame wording, `meaninertia` note, ARCHITECTURE Oracles bullet, the S13 nits; ADR-031). Still open
   (S15 nits): `test_perturbations_physical.py` is ~600 lines (split by family); close envs evicted from the
   tests' `lru_cache`s if a later test renders; tighten the severity-table test (gripper `abs=0.06`, only the
   first five numbers of the mass and friction rows are checked).
@@ -187,7 +187,7 @@ Template for each entry (newest first):
 -->
 
 ### S16 · EnvHub exports for all tasks and M2 review — DONE
-- Date (IST): 2026-12-01 22:42 – 2026-12-02 00:45 (lane 1, cut off by the cap with the gate running); 2026-12-02 02:02 – landing (lane 1: rebase onto S18 `9dc3bb0`, gate, land).
+- Date (IST): 2026-12-01 22:42 – 2026-12-02 00:45 (lane 1, cut off by the cap with the gate running); 2026-12-02 02:02 – 02:14 (lane 1: rebase onto S18 `9dc3bb0`, gate started; cut off); 2026-12-02 04:01 – landing (lane 1: gate on the S18 base, rebase onto S21 `7508f19`, gate, land).
 - Branch / PR: `session/S16-envhub-exports` → PR, landed by `land-pr.sh` after green CI (ADR-008).
 - Done:
   - **Every task exported.** `benchtop_sim.envhub.export_all(root, overwrite=False) -> tuple[ExportResult, ...]`
@@ -217,11 +217,13 @@ Template for each entry (newest first):
     the `-x` axis for sectors reaching ±180° (regression + property test); wall-frame `+v` wording in
     `route`/`carry_oracles`; `object_mass` no longer claims `stat.meaninertia` scales the solver (measured:
     `mj_step` reads neither statistic in MuJoCo 4.0.1); an independent brute-force route property test; the
-    S13 nits. All recorded in **ADR-030** (supersedes ADR-027's 1 cm and corrects ADR-028 item 1).
+    S13 nits. All recorded in **ADR-031** (supersedes ADR-027's 1 cm and corrects ADR-028 item 1).
 - Acceptance: every export passes the S08 contract test ✓ (parametrized, `slow`); README task cards with
   licences for all tasks ✓; `pick_place` conventions match the official Space's `LEROBOT_SIM` ✓ (test and
   guide); milestone review ✓ (reviewer pass over M2, below).
-- Tests: GATE_RESULTS
+- Tests: full gate on the S18 base (`42a61d6`): ruff, format, mypy (278 files), lint-imports (4 contracts
+  kept), mkdocs `--strict` ✓; default 3573 passed, coverage 98.58%; render 32 passed; slow 316 passed,
+  1 skipped (`accelerate` absent before S21). After the rebase onto S21: POST_REBASE_GATE
 - Reviewer: one `reviewer` pass over the S16 diff and the whole of M2 (with the ui-excellence checklist on the
   CLI table and the guide). Must fix, all fixed in `fix(cli): S16 review`: `--overwrite` was suggested for
   refusals it cannot resolve (now only for `envhub.ExportExistsError`, a `FileExistsError`); the export table
@@ -229,20 +231,21 @@ Template for each entry (newest first):
   `make_env_kwargs` example were unchecked prose (now asserted against our defaults and the Space's literals);
   the card listed `time_to_success` as reported every step. Should fix taken: ARCHITECTURE "Metric sets",
   guide header/code-span wording. Nits not taken are in Ideas (`reach` contact force, `commands.py` size).
-  After the rebase onto S18 the only change is the ADR number (S18 took ADR-029, so this record is ADR-030)
-  and the merged ARCHITECTURE Oracles/Experts bullets; no design change, so no second pass.
+  The rebases onto S18 and S21 changed only the ADR number (S18 took ADR-029 and S21 ADR-030, so this
+  record is ADR-031), the merged ARCHITECTURE Oracles/Experts bullets and the guides nav (both new guides
+  kept); no design change, so no second pass.
 - UI check: `benchtop envs export --all` with colour, `NO_COLOR` and 60 columns (table, glyphs, hints;
   tested without ANSI). `/guides/official-space/` built with `mkdocs build --strict`; headless Chrome
   screenshots at 375 px dark and 320 px light inspected: the first version's four-column "What differs"
   table broke identifiers at 375 px, so it is now a labelled list; no horizontal page scroll. No axe run:
   Playwright is still not in the dev group.
 - Dependencies added: none.
-- Next: S18 (land), S19/S20 after it, S25 suite runner, S33/S35, as the graph allows.
+- Next: S19 (then S20, then S22), S25 suite runner, S33/S35, as the graph allows.
 - Blockers: none.
 - Notes for next session:
   - Re-checking a newer Space revision: read its `env.py`, update the literals in
     `test_official_space_conventions.py` and `docs/guides/official-space.md` together.
-  - Routes are in the wall's frame (`left` = `+v`), never world `+y` (ADR-030 item 4); S20/S25 read
+  - Routes are in the wall's frame (`left` = `+v`), never world `+y` (ADR-031 item 4); S20/S25 read
     `route_name(info["metrics"]["route"])`.
   - The slow suite's contract tests now take ~4 min (7 tasks × env factory, eval, record).
 
