@@ -223,7 +223,9 @@ Template for each entry (newest first):
   guide); milestone review ✓ (reviewer pass over M2, below).
 - Tests: full gate on the S18 base (`42a61d6`): ruff, format, mypy (278 files), lint-imports (4 contracts
   kept), mkdocs `--strict` ✓; default 3573 passed, coverage 98.58%; render 32 passed; slow 316 passed,
-  1 skipped (`accelerate` absent before S21). After the rebase onto S21: POST_REBASE_GATE
+  1 skipped (`accelerate` absent before S21). After the rebase onto S21
+  (`de81a47`): ruff, format, mypy (288 files), lint-imports (4 kept), mkdocs `--strict` ✓; default 3638
+  passed, coverage 98.44%; render 34 passed; slow 319 passed.
 - Reviewer: one `reviewer` pass over the S16 diff and the whole of M2 (with the ui-excellence checklist on the
   CLI table and the guide). Must fix, all fixed in `fix(cli): S16 review`: `--overwrite` was suggested for
   refusals it cannot resolve (now only for `envhub.ExportExistsError`, a `FileExistsError`); the export table
