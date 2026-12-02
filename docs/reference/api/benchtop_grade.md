@@ -43,7 +43,24 @@ description: API reference for the benchtop_grade package.
 
 ## Policy adapters
 
+`benchtop_grade.adapters` re-exports every adapter below, so `from benchtop_grade.adapters import
+ReplayAdapter` works; each class is documented once, in the module that defines it.
+
+::: benchtop_grade.policy_adapter
+    options:
+      heading_level: 3
+
 ::: benchtop_grade.adapters
+    options:
+      heading_level: 3
+      members:
+        - ExpertAdapter
+
+::: benchtop_grade.callable_adapter
+    options:
+      heading_level: 3
+
+::: benchtop_grade.replay
     options:
       heading_level: 3
 

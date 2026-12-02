@@ -265,20 +265,56 @@ def _read(path: Path) -> tuple[RunPlan, dict[int, EpisodeRecord]]:
 
 
 def _drop_truncated_tail(path: Path, raw: str) -> str:
-    """Drop a final line that was cut off mid-write, and rewrite the file without it."""
+    """Drop a final line that was cut off mid-write, or finish a complete one with its newline.
+
+    The file is never rewritten in place: a torn tail is cut with `os.truncate` at the end of the last
+    complete line (whose bytes are already durable), and a complete last value only gains its newline. Both
+    are `fsync`ed, so a second kill during the repair can lose at most the torn line, never a finished
+    episode.
+    """
     if not raw or raw.endswith("\n"):
         return raw
     head, newline, last = raw.rpartition("\n")
     try:
         json.loads(last)
     except json.JSONDecodeError:
-        kept = f"{head}{newline}" if head else ""
-        path.write_text(kept, encoding="utf-8")
-        return kept
+        _truncate_after_last_newline(path)
+        return f"{head}{newline}" if head else ""
     # A complete JSON value with no trailing newline is still a finished line.
-    fixed = raw + "\n"
-    path.write_text(fixed, encoding="utf-8")
-    return fixed
+    _append_newline(path)
+    return raw + "\n"
+
+
+def _truncate_after_last_newline(path: Path) -> None:
+    try:
+        data = path.read_bytes()
+        os.truncate(path, data.rfind(b"\n") + 1)
+        _fsync(path)
+    except OSError as exc:
+        raise _repair_error(path, exc) from exc
+
+
+def _append_newline(path: Path) -> None:
+    try:
+        with path.open("ab") as handle:
+            handle.write(b"\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+    except OSError as exc:
+        raise _repair_error(path, exc) from exc
+
+
+def _fsync(path: Path) -> None:
+    with path.open("rb+") as handle:
+        os.fsync(handle.fileno())
+
+
+def _repair_error(path: Path, exc: OSError) -> SuiteRunnerError:
+    return SuiteRunnerError(
+        f"Could not repair the cut-off last line of checkpoint {path}: {exc}.",
+        cause="The file cannot be written (permissions, a full disk, or a read-only mount).",
+        fix="Make the checkpoint writable and rerun; finished episodes stay in the file.",
+    )
 
 
 def _parse_plan(line: str, path: Path) -> RunPlan:

@@ -17,6 +17,7 @@ GPU policies and batched vector environments are S26. This runner is the CPU pat
 
 from __future__ import annotations
 
+import logging
 import multiprocessing as mp
 import os
 from concurrent.futures import Future, ProcessPoolExecutor, as_completed
@@ -30,9 +31,9 @@ from pydantic import ValidationError
 
 from benchtop_grade.checkpoint import Checkpoint, RunPlan
 from benchtop_grade.episode import (
-    _check_salt,
     assemble_suite,
     build_env,
+    check_salt,
     resolved_config,
     run_episode,
     suite_seeds,
@@ -42,6 +43,8 @@ from benchtop_grade.models import TASK_NAMES, Suite, SuiteResult
 from benchtop_grade.progress import RunProgress, make_console
 from benchtop_sim.env import BenchtopEnv, EnvConfig
 from benchtop_sim.tasks import make_task
+
+_LOG = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -143,8 +146,9 @@ def _worker_init(spec: _WorkerSpec) -> None:
         raise
     state = _Worker(env=env, adapter=spec.adapter, stages=spec.stages)
     _SLOT.state = state
-    # Spawned workers exit through os._exit, which skips atexit. Finalize runs on that path.
-    # The parent cancels it when it closes the worker itself, so the environment is not kept alive.
+    # A spawned worker closes its environment through this Finalize when the pool shuts it down (the
+    # worker leaves through sys.exit, which runs multiprocessing's finalizers). In-process runs cancel
+    # it in _worker_close, so the environment is not kept alive past the run.
     _SLOT.finalizer = Finalize(state, _worker_close, exitpriority=10)
 
 
@@ -224,7 +228,7 @@ class SuiteRunner:
         console: Console | None = None,
         progress: bool = True,
     ) -> None:
-        _check_salt(exam_salt)
+        check_salt(exam_salt)
         if env_config is None:
             env_config = EnvConfig()
         elif not isinstance(env_config, EnvConfig):
@@ -491,7 +495,18 @@ def _run_here(spec: _WorkerSpec, seeds: Sequence[int], store: Checkpoint, view: 
             store.append(record)
             view.episode(record)
     finally:
+        # An episode error is the one to report, and a finished run's records are already stored, so a
+        # failing close() is logged rather than raised. A spawned worker's close runs in its Finalize,
+        # where multiprocessing also only reports it.
+        _close_quietly()
+
+
+def _close_quietly() -> None:
+    """Close the in-process worker. Close errors are logged, never raised."""
+    try:
         _worker_close()
+    except Exception:  # noqa: BLE001  (logged; the episode error in flight is re-raised)
+        _LOG.warning("Closing the policy or the environment also failed.", exc_info=True)
 
 
 def _run_pool(

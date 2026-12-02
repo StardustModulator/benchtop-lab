@@ -147,8 +147,8 @@ def test_checkpoint_drops_a_torn_tail_and_refuses_a_different_plan(tmp_path: Pat
     assert [episode.seed for episode in reloaded.ordered()] == [0]
     text = path.read_text(encoding="utf-8")
     assert text.endswith("\n")
-    # The finished episode is itself JSON starting with {"seed": . Only the torn fragment is a bad line.
-    assert '{"seed":' not in text.splitlines()
+    # Only the torn fragment went: the plan line and the finished episode remain, both valid JSON.
+    assert [json.loads(line)["seed"] for line in text.splitlines()[1:]] == [0]
 
     text = path.read_text(encoding="utf-8").rstrip("\n")
     path.write_text(text, encoding="utf-8")

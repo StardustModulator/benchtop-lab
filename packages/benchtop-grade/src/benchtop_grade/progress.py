@@ -31,11 +31,13 @@ __all__ = [
     "THEME",
     "ColourSettings",
     "RunProgress",
+    "bar_width",
     "colour_settings",
     "format_episode",
     "format_start",
     "format_stopped",
     "format_summary",
+    "live_bar",
     "make_console",
 ]
 
@@ -180,6 +182,33 @@ def format_stopped(checkpoint: Path | None, *, finished: int, remaining: int) ->
     return f"▲  {counts} Checkpoint {checkpoint}. Rerun the same command to skip finished seeds."
 
 
+def live_bar(console: Console) -> bool:
+    """Whether a run draws a live bar: only on a real terminal, and never with `NO_COLOR`.
+
+    `FORCE_COLOR` may colour the plain lines on a pipe, but it never turns a pipe into a live bar: cursor
+    moves and carriage returns would end up in a log file.
+
+    Args:
+        console: The console the run writes to.
+
+    Returns:
+        `True` when the console's stream is a TTY that can redraw a line (`TERM` is not `dumb`) and
+        colour is not disabled.
+    """
+    if console.no_color or console.is_dumb_terminal:  # TERM=dumb cannot redraw a line in place
+        return False
+    isatty = getattr(console.file, "isatty", None)
+    try:
+        return bool(isatty()) if callable(isatty) else False
+    except (OSError, ValueError):  # a closed or detached stream
+        return False
+
+
+def bar_width(columns: int) -> int:
+    """The bar's width in cells for a terminal `columns` wide: a quarter of it, between 10 and 40."""
+    return max(10, min(40, columns // 4))
+
+
 class RunProgress:
     """Progress for one `SuiteRunner.run` call.
 
@@ -224,10 +253,15 @@ class RunProgress:
     def __enter__(self) -> RunProgress:
         if not self.enabled:
             return self
-        if self.console.is_terminal:
+        if live_bar(self.console):
             self._progress = Progress(
-                TextColumn("{task.description}"),
-                BarColumn(bar_width=24, style="muted", complete_style="success"),
+                TextColumn("{task.description}", markup=False),
+                BarColumn(
+                    bar_width=bar_width(self.console.width),
+                    style="muted",
+                    complete_style="success",
+                    finished_style="success",
+                ),
                 MofNCompleteColumn(),
                 console=self.console,
                 transient=True,
@@ -245,6 +279,7 @@ class RunProgress:
             style="accent",
             markup=False,
             highlight=False,
+            soft_wrap=True,
         )
         return self
 
@@ -268,7 +303,7 @@ class RunProgress:
             progress.update(task, completed=self.completed, description=self._description())
             return
         text, style = format_episode(record)
-        self.console.print(text, style=style, markup=False, highlight=False)
+        self.console.print(text, style=style, markup=False, highlight=False, soft_wrap=True)
 
     def summary(self, result: SuiteResult) -> None:
         """Print the suite's rate and Wilson interval.
@@ -280,7 +315,7 @@ class RunProgress:
             return
         self._stop()
         text, style = format_summary(result)
-        self.console.print(text, style=style, markup=False, highlight=False)
+        self.console.print(text, style=style, markup=False, highlight=False, soft_wrap=True)
 
     def stopped(self, checkpoint: Path | None, remaining: int) -> None:
         """Print where a partial run can be resumed.
@@ -297,11 +332,15 @@ class RunProgress:
             style="warning",
             markup=False,
             highlight=False,
+            soft_wrap=True,
         )
 
     def _description(self) -> str:
         failures = self.completed - self.successes
-        return f"{self.suite_id}  {self.task_name}  ✓ {self.successes}  ✕ {failures}"
+        return (
+            f"{self.suite_id}  {self.task_name}  "
+            f"✓{_NBSP}{self.successes} succeeded  ✕{_NBSP}{failures} failed"
+        )
 
     def _stop(self) -> None:
         progress = self._progress
