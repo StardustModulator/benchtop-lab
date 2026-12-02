@@ -319,10 +319,7 @@ class RunProgress:
 
     def _description(self) -> str:
         failures = self.completed - self.successes
-        return (
-            f"{self.suite_id}  {self.task_name}  "
-            f"✓ {self.successes} succeeded  ✕ {failures} failed"
-        )
+        return f"{self.suite_id}  {self.task_name}  ✓ {self.successes} succeeded  ✕ {failures} failed"
 
     def _stop(self) -> None:
         progress = self._progress

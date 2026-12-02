@@ -190,13 +190,13 @@ def _worker_close() -> None:
     in_flight = sys.exc_info()[0] is not None
     try:
         state.adapter.close()
-    except Exception:  # noqa: BLE001  (a close failure must not replace the episode error)
+    except Exception:
         if not in_flight:
             raise
     finally:
         try:
             state.env.close()
-        except Exception:  # noqa: BLE001  (a close failure must not replace the episode error)
+        except Exception:
             if not in_flight:
                 raise
 
