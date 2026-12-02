@@ -4,13 +4,14 @@
 
 An adapter is built in the parent process and sent to each worker, which calls `bind` once its own
 environment exists. `reset(obs, info)` starts an episode; `act(obs, info)` returns the next joint target.
-The runner adds `info["seed"]` (the episode seed) before either call. `LeRobotCheckpointAdapter` is S26.
+The runner adds `info["seed"]` (the episode seed) before either call.
 
 `ExpertAdapter` (here) drives the scripted expert (`benchtop_sim.experts.make_expert`).
 `CallableAdapter` (`benchtop_grade.callable_adapter`) loads `module:object`. `ReplayAdapter`
-(`benchtop_grade.replay`) plays back recorded actions for each seed. This module re-exports them, the
-`PolicyAdapter` protocol and `hold_position`, so `from benchtop_grade.adapters import ...` is the one
-import a caller needs.
+(`benchtop_grade.replay`) plays back recorded actions for each seed. `LeRobotCheckpointAdapter`
+(`benchtop_grade.checkpoint_adapter`) runs a LeRobot checkpoint with its processors. This module
+re-exports them, the `PolicyAdapter` protocol and `hold_position`, so `from benchtop_grade.adapters
+import ...` is the one import a caller needs.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from benchtop_grade.callable_adapter import CallableAdapter
+from benchtop_grade.checkpoint_adapter import LeRobotCheckpointAdapter
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
 from benchtop_grade.policy_adapter import PolicyAdapter, act_failed, as_action, hold_position
 from benchtop_grade.replay import ReplayAdapter
@@ -36,6 +38,7 @@ if TYPE_CHECKING:
 __all__ = [
     "CallableAdapter",
     "ExpertAdapter",
+    "LeRobotCheckpointAdapter",
     "PolicyAdapter",
     "ReplayAdapter",
     "as_action",

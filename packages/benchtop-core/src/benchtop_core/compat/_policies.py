@@ -399,8 +399,14 @@ def _locate(path: str | Path) -> str:
 
 def _read_config(source: str) -> Any:  # noqa: ANN401  (a lerobot PreTrainedConfig)
     try:
-        from lerobot.configs.policies import PreTrainedConfig  # noqa: PLC0415  (lazy: imports torch)
+        # Importing lerobot.policies registers the built-in policy types (`act`, `diffusion`, ...) and
+        # register_third_party_plugins the installed `lerobot_policy_*` packages, as lerobot-eval does.
+        # Without them a fresh process (a spawned grading worker) knows no policy type at all.
+        import lerobot.policies  # noqa: F401, PLC0415  (lazy: imports torch; registers policy types)
+        from lerobot.configs.policies import PreTrainedConfig  # noqa: PLC0415
+        from lerobot.utils.import_utils import register_third_party_plugins  # noqa: PLC0415
 
+        register_third_party_plugins()
         config = PreTrainedConfig.from_pretrained(source)
     except ImportError as exc:
         raise _missing_extra(None, exc) from exc

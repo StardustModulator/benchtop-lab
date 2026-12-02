@@ -19,6 +19,9 @@ from benchtop_core.compat._datasets import (
 )
 from benchtop_core.compat._envhub import HubEnvs, make_hub_env
 from benchtop_core.compat._policies import (
+    ENV_STATE_KEY,
+    IMAGE_PREFIX,
+    STATE_KEY,
     LoadedPolicy,
     PolicyCard,
     PolicyInputFeature,
@@ -36,6 +39,9 @@ from benchtop_core.compat._version import (
 )
 
 __all__ = [
+    "ENV_STATE_KEY",
+    "IMAGE_PREFIX",
+    "STATE_KEY",
     "SUPPORTED_LEROBOT",
     "DatasetInfo",
     "DatasetRecorder",

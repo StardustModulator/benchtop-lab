@@ -6,8 +6,8 @@ An adapter is built in the parent process and sent to each worker, which calls `
 environment exists. `reset(obs, info)` starts an episode; `act(obs, info)` returns the next joint target.
 The runner adds `info["seed"]` (the episode seed) before either call. The concrete adapters live in
 `benchtop_grade.adapters` (`ExpertAdapter`), `benchtop_grade.callable_adapter` (`CallableAdapter`) and
-`benchtop_grade.replay` (`ReplayAdapter`); `benchtop_grade.adapters` re-exports all of them.
-`LeRobotCheckpointAdapter` is S26.
+`benchtop_grade.replay` (`ReplayAdapter`) and `benchtop_grade.checkpoint_adapter`
+(`LeRobotCheckpointAdapter`); `benchtop_grade.adapters` re-exports all of them.
 """
 
 from __future__ import annotations
