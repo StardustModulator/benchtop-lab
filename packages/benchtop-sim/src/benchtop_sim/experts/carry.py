@@ -17,7 +17,7 @@ to pick and where to put it (`CarryPlan`); the motion is the same for every carr
 The waypoints are the ones `PlaceOracle` and `StackOracle` validated (ADR-023, ADR-027), but read from
 `environment_state` instead of the simulator. Durations are in seconds and convert to steps with `fps`, so
 the script lasts as long at any control rate. The default `CarryTiming` is `PlaceOracle`'s step counts at
-30 fps; `stack` uses it too, which lowers a little faster than `StackOracle` (ADR-031).
+30 fps; `stack` uses it too, which lowers a little faster than `StackOracle` (ADR-032).
 
 The grasp configuration is solved from the middle of the joint limits (the top-down grasp ADR-022
 validated; the nearest pose to the current arm can flip the wrist), the pre-grasp and the lift from the
