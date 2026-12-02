@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 from benchtop_grade.episode import build_env, run_episode
 from benchtop_grade.errors import SuiteRunnerError
+from benchtop_grade.video import EpisodeCapture
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -31,6 +32,7 @@ if TYPE_CHECKING:
     from benchtop_grade.models import EpisodeRecord, PerturbationSpec
     from benchtop_grade.policy_adapter import PolicyAdapter
     from benchtop_grade.progress import RunProgress
+    from benchtop_grade.video import VideoPlan
     from benchtop_sim.env import BenchtopEnv, EnvConfig
 
 __all__ = ["WorkerSpec", "run_in_pool", "run_in_process"]
@@ -50,6 +52,8 @@ class WorkerSpec:
     perturbation: PerturbationSpec | None
     adapter: PolicyAdapter
     stages: tuple[str, ...]
+    suite_id: str = ""
+    videos: VideoPlan | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,6 +72,8 @@ class _Worker:
     env: BenchtopEnv
     adapter: PolicyAdapter
     stages: tuple[str, ...]
+    perturbation: str | None = None
+    capture: EpisodeCapture | None = None
 
 
 class _Slot:
@@ -91,7 +97,9 @@ def _worker_init(spec: WorkerSpec) -> None:
     except BaseException:
         env.close()
         raise
-    state = _Worker(env=env, adapter=spec.adapter, stages=spec.stages)
+    capture = None if spec.videos is None else EpisodeCapture(spec.videos, spec.suite_id)
+    family = None if spec.perturbation is None else spec.perturbation.family
+    state = _Worker(env=env, adapter=spec.adapter, stages=spec.stages, perturbation=family, capture=capture)
     _SLOT.state = state
     # A spawned worker closes its environment through this Finalize when the pool shuts it down (the
     # worker leaves through sys.exit, which runs multiprocessing's finalizers). In-process runs cancel
@@ -131,7 +139,9 @@ def _worker_episode(seed: int) -> EpisodeRecord:
             cause="The process started without the suite runner's initializer.",
             fix="This is a bug in the suite runner; report it.",
         )
-    return run_episode(state.env, state.adapter, seed, state.stages)
+    return run_episode(
+        state.env, state.adapter, seed, state.stages, capture=state.capture, perturbation=state.perturbation
+    )
 
 
 def _worker_episode_safe(seed: int) -> EpisodeRecord | _WorkerFailure:
@@ -163,7 +173,11 @@ def _worker_close() -> None:
     try:
         state.adapter.close()
     finally:
-        state.env.close()
+        try:
+            if state.capture is not None:
+                state.capture.close()
+        finally:
+            state.env.close()
 
 
 def _seed_failure(seed: int, exc: Exception) -> SuiteRunnerError:

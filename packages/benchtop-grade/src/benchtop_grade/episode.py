@@ -4,8 +4,9 @@
 
 The record stores the PLAN §6.5 metrics the results schema knows about. Task metrics that are not in that
 schema (for example `min_distance_m`) are left out, not rejected, so a new diagnostic does not break the
-runner. Failure categories and videos are filled in by S27; this module leaves them empty. The stage funnel
-is counted here so a finished suite validates.
+runner. Every step is traced and a failure gets its category from `benchtop_grade.taxonomy`; an episode run
+with an `EpisodeCapture` is filmed (`benchtop_grade.video`). The stage funnel and the taxonomy counts are
+summed here so a finished suite validates.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from benchtop_grade._metrics import episode_metrics
 from benchtop_grade.adapters import PolicyAdapter, as_action
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
 from benchtop_grade.models import TASK_NAMES, EpisodeRecord, Region, StageCount, SuiteResult
+from benchtop_grade.taxonomy import classify, taxonomy_counts
+from benchtop_grade.trace import TraceRecorder
 from benchtop_sim.env import BenchtopEnv, EnvConfig
 from benchtop_sim.perturbations import PerturbationSpec as SimPerturbationSpec
 from benchtop_sim.splits import SeedSplits
@@ -28,7 +31,8 @@ from benchtop_sim.tasks import make_task
 
 if TYPE_CHECKING:
     from benchtop_grade.checkpoint import RunPlan
-    from benchtop_grade.models import PerturbationSpec, Split
+    from benchtop_grade.models import FailureCategory, PerturbationSpec, Split
+    from benchtop_grade.video import EpisodeCapture
 
 __all__ = [
     "assemble_suite",
@@ -180,23 +184,38 @@ def build_env(task: str, config: EnvConfig, perturbation: PerturbationSpec | Non
         ) from exc
 
 
-def run_episode(env: BenchtopEnv, adapter: PolicyAdapter, seed: int, stages: Sequence[str]) -> EpisodeRecord:
+def run_episode(
+    env: BenchtopEnv,
+    adapter: PolicyAdapter,
+    seed: int,
+    stages: Sequence[str],
+    *,
+    capture: EpisodeCapture | None = None,
+    perturbation: str | None = None,
+) -> EpisodeRecord:
     """Run one episode and return its record.
 
     A policy that fails to act (`PolicyActError`) ends the episode as a failure at the stage reached so
     far. The other seeds still run. Anything else — a broken environment, a bug — propagates.
+
+    Every step is traced for the failure classifier (`benchtop_grade.taxonomy.classify`), which fills
+    `failure_category` for a failure. With `capture`, the episode is filmed and the record's `video` is
+    set when the video is kept.
 
     Args:
         env: An open environment. `reset(seed=seed)` is called here.
         adapter: A bound policy.
         seed: The episode seed. It is written into `info["seed"]` before `reset` and `act`.
         stages: The task's stages, in order, used to check that a success reached the last one.
+        capture: Films the episode, or `None` for no video.
+        perturbation: The suite's perturbation family (the classifier skips `jitter` under `action_noise`).
 
     Returns:
-        The episode record. `failure_category` and `video` are left empty for S27.
+        The episode record.
 
     Raises:
-        SuiteRunnerError: If the environment rejects the seed or the record does not validate.
+        SuiteRunnerError: If the environment rejects the seed, a video cannot be saved, or the record does
+            not validate.
     """
     try:
         obs, info = env.reset(seed=seed)
@@ -207,19 +226,48 @@ def run_episode(env: BenchtopEnv, adapter: PolicyAdapter, seed: int, stages: Seq
             fix="Use a seed in [0, 2**63 - 1] and build a new environment if this one was closed.",
         ) from exc
     step_info = _with_seed(info, seed)
+    recorder = TraceRecorder(env.task, tuple(stages), env.fps, perturbation)
+    recorder.reset(obs, info)
+    terminated = False
+    truncated = False
+    policy_failed = False
     try:
+        if capture is not None:
+            capture.start(env, seed)
         adapter.reset(obs, step_info)
-        terminated = False
-        truncated = False
         while not (terminated or truncated):
             # `as_action` already refused a wrong shape or a non-finite target (a policy failure). An
             # error from `step` itself is an environment or task bug and stops the suite (ADR-032).
             action = as_action(adapter.act(obs, step_info))
             obs, _reward, terminated, truncated, info = env.step(action)
             step_info = _with_seed(info, seed)
+            recorder.step(obs, info)
+            if capture is not None:
+                capture.frame(env)
     except PolicyActError:
-        return _record(env, step_info, seed=seed, success=False, stages=stages)
-    return _record(env, step_info, seed=seed, success=bool(terminated), stages=stages)
+        policy_failed = True
+    except BaseException:
+        if capture is not None:
+            capture.abort()
+        raise
+    success = bool(terminated) and not policy_failed
+    trace = recorder.finish(success=success, truncated=bool(truncated), policy_failed=policy_failed)
+    diagnosis = classify(trace)
+    try:
+        video = capture.finish(success=success) if capture is not None else None
+    except BaseException:
+        if capture is not None:
+            capture.abort()
+        raise
+    return _record(
+        env,
+        step_info,
+        seed=seed,
+        success=success,
+        stages=stages,
+        category=None if diagnosis is None else diagnosis.category,
+        video=video,
+    )
 
 
 def stage_funnel(stages: Sequence[str], episodes: Sequence[EpisodeRecord]) -> list[StageCount]:
@@ -275,7 +323,8 @@ def assemble_suite(plan: RunPlan, episodes: Sequence[EpisodeRecord]) -> SuiteRes
     """Build the suite result for a finished plan.
 
     Episodes are ordered by the plan's seed list, whatever order they finished in. The Wilson interval is
-    `benchtop_core.stats.wilson_interval` of the success count. `taxonomy_counts` is empty until S27.
+    `benchtop_core.stats.wilson_interval` of the success count; `taxonomy_counts` counts the episodes'
+    failure categories.
 
     Args:
         plan: The run that produced the episodes.
@@ -321,6 +370,7 @@ def assemble_suite(plan: RunPlan, episodes: Sequence[EpisodeRecord]) -> SuiteRes
             lb95=interval.low,
             ub95=interval.high,
             stage_funnel=stage_funnel(plan.stages, ordered),
+            taxonomy_counts=taxonomy_counts(ordered),
             episodes=ordered,
         )
     except (ValidationError, ValueError) as exc:
@@ -332,7 +382,14 @@ def assemble_suite(plan: RunPlan, episodes: Sequence[EpisodeRecord]) -> SuiteRes
 
 
 def _record(
-    env: BenchtopEnv, info: Mapping[str, object], *, seed: int, success: bool, stages: Sequence[str]
+    env: BenchtopEnv,
+    info: Mapping[str, object],
+    *,
+    seed: int,
+    success: bool,
+    stages: Sequence[str],
+    category: FailureCategory | None = None,
+    video: str | None = None,
 ) -> EpisodeRecord:
     stage = env.stage or None
     if success and stage is None:
@@ -372,6 +429,8 @@ def _record(
             stage_reached=stage,
             steps=env.elapsed_steps,
             metrics=episode_metrics(raw, success=success, steps=env.elapsed_steps, fps=env.fps),
+            failure_category=category,
+            video=video,
             instruction=text,
         )
     except (ValidationError, ValueError) as exc:

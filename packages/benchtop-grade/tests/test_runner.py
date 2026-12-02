@@ -307,11 +307,11 @@ def test_a_policy_failure_is_recorded_and_any_other_error_stops_the_suite(
     original = run_episode
     calls = {"n": 0}
 
-    def boom(env: object, adapter: object, seed: int, stages: object) -> object:
+    def boom(env: object, adapter: object, seed: int, stages: object, **options: object) -> object:
         calls["n"] += 1
         if calls["n"] > 1:
             raise RuntimeError("boom")
-        return original(env, adapter, seed, stages)  # type: ignore[arg-type]
+        return original(env, adapter, seed, stages, **options)  # type: ignore[arg-type]
 
     monkeypatch.setattr(pool_module, "run_episode", boom)
     with pytest.raises(SuiteRunnerError, match="boom"):

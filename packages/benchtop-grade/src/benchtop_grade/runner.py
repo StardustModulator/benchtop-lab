@@ -36,6 +36,7 @@ from benchtop_grade.episode import (
 from benchtop_grade.errors import SuiteRunnerError
 from benchtop_grade.models import TASK_NAMES, Suite, SuiteResult
 from benchtop_grade.progress import RunProgress, make_console
+from benchtop_grade.video import VideoPlan
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.tasks import make_task
 
@@ -166,6 +167,7 @@ class SuiteRunner:
         task: str | None = None,
         checkpoint: Path | str | None = None,
         max_episodes: int | None = None,
+        videos: VideoPlan | None = None,
     ) -> SuiteRun:
         """Run `suite` with `adapter`, resuming from `checkpoint` when it already holds episodes.
 
@@ -178,6 +180,10 @@ class SuiteRunner:
             checkpoint: JSONL file of finished episodes. `None` keeps them in memory for this call only.
             max_episodes: Run at most this many of the seeds that are not finished yet, then return with
                 `result=None`. `None` runs until the plan is complete. `0` writes the plan and runs nothing.
+            videos: Film the episodes and keep failures and sampled successes under
+                `videos.run_dir / videos.folder / suite.id` (`benchtop_grade.video`). Needs offscreen
+                rendering (`MUJOCO_GL=egl`). Keep the checkpoint in the same run folder: records store video
+                paths relative to it. `None` films nothing.
 
         Returns:
             A `SuiteRun`. `result` is set only when every seed in the plan has a record. `episodes` is in
@@ -190,6 +196,12 @@ class SuiteRunner:
         """
         if max_episodes is not None:
             _require_budget(max_episodes)
+        if videos is not None and not isinstance(videos, VideoPlan):
+            raise SuiteRunnerError(
+                f"videos must be a VideoPlan, got {type(videos).__name__}.",
+                cause="The runner reads the run folder and the video options from it.",
+                fix="Pass videos=VideoPlan(run_dir), or omit it to film nothing.",
+            )
         plan, config = self._plan(suite, adapter, task)
         missing = adapter.missing_seeds(plan.seeds)
         if missing:
@@ -216,6 +228,8 @@ class SuiteRunner:
             perturbation=plan.perturbation,
             adapter=adapter,
             stages=tuple(plan.stages),
+            suite_id=plan.suite_id,
+            videos=videos,
         )
         try:
             with view:
