@@ -219,7 +219,9 @@ Template for each entry (newest first):
   the extrapolation ring (seed 167, stage none: the wrist camera mount meets the shoulder near the base and
   the descent stalls; `PlaceOracle` misses the same seed); `sort` 200/200 in both; `stack` 200/200 in both.
   A 180° jaw turn that would fix seed 167 was measured and rejected (ADR-031 item 3).
-- Tests: GATE_PLACEHOLDER
+- Tests: full gate on the rebased head (`ca06bcd`, on S21): ruff, format, mypy strict (290 files), import-linter
+  (4 contracts); default 3658 passed, coverage 98.46%; slow 307 passed (incl. the 200-seed rollouts); render 33
+  passed; `mkdocs build --strict` clean.
 - Acceptance: ≥ 95% on 200 seeds for each task in each region, met (above); the slow test lists each missed
   seed with its stage, and the misses are recorded here, in ADR-031 and in the test. Golden tests: seeds 0–2 in
   distribution and 0–1 in the ring for each new task, replayed for identical actions and metrics, in the
