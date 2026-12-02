@@ -283,3 +283,188 @@ def test_unknown_camera_is_explained(tmp_path: Path) -> None:
         capture.close()
         env.close()
     assert not any(tmp_path.rglob("*.mp4"))
+
+
+# ---------------------------------------------------------------------------------- review follow-ups
+
+
+@pytest.mark.parametrize("count", range(1, 300))
+def test_every_thumbnail_plays_in_under_five_seconds(count: int) -> None:
+    from benchtop_grade.video import GIF_PLAY_MS, _fit, gif_durations
+
+    images = [Image.new("RGB", (2, 2), (i % 256, 0, 0)) for i in range(count)]
+    fitted = _fit(images, GIF_PLAY_MS)
+    assert fitted[0] is images[0]
+    assert fitted[-1] is images[-1]
+    durations = gif_durations(len(fitted))
+    assert sum(durations) <= GIF_PLAY_MS + GIF_FINAL_HOLD_MS < 5000
+    assert all(40 <= d <= 200 and d % 10 == 0 for d in durations[:-1])
+
+
+def test_largest_thumbnail_option_still_fits(tmp_path: Path) -> None:
+    reservoir = _Reservoir(120)
+    for i in range(1000):
+        reservoir.add(_frame(i % 256, 8, 8))
+    path = write_gif(reservoir.frames(), tmp_path / "big.gif", width=8)
+    with Image.open(path) as gif:
+        total = 0
+        for index in range(getattr(gif, "n_frames", 1)):
+            gif.seek(index)
+            total += gif.info["duration"]
+    assert total < 5000
+
+
+def test_gif_durations_refuses_zero_frames() -> None:
+    from benchtop_grade.video import gif_durations
+
+    with pytest.raises(ValueError, match="at least one"):
+        gif_durations(0)
+
+
+def test_capture_skips_videos_that_could_never_be_kept(tmp_path: Path) -> None:
+    plan = VideoPlan(tmp_path, options=VideoOptions(failures=False, success_fraction=0.0))
+    capture = _FakeCapture(plan, "exam")
+    assert _film(capture, 1, 10, success=False) is None
+    assert capture.rendered == 0
+    assert not (tmp_path / "artifacts").exists()
+
+
+def test_plan_and_capture_validate_their_inputs(tmp_path: Path) -> None:
+    plan = VideoPlan(str(tmp_path))  # type: ignore[arg-type]
+    assert isinstance(plan.run_dir, Path)
+    with pytest.raises(ValueError, match="relative"):
+        VideoPlan(tmp_path, folder="C:videos")
+    with pytest.raises(SuiteRunnerError, match="cannot name a video folder"):
+        EpisodeCapture(plan, "../escape")
+
+
+def test_start_explains_an_unwritable_run_folder(tmp_path: Path) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("not a folder", encoding="utf-8")
+    capture = _FakeCapture(VideoPlan(blocker), "exam")
+    with pytest.raises(SuiteRunnerError, match="Could not start the video") as info:
+        capture.start(_env(), 1)  # type: ignore[arg-type]
+    assert "videos=None" in info.value.fix
+
+
+def test_a_bad_frame_is_reported_as_a_bug_not_a_full_disk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import benchtop_grade.video as video_module
+
+    def broken(*args: object, **kwargs: object) -> Path:
+        raise ValueError("frame 0 is not RGB")
+
+    monkeypatch.setattr(video_module, "write_poster", broken)
+    with pytest.raises(SuiteRunnerError, match="seed 2") as info:
+        _film(_FakeCapture(VideoPlan(tmp_path), "exam"), 2, 3, success=False)
+    assert "bug" in info.value.fix
+
+
+def test_worker_spec_with_videos_survives_pickling(tmp_path: Path) -> None:
+    import pickle
+
+    from benchtop_grade._pool import WorkerSpec
+    from benchtop_grade.adapters import CallableAdapter
+    from benchtop_sim.env import EnvConfig
+
+    spec = WorkerSpec(
+        task="reach",
+        config=EnvConfig(cameras=()),
+        perturbation=None,
+        adapter=CallableAdapter("benchtop_grade.adapters:hold_position"),
+        stages=("reach", "hold"),
+        suite_id="exam",
+        videos=VideoPlan(tmp_path, folder="artifacts/videos/act", options=VideoOptions(camera="wrist")),
+    )
+    copy = pickle.loads(pickle.dumps(spec))  # noqa: S301  (our own object, the spawn path)
+    assert copy.videos == spec.videos
+    assert copy.suite_id == "exam"
+
+
+# --------------------------------------------------------------------- run_episode with a capture (no GL)
+
+
+def _reach_env() -> object:
+    from benchtop_sim.env import BenchtopEnv, EnvConfig
+    from benchtop_sim.tasks import make_task
+
+    return BenchtopEnv(make_task("reach"), EnvConfig(cameras=(), episode_length=6))
+
+
+def test_run_episode_films_a_failure_and_a_policy_error(tmp_path: Path) -> None:
+    from benchtop_grade.adapters import CallableAdapter, hold_position
+    from benchtop_grade.episode import run_episode
+    from benchtop_grade.errors import PolicyActError
+
+    env = _reach_env()
+    capture = _FakeCapture(VideoPlan(tmp_path), "exam")
+    try:
+        hold = CallableAdapter.from_callable(hold_position, ref="hold")
+        hold.bind(env)  # type: ignore[arg-type]
+        record = run_episode(env, hold, 0, ("reach", "hold"), capture=capture)  # type: ignore[arg-type]
+        assert record.video == "artifacts/videos/exam/seed-0.mp4"
+        assert read_mp4(tmp_path / record.video).shape[0] == 7  # reset + 6 steps
+
+        def refuse(obs: object, info: object) -> object:
+            raise PolicyActError("no", cause="test", fix="none")
+
+        failing = CallableAdapter.from_callable(refuse, ref="refuse")
+        failing.bind(env)  # type: ignore[arg-type]
+        record = run_episode(env, failing, 1, ("reach", "hold"), capture=capture)  # type: ignore[arg-type]
+        assert record.failure_category is None
+        assert record.video == "artifacts/videos/exam/seed-1.mp4"  # the failure is still filmed
+    finally:
+        capture.close()
+        env.close()  # type: ignore[attr-defined]
+
+
+@pytest.mark.parametrize("error", [RuntimeError("physics broke"), KeyboardInterrupt()])
+def test_run_episode_drops_the_video_when_the_episode_crashes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, error: BaseException
+) -> None:
+    from benchtop_grade.adapters import CallableAdapter, hold_position
+    from benchtop_grade.episode import run_episode
+
+    env = _reach_env()
+    original = env.step  # type: ignore[attr-defined]
+    calls = {"n": 0}
+
+    def step(action: object) -> object:
+        calls["n"] += 1
+        if calls["n"] == 3:
+            raise error
+        return original(action)
+
+    monkeypatch.setattr(env, "step", step)
+    capture = _FakeCapture(VideoPlan(tmp_path), "exam")
+    hold = CallableAdapter.from_callable(hold_position, ref="hold")
+    hold.bind(env)  # type: ignore[arg-type]
+    try:
+        with pytest.raises(type(error)):
+            run_episode(env, hold, 0, ("reach", "hold"), capture=capture)  # type: ignore[arg-type]
+    finally:
+        capture.close()
+        env.close()  # type: ignore[attr-defined]
+    assert not [path for path in tmp_path.rglob("*") if path.is_file()]
+
+
+def test_run_episode_wraps_a_classifier_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import benchtop_grade.episode as episode_module
+    from benchtop_grade.adapters import CallableAdapter, hold_position
+
+    def broken(trace: object) -> object:
+        raise ValueError("classify: no failure profile for task 'juggle'")
+
+    monkeypatch.setattr(episode_module, "classify", broken)
+    env = _reach_env()
+    capture = _FakeCapture(VideoPlan(tmp_path), "exam")
+    hold = CallableAdapter.from_callable(hold_position, ref="hold")
+    hold.bind(env)  # type: ignore[arg-type]
+    try:
+        with pytest.raises(SuiteRunnerError, match="Could not classify episode 0"):
+            episode_module.run_episode(env, hold, 0, ("reach", "hold"), capture=capture)  # type: ignore[arg-type]
+    finally:
+        capture.close()
+        env.close()  # type: ignore[attr-defined]
+    assert not [path for path in tmp_path.rglob("*") if path.is_file()]
