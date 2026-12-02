@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter**, then **S28 · Grading and `benchtop grade`** (needs S26) and **S29 · Report cards**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 27 / 70 (S01–S19, S21, S23–S25, S27, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 38.6% |
-| Estimated sessions remaining | 43 |
-| Estimated build time remaining | ~9 five-hour usage windows (43 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–18 incl. contingency). Running non-stop from the owner's go, ~1.8 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S27 merge, rebase-merged by `land-pr.sh` once CI is green; before it S19 (PR #32, `5ac0e22`) and S25 (PR #34, `efad083`, which also fixed the red Slow-tests job left by S16's `a6657ed`) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture** (S27: landing only, PR #36), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 26 / 70 (S01–S19, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 37.1% |
+| Estimated sessions remaining | 44 |
+| Estimated build time remaining | ~9 five-hour usage windows (44 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S19 merge (PR #32), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 4/6 | in progress |
-| M4 Grader | S23–S30 | 4/8 | in progress |
+| M4 Grader | S23–S30 | 3/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -210,8 +210,8 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S27 · Taxonomy, stage funnel, video capture — DONE
-- Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11– (lane 2, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered to ADR-034, gate, landing).
+### S27 · Taxonomy, stage funnel, video capture — PARTIAL (landing only)
+- Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11–00:20 (lane 2, Claude Code: rebased onto S19 `5ac0e22`, ADR-034, full gate green (3 h of wall clock on the shared machine), PR #36 opened; `land-pr.sh` pushed `b237878` at 23:18 but GitHub never reported CI checks on it (exit 5 after 1644 s), and the wall-clock cap came first).
 - Branch / PR: `session/S27-taxonomy-video` → PR #36, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Failure classifier (ADR-034).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
@@ -239,10 +239,10 @@ Template for each entry (newest first):
 - Tests: full gate green at `eea378b` (rebased onto S19 `5ac0e22`): default **4179 passed**, coverage **97.37%**; render **37 passed** (`MUJOCO_GL=egl`); slow **331 passed**; `ruff`, `ruff format` (384 files), `mypy` strict (315 files), `lint-imports` and `mkdocs build --strict` clean. The default run used `-n 3` (pytest-xdist); its first pass had one failure, S25's timing-sensitive `test_runner_pool.py::test_a_failing_seed_stops_the_pool_without_running_the_rest` (2-worker spawn pool inside an xdist worker, ~2 GB free RAM on the shared machine), which passed in 6 reruns (serial, package-level and a second full run). That run builds no video capture (`capture` is `None`). New: `test_taxonomy.py`, `test_taxonomy_episodes.py`, `test_episode_video.py`, `test_episode_video_render.py`, `benchtop-core/tests/test_video.py` additions.
 - Dependencies: `benchtop-grade` declares `mujoco>=4.0,<4.1` (Apache-2.0) and `pillow>=11.0` (MIT-CMU, permissive) directly; both were already in the lock.
 - Review: one reviewer pass (4 Must fix, 7 Should fix, 8 nits), all fixed in `c093380` with regression tests: the docs-anchor test, GIF thumbnails that could exceed 5 s for some `thumbnail_frames` (frames now thinned to fit, every length 1–299 tested), `not_released` for objects held far from the goal (now needs `goal_tolerance_m`, pinned to the simulator), PROGRESS/screenshots; video cleanup on every error path, explained start/save errors, `WorkerSpec` pickling, partial resume over a stale video, ADR numbers, docs wording and units, NaN evidence, suite-id/folder validation, no rendering of unkeepable videos. Not taken: renaming `Mp4Writer`'s `write_mp4:` message prefix (cosmetic). Light and dark screenshots of the new docs page at 1280 px and 375 px were inspected (headless Chrome); no automated a11y tool is installed (no Playwright/axe), so none was run; the page adds no colours, components or scripts.
-- Next: S28 · Grading and `benchtop grade` (needs S26 too), S29 · Report cards.
-- Blockers: none.
-- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-034 (S19 took ADR-033 and landed first); S26 and S33 take the next free number.
-- Usage: stopped early due to usage limit? no
+- Next: resume S27 (landing only), then S28 · Grading and `benchtop grade`, S29 · Report cards.
+- Blockers: none in the code. PR #36 got no CI run for head `b237878` (no checks at all after 27 min, while S26's PR #35 ran normally); if that repeats, the runner/workflow trigger needs a look.
+- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-034 (S19 took ADR-033 and landed first); S26 and S33 take the next free number. **Resume (landing only):** (a) if `main` is still `5ac0e22`: push an empty-diff fix-up or re-run `land-pr.sh --ci-timeout 5400` so CI runs on PR #36; this branch is gated green. (b) If S26 (PR #35, also ADR-034) landed first: use `origin/wip/S27-taxonomy-video-on-s26` (S27 rebased onto S26, ADR-035, uv.lock checked; lint, mypy (323 files) and the default suite (4264 passed, 96.89%) green; slow, render and mkdocs still to run), reset the session branch to it locally, finish the gate, flip this heading and the tables to DONE (28/70 with S26, M4 5/8, 40.0%, 42 left), then `land-pr.sh --ci-timeout 5400`.
+- Usage: stopped early due to usage limit? no (runner wall-clock cap).
 
 ### S19 · `pick_place`, `sort`, `stack` experts — DONE
 - Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
