@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool** (unblocked by S19), **S22 · Teleop paths and M3 review** (needs S20), **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 25 / 70 (S01–S19, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 35.7% |
-| Estimated sessions remaining | 45 |
-| Estimated build time remaining | ~9 five-hour usage windows (45 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–18 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S19 merge (PR from `session/S19-place-experts`), rebase-merged by `land-pr.sh` once CI is green, on top of S16 (`a6657ed`) |
+| Next session | **S19 · `pick_place`, `sort`, `stack` experts** (PARTIAL: gated green, resume by landing PR #32 once `main`'s slow CI job is green), **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 24 / 70 (S01–S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 34.3% |
+| Estimated sessions remaining | 46 |
+| Estimated build time remaining | ~9 five-hour usage windows (46 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S21 (`7508f19`). The S16 merge (`a6657ed`) passed its PR CI but `main`'s run is red in the Slow tests job (see the S19 entry's blocker) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
-| M3 Experts and demos | S17–S22 | 4/6 | in progress |
+| M3 Experts and demos | S17–S22 | 3/6 | in progress |
 | M4 Grader | S23–S30 | 2/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -193,9 +193,9 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S19 · `pick_place`, `sort`, `stack` experts — DONE
+### S19 · `pick_place`, `sort`, `stack` experts — PARTIAL
 - Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
-- Branch / PR: `session/S19-place-experts` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Branch / PR: `session/S19-place-experts` → PR #32, to be rebase-merged by `land-pr.sh` once CI is green (ADR-008).
   Built on S18 (`9dc3bb0`), rebased onto S21 (`7508f19`): S21 took ADR-030, so this is ADR-032.
 - Done:
   - `benchtop_sim.experts.CarryExpert`: one open-loop script (approach, descend, close, lift, carry, lower,
@@ -219,9 +219,10 @@ Template for each entry (newest first):
   the extrapolation ring (seed 167, stage none: the wrist camera mount meets the shoulder near the base and
   the descent stalls; `PlaceOracle` misses the same seed); `sort` 200/200 in both; `stack` 200/200 in both.
   A 180° jaw turn that would fix seed 167 was measured and rejected (ADR-032 item 3).
-- Tests: full gate on the rebased head (`ca06bcd`, on S21): ruff, format, mypy strict (290 files), import-linter
-  (4 contracts); default 3658 passed, coverage 98.46%; slow 307 passed (incl. the 200-seed rollouts); render 33
-  passed; `mkdocs build --strict` clean.
+- Tests: full gate on `696460b` (rebased onto S16, `a6657ed`): ruff, format, mypy strict (292 files),
+  import-linter (4 contracts); default 3730 passed, coverage 98.47%; slow 325 passed (incl. the 200-seed
+  rollouts and `test_perturbations_oracles`); render 34 passed; `mkdocs build --strict` clean. Grok's
+  cross-review: APPROVE (one nit, below).
 - Acceptance: ≥ 95% on 200 seeds for each task in each region, met (above); the slow test lists each missed
   seed with its stage, and the misses are recorded here, in ADR-032 and in the test. Golden tests: seeds 0–2 in
   distribution and 0–1 in the ring for each new task, replayed for identical actions and metrics, in the
@@ -235,13 +236,24 @@ Template for each entry (newest first):
   timing. No open Must fix.
 - Next: S20 · `obstacle_place` expert and expert analysis tool (critical path), then S22. S25 runs as the
   runner allows.
-- Blockers: none.
+- Blockers: `main`'s CI is red since the S16 merge (`a6657ed`): the **Slow tests** job fails
+  `test_perturbations_oracles.py::test_action_noise_costs_the_oracles_more_success_at_each_severity[push]`
+  (`AssertionError: [18, 16, 10]`; passes locally). Not S19 code (S15/S16 area), but the job is required, so
+  PR #32 cannot land until lane 1 / Sylvie fixes it.
+- PARTIAL, resume from: **landing**. All Tasks and Acceptance are met and the full gate is green; nothing to
+  build. The rebased branch is in lane 2's clone (`session/S19-place-experts`, tip after this entry) and
+  pushed as `wip/S19-place-experts-rebased` (origin's `session/S19-place-experts` is the pre-rebase copy; only
+  `land-pr.sh` may force-push it). Resume: once `main`'s CI is green, check out that tip, flip this entry and
+  the status/milestone rows to DONE (25/70, 35.7%, M3 4/6; S16 already counted), re-gate if `main` moved, then
+  run `land-pr.sh` (PR #32). The ADR is ADR-032 (S21 took 030, S16 took 031).
 - Notes for next session:
   - S20 can subclass `CarryExpert` for `obstacle_place` by overriding `script` (it needs extra waypoints
     around the wall); `ObstacleOracle` turns the jaws round when the grasp pose self-collides, which an expert
     must decide from the arm model, not `MjData`.
   - `benchtop demo` (S21) and S25 build experts with `make_expert(env)`; the `sort` expert then reads `env.task_description` at
     every `reset`, so set the instruction before calling `expert.reset`.
+  - Cross-review nit for S25: the `sort` expert's instruction closure keeps the live `BenchtopEnv` reachable, so
+    it does not cross a `spawn` boundary; build it in the worker that owns the env.
 - Usage: stopped early due to usage limit? no.
 
 ### S16 · EnvHub exports for all tasks and M2 review — DONE
