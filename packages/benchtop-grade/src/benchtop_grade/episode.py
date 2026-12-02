@@ -19,7 +19,7 @@ import numpy as np
 from pydantic import ValidationError
 
 from benchtop_core.stats import wilson_interval
-from benchtop_grade.adapters import PolicyAdapter, _as_action
+from benchtop_grade.adapters import PolicyAdapter, as_action
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
 from benchtop_grade.models import EpisodeMetrics, EpisodeRecord, Region, StageCount, SuiteResult
 from benchtop_sim.env import BenchtopEnv, EnvConfig
@@ -75,7 +75,7 @@ def suite_seeds(split: Split, task: str, n: int, exam_salt: str) -> list[int]:
         >>> suite_seeds("train", "reach", 3, "p3-2026")
         [0, 1, 2]
     """
-    _check_salt(exam_salt)
+    check_salt(exam_salt)
     count: object = n
     if isinstance(count, bool) or not isinstance(count, int) or count < 1:
         raise SuiteRunnerError(
@@ -224,15 +224,10 @@ def run_episode(env: BenchtopEnv, adapter: PolicyAdapter, seed: int, stages: Seq
         terminated = False
         truncated = False
         while not (terminated or truncated):
-            action = _as_action(adapter.act(obs, step_info))
-            try:
-                obs, _reward, terminated, truncated, info = env.step(action)
-            except ValueError as exc:
-                raise PolicyActError(
-                    f"The environment rejected the action: {exc}.",
-                    cause="An action has to be six finite joint targets in LeRobot units.",
-                    fix="Return a shape (6,) float32 array from act().",
-                ) from exc
+            # `as_action` already refused a wrong shape or a non-finite target (a policy failure). An
+            # error from `step` itself is an environment or task bug and stops the suite (ADR-032).
+            action = as_action(adapter.act(obs, step_info))
+            obs, _reward, terminated, truncated, info = env.step(action)
             step_info = _with_seed(info, seed)
     except PolicyActError:
         return _record(env, step_info, seed=seed, success=False, stages=stages)
@@ -486,7 +481,7 @@ def _with_seed(info: Mapping[str, object], seed: int) -> dict[str, object]:
     return {**info, "seed": seed}
 
 
-def _check_salt(exam_salt: object) -> None:
+def check_salt(exam_salt: object) -> None:
     if not isinstance(exam_salt, str) or not exam_salt.strip() or exam_salt != exam_salt.strip():
         raise SuiteRunnerError(
             f"exam_salt must be a non-empty string, got {exam_salt!r}.",

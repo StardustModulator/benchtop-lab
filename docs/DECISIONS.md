@@ -901,8 +901,13 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      `make_expert`. `CallableAdapter` imports `module:object` in the worker, or wraps a live function with
      `from_callable` (that form refuses more than one worker). `ReplayAdapter` plays a `(T, 6)` recording per
      seed and checks every planned seed before the first episode. `LeRobotCheckpointAdapter` is S26 and will
-     implement the same protocol. A policy that raises, including `PlanError`, fails that episode and the
-     suite continues. An error outside the policy stops the suite; finished episodes stay in the checkpoint.
+     implement the same protocol. A policy that raises, including `PlanError`, or returns something other
+     than six finite joint targets, fails that episode and the suite continues. An error outside the policy
+     (including a `ValueError` from `env.step` once the action passed that check, and a `SuiteRunnerError`
+     raised by a policy) stops the suite; finished episodes stay in the checkpoint. A failing `close()` is
+     logged and never replaces the error being reported. The protocol lives in `policy_adapter`,
+     `CallableAdapter` in `callable_adapter` and `ReplayAdapter` in `replay`; `benchtop_grade.adapters`
+     re-exports all of them.
   2. **Workers.** `workers=1` runs in this process. More than one uses `ProcessPoolExecutor` with a `spawn`
      context and does not call `set_start_method`. The pool is never larger than the episodes still to run, so
      one pending episode stays in-process. The default is `max(1, (os.cpu_count() or 2) - 1)`: logical
@@ -911,10 +916,15 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      the worker (ADR-028).
   3. **Resume.** The checkpoint is JSONL, not a partial `SuiteResult`: a `RunPlan` line (`schema_version` 1;
      not one of `schemas.DOCUMENTS`) and then one `EpisodeRecord` per finished episode, flushed and fsynced.
-     A last line that is not valid JSON is dropped. A finished plan is returned without re-running and the
+     A last line that is not valid JSON is cut off in place with `os.truncate` at the end of the last
+     complete line, and a complete last line missing its newline only gains it; both are fsynced, and the file
+     is never rewritten, so a second kill during the repair cannot lose a finished episode. A finished plan is returned without re-running and the
      file does not grow. `max_episodes` and a replay's missing seeds are checked before the file is created.
-  4. **Progress.** A terminal gets a Rich bar (no spinner) named with the suite, the task, successes and
-     failures. A pipe, or `NO_COLOR`, prints a start line, one line per episode and a summary. The summary
+  4. **Progress.** A stream that is a TTY, can redraw a line (`TERM` is not `dumb`) and has no `NO_COLOR`
+     gets a Rich bar (no spinner) named with the suite, the task and the successes and failures in words,
+     finished in the semantic `success` style. Anything else, including a pipe with `FORCE_COLOR` (which may
+     colour the lines but never draws a bar), prints a start line, one unwrapped line per episode and a
+     summary. The summary
      states the rate to four decimals and the 95% Wilson interval. Grade cannot import `benchtop_lab`, so it
      duplicates that package's colour theme and status glyphs and a test keeps the two copies equal.
   5. **Dependencies.** `benchtop-grade` declares `numpy>=2.1` and `rich>=13.9`. Both were already in the
