@@ -64,7 +64,8 @@ def synthetic_episode(
         start_pose: The pose the episode starts from (default `HOME`); the targets are drawn around `HOME`.
         success_labels: Add a `next.success` column, true on the last frame.
         detour_deg: Swing `shoulder_pan` out by this many degrees halfway through the reach (and back), as if
-            going round something: a different strategy (D10). Draws nothing extra from `rng`.
+            going round something: a different strategy (D10). Draws nothing extra from `rng`. Large swings
+            on top of a wide target can leave the SO-101's joint range, which D5 then reports.
 
     Returns:
         The episode, with timestamps from 0 at `1/fps` steps.

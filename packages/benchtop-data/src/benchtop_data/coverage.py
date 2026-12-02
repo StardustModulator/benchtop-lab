@@ -124,8 +124,9 @@ class Sector(StrictModel):
     Attributes:
         kind: Always `sector`.
         radius: `(min, max)` distance from `origin` in the table plane, metres; the grid's rows split it.
-        yaw_deg: `(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-180, 180]`;
-            the grid's columns split it.
+        yaw_deg: `(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-360, 360]`
+            and at most a full turn apart (`(150, 210)` is the band either side of `-x`); the grid's columns
+            split it.
         origin: `(x, y)` of the centre, normally the arm's base.
     """
 
@@ -141,22 +142,27 @@ class Sector(StrictModel):
         if self.radius[0] < 0:
             msg = f"`radius` must not be negative, got {list(self.radius)}"
             raise ValueError(msg)
-        if self.yaw_deg[0] < -_HALF_TURN or self.yaw_deg[1] > _HALF_TURN:
-            msg = f"`yaw_deg` must lie within [-180, 180], got {list(self.yaw_deg)}"
+        if self.yaw_deg[0] < -2 * _HALF_TURN or self.yaw_deg[1] > 2 * _HALF_TURN:
+            msg = f"`yaw_deg` must lie within [-360, 360], got {list(self.yaw_deg)}"
+            raise ValueError(msg)
+        if self.yaw_deg[1] - self.yaw_deg[0] > 2 * _HALF_TURN:
+            msg = f"`yaw_deg` must span at most 360 degrees, got {list(self.yaw_deg)}"
             raise ValueError(msg)
         return self
 
     def describe(self) -> str:
-        """`radius 0.17–0.27 m, yaw −45° to 45°`."""
+        """`radius 0.17–0.27 m, yaw −45 to 45°`."""
         return f"radius {_range(*self.radius, _M)}, yaw {_range(*self.yaw_deg, '°')}"
 
     def coordinates(self, points: FloatArray) -> FloatArray:
         """Each point's `(radius, yaw in degrees)` around the origin."""
         dx = points[:, 0] - self.origin[0]
         dy = points[:, 1] - self.origin[1]
-        yaw = np.degrees(np.arctan2(dy, dx))
-        if self.yaw_deg[0] == -_HALF_TURN:  # the -x axis is both +180 and -180: use the end the band includes
-            yaw = np.where(yaw == _HALF_TURN, -_HALF_TURN, yaw)
+        # directions are measured from the band's centre and wrapped into the half-turn either side of it, so
+        # a band may cross the -x axis (150 to 210) and a point just past either edge stays just past it
+        centre = (self.yaw_deg[0] + self.yaw_deg[1]) / 2
+        offset = np.degrees(np.arctan2(dy, dx)) - centre
+        yaw = centre + (offset + _HALF_TURN) % (2 * _HALF_TURN) - _HALF_TURN
         return np.stack([np.hypot(dx, dy), yaw], axis=1)
 
     def bounds(self) -> tuple[tuple[float, float], tuple[float, float]]:

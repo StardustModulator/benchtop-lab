@@ -68,7 +68,7 @@ class EpisodeAnnotation(StrictModel):
     episode_index: int = Field(ge=0)
     success: bool | None = None
     note: str = ""
-    start_positions: dict[str, tuple[float, float]] = Field(default_factory=dict)
+    start_positions: Mapping[str, tuple[float, float]] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _named(self) -> Self:

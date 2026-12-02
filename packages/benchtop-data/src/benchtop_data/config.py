@@ -196,12 +196,12 @@ class StrategyConfig(StrictModel):
         band: Largest time shift dynamic time warping may make, as a fraction of the episode.
         separation: Groups of episodes are separate strategies when every link between them is longer than
             this many times the typical distance from an episode to its nearest neighbour.
-        min_gap_deg: ...and longer than this many degrees (DTW distance per point), so that tiny, harmless
+        min_gap_deg: …and longer than this many degrees (DTW distance per point), so that tiny, harmless
             differences between near-identical episodes never count.
         relative_min_gap: The same for robots other than the SO-101, as a fraction of the arm joints' median
             range.
-        min_group: Fewest episodes a strategy needs (smaller groups are odd episodes, not strategies)...
-        min_group_fraction: ...and the smallest share of the episodes it needs.
+        min_group: Fewest episodes a strategy needs (smaller groups are odd episodes, not strategies)…
+        min_group_fraction: …and the smallest share of the episodes it needs.
         min_episodes: Fewest episodes to look for strategies in.
         min_frames: Episodes with fewer finite frames than this are left out.
         max_episodes: Larger datasets are judged from this many episodes, evenly spread over the dataset
@@ -228,8 +228,8 @@ class CoverageConfig(StrictModel):
         cols: Cells along the second coordinate (`y`, or the direction).
         same_place_m: An object whose start position varies across episodes by less than this standard
             deviation (metres, along both axes) always starts in the same place.
-        significance: A grid cell is under-covered when an even spread over the area would put so few starts
-            in it with less than this probability, for the grid as a whole.
+        significance: A row, column or cell of the grid is under-covered when an even spread over the area
+            would put so few starts in it with less than this probability, for the grid as a whole.
         margin_m: Start positions up to this far outside the area (metres) count in its nearest cell
             (measurement error).
         min_episodes: Fewest episodes with start positions to judge coverage on.

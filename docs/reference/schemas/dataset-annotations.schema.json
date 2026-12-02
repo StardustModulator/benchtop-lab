@@ -150,7 +150,7 @@
           "type": "array"
         },
         "yaw_deg": {
-          "description": "`(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-180, 180]`; the grid's columns split it.",
+          "description": "`(min, max)` direction, degrees counter-clockwise from the `+x` axis, within `[-360, 360]` and at most a full turn apart (`(150, 210)` is the band either side of `-x`); the grid's columns split it.",
           "maxItems": 2,
           "minItems": 2,
           "prefixItems": [
