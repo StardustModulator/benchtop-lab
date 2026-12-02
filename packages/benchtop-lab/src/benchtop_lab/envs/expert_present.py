@@ -135,7 +135,7 @@ def print_expert_report(
         ("Time limit", limit),
     ):
         spec.add_row(label, Text(look(value)))
-    console.print(Padding(spec, (0, 0, 0, 2)))
+    console.print(Padding(spec, (0, 0, 0, 2), expand=False))
     console.print()
     verdict = describe_success(report.successes, trials)
     status = "success" if report.successes == trials else "warning"
@@ -164,7 +164,7 @@ def _funnel(report: ExpertReport, console: Console, look: _Look) -> None:
     for stage, count in report.funnel():
         table.add_row(stage, str(count), look(_percent(count, trials)))
     table.columns[0].min_width = max((len(stage) for stage in report.stages), default=5)
-    console.print(Padding(table, (0, 0, 0, 2)))
+    console.print(Padding(table, (0, 0, 0, 2), expand=False))
 
 
 def _routes(report: ExpertReport, console: Console, look: _Look) -> None:
@@ -178,7 +178,7 @@ def _routes(report: ExpertReport, console: Console, look: _Look) -> None:
     for name in ("left", "right", "none"):
         planned = "\N{EM DASH}" if drawn is None or name == "none" else str(drawn[name])
         table.add_row(name, look(planned), str(taken[name]), look(_percent(taken[name], total)))
-    console.print(Padding(table, (0, 0, 0, 2)))
+    console.print(Padding(table, (0, 0, 0, 2), expand=False))
     share = route_balance(taken)
     low, high = BALANCE_BAND
     band = f"{100 * low:.0f}\N{EN DASH}{100 * high:.0f}%"
@@ -197,7 +197,7 @@ def _routes(report: ExpertReport, console: Console, look: _Look) -> None:
         )
     line = Text(f"{_glyph(look, status)} ", style=status)
     line.append(look(message))
-    console.print(Padding(line, (0, 0, 0, 2)))
+    console.print(Padding(line, (0, 0, 0, 2), expand=False))
 
 
 def _metrics(report: ExpertReport, console: Console, look: _Look) -> None:
@@ -213,7 +213,7 @@ def _metrics(report: ExpertReport, console: Console, look: _Look) -> None:
         cells = (look.number(value, digits) for value in (spread.median, spread.p90, spread.maximum))
         table.add_row(spread.name, look(_unit(spread.name)), *cells)
     table.columns[0].min_width = max(len(spread.name) for spread in spreads)
-    console.print(Padding(table, (0, 0, 0, 2)))
+    console.print(Padding(table, (0, 0, 0, 2), expand=False))
 
 
 def _failures(report: ExpertReport, console: Console, look: _Look) -> None:
@@ -233,7 +233,7 @@ def _failures(report: ExpertReport, console: Console, look: _Look) -> None:
             table.add_row(
                 str(episode.seed), outcome, episode.stage or "none", Text(look(failure_reason(episode)))
             )
-    console.print(Padding(table, (0, 0, 0, 2)))
+    console.print(Padding(table, (0, 0, 0, 2), expand=False))
 
 
 def _videos(videos: Sequence[EpisodeVideo], console: Console, look: _Look) -> None:
@@ -246,4 +246,4 @@ def _videos(videos: Sequence[EpisodeVideo], console: Console, look: _Look) -> No
         line.append(f", {video.info.seconds:.1f} s", style="muted")
         if not video.matches:
             line.append(" (the replay ended differently from the report's run)", style="warning")
-        console.print(Padding(line, (0, 0, 0, 2)))
+        console.print(Padding(line, (0, 0, 0, 2), expand=False))
