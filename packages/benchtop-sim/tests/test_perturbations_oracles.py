@@ -64,17 +64,38 @@ MEASURED_NOISE_LADDER: dict[str, tuple[int, int, int]] = {
 }
 """Seeds solved (of 20) under `action_noise` severities 1, 2 and 3, as measured for ADR-028 item 3."""
 
+LADDER_DRIFT_SEEDS = 2
+"""How far a count may sit from `MEASURED_NOISE_LADDER` on another machine.
+
+MuJoCo's contact solver is not bit-identical across CPUs and BLAS builds, and a noisy open-loop grasp near the
+edge of success can flip either way: GitHub's runners solve 10 `push` seeds at severity 3 where the reference
+machine solves 12. A larger shift means an oracle, a band or MuJoCo itself changed, so re-measure.
+"""
+
 
 @pytest.mark.parametrize("task", ORACLES)
 def test_action_noise_costs_the_oracles_more_success_at_each_severity(task: str) -> None:
     """The documented ladder: 18–20, 14–17 and 7–13 of 20 seeds at severities 1, 2 and 3.
 
-    The exact counts are pinned too: if MuJoCo, an oracle or a band moves even one seed, update
-    `MEASURED_NOISE_LADDER` and ADR-028 item 3 together.
+    The counts must also stay within `LADDER_DRIFT_SEEDS` of the reference measurement: if a change moves
+    them further, re-measure and update `MEASURED_NOISE_LADDER` (the ADR-028 item 3 bands must still hold).
     """
     rates = [successes(task, f"action_noise:{severity}") for severity in SEVERITIES]
     assert rates == sorted(rates, reverse=True), rates
     assert rates[0] >= 18, rates  # mild: about a servo's own jitter
     assert 14 <= rates[1] <= 17, rates
     assert 7 <= rates[2] <= 13, rates  # strong: open-loop grasps fail often
-    assert tuple(rates) == MEASURED_NOISE_LADDER[task], rates
+    reference = MEASURED_NOISE_LADDER[task]
+    assert all(abs(got - want) <= LADDER_DRIFT_SEEDS for got, want in zip(rates, reference, strict=True)), (
+        rates,
+        reference,
+    )
+
+
+def test_the_reference_ladder_sits_inside_the_documented_bands() -> None:
+    """The pinned reference itself obeys ADR-028 item 3, so the drift tolerance cannot hide a broken band."""
+    for task, (mild, moderate, strong) in MEASURED_NOISE_LADDER.items():
+        assert mild >= 18, task
+        assert 14 <= moderate <= 17, task
+        assert 7 <= strong <= 13, task
+        assert mild >= moderate >= strong, task
