@@ -49,7 +49,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
-- **Taxonomy follow-ups (S27, ADR-033).** (1) Expose each step's `TaskStatus.failure_flags` and a `grasped`
+- **Taxonomy follow-ups (S27, ADR-034).** (1) Expose each step's `TaskStatus.failure_flags` and a `grasped`
   flag in `info` (a `benchtop_sim` change, with a `task_version` note), so "not released" for tasks without a
   release stage and a grasp lost on the table no longer have to be inferred from the gripper aperture and the
   stage. (2) Store the classifier's one-line evidence in `EpisodeRecord` (needs a results-schema field, so a
@@ -208,17 +208,17 @@ Template for each entry (newest first):
 -->
 
 ### S27 · Taxonomy, stage funnel, video capture — DONE
-- Date (IST): 2026-12-02 16:16– (lane 3, Claude Code).
+- Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11– (lane 2, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered to ADR-034, gate, landing).
 - Branch / PR: `session/S27-taxonomy-video`, PR opened with `gh pr create` and rebase-merged by `land-pr.sh` once CI is green.
 - Done:
-  - **Failure classifier (ADR-033).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
+  - **Failure classifier (ADR-034).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
     (furthest stage, measured joints, cumulative drops and obstacle contacts, final metrics; no images) from
     what the environment already reports, so `benchtop_sim` is unchanged. `benchtop_grade.taxonomy.classify(trace)
     -> Diagnosis(category, evidence) | None` runs twelve ordered rules (causes before consequences) over a
     per-task `TaskProfile`, pinned by a test to each task's real stages; successes, policy errors and zero-step
     episodes are not classified. `CATEGORY_INFO` gives each category a title, a one-line summary and its docs
     anchor; `taxonomy_counts(episodes)`. Thresholds measured on the reach/push/pick_lift experts and broken
-    versions of them (ADR-033 §3): jitter ≥ 40,000 deg/s³ (skipped under `action_noise`, which alone gives a
+    versions of them (ADR-034 §3): jitter ≥ 40,000 deg/s³ (skipped under `action_noise`, which alone gives a
     successful expert 50k–60k), obstacle contact ≥ 3 steps (contact force is not used: a normal grip is
     ~150 N), idle = every joint's 0.5 s average within 3° over the final max(1 s, 25 %).
   - **Stage funnel.** Already filled by S25 (`episode.stage_funnel`); `assemble_suite` now also fills
@@ -232,13 +232,13 @@ Template for each entry (newest first):
     that seed. `EpisodeRecord.video` is the MP4 path relative to the run folder.
   - **Docs.** `docs/concepts/failure-taxonomy.md` (rule table, one anchored section per category with typical
     causes and fixes, a predict block, the video API), concepts index and nav, API reference for `trace`,
-    `taxonomy` and `video`, ADR-033.
+    `taxonomy` and `video`, ADR-034.
 - Tests: GATE_RESULTS_PENDING
 - Dependencies: `benchtop-grade` declares `mujoco>=4.0,<4.1` (Apache-2.0) and `pillow>=11.0` (MIT-CMU, permissive) directly; both were already in the lock.
 - Review: one reviewer pass (4 Must fix, 7 Should fix, 8 nits), all fixed in `3c9f6a8` with regression tests: the docs-anchor test, GIF thumbnails that could exceed 5 s for some `thumbnail_frames` (frames now thinned to fit, every length 1–299 tested), `not_released` for objects held far from the goal (now needs `goal_tolerance_m`, pinned to the simulator), PROGRESS/screenshots; video cleanup on every error path, explained start/save errors, `WorkerSpec` pickling, partial resume over a stale video, ADR numbers, docs wording and units, NaN evidence, suite-id/folder validation, no rendering of unkeepable videos. Not taken: renaming `Mp4Writer`'s `write_mp4:` message prefix (cosmetic). Light and dark screenshots of the new docs page at 1280 px and 375 px were inspected (headless Chrome); no automated a11y tool is installed (no Playwright/axe), so none was run; the page adds no colours, components or scripts.
 - Next: S28 · Grading and `benchtop grade` (needs S26 too), S29 · Report cards.
 - Blockers: none.
-- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-033 was the next free number on main at 17:45; if S19/S33 land first, the second to land renumbers.
+- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-034 (S19 took ADR-033 and landed first); S26 and S33 take the next free number.
 - Usage: stopped early due to usage limit? no
 
 ### S19 · `pick_place`, `sort`, `stack` experts — DONE
