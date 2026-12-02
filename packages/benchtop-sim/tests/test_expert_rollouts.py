@@ -4,8 +4,10 @@
 
 The short tests run a few fixed seeds in the default CI suite. The 200-seed rates are `@pytest.mark.slow`:
 the pull-request slow job and nightly both run that marker, and there is no nightly-only marker. Acceptance
-for S18 (`reach`, `push`, `pick_lift`) and S19 (`pick_place`, `sort`, `stack`) is at least 190 of 200 seeds in
-each region; the slow test reports every seed that misses, with the stage it reached.
+for S18 (`reach`, `push`, `pick_lift`), S19 (`pick_place`, `sort`, `stack`) and S20 (`obstacle_place`) is
+at least 190 of 200 seeds in each region; the slow test reports every seed that misses, with the stage it
+reached.
+`obstacle_place`'s 200-seed rate, with its route balance, is in `test_expert_obstacle.py`.
 """
 
 from __future__ import annotations
@@ -21,6 +23,7 @@ from benchtop_sim import (
     JOINT_LIMITS,
     BenchtopEnv,
     EnvConfig,
+    ObstaclePlaceTask,
     PickLiftTask,
     PickPlaceTask,
     PushTask,
@@ -42,6 +45,7 @@ TASKS: dict[str, type[Task]] = {
     "pick_place": PickPlaceTask,
     "sort": SortTask,
     "stack": StackTask,
+    "obstacle_place": ObstaclePlaceTask,
 }
 CARRY = ("approach", "descend", "close", "lift", "carry", "lower", "release", "retreat", "hold")
 LOW = np.array([limit.lerobot_min for limit in JOINT_LIMITS])
@@ -54,6 +58,7 @@ ORDER: dict[str, tuple[str, ...]] = {
     "pick_place": CARRY,
     "sort": CARRY,
     "stack": CARRY,
+    "obstacle_place": (*CARRY[:4], "around", *CARRY[4:]),
 }
 
 
@@ -168,7 +173,7 @@ def test_reach_follows_the_observed_target_and_ignores_target_joints() -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("task", sorted(TASKS))
+@pytest.mark.parametrize("task", sorted(set(TASKS) - {"obstacle_place"}))
 @pytest.mark.parametrize("region", ["in_distribution", "extrapolation"])
 def test_expert_success_rate_over_200_seeds(task: str, region: Region) -> None:
     """At least 190 of 200 seeds. The assertion lists every seed that failed."""

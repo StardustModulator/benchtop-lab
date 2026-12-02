@@ -337,8 +337,8 @@ def test_make_expert_reads_the_task_and_refuses_a_blind_environment() -> None:
         reach.task = "push"
         with pytest.raises(ExpertError, match="goal_radius_m"):
             make_expert(reach)
-        reach.task = "obstacle_place"
-        with pytest.raises(ExpertError, match=r"obstacle_place.*'stack'.*cameras=\(\)"):
+        reach.task = "teleport"
+        with pytest.raises(ExpertError, match=r"'teleport'.*'obstacle_place'.*cameras=\(\)"):
             make_expert(reach)
     finally:
         reach.close()
