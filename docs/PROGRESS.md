@@ -49,6 +49,17 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Taxonomy follow-ups (S27, ADR-035).** (1) Expose each step's `TaskStatus.failure_flags` and a `grasped`
+  flag in `info` (a `benchtop_sim` change, with a `task_version` note), so "not released" for tasks without a
+  release stage and a grasp lost on the table no longer have to be inferred from the gripper aperture and the
+  stage. (2) Store the classifier's one-line evidence in `EpisodeRecord` (needs a results-schema field, so a
+  schema version bump and a migration). (3) Re-measure `JITTER_JERK` on the first learned ACT / Diffusion
+  checkpoints (S36+): chunk boundaries may sit closer to 40,000 deg/s³ than the scripted experts do.
+  (4) Recalibrate on the `pick_place`, `sort`, `stack` and `obstacle_place` experts once S19/S20 land (only
+  reach, push and pick_lift experts existed in S27).
+- **Flaky under load (seen in S27's gate).** `test_runner_pool.py::test_a_failing_seed_stops_the_pool_without_running_the_rest`
+  failed once under `-n 3` on a contended machine, then passed 6 reruns: widen its started-seed bound or its
+  1 s "log stops growing" window.
 - **Suite runner follow-ups (S25).** (1) A policy fingerprint in `RunPlan` (`PolicyAdapter.fingerprint()`:
   sha256 of replay recordings, S26 a hash of the weights) plus the `benchtop_sim` / `benchtop_grade` versions,
   so editing the code behind `module:object` or swapping a same-named replay file cannot resume into an old
@@ -210,6 +221,40 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S27 · Taxonomy, stage funnel, video capture — PARTIAL (landing only)
+- Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11– (lane 2, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered to ADR-035, gate, landing).
+- Branch / PR: `session/S27-taxonomy-video` → PR #36, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Done:
+  - **Failure classifier (ADR-035).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
+    (furthest stage, measured joints, cumulative drops and obstacle contacts, final metrics; no images) from
+    what the environment already reports, so `benchtop_sim` is unchanged. `benchtop_grade.taxonomy.classify(trace)
+    -> Diagnosis(category, evidence) | None` runs twelve ordered rules (causes before consequences) over a
+    per-task `TaskProfile`, pinned by a test to each task's real stages; successes, policy errors and zero-step
+    episodes are not classified. `CATEGORY_INFO` gives each category a title, a one-line summary and its docs
+    anchor; `taxonomy_counts(episodes)`. Thresholds measured on the reach/push/pick_lift experts and broken
+    versions of them (ADR-035 §3): jitter ≥ 40,000 deg/s³ (skipped under `action_noise`, which alone gives a
+    successful expert 50k–60k), obstacle contact ≥ 3 steps (contact force is not used: a normal grip is
+    ~150 N), idle = every joint's 0.5 s average within 3° over the final max(1 s, 25 %).
+  - **Stage funnel.** Already filled by S25 (`episode.stage_funnel`); `assemble_suite` now also fills
+    `taxonomy_counts`, and `run_episode` fills `failure_category`.
+  - **Video capture.** `SuiteRunner.run(..., videos=VideoPlan(run_dir, folder="artifacts/videos",
+    options=VideoOptions()))` films every episode from `front` at 320 × 240 with the worker's own
+    `CameraRenderer` (observations untouched), streamed through the new `benchtop_core.video.Mp4Writer`. Kept:
+    every failure and a SHA-256-sampled 10 % of successes (identical for 1 and N workers); a kept episode gets
+    `seed-<n>.mp4`, a GIF thumbnail (24–48 frames by default, one shared palette, plays once and rests on the
+    outcome; ≤ 4.8 s in all, WCAG 2.2.2) and a PNG poster; a dropped episode also deletes stale files from an earlier run of
+    that seed. `EpisodeRecord.video` is the MP4 path relative to the run folder.
+  - **Docs.** `docs/concepts/failure-taxonomy.md` (rule table, one anchored section per category with typical
+    causes and fixes, a predict block, the video API), concepts index and nav, API reference for `trace`,
+    `taxonomy` and `video`, ADR-035.
+- Tests: full gate green at `eea378b` (rebased onto S19 `5ac0e22`, before S26 landed; **not yet re-run on the S26 rebase**, whose `uv.lock` moved `huggingface-hub` 2.5 → 1.33 and added `diffusers`): default **4179 passed**, coverage **97.37%**; render **37 passed** (`MUJOCO_GL=egl`); slow **331 passed**; `ruff`, `ruff format` (384 files), `mypy` strict (315 files), `lint-imports` and `mkdocs build --strict` clean. The default run used `-n 3` (pytest-xdist); its first pass had one failure, S25's timing-sensitive `test_runner_pool.py::test_a_failing_seed_stops_the_pool_without_running_the_rest` (2-worker spawn pool inside an xdist worker, ~2 GB free RAM on the shared machine), which passed in 6 reruns (serial, package-level and a second full run). That run builds no video capture (`capture` is `None`). New: `test_taxonomy.py`, `test_taxonomy_episodes.py`, `test_episode_video.py`, `test_episode_video_render.py`, `benchtop-core/tests/test_video.py` additions.
+- Dependencies: `benchtop-grade` declares `mujoco>=4.0,<4.1` (Apache-2.0) and `pillow>=11.0` (MIT-CMU, permissive) directly; both were already in the lock.
+- Review: one reviewer pass (4 Must fix, 7 Should fix, 8 nits), all fixed in `c093380` with regression tests: the docs-anchor test, GIF thumbnails that could exceed 5 s for some `thumbnail_frames` (frames now thinned to fit, every length 1–299 tested), `not_released` for objects held far from the goal (now needs `goal_tolerance_m`, pinned to the simulator), PROGRESS/screenshots; video cleanup on every error path, explained start/save errors, `WorkerSpec` pickling, partial resume over a stale video, ADR numbers, docs wording and units, NaN evidence, suite-id/folder validation, no rendering of unkeepable videos. Not taken: renaming `Mp4Writer`'s `write_mp4:` message prefix (cosmetic). Light and dark screenshots of the new docs page at 1280 px and 375 px were inspected (headless Chrome); no automated a11y tool is installed (no Playwright/axe), so none was run; the page adds no colours, components or scripts.
+- Next: resume S27 (landing only, see Notes), then S28 · Grading and `benchtop grade`, S29 · Report cards.
+- Blockers: none.
+- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-035 (S19 took ADR-033 and landed first); S26 and S33 take the next free number. **Resume (landing only):** check out the branch `land-pr.sh` left (or `origin/wip/S27-taxonomy-video-on-s26`), rebase onto `main` if it moved (PROGRESS/DECISIONS conflicts only: keep every entry, S27 ADR = next free), run the full gate once (`-n 3` is fine), flip this heading and the tables to DONE (28/70, M4 5/8, 40.0%, 42 left), then `land-pr.sh --ci-timeout 5400` (PR #36).
+- Usage: stopped early due to usage limit? no (wall-clock cap: the first gate took 3 h on the shared machine).
 
 ### S26 · LeRobot checkpoint adapter — DONE
 - Date (IST): 2026-12-02 16:16–20:11 (lane 1, Claude Code: implementation, review and fixes; cut off while the first gate ran); 20:11– (lane 1, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered 033 -> 034, full gate green, landed).
