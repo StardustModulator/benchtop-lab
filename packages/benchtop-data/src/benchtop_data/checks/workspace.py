@@ -114,6 +114,12 @@ class WorkspaceCheck(Check):
     def skip_reason(self, dataset: DoctorDataset, config: DoctorConfig) -> str | None:
         positions = start_positions(dataset)
         if positions is None:
+            annotated = sorted(dataset.annotations.start_positions()) if dataset.annotations else []
+            if annotated:
+                return (
+                    "the annotations give start positions only for episodes the dataset does not have "
+                    f"({episode_list(annotated)}); were episodes deleted and the rest renumbered?"
+                )
             if dataset.has(ENVIRONMENT_STATE) and not _sim_columns(dataset):
                 return (
                     f"{ENVIRONMENT_STATE} does not name its components <object>.x and <object>.y, so the "
@@ -177,7 +183,7 @@ class WorkspaceCheck(Check):
         names = sorted(judged)
         most = max(len(judged[name][0]) for name in names)
         widest = max(names, key=lambda name: spread[name])
-        objects = names[0] if len(names) == 1 else f"all {len(names)} objects ({', '.join(names)})"
+        objects = f"the {names[0]}" if len(names) == 1 else f"all {len(names)} objects ({', '.join(names)})"
         return self.finding(
             Severity.WARNING,
             "Every episode starts with the objects in the same place",

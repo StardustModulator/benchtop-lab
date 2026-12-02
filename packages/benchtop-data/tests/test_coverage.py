@@ -152,8 +152,10 @@ def test_areas_reject_backwards_ranges_and_bad_directions() -> None:
         Rectangle(x=(0.3, 0.0), y=(0.0, 1.0))
     with pytest.raises(ValidationError, match="must not be negative"):
         Sector(radius=(-0.1, 0.2), yaw_deg=(0.0, 10.0))
-    with pytest.raises(ValidationError, match=r"within \[-180, 180\]"):
-        Sector(radius=(0.1, 0.2), yaw_deg=(0.0, 270.0))
+    with pytest.raises(ValidationError, match=r"within \[-360, 360\]"):
+        Sector(radius=(0.1, 0.2), yaw_deg=(0.0, 370.0))
+    with pytest.raises(ValidationError, match="at most 360 degrees"):
+        Sector(radius=(0.1, 0.2), yaw_deg=(-180.0, 270.0))
 
 
 def test_descriptions_are_readable() -> None:
@@ -169,3 +171,40 @@ def test_descriptions_are_readable() -> None:
     assert sector.part(Part(None, 0), 2, 3) == "yaw \N{MINUS SIGN}45 to \N{MINUS SIGN}15°"
     rectangle = Rectangle(x=(0.0, 0.3), y=(0.0, 0.3))
     assert rectangle.part(Part(1, None), 3, 3) == "x 0.1\N{EN DASH}0.2\N{NO-BREAK SPACE}m"
+
+
+@pytest.mark.parametrize(("n", "flagged"), [(18, False), (19, True)])
+def test_a_missing_third_is_found_from_19_starts(n: int, flagged: bool) -> None:
+    """Pins the documented figure: (2/3)^18 = 0.00068 is not below 0.01 / 15 = 0.00067; (2/3)^19 is."""
+    points = np.column_stack([np.linspace(0.11, 0.29, n), np.linspace(0.01, 0.29, n)])  # no x below 0.1
+    grid = grid_coverage(points, Rectangle(x=(0.0, 0.3), y=(0.0, 0.3)), rows=3, cols=3)
+    assert grid.count(Part(0, None)) == 0
+    assert (Part(0, None) in grid.under_covered(0.01)) is flagged
+
+
+@pytest.mark.parametrize(("n", "flagged"), [(62, False), (63, True)])
+def test_a_single_empty_cell_is_found_from_63_starts(n: int, flagged: bool) -> None:
+    """(8/9)^62 = 0.00067 is not below 0.01 / 15; (8/9)^63 is."""
+    cells = [(r, c) for r in range(3) for c in range(3) if (r, c) != (2, 2)]
+    centres = np.array([[0.05 + 0.1 * cells[i % 8][0], 0.05 + 0.1 * cells[i % 8][1]] for i in range(n)])
+    grid = grid_coverage(centres, Rectangle(x=(0.0, 0.3), y=(0.0, 0.3)), rows=3, cols=3)
+    assert grid.counts[2, 2] == 0
+    assert (grid.under_covered(0.01) == [Part(2, 2)]) is flagged
+
+
+def test_a_band_across_the_minus_x_axis() -> None:
+    area = Sector(radius=(0.1, 0.3), yaw_deg=(150.0, 210.0))
+    polar = [(0.2, 160.0), (0.2, 179.0), (0.2, -179.0), (0.2, -160.0), (0.2, 0.0)]
+    points = np.array([[r * math.cos(math.radians(a)), r * math.sin(math.radians(a))] for r, a in polar])
+    grid = grid_coverage(points, area, rows=1, cols=2)
+    assert grid.counts.tolist() == [[2, 2]]
+    assert grid.outside == (4,)
+
+
+def test_a_point_just_past_the_plus_180_edge_is_within_the_margin() -> None:
+    """Review S33: yaw −179.5° is 0.5° past a band ending at 180°, not 270° away from it."""
+    area = Sector(radius=(0.1, 0.3), yaw_deg=(90.0, 180.0))
+    angle = math.radians(-179.5)
+    point = np.array([[0.2 * math.cos(angle), 0.2 * math.sin(angle)]])
+    assert grid_coverage(point, area, rows=1, cols=1, margin=0.01).outside == ()
+    assert grid_coverage(point, area, rows=1, cols=1, margin=0.001).outside == (0,)

@@ -85,7 +85,7 @@ def test_every_start_in_the_same_place_is_found() -> None:
         (),
     )
     assert (
-        "In 12 episodes, the start position of cube varies by less than 5\N{NO-BREAK SPACE}mm"
+        "In 12 episodes, the start position of the cube varies by less than 5\N{NO-BREAK SPACE}mm"
         in finding.detail
     )
     assert "from observation.environment_state" in finding.detail
@@ -260,6 +260,11 @@ def test_annotations_only_for_missing_episodes_count_as_none() -> None:
     )
     dataset = replace(synthetic_dataset(6, seed=0), annotations=annotations)
     assert start_positions(dataset) is None
+    report = run_checks(dataset, only=["D11"])
+    assert report.checks[0].skipped_reason == (
+        "the annotations give start positions only for episodes the dataset does not have (episode 50); "
+        "were episodes deleted and the rest renumbered?"
+    )
 
 
 def test_the_first_finite_frame_is_the_start() -> None:
