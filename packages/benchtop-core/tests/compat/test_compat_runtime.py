@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`torch_info()`, `hub_login()` and the `load_policy()` stub."""
+"""`torch_info()`, `hub_login()` and the `LoadedPolicy` protocol (`load_policy`: test_compat_policies.py)."""
 
 import dataclasses
 import importlib
@@ -69,21 +69,15 @@ def test_hub_login_without_a_token(monkeypatch: pytest.MonkeyPatch, token: str |
     assert not compat.hub_login().logged_in
 
 
-def test_load_policy_is_a_stub_with_an_actionable_error() -> None:
-    with pytest.raises(BenchtopError, match="not available yet") as caught:
-        compat.load_policy("outputs/train/act/checkpoints/last/pretrained_model", device="cpu")
-    assert "lerobot-eval" in caught.value.fix
-    assert "pretrained_model" in caught.value.what
-
-
 def test_loaded_policy_protocol_is_structural() -> None:
     class Constant:
         device = "cpu"
+        card = compat.PolicyCard("constant", (), (6,), None)
 
-        def reset(self) -> None:
+        def reset(self, seed: int | None = None) -> None:
             return None
 
-        def act(self, observation: dict[str, object]) -> list[float]:
+        def act(self, observation: dict[str, object], task: str = "") -> list[float]:
             return [0.0] * 6
 
     assert isinstance(Constant(), compat.LoadedPolicy)

@@ -102,6 +102,15 @@ class PolicyAdapter(ABC):
         del task
         return self.kind, self.ref
 
+    @property
+    def default_workers_limit(self) -> int | None:
+        """The most workers to use when the caller did not choose a count; `None` means no limit.
+
+        A checkpoint on a GPU returns 1, so the default run stays in one process; an explicit worker
+        count is still checked by `ensure_workers`.
+        """
+        return None
+
     def missing_seeds(self, seeds: Sequence[int]) -> list[int]:
         """Seeds in `seeds` this adapter cannot run, in the same order.
 

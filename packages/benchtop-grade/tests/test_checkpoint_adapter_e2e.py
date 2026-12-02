@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import numpy as np
 import pytest
 
 from benchtop_grade.adapters import LeRobotCheckpointAdapter
@@ -75,7 +74,8 @@ def test_a_tiny_checkpoint_grades_end_to_end(fixture: str, request: pytest.Fixtu
     assert run.result is not None
     assert run.result.n == 3
     assert len(run.episodes) == 3
-    assert all(record.steps >= 1 for record in run.episodes)
+    # A random policy never solves `push`, so every episode runs its full length: none failed in act().
+    assert [record.steps for record in run.episodes] == [12, 12, 12]
     again = _run(_state_adapter(path))
     assert _same(run.episodes, again.episodes)
 
@@ -84,6 +84,7 @@ def test_diffusion_results_do_not_depend_on_the_worker_count(diffusion_state: Pa
     """Diffusion samples noise from torch: the per-episode seed makes 1 and 2 workers agree exactly."""
     one = _run(_state_adapter(diffusion_state), workers=1, episodes=4)
     two = _run(_state_adapter(diffusion_state), workers=2, episodes=4)
+    assert [record.steps for record in one.episodes] == [12] * 4
     assert _same(one.episodes, two.episodes)
 
 
@@ -123,4 +124,4 @@ def test_an_image_checkpoint_grades_end_to_end_with_a_renamed_camera(tmp_path: P
         run = _run(adapter, episodes=2, cameras=("front", "wrist"), image_size=(48, 64), episode_length=6)
         assert run.complete
         assert len(run.episodes) == 2
-        assert np.isfinite([record.steps for record in run.episodes]).all()
+        assert [record.steps for record in run.episodes] == [6, 6]

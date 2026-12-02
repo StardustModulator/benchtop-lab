@@ -1002,8 +1002,11 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      `transition_to_policy_action` (so a `PolicyOutput` and a tensor are the same), then the postprocessor.
      The observation is converted as `preprocess_observation` converts it (images float CHW in `[0, 1]`,
      `observation.state`, `observation.environment_state`, a batch of one) and carries `task`.
-     `bind_relative_anchor` is called as in `lerobot-eval`. A `(1, T, A)` return is queued and played one
-     step at a time. LeRobot's stdout print while loading weights is swallowed so progress lines stay intact.
+     `bind_relative_anchor` is called as in `lerobot-eval`, and a config with `use_amp` runs under
+     `torch.autocast`. A `(1, T, A)` return is queued and played one step at a time. LeRobot's stdout print
+     while loading weights is swallowed so progress lines stay intact. Departures from `lerobot-eval`: a PEFT
+     adapter checkpoint is refused with a clear error (merge it first), and a Hub id always loads its default
+     revision (no `pretrained_revision`). Card reading and checkpoint lookup live in `compat._policy_card`.
   2. **Rename map.** It maps environment keys to checkpoint keys, as LeRobot's `--rename_map`, and replaces
      the map saved in the checkpoint's rename step, as `lerobot-eval` does; compat applies it before the
      preprocessor.
@@ -1012,24 +1015,29 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      every input must be one the rubric grants (`observation.state` -> `state`,
      `observation.environment_state` -> `environment_state`, `observation.images.{front,wrist}` -> that
      camera, after the rename map), images must be `(3, H, W)` at the rubric's `image_size`, and the action
-     must be six joint targets. All problems are reported in one `SuiteRunnerError`. The policy is given only
+     must be six joint targets. A rename may not take away or cross-wire an input the checkpoint reads (two
+     cameras may swap), and its target must be an input the checkpoint reads. All problems are reported in one `SuiteRunnerError`. The policy is given only
      the granted inputs it reads; the instruction only when the rubric grants `language`. `bind` checks that
      the worker's environment renders those inputs, then loads the weights.
   4. **Determinism.** `LoadedPolicy.reset(seed)` seeds torch's global generator with the episode seed, so a
-     sampling policy's actions depend only on the seed (a policy cannot be handed its own generator). Torch
+     sampling policy's actions depend only on the seed (a policy cannot be handed its own generator). Only
+     torch is seeded: a third-party policy that samples from Python's `random` or NumPy's global generator is
+     not reproducible per seed (LeRobot's `set_seed` seeds those too; Benchtop code never uses them). Torch
      runs one CPU thread per worker by default (`threads=1`): results do not change with the thread count, and
      one thread per worker is also the fastest layout for a CPU pool.
   5. **Devices.** `resolve_device` accepts `auto` (CUDA, then MPS, then CPU), `cpu`, `cuda`, `cuda:N` and
-     `mps`, and refuses one this machine lacks. A non-CPU checkpoint runs with one worker
-     (`ensure_workers`), in-process. Stepping a batch of environments per GPU call (ARCHITECTURE §4, which
+     `mps`, and refuses one this machine lacks. A non-CPU checkpoint runs with one worker, in-process: the
+     new `PolicyAdapter.default_workers_limit` caps the default worker count (so `--device auto` works without
+     `--workers`), and `ensure_workers` refuses an explicit count above one. Stepping a batch of environments per GPU call (ARCHITECTURE §4, which
      ADR-032 assigned here) is not in S26's tasks; it is recorded as a follow-up.
   6. **Errors.** Errors from the policy while acting or resetting fail that episode (`act_failed`); a missing
-     or damaged checkpoint, a missing LeRobot extra, an unusable device or a rubric mismatch stops the suite
-     with what happened, the cause and the next step. A checkpoint outside the working directory needs an
+     or damaged checkpoint (any error while loading), a missing LeRobot extra, an unusable device, a rubric
+     mismatch or running out of memory (`MemoryError`, torch's `OutOfMemoryError`: the machine, not the
+     policy) stops the suite with what happened, the cause and the next step. A checkpoint outside the working directory needs an
      explicit `ref`, so `results.json` never records a home directory.
   7. **Dependency.** `diffusers` (Apache-2.0) joins the dev group so the slow tests run a Diffusion
-     checkpoint. It pins `huggingface-hub<2`, so the workspace lock moves from hub 2.5 to 1.33 (with `httpx`
-     instead of `httpx2`). LeRobot and `datasets` accept hub 1.31 or later, and Benchtop code only calls
+     checkpoint. It pins `huggingface-hub<2`, and uv's lock is universal, so every install from the lock
+     (with or without dev dependencies) moves from hub 2.5 to 1.33 (with `httpx` instead of `httpx2`). LeRobot and `datasets` accept hub 1.31 or later, and Benchtop code only calls
      `huggingface_hub.get_token`. Learners who grade a Diffusion checkpoint install `lerobot[diffusion]`;
      the error says so.
 - Consequences: S28's `benchtop grade` builds the adapter with `LeRobotCheckpointAdapter.for_rubric(path,

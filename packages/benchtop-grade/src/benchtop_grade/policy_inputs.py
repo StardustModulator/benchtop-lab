@@ -143,12 +143,13 @@ def plan_policy_inputs(
         problems += found.match(feature, inverse.get(feature.name, feature.name), allowed)
     sizes = found.sizes
     problems += _size_problems(sizes, image_size)
+    problems += _rename_conflicts(card, rename_map or {})
     if problems:
         raise SuiteRunnerError(
             f"The checkpoint does not fit this rubric: {'; '.join(problems)}.",
             cause="The rubric fixes what a graded policy may observe, and the grader never changes it to fit "
             "a policy (ARCHITECTURE §8).",
-            fix=f"Train on the inputs the rubric's policy_inputs grant. {_RENAME_FIX}",
+            fix=_fix(problems),
         )
     cameras = tuple(camera for camera in CAMERAS if camera in sizes)
     size = sizes[cameras[0]] if cameras else None
@@ -228,6 +229,31 @@ def _rename_problems(rename_map: Mapping[Any, object]) -> list[str]:
     if duplicates:
         problems.append(f"rename_map maps two keys onto {duplicates}")
     return problems
+
+
+def _rename_conflicts(card: PolicyCard, rename_map: Mapping[Any, object]) -> list[str]:
+    """Renames that would take away, or cross-wire, an input the checkpoint reads."""
+    read = {feature.name for feature in card.inputs}
+    targets = set(rename_map.values())
+    problems: list[str] = []
+    for source, target in rename_map.items():
+        if not isinstance(source, str) or not isinstance(target, str):
+            continue  # reported by _rename_problems
+        if source in read and source not in targets:
+            problems.append(
+                f"the checkpoint reads {source}, but rename_map renames {source} to {target}, "
+                "so the policy would never receive it"
+            )
+        if target not in read:
+            problems.append(f"rename_map renames {source} to {target}, which the checkpoint does not read")
+    return problems
+
+
+def _fix(problems: list[str]) -> str:
+    advice = "Train on the inputs the rubric's policy_inputs grant, or grade with a rubric that grants them."
+    if any("rename_map" in p or "no Benchtop environment provides" in p for p in problems):
+        return f"{advice} {_RENAME_FIX}"
+    return advice
 
 
 def _width(space: object) -> int | None:
