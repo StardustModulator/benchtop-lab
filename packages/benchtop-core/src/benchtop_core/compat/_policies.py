@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Loading pretrained LeRobot policies with their processors, reduced to NumPy in and out (ADR-033).
+"""Loading pretrained LeRobot policies with their processors, reduced to NumPy in and out (ADR-034).
 
 `load_policy` repeats what `lerobot-eval` does for one environment: the saved pre-processor (rename, batch,
 device, normalise), `select_action` under `torch.inference_mode` (and `torch.autocast` when the config asks

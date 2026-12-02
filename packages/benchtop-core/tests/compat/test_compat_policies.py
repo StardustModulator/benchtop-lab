@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`benchtop_core.compat.load_policy` and friends (S26, ADR-033).
+"""`benchtop_core.compat.load_policy` and friends (S26, ADR-034).
 
 The fast tests use fakes and never import torch. The `slow` tests build tiny, randomly initialised ACT and
 Diffusion checkpoints (`tests/plugins/benchtop_tiny_policies.py`) and load them for real.

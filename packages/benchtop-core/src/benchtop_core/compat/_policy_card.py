@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Finding a LeRobot checkpoint and reading what it consumes and produces, without loading weights (ADR-033).
+"""Finding a LeRobot checkpoint and reading what it consumes and produces, without loading weights (ADR-034).
 
 `read_policy_card` reads `config.json` only, so the grader can check a checkpoint against a rubric in the
 parent process before any worker loads the model. `resolve_device` checks a device request against this

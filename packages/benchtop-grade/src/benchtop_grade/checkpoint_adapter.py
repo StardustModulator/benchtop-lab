@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Grading a LeRobot checkpoint: `LeRobotCheckpointAdapter` (ARCHITECTURE §4, ADR-033).
+"""Grading a LeRobot checkpoint: `LeRobotCheckpointAdapter` (ARCHITECTURE §4, ADR-034).
 
 The adapter reads the checkpoint's `config.json` when it is built, in the parent process, and checks its
 inputs against the rubric (`benchtop_grade.policy_inputs`), so a mismatch stops the run before any worker
