@@ -1173,3 +1173,50 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   `exam_salt`; changing it changes every exam seed. A task change must bump `task_version`, which makes earlier
   grades stale. The Docker image is built and documented but not built in CI (no publishing; the owner may
   add an image build job later).
+
+## ADR-037 · The `obstacle_place` expert draws its route from the episode seed, and `envs expert-report`
+- Status: Accepted — 2026-12-02 (S20)
+- Context: `obstacle_place` has two equally valid routes, around the wall's `left` or `right` end (ADR-027). P5
+  trains policies on the expert's demonstrations to see whether they keep both modes, so the route must not be
+  a function of the scene, and MILESTONES S20 asks for a route "sampled 50/50 (seeded)" with a balance within
+  45–55% over 200 episodes and at least 95% success. ADR-029 item 1 lets an expert read only `agent_pos` and
+  `environment_state` (plus the instruction for language tasks, ADR-033). Neither carries a seed, and a
+  generator owned by the expert would make an episode's route depend on how many episodes ran before it in
+  that process (S21's resumed recordings, S25's worker pool). `ObstacleOracle` grasps with the jaw axis along
+  the wall toward the route's end and turns the jaws round when a simulator self-contact test fails; an expert
+  does not read the simulator. S20 also adds the expert analysis tool.
+- Decision:
+  1. **Route draw.** `draw_route(seed, episode)`: episodes are paired by seed (`2k`, `2k + 1`); a `PCG64`
+     generator seeded by `SeedSequence((seed, k))` flips one fair coin per pair; the even episode takes that
+     route and the odd one the other. Each episode's route is a fair draw, independent of the observation; the
+     same seed gives the same route in any order or process; any run of consecutive seeds splits within one
+     episode of half and half (200 consecutive seeds: exactly 100 and 100). Another expert `seed` gives another
+     balanced assignment.
+  2. **Episode seed input.** `ObstaclePlaceExpert` may read the episode seed through `episode_seed`, a callable
+     read once at every `reset`; `make_expert` passes `lambda: env.episode_seed`. The seed is not task state: it
+     only chooses the expert's own randomness, as a learner may seed its own sampling. Without that source (or
+     when it returns `None`) the expert numbers its resets 0, 1, 2, ... and draws from those. `route="left"` or
+     `"right"` fixes the route.
+  3. **Grasp direction.** The jaw axis stays along the wall toward its `-v` end (the arm's right) for both
+     routes (`along_wall`). Measured over seeds 0–39: with the axis toward `+v`, 11 of 20 `left` and 4 of 20
+     `right` episodes stalled before reaching the cube (the folded wrist turns its camera mount into the
+     shoulder near the base); toward `-v`, 40 of 40. The rest of the script is `ObstacleOracle`'s: opening 35,
+     pinch at 8 mm, carry at 3.5 cm (the held cube's bottom 2.7 cm up, below the wall's 5 cm top), 5.5 cm past
+     the chosen end, release at 1.4 cm and a 3 cm retreat, with its 30 fps step counts as seconds
+     (`OBSTACLE_TIMING`, `DetourTiming`). Phases: `approach`, `descend`, `close`, `lift`, `around`, `carry`,
+     `lower`, `release`, `retreat`, `hold`.
+  4. **`benchtop envs expert-report <task>`** runs `make_expert` on seeds `seed … seed + episodes − 1` (default
+     200 from 0) in one region and prints the success rate with its Wilson 95% interval, the stage funnel, the
+     routes drawn and taken with the balance verdict (45–55%), metric spreads (median, 90th percentile, max,
+     with units) and every failed seed with a one-line reason. `--json` prints the report
+     (`benchtop-expert-report/1`); `--videos DIR` replays the failed seeds (up to `--max-videos`, default 5)
+     and the first success of each route with the front and wrist cameras into MP4 files and writes
+     `report.json`. A replay is checked against the report's run (outcome, steps, stage) and flagged when it
+     differs.
+- Consequences: On MuJoCo 4.0.1, seeds 0–199: 200/200 in distribution and 200/200 in the extrapolation ring,
+  100 `left` and 100 `right` in each, every episode on the route it drew and no step touching the wall; forcing
+  one route on all 200 seeds also succeeds 200/200 for each route in each region. The rates and the balance are
+  in the `slow` suite (`test_expert_obstacle.py`); golden seeds run in the default suite. Every task now has an
+  expert (`EXPERT_TASKS`). Datasets recorded on consecutive seeds (S21's `benchtop demo`) are balanced by
+  construction; seeds skipped by retries keep each kept episode a fair draw. An expert built without
+  `make_expert` should be given `episode_seed`, or its routes follow its own reset count.
