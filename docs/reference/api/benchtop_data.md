@@ -68,6 +68,14 @@ description: API reference for the benchtop_data package, the dataset doctor.
     options:
       heading_level: 3
 
+::: benchtop_data.checks.strategy
+    options:
+      heading_level: 3
+
+::: benchtop_data.checks.workspace
+    options:
+      heading_level: 3
+
 ::: benchtop_data.checks.start_pose
     options:
       heading_level: 3
@@ -107,6 +115,16 @@ description: API reference for the benchtop_data package, the dataset doctor.
 ## Annotations
 
 ::: benchtop_data.annotations
+    options:
+      heading_level: 3
+
+## Trajectories and coverage grids
+
+::: benchtop_data.trajectories
+    options:
+      heading_level: 3
+
+::: benchtop_data.coverage
     options:
       heading_level: 3
 

@@ -131,6 +131,12 @@ annotations file and pass it to the doctor: one entry per episode with its `epis
 unknown fields are refused, so a typo is an error instead of a silently missing label. The doctor's
 [D9 check](../dataset-doctor.md#d9) shows an example and explains how the labels are used.
 
+For workspace coverage, an entry can also give `start_positions`: where each object was on the episode's first
+frame, object name → `[x, y]` in metres, in a frame fixed to the table. The file's optional `workspace` says
+which area those positions should cover, a rectangle or a sector in the same frame. Both fields were added to
+version 1 without changing its meaning, since files without them read as before; the
+[D11 check](../dataset-doctor.md#d11) shows an example.
+
 ## Calibration fingerprints
 
 A *calibration fingerprint* records where an arm rests before each episode starts, per joint: the median rest
