@@ -9,7 +9,8 @@ description: What each dataset doctor check looks for, how serious each finding 
 
 The dataset doctor reads a LeRobot dataset, without changing it, and reports what would hurt a policy trained on
 it: missing features, wrong units, badly timed frames, abandoned episodes, idle stretches, misaligned or jittery
-actions, a chattering gripper, failed demonstrations, identical start poses, a moved or stalling camera, changing
+actions, a chattering gripper, failed demonstrations, mixed strategies, objects that always start in the same
+place or never in part of the workspace, identical start poses, a moved or stalling camera, changing
 exposure, stale statistics, a recalibrated arm. Each problem is a
 *finding* with a severity, the evidence, the episodes it affects and a fix. Every finding in a report links to
 its check's section on this page.
@@ -53,7 +54,7 @@ command that prints and saves it arrives in session S35.
 | **info** | Worth knowing. | Nothing |
 
 Each check owns a share of the score proportional to its *weight* (D1 and D5: 20; D2, D6 and D9: 15; D3, D4, D7,
-D8, D13, D14, D15, D16 and D17: 10; D12: 5), and its findings, taken together, decide what fraction of that
+D8, D10, D11, D13, D14, D15, D16 and D17: 10; D12: 5), and its findings, taken together, decide what fraction of that
 share it loses, its *penalty* $p_c$:
 
 - any error: the whole share, $p_c = 1$;
@@ -76,9 +77,9 @@ where $w_c$ is a check's weight. Two rules keep the number honest:
 - **An error caps the score at 50.** A dataset with an error is never "mostly fine".
 
 In the example above D2 warned about 1 of 20 episodes, so it lost 0.2 + 0.8 × 1/20 = 0.24 of its share. D9
-was skipped (the synthetic episodes carry no success labels), and so were D13–D16 (no cameras, and no
-`meta/stats.json` in memory), so the checks that ran hold 125 units of weight; D2's 15 of them cost
-100 × 15 × 0.24 / 125 = 2.9 points: 97.1, shown as 97.
+was skipped (the synthetic episodes carry no success labels), D11 too (no object positions), and so were
+D13–D16 (no cameras, and no `meta/stats.json` in memory), so the checks that ran hold 135 units of weight;
+D2's 15 of them cost 100 × 15 × 0.24 / 135 = 2.7 points: 97.3, shown as 97.
 
 Every report records the thresholds it used. To change one, pass a
 [`DoctorConfig`](api/benchtop_data.md#benchtop_data.config.DoctorConfig), for example
@@ -305,6 +306,121 @@ Failed episodes included (7,)
 
 Without the column and without annotations, D9 is skipped.
 
+## D10 · Strategy consistency { #d10 }
+
+When some demonstrations go round an obstacle on the left and others on the right, a policy that can represent
+only one way of acting tends to average them, and the average of two good paths can be a bad one: straight into
+the obstacle. D10 looks for groups of episodes that move in clearly different ways.
+
+It compares the arm joints of the commanded action (the state when there is no action) in four steps:
+
+1. **Resample.** Each episode with at least `strategy.min_frames` = 10 finite frames is resampled to
+   `strategy.points` = 64 points over its own duration, so a slow and a fast demonstration line up.
+2. **Keep the shape.** The straight line from the first to the last pose is subtracted. Where an episode starts
+   (D12) and where the object was (D11) shift that line, not the bends between, so a dataset with objects
+   placed all over the table still counts as one strategy.
+3. **Warp.** *Dynamic time warping* (DTW) matches the points of two paths in the order that makes them closest,
+   allowing shifts of up to `strategy.band` = 10% of the episode. The distance is the summed gap between
+   matched points divided by 64: in degrees, roughly how far apart the paths bend at a typical moment.
+4. **Look for a gap.** Each episode's distance to its nearest neighbour gives the typical spacing (the median).
+   Episodes are linked when their distance is at most `strategy.separation` = 2.5 times that spacing, and at
+   least `strategy.min_gap_deg` = 5° (other robots, whose arm joints are first divided by their median range:
+   `strategy.relative_min_gap` = 5% of it). Groups that no link joins are separate strategies when each has at
+   least `strategy.min_group` = 3 episodes and `strategy.min_group_fraction` = 10% of them; smaller groups are odd
+   episodes, which D3, D4 and D7 judge.
+
+D10 needs `strategy.min_episodes` = 6 such episodes, and compares at most `strategy.max_episodes` = 500, spread
+evenly over a larger dataset (the work grows with the square of the number of episodes; 500 take about four
+seconds). Here every other episode of the synthetic dataset swings 60° to the left on its way to the object and
+the rest 60° to the right:
+
+```pycon
+>>> mixed = synthetic_dataset(20, seed=0, detours={i: 60.0 if i % 2 else -60.0 for i in range(20)})
+>>> finding = diagnose(mixed, only=["D10"]).findings[0]
+>>> print(finding.title, finding.episodes)
+Episodes follow 2 different strategies (1, 3, 5, 7, 9, 11, 13, 15, 17, 19)
+
+```
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Episodes follow *n* different strategies | warning, naming every episode outside the largest group | Two or more groups as above; the detail lists each group with its most typical episode, how far apart the groups are, and the joint whose paths differ most |
+
+The thresholds were set from simulation: in 300 clean synthetic datasets of 8, 20 and 60 episodes, whose targets
+vary by up to ±40° on every joint, D10 never fired; with the two routes above it fired in 100 of 100 datasets
+(ADR-038). Swings of 10° either way stay inside the variation and are left alone. Watch the typical episodes
+before deleting anything: two strategies may both be intended, in which case keep enough of each and train a
+policy that can represent several modes, such as Diffusion Policy. Groups can also come from objects placed in a
+few separate spots, which D11 shows.
+
+## D11 · Workspace coverage { #d11 }
+
+A policy learns where to reach from where the objects were in its demonstrations. If the cube always started in
+the same spot, or never on the left of the table, it has no example of what to do there. D11 reads each object's
+position at the start of every episode from one of two places:
+
+- **Simulation.** The first finite frame of `observation.environment_state`, whose components Benchtop's
+  recorder names `<object>.x`, `<object>.y`, `<object>.z` and the quaternion, in metres in the arm's frame
+  (`+x` ahead of the arm, `+y` to its left).
+- **Real robots.** A person measures the objects on each episode's first frame, in metres in a frame fixed to
+  the table (a printed mat's corner, say), and writes them into the annotations file as `start_positions`,
+  together with the `workspace` they should cover. The annotations win over the simulator.
+
+```json
+{
+  "schema_version": 1,
+  "dataset": "mei/so101_pick_cube",
+  "workspace": {"kind": "rectangle", "x": [0.0, 0.3], "y": [0.0, 0.3]},
+  "episodes": [
+    {"episode_index": 0, "success": true, "start_positions": {"cube": [0.05, 0.25]}},
+    {"episode_index": 1, "success": true, "start_positions": {"cube": [0.21, 0.12]}}
+  ]
+}
+```
+
+The area is a rectangle (`x` and `y` ranges) or a sector (`{"kind": "sector", "radius": [0.17, 0.27],
+"yaw_deg": [-45, 45]}`, directions counter-clockwise from `+x` around an optional `origin`), the shape of every
+simulated task's workspace. The configuration's `coverage.area` = `None` (unset) can name an area too; when set,
+it overrides the file's workspace and applies to simulated positions as well
+(`DoctorConfig.model_validate({"coverage": {"area": {"kind": "sector", ...}}})`). A grid of
+`coverage.rows` = 3 by `coverage.cols` = 3 cells splits the first coordinate (`x`, or the radius) into rows and
+the second (`y`, or the direction) into columns, like the 3×3 zones of the real-evaluation mat.
+
+If the starts were spread evenly over the area, each cell, row and column would hold a share of them in
+proportion to its area (a sector's outer rings are larger). D11 flags a row, column or cell that holds so few
+that an even spread would do so with probability below `coverage.significance` = 0.01 for the whole grid (an
+exact binomial test, divided among the 15 parts tested). A missing third of the area is found from about 18
+episodes on; a single empty cell of nine needs about 60, because with fewer it could be chance. Starts up to
+`coverage.margin_m` = 0.01 m outside the area count in the nearest cell. Here the cube is never put on the
+left third of the mat:
+
+```pycon
+>>> import numpy as np
+>>> from benchtop_data.coverage import Rectangle
+>>> spots = np.random.default_rng(0).uniform(0.0, 0.3, (20, 2)) * [1.0, 2 / 3]
+>>> labels = DatasetAnnotations(
+...     workspace=Rectangle(x=(0.0, 0.3), y=(0.0, 0.3)),
+...     episodes=[
+...         EpisodeAnnotation(episode_index=i, start_positions={"cube": tuple(xy)}) for i, xy in enumerate(spots)
+...     ],
+... )
+>>> finding = diagnose(dataset, only=["D11"], annotations=labels).findings[0]
+>>> print(finding.title)
+The cube never starts in part of the workspace
+
+```
+
+| Finding | Severity | How it is recognised |
+| --- | --- | --- |
+| Every episode starts with the objects in the same place | warning (dataset-wide) | Every object's start position has a standard deviation across episodes below `coverage.same_place_m` = 0.005 m (5 mm) along both axes. An object that never moves while another does is a fixture, and is left out |
+| The *object* never (or rarely) starts in part of the workspace | warning (dataset-wide) | A row, column or cell of the declared area holds improbably few starts, as above; the detail lists them with the counts an even spread would give |
+| The *object* starts outside the workspace | warning, naming the episodes | A start more than the margin outside the declared area: a wrong frame, centimetres instead of metres, or an area drawn too small |
+| Where the *object* starts | info | Without a declared area, the rectangle the starts span and how many of its cells they fall in. It cannot show that part of the intended area is missing |
+
+D11 needs start positions in at least `coverage.min_episodes` = 3 episodes, and is skipped without them.
+Benchtop's simulated tasks place every object at random on each reset, so a same-place warning on a simulated
+dataset usually means one seed was reused for every episode.
+
 ## D12 · Start-pose diversity { #d12 }
 
 A policy trained only on episodes that start from one pose has never seen any other, and may fail when an
@@ -461,11 +577,7 @@ Recalibrating the leader shows in the data; recalibrating only the follower does
 values while sitting elsewhere), so keep the calibration files in `~/.cache/huggingface/lerobot/calibration`
 with the dataset.
 
-## Checks still to come
-
-| Checks | What they catch | Session |
-| --- | --- | --- |
-| D10, D11 | Mixed strategies, workspace coverage | S33 |
+## Comparing reports
 
 A report lists only the checks that ran, so scores from different versions of the doctor are comparable only when
 the same checks ran; the report's `generator` field says which version wrote it.

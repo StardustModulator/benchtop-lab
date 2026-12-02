@@ -70,7 +70,7 @@ def test_thresholds_and_weights_on_the_page_match_the_code() -> None:
         assert fields[group, name] == pytest.approx(number), f"{group}.{name}"
     for group, name, value in named:
         default = fields[group, name]
-        shown = ", ".join(default) if isinstance(default, tuple) else default
+        shown = ", ".join(default) if isinstance(default, tuple) else "None" if default is None else default
         assert shown == value, f"{group}.{name}"
     weights = {check.id: check.weight for check in REGISTRY}
     by_weight: dict[int, list[str]] = {}

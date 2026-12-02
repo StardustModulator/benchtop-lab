@@ -1221,3 +1221,44 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   (S21's `benchtop demo`) are balanced by construction; seeds skipped by retries keep each kept episode a fair
   draw. An expert built without `make_expert` should be given `episode_seed`, or its routes follow its own
   reset count.
+## ADR-038 · Dataset doctor D10 and D11: path shapes and gaps for strategies, a declared area for coverage
+- Status: Accepted — 2026-12-02 (S33)
+- Context: PLAN §8 asks D10 to find "clusters of trajectories (DTW + clustering) indicating mixed strategies"
+  and D11 to report "grid coverage of initial object positions (sim metadata or annotated real start
+  frames)". Two things make the literal reading fail. First, a clustering algorithm always returns clusters, and
+  whole-trajectory DTW distances are dominated by where the object was: in the synthetic pick dataset (targets
+  ±40° on five joints) routes 60° apart did not separate from the continuum by any gap or projection test we
+  measured (single-linkage gap ratio 99th percentile 2.0 on clean data, 2.0 with a 90° detour). Second,
+  `benchtop_data` may not import `benchtop_sim` (ARCHITECTURE §2), so it cannot know a task's workspace, and a
+  grid over the area the starts happen to span cannot show that part of the intended area is missing.
+- Decision:
+  - **Weights**: D10 10, D11 10 (the checks so far total 200). Mixed strategies and missing coverage are common
+    reasons a policy fails; both are judgements about the dataset as a whole rather than corrupt data.
+  - **D10 measure**: arm joints of the action (else the state), each episode resampled to 64 points, minus
+    the straight line from its first to its last pose (its *path shape*), compared by DTW with a 10% Sakoe–Chiba
+    band, distance per point in degrees (other robots: divided by the arm joints' median range, one scale for
+    all joints so a joint that swings far is not shrunk by its own swing). Pure NumPy, vectorised over pairs;
+    no numba (500 episodes take about 4 s; larger datasets use 500 evenly spread episodes).
+  - **D10 rule**: single linkage at max(2.5 × median nearest-neighbour distance, 5°); a strategy is a group of
+    at least max(3, 10% of the episodes). Measured on the synthetic data with the seeded generator: 0 false
+    alarms in 300 clean datasets (8, 20 and 60 episodes, 100 seeds each); routes ±25° over targets half as
+    varied found in 99 of 100 (20 episodes) and 100 of 100 (60), 81 of 100 with 10 episodes; ±60° routes on the
+    stock data found in 100 of 100. A slow test asserts the 0/300 and 100/100 figures. The warning names every
+    episode outside the largest group, so its cost grows with the minority's size.
+  - **D11 sources**: annotated `start_positions` win; otherwise the first finite frame of
+    `observation.environment_state`, whose `<object>.x` / `<object>.y` names Benchtop's recorder writes. The
+    recording log (`meta/benchtop/recording.json`) is not read: it repeats the same poses.
+  - **D11 area**: `DoctorConfig.coverage.area`, else the annotations file's `workspace`, as a `Rectangle` or a
+    `Sector` (the simulated workspaces' shape, same fields as `benchtop_sim.regions.Sector`). Gaps are judged only
+    against a declared area; without one D11 reports the spanned rectangle as info. The lab CLI (S35) can pass the
+    recorded task's in-distribution sector from the recording log.
+  - **D11 test**: a 3×3 grid (like the real-evaluation mat); every row, column and cell is tested with an exact
+    binomial lower tail against an even spread weighted by area, at 0.01 for the whole grid (Bonferroni over the
+    15 parts), so a missing third is found from 18 episodes and a single empty cell from about 62. Objects whose
+    start varies by less than 5 mm are fixtures unless every object does, which is the same-place warning.
+  - **Annotations**: `EpisodeAnnotation.start_positions` and `DatasetAnnotations.workspace` are optional fields
+    added to schema version 1 (files without them read as before; ADR-021's note allowed this).
+- Consequences: D10 does not fire on mixtures that the continuum of object positions hides; the thresholds are
+  provisional until real datasets exist (PROGRESS ideas: "Doctor thresholds on real data"). D11's gap warnings
+  need a declared area, so on simulated datasets they wait for S35 to pass the task's workspace. Clean
+  synthetic datasets still score 100 (D11 skipped without positions).
