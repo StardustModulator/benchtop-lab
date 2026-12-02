@@ -397,7 +397,7 @@ def test_progress_honours_no_color_and_stays_quiet_when_disabled() -> None:
 
 
 def test_recorded_metrics_match_the_schema_and_bad_numbers_are_refused() -> None:
-    from benchtop_grade.episode import _metrics
+    from benchtop_grade._metrics import episode_metrics as _metrics
 
     metrics = _metrics(
         {

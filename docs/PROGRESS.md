@@ -9,11 +9,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S25 · Suite runner** (perturbation specs parse via `benchtop_sim.perturbations.PerturbationSpec`), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 24 / 70 (S01–S18, S21, S23, S24, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 34.3% |
-| Estimated sessions remaining | 46 |
-| Estimated build time remaining | ~9 five-hour usage windows (46 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Next session | **S19 · `pick_place`, `sort`, `stack` experts**, **S20 · `obstacle_place` expert** (after S19), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture** (both unblocked by S25), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 25 / 70 (S01–S18, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 35.7% |
+| Estimated sessions remaining | 45 |
+| Estimated build time remaining | ~9 five-hour usage windows (45 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.9 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
 | Last green `main` commit | S16 merge, rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`) |
 
 ## Milestones
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 3/6 | in progress |
-| M4 Grader | S23–S30 | 2/8 | in progress |
+| M4 Grader | S23–S30 | 3/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -49,6 +49,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Suite runner follow-ups (S25).** (1) A policy fingerprint in `RunPlan` (`PolicyAdapter.fingerprint()`:
+  sha256 of replay recordings, S26 a hash of the weights) plus the `benchtop_sim` / `benchtop_grade` versions,
+  so editing the code behind `module:object` or swapping a same-named replay file cannot resume into an old
+  checkpoint (ADR-032 "Known limit"). (2) On Ctrl-C the pool waits for the
+  episodes already running (at most one per worker); terminating workers outright would make long camera
+  episodes stop faster.
 - **`benchtop demo` follow-ups (S21).** (1) `benchtop_lab.demo.commands._fail` duplicates `envs.commands._fail`;
   move both to one `benchtop_lab.errors` helper once S16's `envs` edits have landed. (2) The dataset doctor
   (S35 or later) can read `meta/benchtop/recording.json` for seeds, routes and left-out episodes, e.g. to flag
@@ -185,6 +191,22 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S25 · Suite runner — DONE
+- Date (IST): 2026-12-02 02:02–06:25 (lane 4, Grok Build: implementation, PARTIAL at the cap); 06:23–09:20 (lane 4, Grok Build: review fixes, run failed before pushing them); 10:17–landing (lane 1, Claude Code: resumed from `b6559bf`, rebased onto S16 `a6657ed`, review fixes reapplied and extended, second review, land).
+- Branch / PR: `session/S25-suite-runner` → PR, landed by `land-pr.sh` after green CI (ADR-008). Backup of the rebased branch: `wip/S25-suite-runner-rebased`.
+- Done:
+  - **`SuiteRunner(exam_salt, env_config=None, workers=None, console=None, progress=True).run(suite, adapter, *, task=None, checkpoint=None, max_episodes=None) -> SuiteRun`.** One environment per worker; `workers=1` runs in-process, more use a `spawn` `ProcessPoolExecutor` (never `fork`, never `set_start_method`) with at most two jobs per worker in flight, so an error or Ctrl-C cancels the rest at once. Records are stored in plan order; 1 and N workers give identical `SuiteResult`s (tested with hold, replay, the reach expert at full length (slow), and `action_noise` / `latency` suites). `default_worker_count()` is usable logical CPUs − 1 (affinity mask aware). A worker whose setup fails reports the real error, not "a process died".
+  - **Adapters (ADR-032).** `PolicyAdapter` (`bind`, `reset(obs, info)`, `act(obs, info) -> float32[6]`, `close`, `describe`) in `policy_adapter`; `ExpertAdapter` in `adapters`; `CallableAdapter` (`module:object` or `from_callable`) in `callable_adapter`; `ReplayAdapter` (`{seed: (T, 6)}`, `from_path` for `.npz` / `.npy` folders, no pickle) in `replay`; `adapters` re-exports all. A `PolicyActError` (any policy exception, a `PlanError`, a bad action) fails one episode; anything else, including a `ValueError` from `env.step`, stops the suite.
+  - **Resume.** JSONL checkpoint: a `RunPlan` line then one `EpisodeRecord` per finished episode, ASCII JSON, flushed and fsynced. A torn tail is cut with `os.truncate` (never rewritten), a torn plan line starts over, a different plan is refused with the differing fields named. A finished checkpoint returns without re-running.
+  - **Progress (ui-excellence CLI rules).** A Rich bar only on a real TTY that is not `TERM=dumb` and has no `NO_COLOR`; it names suite, task, successes and failures in words and finishes in the semantic `success` style. Pipes, `FORCE_COLOR` on a pipe and `FORCE_COLOR=0` print a start line, one unwrapped line per episode (glyph + word, non-breaking spaces, correct plurals) and the summary with the rate and 95% Wilson interval. The theme copy of `benchtop_lab.console` is locked by `tests/test_grade_progress_matches_cli.py`.
+- Tests: see the gate line below. New: `test_runner.py`, `test_runner_robustness.py`, `test_runner_pool.py`, `test_adapters.py`, `tests/test_grade_progress_matches_cli.py`.
+- Dependencies: `benchtop-grade` now declares `numpy>=2.1` (BSD-3-Clause) and `rich>=13.9` (MIT) directly; both were already in the workspace lock.
+- Review: reviewer pass 1 (lane 4 log, 3 Must fix) and pass 2 (this run, 3 Must fix: pool kept running after an abort, a torn multibyte line crashed resume, pooled setup errors lost their message) — all fixed with regression tests, plus every Should fix except the policy fingerprint (recorded as a known limit in ADR-032 and in Ideas).
+- Next: S26 · LeRobot checkpoint adapter (subclass `PolicyAdapter`; wrap the policy's own errors with `act_failed`), S27 · Taxonomy, stage funnel, video capture.
+- Blockers: none of S25's own. `main`'s Slow-tests CI job is red since S16 (`push` action-noise ladder pinned to 12, GitHub runners give 10; parent question Q1202104754).
+- Notes for next session: `taxonomy_counts`, `failure_category` and `video` are left empty for S27; the stage funnel is already filled (zeros included). S28 calls `SuiteRunner.run`. Pipe output lists episodes in finishing order, so logs (not results) differ between worker counts. `_SLOT` in `benchtop_grade._pool` is per process: do not call `run` from two threads at once. The commit `ed83bf3` says "ADR-030"; the record is ADR-032 (S21 took 030, S16 031). S19 also planned ADR-032: whichever lands second renumbers.
+- Usage: stopped early due to usage limit? no
 
 ### S16 · EnvHub exports for all tasks and M2 review — DONE
 - Date (IST): 2026-12-01 22:42 – 2026-12-02 00:45 (lane 1, cut off by the cap with the gate running); 2026-12-02 02:02 – 02:14 (lane 1: rebase onto S18 `9dc3bb0`, gate started; cut off); 2026-12-02 04:01 – landing (lane 1: gate on the S18 base, rebase onto S21 `7508f19`, gate, land).
