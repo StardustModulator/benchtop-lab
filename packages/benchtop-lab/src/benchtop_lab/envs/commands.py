@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`benchtop envs`: list, inspect, watch, export and verify the simulated tasks.
+"""`benchtop envs`: list, inspect, watch, export and verify the simulated tasks, and report on their experts.
 
 The command functions are thin: they parse options, call `benchtop_sim` and print with `present` or `view`.
 Implementations are imported when a command runs, so `benchtop --help` stays fast.
@@ -19,6 +19,7 @@ import typer
 from rich.markup import escape
 
 from benchtop_lab.console import STATUS_GLYPHS, make_console
+from benchtop_lab.envs.expert_cli import expert_report
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -30,7 +31,7 @@ __all__ = ["envs_app"]
 
 envs_app = typer.Typer(
     name="envs",
-    help="List, inspect, watch and export the simulated tasks.",
+    help="List, inspect, watch and export the simulated tasks, and report on their scripted experts.",
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_show_locals=False,
@@ -449,3 +450,6 @@ def _manifest_task(folder: Path) -> str:
     except (OSError, ValueError, AttributeError):
         return "<task>"
     return task if isinstance(task, str) and task else "<task>"
+
+
+envs_app.command("expert-report")(expert_report)

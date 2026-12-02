@@ -51,6 +51,8 @@ _ASCII: Final = str.maketrans(
     {
         "\N{MINUS SIGN}": "-",
         "\N{EN DASH}": "-",
+        "\N{EM DASH}": "-",
+        "\N{SUPERSCRIPT THREE}": "^3",
         "\N{MIDDLE DOT}": "|",
         "\N{RIGHTWARDS ARROW}": "->",
         "\N{MULTIPLICATION SIGN}": "x",
