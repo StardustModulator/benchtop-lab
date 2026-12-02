@@ -78,6 +78,22 @@ ReplayAdapter` works; each class is documented once, in the module that defines 
     options:
       heading_level: 3
 
+## Failure taxonomy
+
+::: benchtop_grade.trace
+    options:
+      heading_level: 3
+
+::: benchtop_grade.taxonomy
+    options:
+      heading_level: 3
+
+## Episode videos
+
+::: benchtop_grade.video
+    options:
+      heading_level: 3
+
 ## Checkpoints
 
 ::: benchtop_grade.checkpoint
