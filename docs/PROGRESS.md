@@ -9,7 +9,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Next session | **Resume S20 · `obstacle_place` expert and expert analysis tool** (PARTIAL: review and landing left), **S22 · Teleop paths and M3 review** (needs S20 and S21), **S26 · LeRobot checkpoint adapter** and **S27 · Taxonomy, stage funnel, video capture**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
 | Sessions done | 26 / 70 (S01–S19, S21, S23–S25, S31, S32, S34; + 0 contingency used of ~7) |
 | Percent complete | 37.1% |
 | Estimated sessions remaining | 44 |
@@ -198,6 +198,45 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S20 · `obstacle_place` expert and expert analysis tool — PARTIAL
+- Date (IST): 2026-12-02 20:11–2026-12-03 00:20 (lane 3; in parallel with S26 and S27).
+- Branch / PR: `session/S20-obstacle-expert` (pushed; no PR yet). Stopped by the runner's wall-clock cap
+  after the full gate, before review and landing.
+- Done (all Tasks and Acceptance met in code, measured):
+  - `benchtop_sim.experts.ObstaclePlaceExpert` (`experts/obstacle.py`): a `CarryExpert` with two waypoints
+    around the wall (phases `approach, descend, close, lift, around, carry, lower, release, retreat, hold`),
+    `ObstacleOracle`'s heights and 30 fps timing (`OBSTACLE_TIMING`, `DetourTiming`), read from
+    `environment_state`. Jaw axis along the wall toward its `-v` end for both routes (`along_wall`; toward `+v`
+    11/20 `left` episodes stalled at the wrist camera mount). Route: `draw_route(seed, episode)` pairs seeds
+    `2k`/`2k+1` on one seeded fair coin (opposite routes), read from `env.episode_seed` via `make_expert`
+    (`episode_seed=` callable; reset count as fallback; `route="left"|"right"` forces). `make_expert` now
+    covers every task (builder table); ADR-034.
+  - `benchtop envs expert-report <task>` (`benchtop_lab/envs/expert_cli.py`, `expert_run.py`,
+    `expert_report.py`, `expert_present.py`): success with Wilson interval, stage funnel, routes drawn vs taken
+    with the 45–55% verdict, metric spreads with units, failed seeds with reasons, `--json`
+    (`benchtop-expert-report/1`), `--videos DIR` (failed seeds + one success per route, front|wrist MP4,
+    `report.json`, replay checked against the run). `present._ASCII` gained em dash and superscript three.
+  - Docs: ADR-034, ARCHITECTURE experts bullet, API pages (`benchtop_sim` experts, `benchtop_lab` expert
+    report), guide section "Check the expert first" with a real 200-seed run.
+- Measured (MuJoCo 4.0.1, seeds 0–199): 200/200 in distribution and 200/200 in the extrapolation ring, 100
+  `left` / 100 `right` in each, every episode on its drawn route, zero wall contact; forcing either route on all
+  200 seeds: 200/200 per route per region.
+- Tests: full gate green on `31e5845` (test-runner): ruff, format, mypy strict (315 files), import-linter (4
+  contracts); default 3863 passed, coverage 97.25%; render 35 passed; slow 328 passed (incl. the 200-seed
+  acceptance in both regions); `mkdocs build --strict` clean.
+- Next: **resume S20 at the review step**: run `reviewer` once on `git diff main...HEAD` (UI checklist for the
+  CLI output), fix every Must fix, re-gate, flip this entry to DONE and recompute the status/milestone tables
+  (27/70, M3 5/6), open the PR, run `land-pr.sh` with `--ci-timeout 5400` (Slow tests take ~33 min on CI).
+- Blockers: none.
+- Notes for next session:
+  - Consider a default-suite test for `expert_run.record_videos`' loop (75% file coverage; the path is
+    covered only by the `render` test).
+  - The `max_contact_force` metric is ~100 N for every carrying expert (the closed pinch); worth a look in M4,
+    not an S20 issue.
+  - `make_expert` closure reads `env.episode_seed`: build the expert in the process that owns the env (as for
+    `sort`).
+- Usage: stopped early due to usage limit? no; wall-clock cap.
 
 ### S19 · `pick_place`, `sort`, `stack` experts — DONE
 - Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).
