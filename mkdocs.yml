@@ -188,6 +188,7 @@ nav:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
       - Comparing two policies: concepts/comparing-policies.md
+      - Failure taxonomy: concepts/failure-taxonomy.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md
