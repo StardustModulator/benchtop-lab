@@ -75,7 +75,8 @@ class LeRobotCheckpointAdapter(PolicyAdapter):
         threads: int | None = 1,
     ) -> None:
         local = Path(path).expanduser()
-        self.source = str(local.resolve()) if local.exists() else str(path)
+        # A missing Path stays a Path, so compat reports it missing instead of trying it as a Hub id.
+        self.source: str | Path = str(local.resolve()) if local.exists() else path
         self.ref = check_ref(ref) if ref is not None else _default_ref(path, local)
         self.rename_map = dict(rename_map or {})
         self.device = _stop_on_error(resolve_device, device)
@@ -109,6 +110,11 @@ class LeRobotCheckpointAdapter(PolicyAdapter):
         """Whether the checkpoint reads `environment_state` (the rubric granted it)."""
         return self.inputs.environment_state is not None
 
+    @property
+    def default_workers_limit(self) -> int | None:
+        """One worker on a GPU (so `--device auto` works with the default worker count), none on the CPU."""
+        return None if self.device == "cpu" else 1
+
     def ensure_workers(self, workers: int) -> None:
         """Refuse several workers on a GPU: each would load its own copy of the model onto one device."""
         if workers > 1 and self.device != "cpu":
@@ -140,7 +146,7 @@ class LeRobotCheckpointAdapter(PolicyAdapter):
         try:
             policy.reset(seed=int(seed) if isinstance(seed, int | np.integer) else None)
         except Exception as exc:
-            raise act_failed(exc) from exc
+            raise _policy_error(exc) from exc
 
     def act(self, obs: Mapping[str, object], info: Mapping[str, object]) -> npt.NDArray[np.float32]:
         """Run the policy on the inputs the rubric grants and return six joint targets."""
@@ -152,7 +158,7 @@ class LeRobotCheckpointAdapter(PolicyAdapter):
         except PolicyActError:
             raise
         except Exception as exc:
-            raise act_failed(exc) from exc
+            raise _policy_error(exc) from exc
         return as_action(action)
 
     def close(self) -> None:
@@ -187,9 +193,24 @@ def _stop_on_error[T](function: Callable[..., T], *args: object, **kwargs: objec
         raise SuiteRunnerError(exc.what, cause=exc.cause, fix=exc.fix) from exc
 
 
+def _policy_error(exc: Exception) -> BenchtopError:
+    """An error from the policy fails the episode, unless the machine ran out of memory.
+
+    Running out of memory (`MemoryError`, torch's `OutOfMemoryError`) is a problem with the machine, not the
+    policy: grading every episode as a failure would hide it, so it stops the suite.
+    """
+    if isinstance(exc, MemoryError) or type(exc).__name__ == "OutOfMemoryError":
+        return SuiteRunnerError(
+            f"The policy ran out of memory: {exc}",
+            cause="The model, its batch or other processes need more memory than this device has.",
+            fix="Close other programs, use fewer workers (--workers), or run on the CPU (--device cpu).",
+        )
+    return act_failed(exc)
+
+
 def _default_ref(path: str | Path, local: Path) -> str:
-    if not local.exists() or not local.is_absolute():
-        return check_ref(Path(path).as_posix() if local.exists() else str(path))
+    if not local.exists():
+        return check_ref(str(path))  # a Hub repository id
     try:
         return check_ref(local.resolve().relative_to(Path.cwd().resolve()).as_posix())
     except ValueError:

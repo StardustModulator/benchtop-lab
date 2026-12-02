@@ -181,6 +181,18 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   rubric; until then the grader treats it as not applicable (ARCHITECTURE "Metric sets").
 - **`benchtop_lab/envs/commands.py` is ~450 lines (S16 review nit).** Move `export`/`verify` and their
   helpers into `envs/export_cmd.py` when the CLI next grows.
+- **Batched GPU stepping (S26, ADR-034).** ARCHITECTURE §4 has GPU policies step a `SyncVectorEnv` batch per
+  call; S26 runs a GPU checkpoint in one in-process worker. Batch the environments (one `select_action` per
+  step for all seeds, results still per seed) when a GPU baseline needs the speed (M6).
+- **Diffusion for learners (S26).** `diffusers` is only in the dev group; a learner grading a Diffusion
+  checkpoint is told to install `lerobot[diffusion]`. Decide in M6/M7 whether `benchtop-lab` offers a
+  `diffusion` extra. It pins `huggingface-hub<2`.
+- **Record the device in results (S26 review).** The run plan and `results.json` name the policy but not
+  the device; CPU and CUDA runs of one checkpoint on the same seeds can differ in the last bits and the file
+  would not say why. Add it with the policy fingerprint (S25 follow-up).
+- **Policy plugins by entry point (S26).** `compat` registers built-in LeRobot policies and installed
+  `lerobot_policy_*` packages; `benchtop_core.policies.benchtop_mlp` (ADR-007) must register itself the same
+  way when it lands, or `read_policy_card` will not know its type in a spawned worker.
 
 ## Session log
 
@@ -198,6 +210,22 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S26 · LeRobot checkpoint adapter — DONE
+- Date (IST): 2026-12-02 16:16– (lane 1, Claude Code).
+- Branch / PR: `session/S26-checkpoint-adapter`, PR opened with `gh pr create` and rebase-merged by `land-pr.sh` once CI is green (PR #TBD).
+- Done:
+  - **`benchtop_core.compat.load_policy(path, device="cpu", *, rename_map=None, threads=1) -> LoadedPolicy`** (ADR-034). Loads a `pretrained_model/` folder (or a checkpoint folder holding one, or a Hub id) like `lerobot-eval`: registers LeRobot's policy types and `lerobot_policy_*` plugins (a spawned worker knows none otherwise; regression-tested in a fresh process), `from_pretrained`, the saved pre/post-processors with a device override, `select_action` under `inference_mode`, `PolicyOutput` or tensor through `policy_output_to_transition`, a `(1, T, 6)` chunk queued step by step, `bind_relative_anchor`. `LoadedPolicy.reset(seed)` seeds torch per episode (Diffusion draws noise from it); `act(observation, task="")`. One torch thread per worker by default. LeRobot's stdout print while loading is swallowed. Also `read_policy_card(path) -> PolicyCard` (inputs and action shape, no weights), `resolve_device` (`auto`/`cpu`/`cuda[:N]`/`mps`, refuses what the machine lacks) and the `STATE_KEY` / `ENV_STATE_KEY` / `IMAGE_PREFIX` constants.
+  - **`benchtop_grade.checkpoint_adapter.LeRobotCheckpointAdapter(path, *, policy_inputs, image_size=None, rename_map=None, device="cpu", ref=None, threads=1)`** and `.for_rubric(path, rubric, **options)`. Reads the card in the parent and checks it against the rubric before any worker starts; `bind` checks the worker's environment renders what the policy reads, then loads the weights; only granted inputs reach the policy (the instruction only with `language`). Policy errors fail one episode (`act_failed`); load, device and rubric errors stop the suite. A GPU runs with one worker. A checkpoint outside the working directory needs an explicit `ref`. Re-exported from `benchtop_grade.adapters`.
+  - **`benchtop_grade.policy_inputs.plan_policy_inputs(card, policy_inputs, *, image_size=None, rename_map=None) -> InputPlan`**: every mismatch (input not granted, unknown key, wrong shape or image size, action not six joints, bad rename map) in one `SuiteRunnerError` with what/cause/fix.
+  - **Acceptance:** tiny random ACT and Diffusion checkpoints written by the test (`tests/plugins/benchtop_tiny_policies.py`, real `pretrained_model/` folders with normalisation stats) graded end to end through `SuiteRunner` on `push` (slow); Diffusion gives identical records with 1 and 2 workers; an image ACT trained on camera `top` runs with `rename_map` front -> top, and an image Diffusion on both cameras (render).
+- Tests: GATE_PLACEHOLDER
+- Dependencies: `diffusers>=0.38,<0.40` (Apache-2.0) in the dev group, for the Diffusion acceptance test. It pins `huggingface-hub<2`; uv's lock is universal, so every install from the lock (not only dev) moved hub 2.5.0 -> 1.33.0, with `httpx` 0.29 / `httpcore` 1.0.9 (BSD-3-Clause) replacing `httpx2` / `httpcore2` / `httpx2-jsfetch` / `truststore`. New transitive packages: `importlib-metadata` (Apache-2.0), `zipp` (MIT), `lazy-importer` (Apache-2.0) and `regex` ("Apache-2.0 AND CNRI-Python"; CNRI-Python is the permissive Python 1.6-era licence of the PSF family). LeRobot and `datasets` accept hub >= 1.31; Benchtop code only calls `huggingface_hub.get_token`.
+- Review: REVIEW_PLACEHOLDER
+- Next: S27 · Taxonomy, stage funnel, video capture (running in lane 3); S28 · `benchtop grade` CLI builds the adapter with `LeRobotCheckpointAdapter.for_rubric` and the env config from the rubric.
+- Blockers: none.
+- Notes for next session: S28 must build `EnvConfig.cameras` and `image_size` from the rubric (`policy_inputs` cameras, `image_size`), or `bind` stops the suite with the gap named. ADR-032 gave batched GPU stepping to S26; it is not in S26's tasks and is in Ideas (a GPU checkpoint runs single-worker in-process). `LoadedPolicy.reset` gained `seed` and `act` gained `task` (the S03 stub was unused). `threads=1` calls `torch.set_num_threads` in the calling process too when `workers=1`.
+- Usage: stopped early due to usage limit? no
 
 ### S19 · `pick_place`, `sort`, `stack` experts — DONE
 - Date (IST): 2026-12-02 02:02–landing, over three runner attempts (lane 2; in parallel with S16, S21 and S25).

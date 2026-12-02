@@ -208,7 +208,7 @@ class SuiteRunner:
         if not budget:
             view.stopped(path, len(pending))
             return _partial(stored, pending, path)
-        worker_count = _worker_count(self.workers, len(budget))
+        worker_count = _worker_count(self.workers, len(budget), adapter)
         adapter.ensure_workers(worker_count)
         view.workers = worker_count
         spec = WorkerSpec(
@@ -342,9 +342,13 @@ def _require_workers(workers: int) -> None:
         )
 
 
-def _worker_count(requested: int | None, pending: int) -> int:
-    """`requested`, or the default, and never more than the episodes still to run."""
-    count = default_worker_count() if requested is None else requested
+def _worker_count(requested: int | None, pending: int, adapter: PolicyAdapter) -> int:
+    """`requested`, or the default capped by the adapter, and never more than the episodes still to run."""
+    if requested is None:
+        limit = adapter.default_workers_limit
+        count = default_worker_count() if limit is None else min(default_worker_count(), limit)
+    else:
+        count = requested
     return min(count, pending)
 
 

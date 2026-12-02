@@ -98,7 +98,7 @@ def test_mismatches_are_errors(card: PolicyCard, inputs: list[str], message: str
     with pytest.raises(SuiteRunnerError, match=message) as caught:
         plan_policy_inputs(card, inputs)
     assert "never changes it" in caught.value.cause
-    assert "rename_map" in caught.value.fix
+    assert "policy_inputs grant" in caught.value.fix
 
 
 def test_every_problem_is_listed_at_once() -> None:
@@ -118,6 +118,49 @@ def test_cameras_of_different_sizes_cannot_share_one_environment() -> None:
     card = _card(_image("front", 64, 64), _image("wrist", 32, 32))
     with pytest.raises(SuiteRunnerError, match="different sizes"):
         plan_policy_inputs(card, ["front", "wrist"])
+
+
+@pytest.mark.parametrize(
+    ("card", "rename_map", "message"),
+    [
+        (
+            _card(_image("front")),
+            {"observation.images.front": "observation.images.top"},
+            "would never receive it",
+        ),
+        (
+            _card(_image("front"), _image("wrist")),
+            {"observation.images.front": "observation.images.wrist"},
+            "renames observation.images.front to observation.images.wrist, so the policy would never",
+        ),
+        (
+            _card(STATE),
+            {"observation.images.front": "observation.images.top"},
+            "which the checkpoint does not read",
+        ),
+    ],
+)
+def test_renames_must_agree_with_what_the_checkpoint_reads(
+    card: PolicyCard, rename_map: dict[str, str], message: str
+) -> None:
+    with pytest.raises(SuiteRunnerError, match=message) as caught:
+        plan_policy_inputs(card, ["state", "front", "wrist"], rename_map=rename_map)
+    assert "rename_map" in caught.value.fix
+
+
+def test_swapping_two_cameras_is_allowed() -> None:
+    swap = {
+        "observation.images.front": "observation.images.wrist",
+        "observation.images.wrist": "observation.images.front",
+    }
+    plan = plan_policy_inputs(_card(_image("front"), _image("wrist")), ["front", "wrist"], rename_map=swap)
+    assert plan.cameras == ("front", "wrist")
+
+
+def test_the_fix_names_rename_map_only_when_it_helps() -> None:
+    with pytest.raises(SuiteRunnerError) as caught:
+        plan_policy_inputs(_card(STATE, action=(7,)), ["state"])
+    assert "rename_map" not in caught.value.fix
 
 
 @pytest.mark.parametrize(

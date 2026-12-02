@@ -19,6 +19,7 @@ import numpy as np
 import pytest
 
 import benchtop_core.compat._policies as module
+import benchtop_core.compat._policy_card as card_module
 from benchtop_core.compat import LoadedPolicy, PolicyCard, load_policy, read_policy_card, resolve_device
 from benchtop_core.compat._policies import action_steps
 from benchtop_core.errors import BenchtopError
@@ -50,12 +51,12 @@ def _fake_torch(*, cuda: int = 0, mps: bool = False) -> SimpleNamespace:
 def test_devices_resolve_to_what_this_machine_has(
     monkeypatch: pytest.MonkeyPatch, cuda: int, mps: bool, request_: str, expected: str
 ) -> None:
-    monkeypatch.setattr(module, "_torch", lambda: _fake_torch(cuda=cuda, mps=mps))
+    monkeypatch.setattr(card_module, "torch_module", lambda: _fake_torch(cuda=cuda, mps=mps))
     assert resolve_device(request_) == expected
 
 
 def test_cpu_needs_no_torch(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(module, "_torch", lambda: pytest.fail("cpu must not import torch"))
+    monkeypatch.setattr(card_module, "torch_module", lambda: pytest.fail("cpu must not import torch"))
     assert resolve_device("Cpu") == "cpu"
 
 
@@ -72,7 +73,7 @@ def test_cpu_needs_no_torch(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_unavailable_devices_are_explained(
     monkeypatch: pytest.MonkeyPatch, cuda: int, mps: bool, request_: str, message: str
 ) -> None:
-    monkeypatch.setattr(module, "_torch", lambda: _fake_torch(cuda=cuda, mps=mps))
+    monkeypatch.setattr(card_module, "torch_module", lambda: _fake_torch(cuda=cuda, mps=mps))
     with pytest.raises(BenchtopError, match=message) as caught:
         resolve_device(request_)
     assert "--device" in caught.value.fix
@@ -103,9 +104,9 @@ def test_a_checkpoint_folder_or_its_parent_is_found(tmp_path: Path) -> None:
     model = tmp_path / "last" / "pretrained_model"
     model.mkdir(parents=True)
     (model / "config.json").write_text("{}")
-    assert module._locate(model) == str(model)
-    assert module._locate(tmp_path / "last") == str(model)
-    assert module._locate("someone/act_so101") == "someone/act_so101"
+    assert card_module.locate(model) == str(model)
+    assert card_module.locate(tmp_path / "last") == str(model)
+    assert card_module.locate("someone/act_so101") == "someone/act_so101"
 
 
 @pytest.mark.parametrize(
@@ -120,7 +121,7 @@ def test_a_checkpoint_folder_or_its_parent_is_found(tmp_path: Path) -> None:
 )
 def test_missing_checkpoints_are_explained(tmp_path: Path, make: Any, message: str) -> None:
     with pytest.raises(BenchtopError, match=message):
-        module._locate(make(tmp_path))
+        card_module.locate(make(tmp_path))
 
 
 def _touch(path: Path) -> Path:
@@ -148,19 +149,31 @@ def test_cards_leave_out_placeholder_cameras_and_need_an_action() -> None:
         },
         output_features={"action": feature("ACTION", (6,))},
     )
-    card = module._card(config)
+    card = card_module.card_from_config(config)
     assert card == PolicyCard(
         "smolvla",
         (
-            module.PolicyInputFeature("observation.state", "state", (6,)),
-            module.PolicyInputFeature("observation.language", "other", (1,)),
+            card_module.PolicyInputFeature("observation.state", "state", (6,)),
+            card_module.PolicyInputFeature("observation.language", "other", (1,)),
         ),
         (6,),
         50,
     )
     config.output_features = {}
     with pytest.raises(BenchtopError, match="no `action` output"):
-        module._card(config)
+        card_module.card_from_config(config)
+
+
+def test_missing_extras_and_hub_lookups_are_explained(tmp_path: Path) -> None:
+    extra = card_module.missing_extra("diffusion", ImportError("pip install 'lerobot[diffusion]'"))
+    assert "lerobot[diffusion]" in extra.what
+    assert "uv pip install" in extra.fix
+    assert "uv sync" in card_module.missing_extra(None, ImportError("no lerobot")).fix
+    hub = card_module.unreadable("ckpts/act", OSError("404"))
+    assert "Hugging Face Hub" in hub.what
+    assert "typo" in hub.fix
+    local = card_module.unreadable(str(tmp_path), OSError("bad"))
+    assert "different LeRobot version" in local.cause
 
 
 def test_saved_rename_maps_are_replaced() -> None:
@@ -313,12 +326,39 @@ def test_damaged_and_incomplete_checkpoints_are_explained(tmp_path: Path) -> Non
     with pytest.raises(BenchtopError, match="Could not load the checkpoint") as caught:
         load_policy(path)
     assert "lerobot-train" in caught.value.fix
+    weights = path / "model.safetensors"
+    (path / "policy_preprocessor.json").write_text("{}")
+    weights.write_bytes(b"\xff" * 16)  # a truncated, garbled safetensors header
+    with pytest.raises(BenchtopError, match="Could not load the checkpoint"):
+        load_policy(path)
     (path / "config.json").write_text(json.dumps({"type": "not-a-policy"}))
     with pytest.raises(BenchtopError, match="Could not load the checkpoint"):
         read_policy_card(path)
     (path / "config.json").write_text("{ not json")
     with pytest.raises(BenchtopError, match="Could not load the checkpoint"):
         read_policy_card(path)
+
+
+@pytest.mark.slow
+def test_peft_adapters_are_refused_with_a_clear_error(tmp_path: Path) -> None:
+    from benchtop_tiny_policies import save_tiny_act
+
+    path = save_tiny_act(tmp_path / "pretrained_model", environment_state=7)
+    config = json.loads((path / "config.json").read_text())
+    config["use_peft"] = True
+    (path / "config.json").write_text(json.dumps(config))
+    (path / "adapter_config.json").write_text("{}")
+    with pytest.raises(BenchtopError, match="PEFT adapter"):
+        load_policy(path)
+
+
+@pytest.mark.slow
+def test_use_amp_runs_under_autocast(checkpoints: dict[str, Path]) -> None:
+    policy = load_policy(checkpoints["act"])
+    policy._amp = True  # type: ignore[attr-defined]  # as if the config set use_amp
+    actions = _episode(policy, seed=0)
+    assert actions.dtype == np.float32
+    assert np.isfinite(actions).all()
 
 
 @pytest.mark.slow

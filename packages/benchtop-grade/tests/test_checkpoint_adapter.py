@@ -150,6 +150,14 @@ def test_a_policy_failure_fails_the_episode_not_the_suite(
     assert not any(record.success for record in run.episodes)  # type: ignore[attr-defined]
 
 
+@pytest.mark.parametrize("error", [MemoryError(), type("OutOfMemoryError", (RuntimeError,), {})("CUDA OOM")])
+def test_running_out_of_memory_stops_the_suite(fake: FakePolicy, error: Exception) -> None:
+    fake.fail_act = error
+    with pytest.raises(SuiteRunnerError, match="ran out of memory") as caught:
+        _run(_adapter())
+    assert "--workers" in caught.value.fix
+
+
 def test_policy_act_errors_pass_through_unchanged(fake: FakePolicy) -> None:
     error = PolicyActError("own", cause="c", fix="f")
     fake.fail_act = error
@@ -228,6 +236,18 @@ def test_a_gpu_runs_with_one_worker(fake: FakePolicy) -> None:
     _adapter().ensure_workers(3)
 
 
+def test_a_gpu_defaults_to_one_worker(fake: FakePolicy, monkeypatch: pytest.MonkeyPatch) -> None:
+    import benchtop_grade.runner as runner_module
+
+    assert _adapter().default_workers_limit is None
+    gpu = _adapter(device="cuda")
+    assert gpu.default_workers_limit == 1
+    monkeypatch.setattr(runner_module, "default_worker_count", lambda: 8)
+    assert runner_module._worker_count(None, 5, gpu) == 1
+    assert runner_module._worker_count(None, 5, _adapter()) == 5
+    assert runner_module._worker_count(3, 5, gpu) == 3  # explicit: ensure_workers refuses it
+
+
 def test_threads_must_be_positive(fake: FakePolicy) -> None:
     with pytest.raises(SuiteRunnerError, match="threads must be at least 1"):
         _adapter(threads=0)
@@ -256,6 +276,18 @@ def test_a_checkpoint_outside_the_project_needs_an_explicit_ref(fake: FakePolicy
         LeRobotCheckpointAdapter(outside, policy_inputs=["state"])
     assert str(tmp_path.parent) not in caught.value.what
     assert LeRobotCheckpointAdapter(outside, policy_inputs=["state"], ref="mine").ref == "mine"
+
+
+def test_a_relative_path_above_the_project_needs_an_explicit_ref(fake: FakePolicy, tmp_path: Path) -> None:
+    (tmp_path.parent / f"{tmp_path.name}-up").mkdir()
+    with pytest.raises(SuiteRunnerError, match="outside the working directory"):
+        LeRobotCheckpointAdapter(f"../{tmp_path.name}-up", policy_inputs=["state"])
+
+
+def test_a_missing_path_object_is_not_taken_for_a_hub_id(fake: FakePolicy) -> None:
+    adapter = LeRobotCheckpointAdapter(Path("ckpts/act"), policy_inputs=["state"], ref="act")
+    assert isinstance(adapter.source, Path)
+    assert LeRobotCheckpointAdapter("someone/act", policy_inputs=["state"]).source == "someone/act"
 
 
 def test_an_absolute_ref_is_refused(fake: FakePolicy) -> None:

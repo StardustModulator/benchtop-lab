@@ -18,14 +18,13 @@ from benchtop_core.compat._datasets import (
     open_dataset,
 )
 from benchtop_core.compat._envhub import HubEnvs, make_hub_env
-from benchtop_core.compat._policies import (
+from benchtop_core.compat._policies import LoadedPolicy, load_policy
+from benchtop_core.compat._policy_card import (
     ENV_STATE_KEY,
     IMAGE_PREFIX,
     STATE_KEY,
-    LoadedPolicy,
     PolicyCard,
     PolicyInputFeature,
-    load_policy,
     read_policy_card,
     resolve_device,
 )
