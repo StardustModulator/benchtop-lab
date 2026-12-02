@@ -10,7 +10,7 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from benchtop_core.video import CODECS, read_mp4, write_mp4
+from benchtop_core.video import CODECS, Mp4Writer, read_mp4, write_mp4
 
 
 def gradient(height: int, width: int, shade: int) -> npt.NDArray[np.uint8]:
@@ -94,3 +94,58 @@ def test_falls_back_to_mpeg4_without_openh264(tmp_path: Path, monkeypatch: pytes
     info = write_mp4([gradient(32, 32, s) for s in (0, 20, 40)], tmp_path / "m4.mp4", fps=30)
     assert info.codec == "mpeg4"
     assert read_mp4(info.path).shape == (3, 32, 32, 3)
+
+
+def test_streaming_writer_matches_write_mp4(tmp_path: Path) -> None:
+    frames = [gradient(32, 48, shade) for shade in range(0, 200, 20)]
+    with Mp4Writer(tmp_path / "stream.mp4", fps=30) as writer:
+        for frame in frames:
+            writer.add(frame)
+        assert writer.frames == len(frames)
+        info = writer.close()
+    batch = write_mp4(frames, tmp_path / "batch.mp4", fps=30)
+    assert (info.frames, info.width, info.height, info.fps) == (batch.frames, batch.width, batch.height, 30)
+    assert read_mp4(info.path).shape == read_mp4(batch.path).shape
+    assert not list(tmp_path.glob(".*part.mp4"))
+
+
+def test_streaming_writer_abort_and_misuse(tmp_path: Path) -> None:
+    target = tmp_path / "v.mp4"
+    writer = Mp4Writer(target, fps=10)
+    writer.add(gradient(16, 16, 0))
+    writer.abort()
+    writer.abort()
+    assert list(tmp_path.iterdir()) == []
+    with pytest.raises(RuntimeError, match="already closed"):
+        writer.add(gradient(16, 16, 0))
+    with pytest.raises(RuntimeError, match="already closed"):
+        writer.close()
+    with pytest.raises(ValueError, match="no frames"):
+        Mp4Writer(target, fps=10).close()
+    with pytest.raises(ValueError, match="fps"):
+        Mp4Writer(target, fps=0)
+    with pytest.raises(FileNotFoundError, match="does not exist"):
+        Mp4Writer(tmp_path / "missing" / "v.mp4", fps=10)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_streaming_writer_drops_the_video_on_an_error(tmp_path: Path) -> None:
+    target = tmp_path / "v.mp4"
+    writer = Mp4Writer(target, fps=10)
+    writer.add(gradient(16, 16, 0))
+    with pytest.raises(ValueError, match="frame 1"):
+        writer.add(gradient(8, 8, 0))  # a bad frame aborts the video
+    assert list(tmp_path.iterdir()) == []
+
+    def interrupted() -> None:
+        with Mp4Writer(target, fps=10) as inner:
+            inner.add(gradient(16, 16, 0))
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        interrupted()
+    assert list(tmp_path.iterdir()) == []
+    # Leaving the block without close() also drops the video.
+    with Mp4Writer(target, fps=10) as unfinished:
+        unfinished.add(gradient(16, 16, 0))
+    assert list(tmp_path.iterdir()) == []
