@@ -24,6 +24,7 @@ from benchtop_sim.experts import (
     DetourTiming,
     ExpertError,
     ObstaclePlaceExpert,
+    PlanError,
     draw_route,
     make_expert,
     yaw_of,
@@ -202,6 +203,24 @@ def test_a_bad_episode_seed_source_is_an_expert_error_and_leaves_the_expert_unre
         env.close()
 
 
+def test_a_plan_error_leaves_no_route_behind() -> None:
+    """A reset that cannot solve its poses must not report the previous (or a fresh) route."""
+    env = _env()
+    try:
+        obs, info = env.reset(seed=0)
+        expert = _expert(episode_seed=lambda: env.episode_seed)
+        expert.reset(obs, info)
+        drawn = expert.route  # a local, so mypy does not narrow `expert.route` itself
+        assert drawn in SIDES
+        state = np.asarray(obs["environment_state"], dtype=np.float64).copy()
+        state[0] += 2.0  # the cube 2 m out: far beyond the arm's reach
+        with pytest.raises(PlanError):
+            expert.reset({**obs, "environment_state": state}, info)
+        assert expert.route == ""
+    finally:
+        env.close()
+
+
 # --- the plan ---------------------------------------------------------------------------------------------
 
 
@@ -334,17 +353,22 @@ def test_a_forced_route_succeeds_without_touching_the_wall(side: str) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.parametrize("route", ["random", *SIDES])
 @pytest.mark.parametrize("region", ["in_distribution", "extrapolation"])
-def test_obstacle_place_acceptance_over_200_seeds(region: Region) -> None:
+def test_obstacle_place_acceptance_over_200_seeds(region: Region, route: str) -> None:
     """S20 acceptance: at least 190/200 successes and the routes within 45-55%, in each region.
 
-    The assertion lists every seed that missed, the route it was given and the stage it reached.
-    Measured on 2026-12-02 (S20, MuJoCo 4.0.1): 200/200 in both regions, 100 `left` and 100 `right`, every
-    episode on the route it drew and no step touching the wall. Forcing one route on all 200 seeds also
-    succeeds 200/200 for each route in each region (ADR-034).
+    With a forced route every episode must take it, at the same success bar: both modes are solid on their
+    own, not only on the seeds the coin gives them. The assertion lists every seed that missed, the route it
+    was given and the stage it reached. Measured on 2026-12-02 (S20, MuJoCo 4.0.1): 200/200 in both regions
+    for the drawn and for each forced route; drawn, 100 `left` and 100 `right`, every episode on the route
+    it drew; no step touching the wall (ADR-034).
     """
     env = _env(region)
-    expert = make_expert(env)
+    if route == "random":
+        expert = make_expert(env)
+    else:
+        expert = _expert(route=route, episode_seed=lambda: env.episode_seed)
     assert isinstance(expert, ObstaclePlaceExpert)
     failures: list[tuple[int, str, str]] = []
     routes: Counter[str] = Counter()
@@ -361,6 +385,9 @@ def test_obstacle_place_acceptance_over_200_seeds(region: Region) -> None:
         env.close()
     wins = 200 - len(failures)
     assert wins >= 190, (region, f"{wins}/200", failures)
-    left_share = routes["left"] / (routes["left"] + routes["right"])
-    assert 0.45 <= left_share <= 0.55, (region, dict(routes))
+    if route == "random":
+        left_share = routes["left"] / (routes["left"] + routes["right"])
+        assert 0.45 <= left_share <= 0.55, (region, dict(routes))
+    else:
+        assert routes[route] >= wins, (region, route, dict(routes))
     assert touching <= 10, (region, touching)

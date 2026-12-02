@@ -194,7 +194,10 @@ def test_the_printed_report_lists_failures_routes_and_units() -> None:
     assert "3 of 5 episodes succeeded (60%)" in text
     assert "▲" in text  # not every episode succeeded: a warning glyph, not colour alone
     assert re.search(r"left\s+3\s+1\s+25%", text)
-    assert "Unbalanced: left is 33% of the routes taken (target 45–55%)." in _flat(text)
+    assert (
+        "• Too few episodes to judge the balance: left is 33% of the 3 routes taken (target 45–55% over 200)."
+        in _flat(text)
+    )
     assert "2 took another route than drawn (seeds 2, 4)." in _flat(text)
     assert re.search(r"path_length_m\s+m\s", text)
     assert re.search(r"2\s+failure\s+grasp\s+time ran out after grasp", text)
@@ -206,6 +209,59 @@ def test_a_narrow_terminal_keeps_the_seed_and_reason_and_fits() -> None:
     text = _printed(SAMPLE, 50)
     assert all(len(line) <= 50 for line in text.splitlines())
     assert re.search(r"3\s+expert could not plan", text)
+
+
+LONG_METRICS = report(
+    *(
+        episode(
+            seed,
+            metrics={
+                "joint_jerk": 7880.25 + seed,
+                "final_object_error_m": 0.009,
+                "collisions_with_obstacle": 0.0,
+                "route": 1.0,
+            },
+            planned_route="left",
+            route="left",
+        )
+        for seed in range(3)
+    )
+)
+
+
+@pytest.mark.parametrize("width", [40, 50, 60, 71, 72, 100])
+def test_every_metric_value_is_printed_whole_at_any_width(width: int) -> None:
+    """Regression (S20 review): below 72 columns the Metrics table cropped numbers (7880 printed as 788)."""
+    text = _printed(LONG_METRICS, width)
+    assert all(len(line) <= width for line in text.splitlines())
+    words = set(text.split())
+    for value in ("7881.2", "7882.2", "0.009", "0"):
+        assert value in words, (value, text)
+    assert "final_object_error_m" in words
+    if width < 72:
+        assert re.search(r"median 7881\.2\s+p90 7882\.\d\s+max 7882\.2", text)
+
+
+@pytest.mark.parametrize("width", [40, 100])
+def test_a_run_without_failures_says_so_at_any_width(width: int) -> None:
+    """Regression (S20 review): a narrow terminal printed a bare "Failures" heading with nothing under it."""
+    text = _printed(LONG_METRICS, width)
+    assert "✓ No failed seeds." in text
+
+
+def test_the_balance_verdict_needs_200_episodes_around_the_wall() -> None:
+    def runs(left: int, right: int) -> ExpertReport:
+        sides = ["left"] * left + ["right"] * right
+        return report(*(episode(i, planned_route=side, route=side) for i, side in enumerate(sides)))
+
+    assert "✓ Balanced: left is 50% of the 200 routes taken (target 45–55%)." in _flat(
+        _printed(runs(100, 100), 120)
+    )
+    assert "✓ Balanced: left is 45% of the 200 routes taken" in _flat(_printed(runs(90, 110), 120))
+    assert "▲ Unbalanced: left is 44% of the 200 routes taken" in _flat(_printed(runs(88, 112), 120))
+    assert "• Too few episodes to judge the balance: left is 50% of the 2 routes" in _flat(
+        _printed(runs(1, 1), 120)
+    )
 
 
 def test_videos_are_listed_and_a_replay_that_differs_is_flagged(tmp_path: Path) -> None:
@@ -242,7 +298,7 @@ def test_the_command_prints_a_report_without_colour_codes_under_no_color() -> No
     assert "Expert report  reach" in result.output
     assert "Seeds       3–4 (2 episodes)" in result.output
     assert "2 of 2 episodes succeeded (100%)" in result.output
-    assert "Failures  none" in result.output
+    assert "✓ No failed seeds." in result.output
     assert "Routes" not in result.output
     assert "Run again: benchtop envs expert-report reach --episodes 2 --seed 3" in result.output
 
@@ -262,6 +318,7 @@ def test_the_command_prints_json() -> None:
         (["reahc"], 2, "Did you mean 'reach'?"),
         (["reach", "--region", "far"], 2, "Unknown --region 'far'"),
         (["reach", "--episodes", "0"], 2, "--episodes"),
+        (["reach", "--seed", str(2**63 - 1), "--episodes", "2"], 2, "run past the largest episode seed"),
     ],
 )
 def test_the_command_refuses_bad_input(args: list[str], code: int, text: str) -> None:
@@ -325,6 +382,43 @@ def test_videos_and_report_json_are_written_with_a_fake_renderer(
     saved = json.loads((folder / "report.json").read_text(encoding="utf-8"))
     assert [video["seed"] for video in saved["videos"]] == [0, 1]
     assert "obstacle_place-seed0-success.mp4" in result.output
+
+
+def test_a_folder_that_cannot_be_written_stops_with_a_next_step(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression (S20 review): an OSError while writing videos was a traceback."""
+
+    def full(*args: Any, **kwargs: Any) -> list[EpisodeVideo]:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(expert_run, "record_videos", full)
+    result = invoke(["reach", "--episodes", "1", "--videos", str(tmp_path / "v")], columns=200)
+    assert result.exit_code == 1
+    assert f"Could not write the videos or report.json to {tmp_path / 'v'}." in result.output
+    assert "No space left on device" in result.output
+    assert (
+        "Run: benchtop envs expert-report reach --episodes 1 --seed 0 --videos reach-expert" in result.output
+    )
+
+
+def test_the_videos_folder_is_made_only_after_the_episodes_ran(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*args: Any, **kwargs: Any) -> ExpertReport:
+        raise ExpertError("environment_state is off")
+
+    monkeypatch.setattr(expert_run, "run_expert_report", broken)
+    result = invoke(["reach", "--videos", str(tmp_path / "v")], columns=200)
+    assert result.exit_code == 1
+    assert not (tmp_path / "v").exists()
+
+
+def test_run_expert_report_refuses_seeds_past_the_largest() -> None:
+    with pytest.raises(ValueError, match="2\\*\\*63 - 1"):
+        run_expert_report("reach", episodes=2, seed=2**63 - 1)
+    with pytest.raises(ValueError, match="between 0"):
+        run_expert_report("reach", episodes=1, seed=-1)
 
 
 def test_no_rendering_stops_with_the_mujoco_gl_hint(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

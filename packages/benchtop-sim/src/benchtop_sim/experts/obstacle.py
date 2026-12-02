@@ -278,9 +278,8 @@ class ObstaclePlaceExpert(CarryExpert):
 
     def script(self, obs: Mapping[str, object], info: Mapping[str, object]) -> list[tuple[str, Trajectory]]:
         """Grasp, lift below the wall's top, go around the chosen end, then lower onto the goal."""
-        self.route = ""
+        self.route = ""  # set only once every pose solves, so a failed reset shows no route
         route = self.choose_route()
-        self.route = route
         plan = self.plan_carry(obs, info)
         poses = read_objects(obs, self.object_names)
         wall = poses[WALL.name]
@@ -313,7 +312,7 @@ class ObstaclePlaceExpert(CarryExpert):
         q_over = solve(over, rotation=along, start_q=q_past).q
         q_low = solve(low, rotation=along, start_q=q_over).q
         q_away = solve(away, rotation=along, start_q=q_low).q
-        return self._segments(
+        segments = self._segments(
             agent,
             {
                 "pre": q_pre,
@@ -327,6 +326,8 @@ class ObstaclePlaceExpert(CarryExpert):
             },
             {"above": above, "grasp": grasp, "over": over, "low": low},
         )
+        self.route = route
+        return segments
 
     def _segments(
         self, agent: FloatArray, q: Mapping[str, FloatArray], at: Mapping[str, FloatArray]

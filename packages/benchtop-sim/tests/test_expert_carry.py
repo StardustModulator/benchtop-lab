@@ -15,7 +15,7 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from benchtop_sim import BenchtopEnv, EnvConfig, PickPlaceTask, SortTask, StackTask
+from benchtop_sim import TASKS, BenchtopEnv, EnvConfig, PickPlaceTask, SortTask, StackTask
 from benchtop_sim._oracle_geometry import clear_heading as oracle_clear_heading
 from benchtop_sim.carry_oracles import StackOracle
 from benchtop_sim.experts import (
@@ -258,6 +258,7 @@ def test_stack_uses_the_place_timing_which_lowers_faster_than_stack_oracle() -> 
 
 def test_make_expert_builds_the_carrying_experts() -> None:
     assert EXPERT_TASKS == ("reach", "push", "pick_lift", "pick_place", "sort", "stack", "obstacle_place")
+    assert set(EXPERT_TASKS) == set(TASKS), "the docs say every task has a scripted expert"
     envs = [_env(PickPlaceTask()), _env(SortTask()), _env(StackTask())]
     try:
         kinds = [type(make_expert(env)) for env in envs]

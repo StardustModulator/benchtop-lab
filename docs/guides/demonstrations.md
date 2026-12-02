@@ -41,7 +41,7 @@ how far each episode got, how the metrics are spread and every seed that failed,
 *Predict* before you run it: `obstacle_place` has two equally good ways around the wall. If the expert always
 took the same one, what would a policy trained on its demonstrations learn about the other?
 
-This run is the `obstacle_place` expert on seeds 0–199 (about a minute and a half on a laptop CPU):
+This run is the `obstacle_place` expert on seeds 0–199 (55 s on one CPU core of the build machine):
 
 ```console
 $ NO_COLOR=1 uv run benchtop envs expert-report obstacle_place
@@ -67,7 +67,7 @@ Routes  which way the cube went around the wall
   left      100     100     50%
   right     100     100     50%
   none        —       0      0%
-  ✓ Balanced: left is 50% of the routes taken (target 45–55%). Every episode took the route it drew.
+  ✓ Balanced: left is 50% of the 200 routes taken (target 45–55%). Every episode took the route it drew.
 
 Metrics  over every episode; names as in info["metrics"]
   Metric                     Unit    Median   90th pct       Max
@@ -81,7 +81,8 @@ Metrics  over every episode; names as in info["metrics"]
   min_object_error_m         m        0.007      0.010     0.012
   path_length_m              m        0.614      0.638     0.671
 
-Failures  none
+Failures
+  ✓ No failed seeds.
 
 Run again: benchtop envs expert-report obstacle_place --episodes 200 --seed 0
 ```
@@ -91,6 +92,10 @@ seeds and sends the two episodes of a pair opposite ways, so any run of consecut
 in equal numbers, and the same seed always takes the same route ([ADR-034](../DECISIONS.md#adr-034-the-obstacle_place-expert-draws-its-route-from-the-episode-seed-and-envs-expert-report)).
 **Drawn** is the route the expert chose and **Taken** the way the cube actually went. A policy trained on these
 demonstrations sees both routes from the same kind of scene, which is what P5 studies.
+
+The success line starts with ✓ only when every seed succeeded, and with ▲ when any failed (check the interval
+against your own bar, such as the ≥ 95% an expert needs before it records data). The balance verdict needs at
+least 200 episodes around the wall; a shorter run gets a neutral • note with the share and the count instead.
 
 | Option | Default | What it changes |
 | --- | --- | --- |
