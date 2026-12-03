@@ -59,8 +59,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **Seeded EnvHub reset for the leader route (S22).** LeRobot's sim robot resets without a seed; a `first_seed` option in the export's `make_env` would make leader recordings replayable and keep them in the `train` split (ADR-039 consequences).
 - **Shared CLI helpers (S22).** `benchtop teleop` imports `_fail`, `_cameras`, `_count`, `_same_command` and `_kept_after_interrupt` from `benchtop_lab.demo.commands`; move them to one helpers module.
 
-- **Cross-check follow-ups (S30).** (1) Split CI's Slow-tests job (for example LeRobot command-line tests vs
-  the rest) once it runs past ~40 of its 45 minutes; S30's two tests add a few minutes. (2) A sampling-policy
+- **Cross-check follow-ups (S30).** (1) Rebalance CI's slow shards (S30 split the job by path) from the
+  `--durations` table each shard now prints, if one of them nears its 45 minutes. (2) A sampling-policy
   cross-check: run `lerobot-eval` once per episode with `--seed=<episode seed>` so ADR-034's per-episode torch
   seed is matched, then compare a Diffusion checkpoint episode by episode. (3) Check episode lengths too
   (grader `steps` against the frame counts of LeRobot's videos). (4) The subprocess calls in
@@ -252,7 +252,8 @@ Template for each entry (newest first):
 - Date (IST): 2026-12-03 16:20–landing, over three runs (lane 1; in parallel with S22, S33 and S35). The
   second run stopped PARTIAL while its gate was running (the runner's WIP checkpoint could not be pushed); the
   third run rebased the branch onto main `98af8af` (S33 and S22's PROGRESS entry; no conflicts), applied the
-  process-helper review below and re-ran the full gate.
+  process-helper review below and re-ran the full gate. Its landing failed on CI's slow-job time limit; the
+  fourth run (2026-12-03 23:49–) split that job into shards.
 - Branch / PR: `session/S30-crosscheck-v0.1.0` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Grade ↔ `lerobot-eval` cross-check** (`tests/test_grade_matches_lerobot_eval.py`, slow): one real ACT
@@ -270,6 +271,11 @@ Template for each entry (newest first):
     group on timeout, on any interruption and after it exits. The EnvHub contract, leader-route, `lerobot-train`
     and cross-check tests use it (Sylvie's 17:59 request after CI run 47085132574 hung 20 min on a
     `lerobot-record` grandchild holding `capture_output` pipes); regression tests in `tests/test_test_process.py`.
+  - **Slow CI job split into three path shards** (fourth run): with the processes fixed, CI's single slow job
+    still hit its 45-minute limit with no failing test (PR #43 run 47160182046 at 78%, PR #42 at 91%). It is
+    now a matrix over `packages/benchtop-sim`, the other packages and `tests/`; `make test-slow` takes
+    `SLOW_ARGS` and prints the 15 slowest tests, and a config test proves the shards neither drop nor repeat
+    a test path.
   - **v0.1.0 release notes** (`docs/project/releases/v0.1.0.md`, in the Project nav): what ships (seven tasks,
     LeRobot unchanged, demonstrations, grading), the cross-check with its numbers, what cannot be matched
     episode by episode (perturbed suites; sampling policies, ADR-034), what is not in the release, known
@@ -299,8 +305,11 @@ Template for each entry (newest first):
   a "Features" eyebrow that sat apart from its h2 was removed. No axe run: Playwright is not in the dev group.
 - Next: S35 · `benchtop data check` (closes M5), S36 (M6).
 - Blockers: none.
-- Notes for next session: CI's Slow-tests job was ~34 of its 45 minutes before S30; the two cross-check tests add
-  a few minutes (see Ideas: split the job). The owner can delete origin `wip/S30-rebased` after the merge.
+- Notes for next session: CI's slow job is now a three-shard matrix, "Slow tests (sim | packages |
+  integration)" (`SLOW_ARGS` in `make test-slow`; `tests/test_ci_config.py` checks the shards select every
+  `testpaths` entry exactly once). If the owner applies D7's branch protection, require **CI passed** (it
+  depends on every shard), not the per-shard names. The owner can delete origin `wip/S30-rebased`,
+  `wip/S30-r3` and the S30 branch after the merge.
 - Usage: stopped early due to usage limit? no
 
 ### S35 · `benchtop data check` and broken-dataset fixtures — DONE
