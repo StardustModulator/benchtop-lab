@@ -22,7 +22,7 @@ coarser levels scale every speed with the key step.
 
 Examples:
     >>> from benchtop_sim.teleop.controller import STEP_LEVELS
-    >>> axes = [0.0, -1.0, 0.0, 0.0, -1.0, -1.0]  # left stick pushed fully up, triggers released
+    >>> axes = [0.0, -1.0, 0.0, 0.0, 0.0, 0.0]  # left stick pushed fully up, triggers released
     >>> buttons = [False] * 15
     >>> delta, events = gamepad_input(axes, buttons, buttons, steps=STEP_LEVELS[1], fps=30)
     >>> round(delta.dx, 4), events
@@ -49,8 +49,8 @@ __all__ = ["BUTTON_EVENTS", "GamepadLayout", "GamepadSpeeds", "gamepad_input"]
 class GamepadLayout:
     """Axis and button indices (SDL game-controller order by default).
 
-    Axes are in `[-1, 1]`, with stick "up" negative as SDL reports it; triggers rest at `-1` and read `+1`
-    fully pressed.
+    Sticks read `[-1, 1]`, with "up" negative as SDL reports it; triggers read `0` released to `1` fully
+    pressed (SDL's game-controller triggers run from 0 to 32767).
     """
 
     left_x: int = 0
@@ -100,8 +100,8 @@ def _stick(value: float, dead_zone: float) -> float:
 
 
 def _trigger(value: float) -> float:
-    """A trigger reading (`-1` released, `+1` pressed) as `0` to `1`."""
-    return max(0.0, min(1.0, (float(value) + 1.0) / 2.0))
+    """A trigger reading, `0` released to `1` pressed (clipped)."""
+    return max(0.0, min(1.0, float(value)))
 
 
 def _read(values: Sequence[float], index: int, default: float = 0.0) -> float:
@@ -125,7 +125,8 @@ def gamepad_input(
     """The target change for one control step, and the events of the buttons pressed since `previous`.
 
     Args:
-        axes: Axis readings in `[-1, 1]` (missing axes read as centred, missing triggers as released).
+        axes: Stick readings in `[-1, 1]` and trigger readings in `[0, 1]` (missing ones read as centred or
+            released).
         buttons: Button states now.
         previous: Button states at the previous step (an event fires on the press, not while held).
         steps: The controller's current key step; speeds scale with it relative to the normal level.
@@ -143,8 +144,8 @@ def gamepad_input(
     scale = steps.position_m / STEP_LEVELS[1].position_m / fps
     dead = speeds.dead_zone
     tilt = float(_pressed(buttons, layout.dpad_down)) - float(_pressed(buttons, layout.dpad_up))
-    opening = _trigger(_read(axes, layout.trigger_right, -1.0))
-    grip = opening - _trigger(_read(axes, layout.trigger_left, -1.0))
+    opening = _trigger(_read(axes, layout.trigger_right))
+    grip = opening - _trigger(_read(axes, layout.trigger_left))
     delta = ToolDelta(
         dx=-_stick(_read(axes, layout.left_y), dead) * speeds.tip_m_s * scale,
         dy=-_stick(_read(axes, layout.left_x), dead) * speeds.tip_m_s * scale,

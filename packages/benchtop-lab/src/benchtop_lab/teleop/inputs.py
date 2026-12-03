@@ -16,6 +16,7 @@ Every source answers `poll(steps)` once per control step with what happened sinc
 from __future__ import annotations
 
 import os
+import re
 import sys
 from typing import TYPE_CHECKING, Any, Final, Protocol, Self
 
@@ -49,6 +50,10 @@ _NAMED: Final = {
     "\x08": "backspace",
     "\t": "tab",
 }
+_UNFINISHED: Final = re.compile(r"\x1b(?:[\[O][0-9;]*)?$")
+"""An `ESC`, or an escape sequence without its final character, at the end of a read."""
+_MAX_WAIT: Final = 100_000
+"""Longest `wait N` in a key script, steps (about 55 minutes at 30 fps)."""
 _WINDOWS_ARROWS: Final = {"H": "up", "P": "down", "K": "left", "M": "right"}
 
 
@@ -70,11 +75,13 @@ class InputSource(Protocol):
 def parse_keys(text: str) -> list[str]:
     r"""Split what a terminal sent into key names (`w`, `enter`, `up`, `escape`, ...).
 
-    Arrow keys arrive as escape sequences (`ESC [ A`); other sequences (function keys, modifiers) are dropped;
-    a lone `ESC` is the Escape key. Control characters without a meaning are dropped.
+    Arrow keys arrive as escape sequences (`ESC [ A`); other sequences (function keys, modifiers) and Alt+key
+    (`ESC` then the key) are dropped; an `ESC` at the end of the text, or before another `ESC`, is the Escape
+    key. Control characters without a meaning are dropped. `TerminalKeys` holds an `ESC` (or an unfinished
+    sequence) at the end of a read back for one poll, so a sequence split across two reads stays whole.
 
     Examples:
-        >>> parse_keys("w\x1b[Aq\r\x1b")
+        >>> parse_keys("w\x1b[Aq\r\x1bw\x1b")
         ['w', 'up', 'q', 'enter', 'escape']
     """
     keys: list[str] = []
@@ -95,9 +102,11 @@ def parse_keys(text: str) -> list[str]:
 def _escape(text: str, index: int, keys: list[str]) -> int:
     """Parse the escape sequence at `index`; return the index after it."""
     rest = text[index + 1 :]
-    if not rest or rest[0] not in "[O":
+    if not rest or rest[0] == _ESC:
         keys.append("escape")
         return index + 1
+    if rest[0] not in "[O":
+        return index + 2  # Alt+key arrives as ESC + key: neither a quit nor a jog
     # CSI / SS3: parameters (digits and ';'), then one final letter or '~'.
     end = index + 2
     while end < len(text) and (text[end].isdigit() or text[end] == ";"):
@@ -163,6 +172,12 @@ def read_key_script(path: Path) -> list[str | None]:
         line = raw.split("#", 1)[0].strip()
         words = line.split()
         if len(words) == 2 and words[0] in {"wait", "."} and words[1].isdigit():  # noqa: PLR2004
+            if int(words[1]) > _MAX_WAIT:
+                raise BenchtopError(
+                    f"Line {number} of {path} waits {int(words[1]):,} steps.",
+                    cause=f"a key script waits at most {_MAX_WAIT:,} steps (about 55 minutes) at a time.",
+                    fix="split the wait over several lines, or shorten it.",
+                )
             script.extend([None] * int(words[1]))
             continue
         unknown = [w for w in words if lookup(w) is None]
@@ -196,6 +211,7 @@ class TerminalKeys:
             )
         self._fd = sys.stdin.fileno()
         self._saved: Any = None
+        self._pending = ""
         if os.name == "posix":
             import termios  # noqa: PLC0415
             import tty  # noqa: PLC0415
@@ -205,7 +221,13 @@ class TerminalKeys:
 
     def poll(self, steps: JogSteps) -> list[KeyAction | ToolDelta]:
         """The keys pressed since the last call."""
-        return _actions(parse_keys(self._read()))
+        new = self._read()
+        text, self._pending = self._pending + new, ""
+        tail = _UNFINISHED.search(text)
+        if tail is not None and new:
+            # Hold it for one poll: the rest of the sequence may still be on its way (tmux, SSH).
+            text, self._pending = text[: tail.start()], tail.group()
+        return _actions(parse_keys(text))
 
     def _read(self) -> str:
         if os.name != "posix":  # pragma: no cover - Windows console
@@ -225,7 +247,9 @@ class TerminalKeys:
         if self._saved is not None:
             import termios  # noqa: PLC0415
 
-            termios.tcsetattr(self._fd, termios.TCSADRAIN, self._saved)
+            termios.tcsetattr(
+                self._fd, termios.TCSAFLUSH, self._saved
+            )  # unread repeats stay out of the shell
             self._saved = None
 
     def __enter__(self) -> Self:
@@ -278,7 +302,14 @@ class PygameGamepad:
 
     def poll(self, steps: JogSteps) -> list[KeyAction | ToolDelta]:
         """This step's stick motion and the buttons pressed since the last call."""
-        self._pygame.event.pump()
+        try:
+            self._pygame.event.pump()
+        except self._pygame.error as exc:
+            raise BenchtopError(
+                "Lost the gamepad: pygame could not read its events.",
+                cause=str(exc),
+                fix="run with --input keyboard, or plug the controller in again.",
+            ) from exc
         axes = [self._controller.get_axis(i) / 32767.0 for i in range(self._AXES)]
         buttons = [bool(self._controller.get_button(i)) for i in range(self._BUTTONS)]
         delta, events = gamepad_input(axes, buttons, self._previous, steps=steps, fps=self._fps)
@@ -295,6 +326,11 @@ class PygameGamepad:
 
 def open_gamepad(fps: int = 30) -> PygameGamepad | None:
     """The first connected game controller, or `None` when `pygame` is missing or no pad is plugged in."""
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")  # no banner on stdout (it would break --json)
+    if sys.platform.startswith("linux") and not (
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    ):
+        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")  # events still pump without a display
     try:
         import pygame  # type: ignore[import-not-found,unused-ignore]  # noqa: PLC0415
         from pygame._sdl2 import controller  # type: ignore[import-not-found,unused-ignore]  # noqa: PLC0415

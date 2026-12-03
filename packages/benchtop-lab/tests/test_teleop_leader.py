@@ -126,3 +126,46 @@ def test_cli_leader_json_and_the_missing_id() -> None:
     missing = runner.invoke(app, ["teleop", "reach", "--leader-port", "/dev/ttyACM0"])
     assert missing.exit_code == 2
     assert "lerobot-calibrate --teleop.type=so101_leader" in missing.output
+
+
+def test_leader_route_carries_cameras_and_region() -> None:
+    result = runner.invoke(
+        app,
+        [
+            "teleop",
+            "reach",
+            "--leader-port",
+            "p",
+            "--leader-id",
+            "a",
+            "--cameras",
+            "front",
+            "--region",
+            "extrapolation",
+            "--json",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    record = shlex.split(json.loads(result.stdout)["record"])
+    kwargs = json.loads(flags(record)["robot.env.make_env_kwargs"])
+    assert kwargs["cameras"] == ["front"]
+    assert kwargs["region"] == "extrapolation"
+
+
+def test_leader_route_errors_are_clear() -> None:
+    bad_region = runner.invoke(
+        app, ["teleop", "reach", "--leader-port", "p", "--leader-id", "a", "--region", "moon"]
+    )
+    assert bad_region.exit_code == 1
+    assert "Cannot build the 'reach' environment" in bad_region.output
+    assert "Traceback" not in bad_region.output
+    bad_camera = runner.invoke(
+        app, ["teleop", "reach", "--leader-port", "p", "--leader-id", "a", "--cameras", "top"]
+    )
+    assert bad_camera.exit_code == 1
+    ignored = runner.invoke(
+        app,
+        ["teleop", "reach", "--leader-port", "p", "--leader-id", "a", "--keep-failures", "--first-seed", "3"],
+    )
+    assert ignored.exit_code == 2
+    assert "--keep-failures, --first-seed do not apply with --leader-port" in ignored.output

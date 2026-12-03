@@ -28,6 +28,7 @@ if TYPE_CHECKING:
 __all__ = ["header_rows", "key_table", "live_panel", "print_rows", "summary_rows"]
 
 _REASONS: Final = {
+    "success": "succeeded",
     "time_limit": "ran out of time",
     "operator": "ended early",
     "discarded": "discarded",
@@ -128,12 +129,20 @@ def live_panel(view: TeleopView, settings: TeleopSettings, console: Console) -> 
     if status.at_limit:
         warn = glyph(console, "warning", "!")
         lines.append(
-            Text.from_markup(f"  [warning]{warn} At a limit:[/warning] the arm cannot go further that way.")
+            Text.from_markup(
+                f"  [warning]{warn} At a limit:[/warning] the arm cannot follow that input; "
+                "it stopped where it could."
+            )
         )
     if view.message:
         lines.append(Text(f"  {view.message}", style="muted"))
     lines.extend([Text(""), key_table(console)])
     return Group(*lines)
+
+
+def reason_text(reason: str) -> str:
+    """How an episode ended, in words (`ran out of time`, `ended early`, ...)."""
+    return _REASONS.get(reason, reason.replace("_", " "))
 
 
 def summary_rows(result: TeleopResult, train: str | None) -> list[tuple[str, str]]:

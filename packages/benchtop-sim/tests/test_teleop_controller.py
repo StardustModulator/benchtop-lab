@@ -41,6 +41,10 @@ def tip(action: npt.NDArray[np.float32]) -> npt.NDArray[np.float64]:
     return CHAIN.fk(arm_radians(action.astype(np.float64))).position
 
 
+def limited(teleop: CartesianTeleop) -> bool:
+    return teleop.status.at_limit
+
+
 def settle(teleop: CartesianTeleop, steps: int = 60) -> npt.NDArray[np.float32]:
     action = teleop.act({}, {})
     for _ in range(steps - 1):
@@ -164,6 +168,9 @@ def test_target_stays_above_the_table_and_within_reach() -> None:
     teleop = started()
     teleop.nudge(ToolDelta(dz=-1.0))
     assert teleop.status.target.position[2] == pytest.approx(TeleopBounds().z_min)
+    assert limited(teleop)  # the edge of the workspace counts as a limit
+    teleop.nudge(ToolDelta(dz=0.01))
+    assert not limited(teleop)
     teleop.nudge(ToolDelta(dx=2.0))
     x, y, _ = teleop.status.target.position
     assert math.hypot(x, y) == pytest.approx(TeleopBounds().reach_max)
@@ -264,3 +271,21 @@ def test_episode_run_checks_actions_and_refuses_to_step_past_the_end() -> None:
             run.step(hold, lambda _: None)
     finally:
         env.close()
+
+
+def test_a_tilt_the_arm_cannot_hold_does_not_wind_up() -> None:
+    """Regression: at full reach the wrist cannot point down; the pitch shown must be the real one."""
+    teleop = started()
+    teleop.nudge(ToolDelta(dx=0.3))  # to the edge of the reach
+    settle(teleop, 60)
+    for _ in range(30):
+        teleop.press(Jog("pitch", 1))  # 150 degrees of "tip down"
+        teleop.act({}, {})
+    action = settle(teleop, 30)
+    real = tool_pose(CHAIN, arm_radians(action.astype(np.float64))).pitch
+    status = teleop.status
+    assert status.at_limit
+    assert status.command.pitch == pytest.approx(real, abs=math.radians(1.5))
+    assert status.target.pitch == pytest.approx(status.command.pitch)
+    teleop.press(Jog("pitch", -1))  # the first press back asks for less tilt than the arm has, not more
+    assert teleop.status.target.pitch == pytest.approx(real - math.radians(5), abs=math.radians(1.5))
