@@ -161,21 +161,20 @@ def _lerobot_eval_args(folder: Path, checkpoint: Path, region: str, output: Path
 def _run_together(commands: dict[str, list[str]], cwd: Path) -> None:
     """Start every command at once, wait for all, and fail with the output of any that did not exit 0."""
     logs = {name: (cwd / f"{name}.log").open("w", encoding="utf-8") for name in commands}
+    running: dict[str, subprocess.Popen[str]] = {}
     try:
-        running = {
-            name: subprocess.Popen(
-                command,
-                stdout=logs[name],
-                stderr=subprocess.STDOUT,
-                env=_environ(cwd),
-                cwd=cwd,
-                text=True,
-                start_new_session=True,
-            )
-            for name, command in commands.items()
-        }
-        deadline = time.monotonic() + TIMEOUT_S
         try:
+            for name, command in commands.items():
+                running[name] = subprocess.Popen(
+                    command,
+                    stdout=logs[name],
+                    stderr=subprocess.STDOUT,
+                    env=_environ(cwd),
+                    cwd=cwd,
+                    text=True,
+                    start_new_session=True,
+                )
+            deadline = time.monotonic() + TIMEOUT_S
             codes = {
                 name: process.wait(timeout=max(0.0, deadline - time.monotonic()))
                 for name, process in running.items()
