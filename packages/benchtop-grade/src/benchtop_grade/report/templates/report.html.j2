@@ -212,7 +212,7 @@
   <tr>
     <th scope="row">{{ row.title }}{% if row.docs_path %}<br><code class="detail">{{ row.docs_path }}</code>{% endif %}</th>
     <td>{{ row.summary }}</td>
-    {%- for c in row.counts %}<td class="n">{{ c.count }} <span class="ci">of {{ c.failures }}</span></td>{% endfor %}
+    {%- for c in row.counts %}<td class="n">{% if c.failures %}{{ c.count }} <span class="ci">of {{ c.failures }}</span>{% else %}<span class="ci">no failures</span>{% endif %}</td>{% endfor %}
   </tr>
   {%- endfor %}
   </tbody>

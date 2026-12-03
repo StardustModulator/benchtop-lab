@@ -118,6 +118,61 @@ command continues where it stopped. The resume files are keyed by the policy's i
 recording) and by the task's version: retrain a checkpoint in place, or update Benchtop Lab to a changed task,
 and the next run starts those episodes over instead of mixing old and new ones.
 
+## Read the report card
+
+Every grade also writes two report cards beside `results.json`: `report.html`, a single page you can open
+offline, print as a PDF or attach to a portfolio, and `report.md`, the same content as Markdown tables for
+GitHub or a pull request. `benchtop grade` prints where the page is:
+
+```text
+Grade: ✓ Merit
+Results: outputs/benchtop/grade/p0_demo/results.json
+Report:  outputs/benchtop/grade/p0_demo/report.html
+```
+
+That run graded a small `reach` test project with two policies, the scripted `expert` and one that never
+moves (`benchtop_grade.adapters:hold_position`), on six episodes per suite with videos on. The page has, in
+order:
+
+| Section | What it shows |
+| --- | --- |
+| Header and key numbers | The grade, the headline success rate with its 95% interval, criteria met, episodes, failures |
+| Grade and criteria | Every rubric criterion with ✓ Met or ✕ Not met and the grader's sentence |
+| Success by suite | Each rate with its 95% Wilson interval as a bar, the rubric's lower-bound thresholds, and how many episodes would narrow the interval to ±0.05 |
+| Comparisons | For two policies: the difference on the same seeds with its 95% Newcombe interval |
+| Robustness | How much each perturbation changed the rate against the unperturbed suite of the same task |
+| Stage funnel | How many episodes reached each stage of the task, so you can see where episodes are lost |
+| Failure taxonomy | What went wrong in the failed episodes (see [Failure taxonomy](../concepts/failure-taxonomy.md)) |
+| Failure gallery | The first frame of each failed episode, with its thumbnail and full video when it was filmed |
+| Reflections | Your answers from `reflections.md`, under the rubric's questions |
+| Reproduce this run | The commands that re-run, verify and rebuild it, the policies' checkpoints, and the machine |
+
+The Success section also says in plain words what a threshold needs. In that run it reads: "on `nominal`'s 6
+episodes a lower bound of at least 0.50 needs all 6 successes; this run had 6." Six out of six is a rate of
+1.00, yet the interval is still [0.61, 1.00], and about 35 episodes would narrow it to ±0.05.
+
+The page fetches nothing from the network: its fonts, charts and gallery stills are inside the file. The
+thumbnails and videos stay in the run folder and open from the links, so keep `report.html` next to
+`artifacts/` when you share the folder.
+
+To rebuild the report cards, for example after editing `reflections.md` or for a `results.json` someone sent
+you, run:
+
+```bash
+benchtop report outputs/benchtop/grade/p0_demo
+```
+
+```text
+✓ Report cards written.
+HTML:     outputs/benchtop/grade/p0_demo/report.html
+Markdown: outputs/benchtop/grade/p0_demo/report.md
+```
+
+`--out FOLDER` writes them somewhere else (the video links still point at the run folder), `--submission
+FOLDER` reads `reflections.md` from another folder, and `--rubric` names the rubric when the project folder is
+not here. The rubric's title and questions are shown only if the file is unchanged since the run; otherwise
+the report says so and shows the ids.
+
 ## Verify a result
 
 ```bash
