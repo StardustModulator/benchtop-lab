@@ -6,6 +6,7 @@ import os
 import re
 import shutil
 import subprocess
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -234,6 +235,39 @@ class TestCiWorkflow:
             assert re.search(rf"(?<![\w-]){re.escape(package)}(?![\w-])", script), (
                 f"apt package {package} missing"
             )
+
+    def test_slow_shards_select_every_test_path_exactly_once(self, ci: dict[Any, Any]) -> None:
+        job = ci["jobs"]["slow"]
+        assert job["strategy"]["fail-fast"] is False, "one slow shard failing must not cancel the others"
+        assert job["env"]["SLOW_ARGS"] == "${{ matrix.shard.args }}"
+        assert "${{ matrix.shard.name }}" in job["name"], "each shard needs its own check name"
+        shards = job["strategy"]["matrix"]["shard"]
+        assert len({shard["name"] for shard in shards}) == len(shards)
+        selected: list[str] = []
+        ignored: list[str] = []
+        for shard in shards:
+            for arg in str(shard["args"]).split():
+                if arg.startswith("--ignore="):
+                    ignored.append(arg.removeprefix("--ignore="))
+                else:
+                    assert not arg.startswith("-"), f"shard {shard['name']}: only paths and --ignore= go here"
+                    selected.append(arg)
+        for path in selected + ignored:
+            assert (ROOT / path).is_dir(), f"slow shard path {path} does not exist"
+        with (ROOT / "pyproject.toml").open("rb") as stream:
+            testpaths = tomllib.load(stream)["tool"]["pytest"]["ini_options"]["testpaths"]
+        for path in ignored:
+            assert any(Path(path).is_relative_to(root) for root in testpaths), f"{path} is outside testpaths"
+        # Every testpath is selected once, and every directory a shard carves out is selected by another one:
+        # a missing path would silently drop slow tests, a duplicate would run them twice.
+        assert sorted(selected) == sorted([*testpaths, *ignored])
+
+    def test_slow_target_passes_the_shard_arguments_to_pytest(self) -> None:
+        makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+        recipe = re.search(r"^test-slow:.*\n\t(.+)$", makefile, flags=re.MULTILINE)
+        assert recipe is not None
+        assert '-m "slow"' in recipe.group(1)
+        assert "$(SLOW_ARGS)" in recipe.group(1)
 
     def test_gitleaks_scans_the_full_history_with_a_verified_binary(self, ci: dict[Any, Any]) -> None:
         job = ci["jobs"]["gitleaks"]

@@ -77,12 +77,25 @@ jobs:
         run: make test
 
   slow:
-    name: Slow tests
+    name: Slow tests (${{ matrix.shard.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The slow suite outgrew one 45-minute job (S30), so it runs as path shards that together select every
+    # `testpaths` entry exactly once (tests/test_ci_config.py checks this). `make test-slow` reads SLOW_ARGS.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: sim
+            args: packages/benchtop-sim
+          - name: packages
+            args: packages --ignore=packages/benchtop-sim
+          - name: integration
+            args: tests
     # The LeRobot contract tests (S08) record camera images through `lerobot-eval` and `lerobot-record`.
     env:
       MUJOCO_GL: egl
+      SLOW_ARGS: ${{ matrix.shard.args }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
