@@ -89,7 +89,7 @@ Run again: benchtop envs expert-report obstacle_place --episodes 200 --seed 0
 
 *Explain*: the expert does not pick the route from what it sees. It flips a seeded coin for each pair of
 seeds and sends the two episodes of a pair opposite ways, so any run of consecutive seeds holds both routes
-in equal numbers, and the same seed always takes the same route ([ADR-034](../DECISIONS.md#adr-034-the-obstacle_place-expert-draws-its-route-from-the-episode-seed-and-envs-expert-report)).
+in equal numbers, and the same seed always takes the same route ([ADR-036](../DECISIONS.md#adr-036-the-obstacle_place-expert-draws-its-route-from-the-episode-seed-and-envs-expert-report)).
 **Drawn** is the route the expert chose and **Taken** the way the cube actually went. A policy trained on these
 demonstrations sees both routes from the same kind of scene, which is what P5 studies.
 

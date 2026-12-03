@@ -234,13 +234,13 @@ Template for each entry (newest first):
     11/20 `left` episodes stalled at the wrist camera mount). Route: `draw_route(seed, episode)` pairs seeds
     `2k`/`2k+1` on one seeded fair coin (opposite routes), read from `env.episode_seed` via `make_expert`
     (`episode_seed=` callable; reset count as fallback; `route="left"|"right"` forces). `make_expert` now
-    covers every task (builder table); ADR-034.
+    covers every task (builder table); ADR-036.
   - `benchtop envs expert-report <task>` (`benchtop_lab/envs/expert_cli.py`, `expert_run.py`,
     `expert_report.py`, `expert_present.py`): success with Wilson interval, stage funnel, routes drawn vs taken
     with the 45–55% verdict, metric spreads with units, failed seeds with reasons, `--json`
     (`benchtop-expert-report/1`), `--videos DIR` (failed seeds + one success per route, front|wrist MP4,
     `report.json`, replay checked against the run). `present._ASCII` gained em dash and superscript three.
-  - Docs: ADR-034, ARCHITECTURE experts bullet, API pages (`benchtop_sim` experts, `benchtop_lab` expert
+  - Docs: ADR-036, ARCHITECTURE experts bullet, API pages (`benchtop_sim` experts, `benchtop_lab` expert
     report), guide section "Check the expert first" with a real 200-seed run.
 - Measured (MuJoCo 4.0.1, seeds 0–199): 200/200 in distribution and 200/200 in the extrapolation ring, 100
   `left` / 100 `right` in each, every episode on its drawn route, zero wall contact; forcing either route on all
