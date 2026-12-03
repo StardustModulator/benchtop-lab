@@ -1,0 +1,204 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""`benchtop grade` through Typer's runner: a state-only `reach` project graded with the real expert."""
+
+from __future__ import annotations
+
+import csv
+import json
+import re
+from typing import TYPE_CHECKING, Any
+
+import pytest
+from typer.testing import CliRunner
+
+from benchtop_grade.policy_spec import load_policy as real_load_policy
+from benchtop_lab.cli import app
+from benchtop_lab.doctor.checks import RenderOutcome
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from benchtop_grade.models import Rubric
+    from benchtop_grade.policy_spec import GradedPolicy
+
+RUBRIC = """\
+schema_version: 1
+project: p0_cli
+title: "CLI test"
+task: reach
+policy_inputs: [state]
+suites:
+  - {id: nominal, episodes: 2}
+  - {id: dim, episodes: 2, perturbation: {family: lighting, severity: 1}}
+grades:
+  pass:
+    - {suite: nominal, metric: success_rate, op: ">=", value: 0.5}
+  merit:
+    - {reflection: why, min_words: 3}
+reflections:
+  - {id: why, prompt: "Why?"}
+"""
+COMPARE = RUBRIC.replace("task: reach\n", "task: reach\npolicies: [expert, still]\n")
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
+
+
+@pytest.fixture
+def project(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("COLUMNS", "140")
+    folder = tmp_path / "projects" / "p0_cli"
+    folder.mkdir(parents=True)
+    (folder / "rubric.yaml").write_text(RUBRIC)
+    (folder / "reflections.md").write_text("## why\nIt reads the target.\n")
+    return folder
+
+
+def _run(*args: str) -> Any:
+    return CliRunner().invoke(app, list(args), catch_exceptions=False)
+
+
+def test_grade_prints_suites_criteria_and_the_grade(project: Path, tmp_path: Path) -> None:
+    result = _run("grade", "p0", "--policy", "expert", "--no-videos", "--workers", "1")
+    assert result.exit_code == 0, result.output
+    out = result.output
+    assert not ANSI.search(out)
+    assert "Grading p0_cli · CLI test" in out
+    assert re.search(r"policy\s+nominal\s+2/2\s+1\.00\s+\[0\.34, 1\.00\]", out)
+    assert "✓ met" in out
+    assert "`" not in out
+    assert "Grade: ▲ Merit" in out
+    assert "practice" not in out
+    path = tmp_path / "outputs" / "benchtop" / "grade" / "p0_cli" / "results.json"
+    assert f"Verify:  benchtop grade p0 --verify {path.relative_to(tmp_path)}" in out
+    data = json.loads(path.read_text())
+    assert data["official"] is True
+    assert data["grade"]["level"] == "merit"
+
+    verified = _run("grade", "--verify", str(path), "--sample", "1", "--workers", "1")
+    assert verified.exit_code == 0, verified.output
+    assert "Re-ran 2 episodes; 2 match their record" in verified.output
+    assert "✓ Verified: the recorded grade Merit stands." in verified.output
+
+
+def test_practice_run_is_marked_and_kept_apart(project: Path, tmp_path: Path) -> None:
+    out = tmp_path / "practice"
+    result = _run(
+        "grade", str(project), "-p", "policy=expert", "--episodes", "1", "--suites", "nominal", "--no-videos",
+        "--workers", "1", "--out", str(out),
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert "▲ Practice run (--suites nominal, --episodes 1)" in result.output
+    assert "(practice run, not official)" in result.output
+    assert json.loads((out / "results.json").read_text())["official"] is False
+
+
+def test_comparison_of_two_named_policies(project: Path, tmp_path: Path) -> None:
+    (project / "rubric.yaml").write_text(
+        COMPARE.replace("policy_inputs", "exam_salt: cli-2026\npolicy_inputs")
+    )
+    result = _run(
+        "grade", "p0_cli", "-p", "still=benchtop_grade.adapters:hold_position", "-p", "expert=expert",
+        "--no-videos", "--workers", "1",
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert re.search(
+        r"nominal\s+expert − still\s+\+1\.00\s+\[\+0\.\d\d, \+1\.00\]\s+✓ expert is better", result.output
+    )
+    data = json.loads((tmp_path / "outputs/benchtop/grade/p0_cli/results.json").read_text())
+    assert [p["id"] for p in data["policies"]] == ["expert", "still"]
+    assert data["exam_salt"] == "cli-2026"
+
+
+@pytest.mark.parametrize(
+    ("args", "message", "code"),
+    [
+        (("grade",), "Which project?", 2),
+        (("grade", "p9", "-p", "expert"), "There is no project 'p9'", 1),
+        (("grade", "p0", "-p", "act=expert"), "has no policy called 'act'", 1),
+        (("grade", "p0"), "No policy to grade", 1),
+        (("grade", "p0", "-p", "expert", "--suites", "hard"), "has no suite 'hard'", 1),
+        (("grade", "p0", "-p", "expert", "--rename-map", "[1]"), "--rename-map is not a JSON object", 1),
+        (("grade", "p0", "--batch", "subs", "-p", "expert"), "--batch does not take --policy", 2),
+    ],
+)
+def test_errors_say_what_happened_and_what_to_do(
+    project: Path, args: tuple[str, ...], message: str, code: int
+) -> None:
+    result = _run(*args, "--no-videos")
+    assert result.exit_code == code
+    assert message in result.output
+    assert "Next:" in result.output
+
+
+def test_videos_are_skipped_with_a_warning_when_rendering_fails(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        "benchtop_lab.doctor.runner.render_in_subprocess",
+        lambda backend: RenderOutcome(ok=False, detail="no EGL display"),
+    )
+    result = _run("grade", "p0", "-p", "expert", "--workers", "1", "--episodes", "1")
+    assert result.exit_code == 0, result.output
+    assert "▲ No episode videos: offscreen rendering failed (no EGL display)" in result.output
+
+
+def test_verify_fails_on_a_stale_task(project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    assert _run("grade", "p0", "-p", "expert", "--no-videos", "--workers", "1").exit_code == 0
+    monkeypatch.setattr("benchtop_grade.verify.task_versions", lambda tasks: dict.fromkeys(tasks, 2))
+    path = tmp_path / "outputs/benchtop/grade/p0_cli/results.json"
+    result = _run("grade", "p0", "--verify", str(path))
+    assert result.exit_code == 1
+    assert "▲ stale `reach`" not in result.output
+    assert "▲ stale reach ran at task_version 1; this install has 2" in result.output
+    assert "▲ Stale: regrade" in result.output
+
+
+def test_batch_grades_each_submission_and_refuses_unsafe_ones(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    subs = tmp_path / "subs"
+    for name in ("ada", "bob", "eve"):
+        (subs / name / "policy").mkdir(parents=True)
+    (subs / "ada" / "policy" / "config.json").write_text("{}")
+    (subs / "ada" / "reflections.md").write_text("## why\nIt reads the target.\n")
+    (subs / "eve" / "policy" / "config.json").write_text("{}")
+    (subs / "eve" / "policy" / "model.pt").write_bytes(b"x")
+    seen: list[dict[str, Any]] = []
+
+    def fake_load(name: str, target: str, rubric: Rubric, **options: Any) -> GradedPolicy:
+        seen.append({"target": target, **options})
+        return real_load_policy(name, "expert", rubric, base=options["base"])
+
+    monkeypatch.setattr("benchtop_grade.batch.load_policy", fake_load)
+    out = tmp_path / "grades"
+    before = sorted(subs.rglob("*"))
+    result = _run("grade", "p0", "--batch", str(subs), "--out", str(out), "--no-videos", "--workers", "1")
+    assert result.exit_code == 1, result.output  # two submissions could not be graded
+    assert "1/3 ada" in result.output
+    assert re.search(r"ada\s+▲ Merit", result.output)
+    assert "bob has no checkpoint at policy/" in result.output
+    assert "eve contains files batch grading refuses: policy/model.pt" in result.output
+    assert seen == [{"target": str(subs / "ada" / "policy"), "base": subs / "ada", "device": "cpu",
+                     "allow_code": False, "allow_hub": False}]  # fmt: skip
+    rows = list(csv.DictReader((out / "grades.csv").read_text().splitlines()))
+    assert [(r["submission"], r["grade"], r["official"]) for r in rows] == [
+        ("ada", "merit", "yes"),
+        ("bob", "not graded", ""),
+        ("eve", "not graded", ""),
+    ]
+    assert rows[0]["results"] == "ada/results.json"
+    assert sorted(subs.rglob("*")) == before  # nothing was written into the submissions
+
+    inside = _run("grade", "p0", "--batch", str(subs), "--out", str(subs / "out"), "--no-videos")
+    assert inside.exit_code == 1
+    assert "is inside the submissions folder" in inside.output
+
+
+def test_grade_is_listed_in_the_help() -> None:
+    result = CliRunner().invoke(app, ["--help"])
+    assert "grade" in result.output
+    help_text = CliRunner().invoke(app, ["grade", "--help"], env={"COLUMNS": "200"}).output
+    for option in ("--policy", "--suites", "--episodes", "--verify", "--batch", "--submission", "--out"):
+        assert option in help_text
