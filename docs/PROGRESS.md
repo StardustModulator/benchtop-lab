@@ -227,6 +227,27 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S29 · Report cards — PARTIAL (in progress)
+- Date (IST): 2026-12-03 10:20– (lane 2, Claude Code)
+- Branch / PR: `session/S29-report-cards`
+- Done:
+  - **Report cards (ADR-037, `benchtop_grade.report`).** One view (`report.view.build_view`, dataclasses in
+    `report.content`) rendered as `report.md` and a self-contained `report.html`: headline grade and summary
+    numbers, criteria (glyph + word), success per suite with Wilson interval bars and rubric thresholds,
+    episodes to reach ±0.05, comparisons (Newcombe), robustness as the change against the unperturbed suite
+    (Newcombe), stage funnels, failure taxonomy (share of failures with Wilson intervals), failure gallery
+    (embedded stills, GIF/MP4 links), reflections and reproduction commands with run and machine spec rows.
+    Inline SVG charts styled by the design tokens (light, dark, print), fonts embedded, no network URL.
+  - **Wiring.** `grading.grade()` writes both reports beside `results.json` (so `--batch` submissions get
+    them); `benchtop grade` prints the report path; new `benchtop report RESULTS [--out] [--submission]
+    [--rubric]`. `documents.write_text_atomic` factored out of `write_results`.
+  - New dependency: `jinja2>=3.1` for `benchtop-grade` (BSD-3-Clause; already locked through MkDocs).
+- Tests: in progress.
+- Next: S30 · Cross-check and v0.1.0.
+- Blockers: none
+- Notes for next session: in progress.
+- Usage: stopped early due to usage limit? no
+
 ### S28 · Grading and `benchtop grade` — DONE
 - Date (IST): 2026-12-03 06:19–09:35 (lane 3, Claude Code), then landing via `land-pr.sh`
 - Branch / PR: `session/S28-grade-cli` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
