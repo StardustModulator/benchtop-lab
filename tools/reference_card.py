@@ -319,7 +319,7 @@ def _doctor(facts: DatasetFacts, report: DoctorReport, check: str) -> str:
         else ""
     )
     ran = len(report.checks) - len(skipped)
-    meaning = f" [What these findings mean]({FOUND_PAGE}) for a reference dataset." if lines else ""
+    meaning = f"\n\n[What these findings mean]({FOUND_PAGE}) for a reference dataset." if lines else ""
     return (
         "## Dataset doctor\n\n"
         f"**Score {report.score}/100**, {_plural(counts['error'], 'error')}, "
