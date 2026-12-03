@@ -82,8 +82,9 @@ and a short write-up template. That is the artifact you show people.
 
 ## Quickstart
 
-> The project lessons (P3's training recipe and rubric included) arrive with milestones M6–M7, and PyPI packages
-> with v1.0; until then install from source ([docs/start/install.md](docs/start/install.md)). The intended experience:
+> The project lessons (P3's training recipe and rubric included) arrive with milestones M6–M7, and PyPI
+> packages with v1.0 if the owner approves them (decision D4); until then install from source
+> ([docs/start/install.md](docs/start/install.md)). The intended experience:
 
 ```bash
 # Python 3.12+, Linux or macOS (Windows via WSL2)
@@ -93,7 +94,7 @@ benchtop demo pick_place --episodes 100 --out data/pick_place_scripted
 lerobot-train --config_path projects/p3_first_policy/configs/act_state.json \
   --dataset.root data/pick_place_scripted       # P3's CPU recipe (exact flags land with M6)
 benchtop grade p3 --policy outputs/train/act_state/checkpoints/last/pretrained_model
-benchtop report p3 --open
+benchtop report outputs/benchtop/grade/p3_first_policy   # report.md and a self-contained report.html
 ```
 
 ## Design principles

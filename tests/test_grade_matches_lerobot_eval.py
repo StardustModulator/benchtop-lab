@@ -25,9 +25,10 @@ import json
 import os
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
@@ -39,6 +40,9 @@ from benchtop_sim.envhub import export
 from benchtop_sim.splits import VAL_START
 from benchtop_sim.tasks import make_task
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
 pytestmark = pytest.mark.slow
 
 TASK = "reach"
@@ -48,7 +52,8 @@ EPISODES = {"in_distribution": 8, "extrapolation": 3}
 """Episodes per suite; the suite id is also its region."""
 IMAGE = 16
 BIN = Path(sys.executable).parent
-TIMEOUT_S = 1500
+TIMEOUT_S = 900
+"""One deadline for all three runs (about 150 s on 8 cores), well inside CI's 45-minute slow job."""
 # Headless Linux renders through EGL, as CI's slow job does.
 _GL = {"MUJOCO_GL": "egl"} if sys.platform == "linux" and not os.environ.get("MUJOCO_GL") else {}
 RUBRIC = f"""\
@@ -162,8 +167,17 @@ def _run_together(commands: dict[str, list[str]], cwd: Path) -> None:
             )
             for name, command in commands.items()
         }
+        deadline = time.monotonic() + TIMEOUT_S
         try:
-            codes = {name: process.wait(timeout=TIMEOUT_S) for name, process in running.items()}
+            codes = {
+                name: process.wait(timeout=max(0.0, deadline - time.monotonic()))
+                for name, process in running.items()
+            }
+        except subprocess.TimeoutExpired:
+            unfinished = [name for name, process in running.items() if process.poll() is None]
+            pytest.fail(
+                f"{', '.join(unfinished)} did not finish within {TIMEOUT_S} s:\n\n{_tails(cwd, commands)}"
+            )
         finally:
             for process in running.values():
                 if process.poll() is None:
@@ -173,9 +187,15 @@ def _run_together(commands: dict[str, list[str]], cwd: Path) -> None:
         for log in logs.values():
             log.close()
     failed = [name for name, code in codes.items() if code != 0]
-    assert not failed, "\n\n".join(
-        f"{name} exited {codes[name]}:\n{(cwd / f'{name}.log').read_text(encoding='utf-8')[-3000:]}"
-        for name in failed
+    assert not failed, f"{', '.join(failed)} failed (exit {[codes[name] for name in failed]}):\n\n" + _tails(
+        cwd, failed
+    )
+
+
+def _tails(cwd: Path, names: Iterable[str]) -> str:
+    """The last 3,000 characters of each named run's log."""
+    return "\n\n".join(
+        f"{name}:\n{(cwd / f'{name}.log').read_text(encoding='utf-8')[-3000:]}" for name in names
     )
 
 
@@ -222,6 +242,7 @@ def test_the_checkpoint_has_a_mixed_success_pattern(cross_check: CrossCheck) -> 
 
 @pytest.mark.parametrize("region", list(EPISODES))
 def test_lerobot_eval_agrees_with_the_grader_episode_by_episode(cross_check: CrossCheck, region: str) -> None:
+    """Same seeds in the same order, the same success on each, the same count and the same Wilson interval."""
     suite = cross_check.grader[region]
     info = cross_check.lerobot[region]
     (task,) = info["per_task"]

@@ -148,8 +148,20 @@ def test_every_nav_entry_exists_and_every_page_is_in_the_nav(config: dict[str, A
     assert len(listed) == len(set(listed)), "a page is listed twice"
     for name in listed:
         assert (DOCS / name).is_file(), f"nav entry {name} has no file"
-    pages = {p.relative_to(DOCS).as_posix() for p in DOCS.rglob("*.md") if "assets" not in p.parts}
+    # `exclude_docs` keeps assets/ and the launch drafts out of the site, so they are not nav pages either.
+    pages = {
+        p.relative_to(DOCS).as_posix()
+        for p in DOCS.rglob("*.md")
+        if "assets" not in p.parts and p.relative_to(DOCS).parts[0] != "launch"
+    }
     assert pages == set(listed), f"pages missing from the nav: {sorted(pages - set(listed))}"
+
+
+def test_launch_drafts_are_never_built_into_the_site(config: dict[str, Any]) -> None:
+    """Drafts in docs/launch/ wait for the owner's approval; publishing the site must not publish them."""
+    excluded = [line.strip() for line in str(config["exclude_docs"]).splitlines()]
+    assert "/launch/" in excluded
+    assert not any(name.startswith("launch/") for name in nav_files(config["nav"]))
 
 
 def test_planning_docs_stay_where_claude_md_expects_them(config: dict[str, Any]) -> None:
