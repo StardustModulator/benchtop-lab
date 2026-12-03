@@ -16,9 +16,10 @@ No robot required to start. 100% open source. Nothing is paid, ever.
 
 </div>
 
-> **Status (29 Nov 2026): under construction.** The workspace installs, the `benchtop` command runs and the docs
-> site builds (`uv run mkdocs serve`, then open http://127.0.0.1:8000). The simulator, grader and lessons land
-> milestone by milestone; follow [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what is next.
+> **Status (3 Dec 2026): v0.1.0 prepared, lessons under construction.** The simulator (seven SO-101 tasks with
+> scripted experts and LeRobot EnvHub exports) and the grader (`benchtop grade`, report cards) work from a source
+> install; see the [v0.1.0 release notes](docs/project/releases/v0.1.0.md). The graded projects land milestone by
+> milestone; follow [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what is next.
 
 ---
 
@@ -81,7 +82,8 @@ and a short write-up template. That is the artifact you show people.
 
 ## Quickstart
 
-> Arrives with milestone M4 (the grader). The intended experience:
+> The project lessons (P3's training recipe and rubric included) arrive with milestones M6–M7, and PyPI packages
+> with v1.0; until then install from source ([docs/start/install.md](docs/start/install.md)). The intended experience:
 
 ```bash
 # Python 3.12+, Linux or macOS (Windows via WSL2)
