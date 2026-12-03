@@ -45,6 +45,10 @@ description: API reference for the benchtop_lab package (command line and consol
     options:
       heading_level: 3
 
+::: benchtop_lab.teleop.loop
+    options:
+      heading_level: 3
+
 ::: benchtop_lab.teleop.leader
     options:
       heading_level: 3

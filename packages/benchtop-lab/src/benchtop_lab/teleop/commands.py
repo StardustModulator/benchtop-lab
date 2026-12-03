@@ -128,7 +128,12 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
             code=2,
         )
     if input_device not in {"auto", "keyboard", "gamepad"}:
-        _fail(f"Unknown input {input_device!r}.", cause="Use auto, keyboard or gamepad.", fix="", code=2)
+        _fail(
+            f"Unknown input {input_device!r}.",
+            cause="benchtop teleop reads auto, keyboard or gamepad.",
+            fix=f"benchtop teleop {task} --input keyboard   (or auto, or gamepad)",
+            code=2,
+        )
     settings = TeleopSettings(
         task=task,
         episodes=episodes,
@@ -146,7 +151,21 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
     root = out if out is not None else Path("outputs") / "benchtop" / "teleop" / folder
     console = make_console()
     if leader_port is not None:
-        _print_leader(settings, root, leader_port, leader_id, console, json_output=json_output)
+        from benchtop_lab.teleop.leader_cli import print_leader, refuse_for_leader  # noqa: PLC0415
+
+        refuse_for_leader(
+            task,
+            {
+                "--keys-from": keys_from is not None,
+                "--keep-failures": keep_failures,
+                "--first-seed": first_seed != 0,
+                "--images": not video,
+                "--input": input_device != "auto",
+                "--viewer/--no-viewer": viewer is not None,
+                "--checkpoint-every": checkpoint_every != 5,  # noqa: PLR2004  (the option's default)
+            },
+        )
+        print_leader(settings, root, leader_port, leader_id, console, json_output=json_output)
         return
     again = _same_command(sys.argv[1:])
     try:
@@ -168,11 +187,22 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
     else:
         _print_summary(result, settings, console)
     if not result.complete:
-        _fail(
-            f"The dataset holds {result.saved} of {settings.episodes} episodes.",
-            cause="the session ended before every episode was recorded.",
-            fix=f"continue with: {again}",
-        )
+        _stopped(result, settings, again)
+
+
+def _stopped(result: TeleopResult, settings: TeleopSettings, again: str) -> None:
+    """A session that ended before the dataset was full: a note, not an error (exit status 1 for scripts)."""
+    from benchtop_lab.teleop.view import glyph  # noqa: PLC0415
+
+    console = make_console(stderr=True)
+    mark = glyph(console, "warning", "!")
+    console.print(
+        f"[warning]{mark}[/warning] Stopped with {result.saved} of {settings.episodes} episodes; "
+        "the saved ones stay in the dataset.",
+        soft_wrap=True,
+    )
+    console.print(f"  [muted]Next:[/muted] continue with: {escape(again)}", soft_wrap=True)
+    raise typer.Exit(1)
 
 
 def _sources(
@@ -297,12 +327,12 @@ def _noun(saved: int, of: str) -> str:
 
 def _print_summary(result: TeleopResult, settings: TeleopSettings, console: Console) -> None:
     from benchtop_lab.demo.commands import _count, train_command  # noqa: PLC0415
-    from benchtop_lab.teleop.view import glyph, print_rows, summary_rows  # noqa: PLC0415
+    from benchtop_lab.teleop.view import glyph, print_rows, reason_text, summary_rows  # noqa: PLC0415
 
     for summary, reason, kept in result.new_episodes:
         verdict = "saved" if kept else "left out"
         console.print(
-            f"  seed {summary.seed:>6}  {reason.replace('_', ' '):<11} {summary.frames:>5} frames  {verdict}",
+            f"  seed {summary.seed:>6}  {reason_text(reason):<15} {summary.frames:>5} frames  {verdict}",
             soft_wrap=True,
             highlight=False,
         )
@@ -321,76 +351,3 @@ def _print_summary(result: TeleopResult, settings: TeleopSettings, console: Cons
             train_command(result, name=f"{Path(result.root).name}-teleop") if result.complete else None,
         ),
     )
-
-
-def _instruction(settings: TeleopSettings) -> str:
-    """The instruction of the first seed (LeRobot's recorder stores one `single_task` for every episode)."""
-    from benchtop_sim import BenchtopEnv, EnvConfig, make_task  # noqa: PLC0415
-
-    env = BenchtopEnv(make_task(settings.task), EnvConfig(cameras=(), region=settings.region))  # type: ignore[arg-type]
-    try:
-        env.reset(seed=settings.first_seed)
-        return str(env.task_description)
-    finally:
-        env.close()
-
-
-def _print_leader(
-    settings: TeleopSettings,
-    root: Path,
-    port: str,
-    leader_id: str | None,
-    console: Console,
-    *,
-    json_output: bool,
-) -> None:
-    from benchtop_lab.teleop.leader import (  # noqa: PLC0415
-        LeaderRoute,
-        export_command,
-        record_command,
-        shell,
-        teleoperate_command,
-    )
-
-    if not leader_id:
-        _fail(
-            "--leader-port needs --leader-id: the id the leader arm was calibrated with.",
-            cause="LeRobot loads the leader's calibration file by that id.",
-            fix=f"benchtop teleop {settings.task} --leader-port {port} --leader-id <id>   "
-            "(calibrate first: lerobot-calibrate --teleop.type=so101_leader "
-            f"--teleop.port={port} --teleop.id=<id>)",
-            code=2,
-        )
-    route = LeaderRoute(
-        task=settings.task,
-        port=port,
-        leader_id=leader_id,
-        export_dir=Path("envhub") / settings.task,
-        dataset_root=root,
-        repo_id=settings.repo_id,
-        instruction=_instruction(settings),
-        episodes=settings.episodes,
-        episode_seconds=settings.episode_seconds,
-        image_size=settings.image_size,
-    )
-    commands = {
-        "export": shell(export_command(route)),
-        "teleoperate": shell(teleoperate_command(route)),
-        "record": shell(record_command(route)),
-    }
-    if json_output:
-        typer.echo(json.dumps(commands, indent=2))
-        return
-    console.print(f"[accent]benchtop teleop[/accent] · {escape(settings.task)} · leader arm", soft_wrap=True)
-    console.print(
-        "  [muted]LeRobot reads the leader and drives the simulation; nothing here moves a real arm.[/muted]",
-        soft_wrap=True,
-    )
-    steps = (
-        ("1. Export the task once", commands["export"]),
-        ("2. Try it (Ctrl-C to stop)", commands["teleoperate"]),
-        ("3. Record", commands["record"]),
-    )
-    for title, command in steps:
-        console.print(f"\n  {title}", soft_wrap=True)
-        console.print(f"  {escape(command)}", soft_wrap=True, highlight=False)

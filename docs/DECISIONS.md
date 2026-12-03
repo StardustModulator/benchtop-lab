@@ -1243,18 +1243,22 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      normal and coarse levels; a gamepad by stick deflection × speed per step). Each control step the command
      follows the target at ≤ 0.25 m/s and 120°/s, so a burst of presses is a smooth move. The target stays
      5 mm–40 cm above the table, 8–45 cm from the base axis and at −30° to 90° pitch. When the arm cannot
-     follow, it keeps the part of the move it managed, the target snaps to the command and `at_limit` is set
-     until the next input. The controller has the experts' `reset`/`act` interface and reads only `agent_pos`
-     at reset.
+     follow (a joint limit, a pitch more than 1° short of the request, or a move the bounds cut short), it
+     keeps the part of the move it managed, the target and the command take the pose actually reached (so
+     the pitch never winds past what the wrist can do) and `at_limit` is set until the next input. The
+     controller has the experts' `reset`/`act` interface and reads only `agent_pos` at reset.
   3. **Layering.** `benchtop_sim.teleop` is pure (key map, solver, controller, gamepad mapping, `reach` key
      scripts). `benchtop_lab.teleop` reads devices (the terminal in POSIX cbreak mode or the Windows console,
-     a `pygame` SDL game controller when that optional package is installed; no new dependency), opens
+     holding a trailing `ESC` or unfinished escape sequence for one poll so a split arrow key is not a quit,
+     and dropping Alt+key; a `pygame` SDL game controller, triggers 0–1, when that optional LGPL-2.1 package
+     is installed by the user: it is never declared, so no new dependency), opens
      MuJoCo's passive viewer when a display exists (a failure is a note, not an error), runs the loop and
      prints. `benchtop_sim.demo.EpisodeRun` is the stepwise core of `record_episode`, so teleop frames and
      metadata are exactly `benchtop demo`'s (ADR-030).
   4. **Episodes.** Ready (scene reset, nothing moves, nothing recorded) → `episode` key → recording. A success
      ends the episode and is saved; a time-out or the operator's `episode` key ends it and it is saved only
-     with `--keep-failures`; `discard` always leaves it out. Attempt `k` uses train seed `first_seed + k`
+     with `--keep-failures`; `discard` always leaves it out. `episode` or `discard` before the first frame
+     changes nothing (a double tap is not a stop). Finished attempt `k` uses train seed `first_seed + k`
      (ADR-030 item 5). The recording log adds `ended_by` and `input` per episode; the settings kind is
      `benchtop-teleop`. Episodes last 60 s by default (people are slower than experts); checkpoints every 5.
   5. **Scripted key events.** `--keys-from FILE` replays one line of keys per control step, so tests, lessons
@@ -1264,12 +1268,16 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      `lerobot-teleoperate` and `lerobot-record` with `--robot.type=sim` and `--teleop.type=so101_leader`.
      `--dataset.episode_time_s` is twice the simulated limit (at least +10 s), because LeRobot times episodes
      by the wall clock and a CPU-rendering machine steps below 30 fps; `episode_length` is the real limit.
-     `--dataset.no_stamp=true` keeps the printed `repo_id`. A `slow` test parses the commands with LeRobot's
-     `RecordConfig`/`TeleoperateConfig` and runs both on a real export with the scripted-key plugin in place of
-     the leader.
+     `--dataset.no_stamp=true` keeps the printed `repo_id`. Cameras, image size and region go into
+     `make_env_kwargs`; options only Benchtop's recorder uses are refused. A `slow` test parses the commands
+     with LeRobot's `RecordConfig`/`TeleoperateConfig` and runs both on a real export with the scripted-key
+     plugin in place of the leader.
 - Consequences: Anyone can record a teleoperated dataset with a laptop keyboard, over SSH, or from a script,
   in the same format as `benchtop demo`. Keys arrive as the terminal sends them (one press, then auto-repeat
   after a delay), so motion starts with a short pause; a gamepad gives continuous speed. The viewer window
   shows the scene but the keys are read in the terminal, so the terminal keeps the focus; on macOS the viewer
   needs `mjpython`. The gamepad reader and the viewer are tested against stand-ins only. LeRobot stores one
   `single_task` per recording, so the leader route suits tasks with a fixed instruction (`sort` varies).
+  LeRobot's sim robot resets without a seed, so leader episodes are not replayable and not confined to the
+  `train` seeds (ADR-030 item 5 holds only for `benchtop demo` and `benchtop teleop`); a seeded EnvHub reset is
+  a follow-up.

@@ -29,6 +29,8 @@ __all__ = [
 ]
 
 FPS: Final = 30
+DEFAULT_CAMERAS: Final = ("front", "wrist")
+"""The cameras an EnvHub export observes unless told otherwise."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +48,8 @@ class LeaderRoute:
         episode_seconds: Longest episode, seconds of simulation (the task's own success ends one sooner).
         instruction: The task instruction stored with every frame.
         image_size: `(height, width)` of the simulated cameras.
+        cameras: The simulated cameras, in order.
+        region: Where episodes start (`in_distribution` or `extrapolation`).
     """
 
     task: str
@@ -58,11 +62,20 @@ class LeaderRoute:
     episodes: int = 5
     episode_seconds: float = 60.0
     image_size: tuple[int, int] = (128, 128)
+    cameras: tuple[str, ...] = DEFAULT_CAMERAS
+    region: str = "in_distribution"
 
     def robot_flags(self) -> list[str]:
         """The `--robot.*` flags that load the exported task as LeRobot's sim robot."""
         height, width = self.image_size
-        kwargs = {"image_size": [height, width], "episode_length": round(self.episode_seconds * FPS)}
+        kwargs: dict[str, object] = {
+            "image_size": [height, width],
+            "episode_length": round(self.episode_seconds * FPS),
+        }
+        if self.cameras != DEFAULT_CAMERAS:  # the export's defaults are left out to keep the line short
+            kwargs["cameras"] = list(self.cameras)
+        if self.region != "in_distribution":
+            kwargs["region"] = self.region
         return [
             "--robot.type=sim",
             "--robot.env.type=envhub",

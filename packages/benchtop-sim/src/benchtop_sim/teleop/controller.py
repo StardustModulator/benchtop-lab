@@ -42,6 +42,9 @@ _MAX_JOINT_JUMP: Final = 0.35
 """Largest change of any joint in one control step, radians; a bigger one is a posture flip and is refused."""
 _GRIPPER_JOINT: Final = 5
 _ROLL_JOINT: Final = 4
+_PITCH_SLACK: Final = math.radians(1.0)
+"""Pitch error, radians, beyond which the arm counts as unable to hold the requested tilt."""
+_SAME: Final = 1e-9  # metres or radians: a clamp that moved the pose less than this did not change it
 _TINY: Final = 1e-9  # metres: a tip this close to the base axis has no direction
 
 
@@ -147,6 +150,12 @@ class TeleopBounds:
         )
 
 
+def _same(a: ToolPose, b: ToolPose) -> bool:
+    """Whether two poses are equal up to rounding."""
+    values = (*np.subtract(a.position, b.position), a.pitch - b.pitch, a.roll - b.roll)
+    return all(abs(float(v)) < _SAME for v in values)
+
+
 @dataclass(frozen=True, slots=True)
 class TeleopStatus:
     """What the operator sees: where the gripper is going and where it is.
@@ -155,7 +164,8 @@ class TeleopStatus:
         target: The target pose.
         command: The pose the last action solved for (it trails the target at a bounded speed).
         gripper: The gripper opening sent, percent (0 closed, 100 open).
-        at_limit: Whether the arm could not follow the last input (joint limit or workspace edge).
+        at_limit: Whether the arm could not follow the last input: a joint limit, a tilt the joints cannot
+            hold, or the edge of the workspace (`TeleopBounds`, the roll limits).
         level: Index into `STEP_LEVELS`.
         steps: The key step at that level.
     """
@@ -258,10 +268,12 @@ class CartesianTeleop:
             dx=delta.dx, dy=delta.dy, dz=delta.dz, dpitch=delta.dpitch, droll=delta.droll
         )
         lower, upper = float(self.chain.lower[_ROLL_JOINT]), float(self.chain.upper[_ROLL_JOINT])
-        moved = replace(moved, roll=min(max(moved.roll, lower), upper))
-        state.target = self.bounds.clamp(moved, self.chain.base_position)
+        kept = replace(moved, roll=min(max(moved.roll, lower), upper))
+        kept = self.bounds.clamp(kept, self.chain.base_position)
+        state.target = kept
         state.gripper = min(max(state.gripper + delta.dgripper, 0.0), 100.0)
-        state.at_limit = False
+        # A move that the bounds or the roll limits cut short is at the edge of the workspace.
+        state.at_limit = not _same(kept, moved)
 
     def home(self) -> None:
         """Send the target back to the pose the episode started in."""
@@ -296,6 +308,13 @@ class CartesianTeleop:
             jump = float(np.max(np.abs(np.asarray(result.q) - state.q)))
             if result.reached and jump <= _MAX_JOINT_JUMP:
                 state.q, state.command = np.array(result.q), step
+                if abs(result.pitch_error) > _PITCH_SLACK:
+                    # The tip got there but the joints could not hold the tilt: show the real pitch, and stop
+                    # the target from winding further than the arm can follow.
+                    reached = step.pitch - result.pitch_error
+                    state.command = replace(step, pitch=reached)
+                    state.target = replace(state.target, pitch=reached)
+                    state.at_limit = True
             else:
                 self._stop_at_limit(state, np.asarray(result.q), jump)
         return arm_lerobot(state.q, state.gripper).astype(np.float32)

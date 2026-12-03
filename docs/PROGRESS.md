@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S22 · Teleop paths and M3 review** (S20 and S21 are in), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 30 / 70 (S01–S21, S23–S28, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 42.9% |
-| Estimated sessions remaining | 40 |
-| Estimated build time remaining | ~8 five-hour usage windows (40 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 8–19 incl. contingency). Running non-stop from the owner's go, ~1.7 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S20 merge (`obstacle_place` expert, `expert-report`), rebase-merged by `land-pr.sh` once CI is green; before it S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core, M2 Task suite and M3 Experts and demos complete) |
+| Next session | **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), **S33 / S35** (doctor lane) and **S36** (M6, needs M3), as the runner's dependency graph allows |
+| Sessions done | 31 / 70 (S01–S28, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 44.3% |
+| Estimated sessions remaining | 39 |
+| Estimated build time remaining | ~8 five-hour usage windows (39 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 8–19 incl. contingency). Running non-stop from the owner's go, ~1.6 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S22 merge (`benchtop teleop`, M3 review), rebase-merged by `land-pr.sh` once CI is green; before it S20 merge (`obstacle_place` expert, `expert-report`), rebase-merged by `land-pr.sh` once CI is green; before it S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
-| M3 Experts and demos | S17–S22 | 5/6 | in progress |
+| M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 6/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
