@@ -19,7 +19,14 @@ from typing import TYPE_CHECKING, Final
 if TYPE_CHECKING:
     from pathlib import Path
 
-__all__ = ["LeaderRoute", "export_command", "record_command", "teleoperate_command"]
+__all__ = [
+    "LeaderRoute",
+    "export_command",
+    "record_command",
+    "shell",
+    "teleoperate_command",
+    "wall_clock_limit",
+]
 
 FPS: Final = 30
 
@@ -36,7 +43,7 @@ class LeaderRoute:
         dataset_root: Where `lerobot-record` writes the dataset.
         repo_id: The dataset's LeRobot `repo_id`.
         episodes: Episodes to record.
-        episode_seconds: Longest episode, seconds (the task's own success ends one sooner).
+        episode_seconds: Longest episode, seconds of simulation (the task's own success ends one sooner).
         instruction: The task instruction stored with every frame.
         image_size: `(height, width)` of the simulated cameras.
     """
@@ -96,7 +103,11 @@ def teleoperate_command(route: LeaderRoute, *, seconds: float | None = None) -> 
 
 
 def record_command(route: LeaderRoute) -> list[str]:
-    """`lerobot-record`: a LeRobotDataset v3 of the simulation driven by the leader (never uploaded)."""
+    """`lerobot-record`: a LeRobotDataset v3 of the simulation driven by the leader (never uploaded).
+
+    `--dataset.no_stamp=true` keeps the `repo_id` as given (LeRobot otherwise appends the date and time), so
+    the dataset can be found and trained under the name printed here.
+    """
     return [
         "lerobot-record",
         *route.robot_flags(),
@@ -106,11 +117,22 @@ def record_command(route: LeaderRoute) -> list[str]:
         f"--dataset.single_task={route.instruction}",
         f"--dataset.fps={FPS}",
         f"--dataset.num_episodes={route.episodes}",
-        f"--dataset.episode_time_s={route.episode_seconds:g}",
+        f"--dataset.episode_time_s={wall_clock_limit(route.episode_seconds):g}",
         "--dataset.reset_time_s=0",
         "--dataset.push_to_hub=false",
+        "--dataset.no_stamp=true",
         "--play_sounds=false",
     ]
+
+
+def wall_clock_limit(episode_seconds: float) -> float:
+    """LeRobot's wall-clock episode limit: a safety net well past the simulator's own step limit.
+
+    `lerobot-record` times episodes by the wall clock, while the simulation counts control steps; a slow
+    machine (cameras rendered on the CPU) steps below 30 per second, so an equal wall-clock limit would cut
+    episodes short. The simulation's `episode_length` is the real limit; this one only catches a stall.
+    """
+    return max(2 * episode_seconds, episode_seconds + 10)
 
 
 def shell(command: list[str]) -> str:
