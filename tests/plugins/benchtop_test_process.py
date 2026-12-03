@@ -44,8 +44,8 @@ def run_command(
         subprocess.TimeoutExpired: The command ran past `timeout`; carries the output so far.
     """
     with (
-        tempfile.TemporaryFile("w+", encoding="utf-8") as out,
-        tempfile.TemporaryFile("w+", encoding="utf-8") as err,
+        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as out,
+        tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as err,
     ):
         process = subprocess.Popen(
             list(argv), stdout=out, stderr=err, cwd=cwd, env=dict(env), text=True, start_new_session=True
@@ -57,6 +57,10 @@ def run_command(
             raise subprocess.TimeoutExpired(
                 list(argv), timeout, output=_read(out), stderr=_read(err)
             ) from None
+        except BaseException:
+            # Ctrl-C included: the command runs in its own session, so the terminal's SIGINT never reaches it.
+            kill_group(process)
+            raise
         kill_group(process)
         return subprocess.CompletedProcess(list(argv), code, _read(out), _read(err))
 
@@ -65,6 +69,7 @@ def kill_group(process: subprocess.Popen[str]) -> None:
     """Kill every process left in `process`'s group, then reap it.
 
     `process` must have been started with `start_new_session=True`, so its group holds it and its children.
+    A descendant that starts a session of its own escapes the kill. POSIX only: Windows has no `os.killpg`.
     """
     with contextlib.suppress(ProcessLookupError, PermissionError):
         os.killpg(process.pid, signal.SIGKILL)

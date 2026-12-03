@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pytest
 from benchtop_test_process import run_command
 
-pytestmark = pytest.mark.skipif(os.name != "posix", reason="process groups are POSIX")
+pytestmark = pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="process groups are POSIX; `_gone` reads /proc"
+)
 
 
 def _gone(pid: int, within: float = 5.0) -> bool:
@@ -49,7 +52,7 @@ def test_a_timeout_returns_promptly_with_the_output_even_when_a_grandchild_holds
     script = "sleep 60 & echo $! > grandchild.pid; echo started; wait"
     began = time.monotonic()
     with pytest.raises(subprocess.TimeoutExpired) as raised:
-        run_command(["sh", "-c", script], cwd=tmp_path, env=os.environ, timeout=1)
+        run_command(["sh", "-c", script], cwd=tmp_path, env=os.environ, timeout=3)
     assert time.monotonic() - began < 10
     assert raised.value.output == "started\n"
     assert _gone(int((tmp_path / "grandchild.pid").read_text()))
