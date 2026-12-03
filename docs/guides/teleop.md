@@ -72,15 +72,18 @@ the terminal shows a live panel; this is one, captured halfway through the scrip
 
 **Pitch** is the angle of the gripper below the horizontal (90° points straight down). The arm has five
 joints, one fewer than a free 3-D pose needs, so the controller puts the tip exactly where you ask first and
-holds the pitch as closely as the joint limits allow. When the arm cannot go further, the panel says
-`▲ At a limit` and the target stops where the gripper is; move another way, or tilt, to go on.
+holds the pitch as closely as the joint limits allow. When the arm cannot follow (a joint limit, a tilt the
+wrist cannot hold there, or the edge of the workspace), the panel says `▲ At a limit` and the target stops
+where the gripper really is, pitch included; move another way, or tilt, to go on.
 
 !!! note "Which episodes are saved"
 
     A success ends the episode by itself and is always saved. An episode that runs out of time or that you end
-    with Enter is left out unless you pass `--keep-failures`; Backspace always leaves it out. Every attempt
-    uses the next `train` seed (0, 1, 2, …), saved or not, so the same keys give the same dataset. Ctrl-C or
-    Esc keeps the saved episodes and drops the one in progress; run the same command again to continue.
+    with Enter is left out unless you pass `--keep-failures`; Backspace always leaves it out. Every finished
+    attempt uses the next `train` seed (0, 1, 2, …), saved or not, so the same keys give the same dataset.
+    Enter or Backspace before the first recorded step changes nothing (a double tap is not a stop). Ctrl-C or
+    Esc keeps the saved episodes and drops the one in progress, whose seed the next run uses again; run the
+    same command again to continue.
 
 ## Record without a keyboard: key scripts
 
@@ -150,8 +153,8 @@ ended (`ended_by`: `success`, `time_limit`, `operator` or `discarded`) and the i
 
 ## Use a gamepad
 
-If `pygame` is installed (`uv pip install pygame`; it is optional and not a Benchtop dependency) and a game
-controller is plugged in, `benchtop teleop` uses it alongside the keyboard; `--input gamepad` insists on one.
+If `pygame` is installed (`uv pip install pygame`; it is optional, LGPL-2.1 licensed and never a Benchtop
+dependency, so you install it yourself) and a game controller is plugged in, `benchtop teleop` uses it alongside the keyboard; `--input gamepad` insists on one.
 
 | Control | Moves |
 | --- | --- |
@@ -189,7 +192,8 @@ benchtop teleop · reach · leader arm
   lerobot-record --robot.type=sim --robot.env.type=envhub --robot.env.hub_path=./envhub/reach --robot.env.trust_remote_code=true '--robot.env.make_env_kwargs={"image_size": [128, 128], "episode_length": 1800}' --teleop.type=so101_leader --teleop.port=/dev/ttyACM0 --teleop.id=my_leader --dataset.repo_id=local/reach-leader --dataset.root=outputs/benchtop/teleop/reach-leader '--dataset.single_task=Touch the red sphere with the gripper tip and hold it there.' --dataset.fps=30 --dataset.num_episodes=5 --dataset.episode_time_s=120 --dataset.reset_time_s=0 --dataset.push_to_hub=false --dataset.no_stamp=true --play_sounds=false
 ```
 
-Run them from the repository root with `uv run` in front. Find the port with `lerobot-find-port`; the id is the
+Run them from the repository root with `uv run` in front. While `lerobot-record` runs, LeRobot’s own keys
+apply: → ends the current episode early (and keeps it), ← records it again, Esc stops the recording. Find the port with `lerobot-find-port`; the id is the
 one you gave when you calibrated the leader (`lerobot-calibrate --teleop.type=so101_leader
 --teleop.port=<port> --teleop.id=<id>`). The flags that matter:
 
@@ -199,8 +203,13 @@ one you gave when you calibrated the leader (`lerobot-calibrate --teleop.type=so
 - `--dataset.push_to_hub=false` keeps the dataset on your disk (LeRobot uploads by default), and
   `--dataset.no_stamp=true` keeps the `repo_id` as printed (LeRobot otherwise appends the date and time).
 - `--fps=30` must equal the simulator’s control rate; LeRobot refuses other rates.
+- `--cameras`, `--height`, `--width` and `--region` go into `make_env_kwargs`; options that only Benchtop’s
+  own recorder uses (`--keys-from`, `--keep-failures`, `--first-seed`, …) are refused rather than ignored.
 - LeRobot stores one instruction for every episode (`single_task`). For `sort`, whose instruction names a
   cube colour that changes from seed to seed, record with `benchtop teleop` instead.
+- LeRobot resets the simulation without a seed, so leader episodes start from random states that the
+  recording log cannot replay and that are not limited to the `train` seeds. Use `benchtop teleop` when you
+  need seeded, replayable episodes.
 
 The leader only reports where it is; nothing in these commands moves a real arm. To watch the simulated
 cameras while you teleoperate, LeRobot’s `--display_data=true` needs its viewer, which is not part of a
@@ -219,6 +228,8 @@ Benchtop install (we have not tested it).
 | `--seconds` | `60` | Time limit of one episode |
 | `--first-seed` | `0` | First `train` seed |
 | `--region` | `in_distribution` | Where episodes start (`extrapolation` for the outer ring) |
+| `--checkpoint-every` | `5` | Make the dataset durable every N episodes (a crash loses at most N) |
+| `--repo-id` | `local/<task>-teleop` | The LeRobot `repo_id` stored in the dataset |
 | `--input` | `auto` | `keyboard`, `gamepad`, or both when a pad is found |
 | `--viewer` / `--no-viewer` | auto | MuJoCo’s viewer window: on when keys come live and a display exists |
 | `--keys-from` | none | Replay a key script instead of reading the keyboard |
@@ -232,9 +243,9 @@ Benchtop install (we have not tested it).
 | `benchtop teleop needs an interactive terminal` | Input is piped or redirected | Run it in a terminal window, or use `--keys-from` |
 | `No viewer window (…)` | No display, or macOS without `mjpython` | Watch nothing and record anyway, run under `mjpython` on macOS, or pass `--no-viewer` |
 | Keys do nothing | The viewer window has the focus | Click the terminal: keys are read there |
-| `▲ At a limit` | A joint limit or the edge of the workspace | Move back, or tilt with T / G |
+| `▲ At a limit` | A joint limit, a tilt the wrist cannot hold there, or the edge of the workspace | Move back, or tilt with T / G |
 | Exit status 139 or an OpenGL error | No offscreen rendering | `MUJOCO_GL=egl`, or `--cameras none`; then `benchtop doctor` |
-| `The dataset holds 2 of 5 episodes` | You quit early | Run the same command again to continue |
+| `▲ Stopped with 2 of 5 episodes` | You quit early (exit status 1) | Run the same command again to continue |
 
 ## How this is tested
 

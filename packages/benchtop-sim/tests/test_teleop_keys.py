@@ -26,7 +26,7 @@ from benchtop_sim.teleop import (
 from benchtop_sim.teleop.script import HOLD_STEPS, reach_key_script
 
 NO_BUTTONS = [False] * 15
-RESTING = [0.0, 0.0, 0.0, 0.0, -1.0, -1.0]  # sticks centred, triggers released
+RESTING = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # sticks centred, triggers released
 
 
 @pytest.mark.parametrize(
@@ -145,29 +145,29 @@ def test_resting_gamepad_does_nothing() -> None:
 
 def test_sticks_move_the_tip_in_the_robot_frame() -> None:
     speed = GamepadSpeeds().tip_m_s / 30
-    delta, _ = pad([0.0, -1.0, 0.0, 0.0, -1.0, -1.0])  # left stick up
+    delta, _ = pad([0.0, -1.0, 0.0, 0.0, 0.0, 0.0])  # left stick up
     assert delta.dx == pytest.approx(speed)
-    delta, _ = pad([-1.0, 0.0, 0.0, 0.0, -1.0, -1.0])  # left stick left
+    delta, _ = pad([-1.0, 0.0, 0.0, 0.0, 0.0, 0.0])  # left stick left
     assert delta.dy == pytest.approx(speed)
-    delta, _ = pad([0.0, 0.0, 0.0, 1.0, -1.0, -1.0])  # right stick down
+    delta, _ = pad([0.0, 0.0, 0.0, 1.0, 0.0, 0.0])  # right stick down
     assert delta.dz == pytest.approx(-speed)
-    delta, _ = pad([0.0, 0.0, 1.0, 0.0, -1.0, -1.0])  # right stick right
+    delta, _ = pad([0.0, 0.0, 1.0, 0.0, 0.0, 0.0])  # right stick right
     assert delta.droll == pytest.approx(-GamepadSpeeds().turn_rad_s / 30)
 
 
 def test_dead_zone_is_ignored_and_the_rest_rescaled() -> None:
-    delta, _ = pad([0.0, -0.1, 0.0, 0.0, -1.0, -1.0])
+    delta, _ = pad([0.0, -0.1, 0.0, 0.0, 0.0, 0.0])
     assert delta.is_zero
-    half, _ = pad([0.0, -0.575, 0.0, 0.0, -1.0, -1.0])  # halfway between the dead zone and the edge
+    half, _ = pad([0.0, -0.575, 0.0, 0.0, 0.0, 0.0])  # halfway between the dead zone and the edge
     assert half.dx == pytest.approx(GamepadSpeeds().tip_m_s / 30 / 2)
-    clipped, _ = pad([0.0, -3.0, 0.0, 0.0, -1.0, -1.0])
+    clipped, _ = pad([0.0, -3.0, 0.0, 0.0, 0.0, 0.0])
     assert clipped.dx == pytest.approx(GamepadSpeeds().tip_m_s / 30)
 
 
 def test_triggers_close_and_open_the_gripper_and_the_dpad_tilts() -> None:
-    delta, _ = pad([0.0, 0.0, 0.0, 0.0, -1.0, 1.0])  # right trigger
+    delta, _ = pad([0.0, 0.0, 0.0, 0.0, 0.0, 1.0])  # right trigger
     assert delta.dgripper == pytest.approx(100 / 30)
-    delta, _ = pad([0.0, 0.0, 0.0, 0.0, 1.0, -1.0])  # left trigger
+    delta, _ = pad([0.0, 0.0, 0.0, 0.0, 1.0, 0.0])  # left trigger
     assert delta.dgripper == pytest.approx(-100 / 30)
     layout = GamepadLayout()
     delta, _ = pad(pressed=(layout.dpad_down,))
@@ -184,8 +184,8 @@ def test_buttons_fire_events_on_the_press_only() -> None:
 
 
 def test_gamepad_speed_follows_the_step_level_and_missing_axes_rest() -> None:
-    fast, _ = pad([0.0, -1.0, 0.0, 0.0, -1.0, -1.0], level=2)
-    slow, _ = pad([0.0, -1.0, 0.0, 0.0, -1.0, -1.0], level=0)
+    fast, _ = pad([0.0, -1.0, 0.0, 0.0, 0.0, 0.0], level=2)
+    slow, _ = pad([0.0, -1.0, 0.0, 0.0, 0.0, 0.0], level=0)
     assert fast.dx == pytest.approx(2 * GamepadSpeeds().tip_m_s / 30)
     assert slow.dx == pytest.approx(0.4 * GamepadSpeeds().tip_m_s / 30)
     delta, events = gamepad_input([0.0, -1.0], [], [], steps=STEP_LEVELS[1], fps=30)

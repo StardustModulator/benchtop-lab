@@ -111,7 +111,8 @@ def test_operator_ended_episodes_are_saved_only_with_keep_failures(tmp_path: Pat
     result = teleop(tmp_path / "a", keys, "--episodes", "2")
     assert result.exit_code == 1
     assert "1 ended early" in result.output
-    assert "holds 0 of 2 episodes" in result.output
+    assert "▲ Stopped with 0 of 2 episodes" in result.output
+    assert "seed      0  ended early" in result.output
     saved, dropped = log_of(tmp_path / "a")
     assert saved == []
     assert [(e["seed"], e["ended_by"], e["success"]) for e in dropped] == [(0, "operator", False)]
@@ -389,7 +390,7 @@ def test_live_panel_shows_phase_pose_step_limit_and_keys() -> None:
     assert "• RECORDING  episode 2 of 3 · seed 4 · 3.4 s of 60 s · stage reach" in text
     assert "x 0.250  y −0.004  z 0.120 m · pitch 35° · roll −11° · open 31 %" in text
     assert "5 mm · 5° · 10 % per press" in text
-    assert "▲ At a limit" in text
+    assert "▲ At a limit: the arm cannot follow that input" in text
     assert "Seed 3 succeeded." in text
     assert "Backspace or X" in text
     console = Console(record=True, width=100, file=__import__("io").StringIO())
@@ -440,3 +441,21 @@ def test_camera_episodes_record_as_decodable_video(tmp_path: Path) -> None:
     last = dataset[len(dataset) - 1]
     for camera in ("front", "wrist"):
         assert tuple(last[f"observation.images.{camera}"].shape) == (3, 128, 128)
+
+
+def test_a_double_tap_of_enter_neither_crashes_nor_wastes_a_seed(tmp_path: Path) -> None:
+    """Regression: start + stop in one step used to save an empty episode (a crash) or burn a seed."""
+    kept = teleop(
+        tmp_path / "k", script(tmp_path, ["enter enter", "w", "enter"]), "--keep-failures", "--episodes", "1"
+    )
+    assert kept.exit_code == 0, kept.output
+    saved, dropped = log_of(tmp_path / "k")
+    assert [(e["seed"], e["ended_by"], e["frames"]) for e in saved] == [(0, "operator", 2)]
+    assert dropped == []
+
+    lines = ["enter backspace", "enter", "w", "enter", "escape"]  # a discard before any frame changes nothing
+    strict = teleop(tmp_path / "s", script(tmp_path, lines, "strict.txt"), "--episodes", "1")
+    assert strict.exit_code == 1
+    saved, dropped = log_of(tmp_path / "s")
+    assert saved == []
+    assert [(e["seed"], e["ended_by"], e["frames"]) for e in dropped] == [(0, "operator", 2)]
