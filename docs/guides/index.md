@@ -14,6 +14,8 @@ list fills in as the milestones land.
 | Guide | What it covers | Arrives in |
 | --- | --- | --- |
 | [Record demonstrations](demonstrations.md) | `benchtop demo`: scripted-expert datasets in LeRobotDataset v3, resuming, and training ACT on them | M3 (available) |
+| [Grade a project](grading.md) | `benchtop grade`: grading on exam seeds, comparing two policies, practice runs, resuming and `--verify` | M4 (available) |
+| [Batch grading](batch-grading.md) | `benchtop grade --batch` in the grader container: no network, read-only submissions, pickles refused | M4 (available) |
 | [LeRobot commands](lerobot-commands.md) | Exporting a task as an EnvHub folder, `lerobot-eval`, and the task as a sim robot with `lerobot-record` | M1 (available) |
 | [The official SO-101 Space](official-space.md) | What Benchtop shares with LeRobot's `so101-tabletop-mujoco` Space, what differs, and the options that match it | M2 (available) |
 | Troubleshooting | Reading `benchtop doctor` output and fixing rendering, ffmpeg and PyTorch problems | M0 |

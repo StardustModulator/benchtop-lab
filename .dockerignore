@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+# Build context of docker/grader/Dockerfile: sources, rubrics and the lock; no environments, caches,
+# outputs, secrets or git history.
+.git
+.venv
+**/__pycache__
+**/*.pyc
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage*
+htmlcov
+site
+outputs
+**/outputs
+.env
+.env.*
+**/*.token
+docs/launch
