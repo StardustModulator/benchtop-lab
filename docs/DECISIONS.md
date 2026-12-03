@@ -1464,4 +1464,20 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     machine is reported, not judged.
   - **Cards** carry Hugging Face front matter (`license: cc-by-4.0`, `task_categories: robotics`, tags,
     `size_categories`, the parquet `data_files`), so publishing after D3 is an upload, not a rewrite.
-OBSERVATIONS-PENDING
+  - **Doctor thresholds on clean simulated data** (ADR-020, ADR-021, ADR-026, ADR-040 deferred this to S36):
+    with every check on all 210 episodes, D1–D5, D7–D9, D12 and D14–D17 found nothing, so their thresholds
+    stand. Findings, kept as they are: D10 warns on `obstacle_place` (two routes, 15/15; intended, P5's
+    subject) and on `push` (three approach directions chosen by the start state; D10 cannot tell a choice
+    the observation explains from a changed habit); D6 warns on 2 `push` episodes whose joints trail by
+    6.2 and 6.7 frames while pushing against the cube (the limit of 5 stays, since a 6-frame column shift is
+    a real fault); D13 cannot measure the `front` camera's pose on any dataset (the simulated backdrop is too
+    plain at 128 × 128 to match features; an info). One bug was fixed: `benchtop data check` handed
+    `obstacle_place`'s wall region to D11 as the cube's and goal's area (two false warnings);
+    `benchtop_lab.data.workspace.recorded_area` now gives no area when 64 sampled starts leave the region.
+    Scores: five tasks 100, `obstacle_place` 97, `push` 95.
+- Consequences: anyone can rebuild and check the reference datasets in about 40 minutes on an 8-core CPU
+  (43,750 frames, 85 MB), and `verify` tells them whether they got our data. The committed cards and reports
+  change only when the builder runs; tests fail if they disagree with the manifest or fall below 95. `push`
+  sits at the bar, so a doctor change that costs it a point fails the tests and needs a decision here.
+  Publishing (D3) uploads `outputs/benchtop/reference/<task>` as is. Follow-ups: `next.success` in
+  `benchtop demo` recordings; 50 episodes per task on a faster renderer.

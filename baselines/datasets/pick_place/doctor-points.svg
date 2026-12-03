@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 532" width="560" height="532" role="img" aria-labelledby="doctor-points-title doctor-points-desc">
+<title id="doctor-points-title">Points lost per check (score 100/100)</title>
+<desc id="doctor-points-desc">D1 Schema and features: 0.0 points, passed; D2 FPS and timestamps: 0.0 points, passed; D3 Episode length outliers: 0.0 points, passed; D4 Idle frames: 0.0 points, passed; D5 Joint limits and units: 0.0 points, passed; D6 Action–state lag: 0.0 points, passed; D7 Action smoothness: 0.0 points, passed; D8 Gripper chatter: 0.0 points, passed; D9 Success labels: 0.0 points, passed; D10 Strategy consistency: 0.0 points, passed; D11 Workspace coverage: 0.0 points, passed; D12 Start-pose diversity: 0.0 points, passed; D13 Camera stability: 0.0 points, passed; D14 Exposure and blur: 0.0 points, passed; D15 Frozen frames: 0.0 points, passed; D16 Statistics sanity: 0.0 points, passed; D17 Calibration fingerprint: 0.0 points, passed. Every check ran.</desc>
+<style>
+  .bg { fill: #F2F1EC; }
+  text { font-family: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+         font-size: 13px; fill: #1F1F1F; font-variant-numeric: tabular-nums; }
+  .title { font-size: 16px; font-weight: 600; }
+  .muted { fill: #4F4E4A; }
+  .id { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace; fill: #4F4E4A; }
+  .rule { stroke: #7E7B74; stroke-width: 1; }
+  .warned { fill: #8A5200; }
+  .failed { fill: #B3245A; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #1F1F1F; }
+    text { fill: #F2F1EC; }
+    .muted, .id { fill: #C5C4C0; }
+    .rule { stroke: #82817D; }
+    .warned { fill: #E8A93B; }
+    .failed { fill: #FF8FB3; }
+  }
+</style>
+<rect class="bg" x="0" y="0" width="560" height="532"/>
+<text class="title" x="12" y="26">Points lost per check (score 100/100)</text>
+<text class="muted" x="12" y="46">Bar length: points of the 100 each check cost (axis 0 to 1); an error also caps the score at 50.</text>
+<text class="id" x="12" y="80">D1</text>
+<text x="52" y="80">Schema and features</text>
+<text class="muted" x="548" y="80" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="104">D2</text>
+<text x="52" y="104">FPS and timestamps</text>
+<text class="muted" x="548" y="104" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="128">D3</text>
+<text x="52" y="128">Episode length outliers</text>
+<text class="muted" x="548" y="128" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="152">D4</text>
+<text x="52" y="152">Idle frames</text>
+<text class="muted" x="548" y="152" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="176">D5</text>
+<text x="52" y="176">Joint limits and units</text>
+<text class="muted" x="548" y="176" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="200">D6</text>
+<text x="52" y="200">Action–state lag</text>
+<text class="muted" x="548" y="200" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="224">D7</text>
+<text x="52" y="224">Action smoothness</text>
+<text class="muted" x="548" y="224" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="248">D8</text>
+<text x="52" y="248">Gripper chatter</text>
+<text class="muted" x="548" y="248" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="272">D9</text>
+<text x="52" y="272">Success labels</text>
+<text class="muted" x="548" y="272" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="296">D10</text>
+<text x="52" y="296">Strategy consistency</text>
+<text class="muted" x="548" y="296" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="320">D11</text>
+<text x="52" y="320">Workspace coverage</text>
+<text class="muted" x="548" y="320" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="344">D12</text>
+<text x="52" y="344">Start-pose diversity</text>
+<text class="muted" x="548" y="344" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="368">D13</text>
+<text x="52" y="368">Camera stability</text>
+<text class="muted" x="548" y="368" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="392">D14</text>
+<text x="52" y="392">Exposure and blur</text>
+<text class="muted" x="548" y="392" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="416">D15</text>
+<text x="52" y="416">Frozen frames</text>
+<text class="muted" x="548" y="416" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="440">D16</text>
+<text x="52" y="440">Statistics sanity</text>
+<text class="muted" x="548" y="440" text-anchor="end">0.0 pts · passed</text>
+<text class="id" x="12" y="464">D17</text>
+<text x="52" y="464">Calibration fingerprint</text>
+<text class="muted" x="548" y="464" text-anchor="end">0.0 pts · passed</text>
+<line class="rule" x1="222" y1="64" x2="222" y2="476"/>
+<line class="rule" x1="222" y1="476" x2="422" y2="476"/>
+<line class="rule" x1="422" y1="472" x2="422" y2="480"/>
+<text class="muted" x="222" y="492" text-anchor="middle">0</text>
+<text class="muted" x="422" y="492" text-anchor="middle">1 points</text>
+<text class="muted" x="12" y="516">Every check ran.</text>
+</svg>

@@ -1,0 +1,211 @@
+{
+  "schema_version": 1,
+  "license": "CC-BY-4.0",
+  "min_score": 95,
+  "command": "uv run python tools/reference_datasets.py build",
+  "datasets": [
+    {
+      "task": "reach",
+      "repo_id": "local/reach-reference",
+      "path": "outputs/benchtop/reference/reach",
+      "card": "baselines/datasets/reach/README.md",
+      "report": "baselines/datasets/reach/doctor-report.json",
+      "episodes": 30,
+      "frames": 1387,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 100,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "data_sha256": "6e217a1e04d14b934857883af5352cbf5a134a3942a205e7dd098c549e9cc8ee",
+      "benchtop_sim": "0.1.0.dev0"
+    },
+    {
+      "task": "push",
+      "repo_id": "local/push-reference",
+      "path": "outputs/benchtop/reference/push",
+      "card": "baselines/datasets/push/README.md",
+      "report": "baselines/datasets/push/doctor-report.json",
+      "episodes": 30,
+      "frames": 4861,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 95,
+      "errors": 0,
+      "warnings": 2,
+      "infos": 1,
+      "data_sha256": "32ac8cec29508673bf8bf68dcbb554b6308259b83bec175801af4be6ab728e07",
+      "benchtop_sim": "0.1.0.dev0"
+    },
+    {
+      "task": "pick_lift",
+      "repo_id": "local/pick_lift-reference",
+      "path": "outputs/benchtop/reference/pick_lift",
+      "card": "baselines/datasets/pick_lift/README.md",
+      "report": "baselines/datasets/pick_lift/doctor-report.json",
+      "episodes": 30,
+      "frames": 5180,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 100,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "data_sha256": "8811a7b3021b51f9865dbde8c292b6667a9f6ea650cd17aa68a81e6030ea55ee",
+      "benchtop_sim": "0.1.0.dev0"
+    },
+    {
+      "task": "pick_place",
+      "repo_id": "local/pick_place-reference",
+      "path": "outputs/benchtop/reference/pick_place",
+      "card": "baselines/datasets/pick_place/README.md",
+      "report": "baselines/datasets/pick_place/doctor-report.json",
+      "episodes": 30,
+      "frames": 7796,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 100,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "data_sha256": "ebe5afb2740a3c84f2c71ab6ae02544ec8ae38e9ac1d1822cd046da7f6e23b14",
+      "benchtop_sim": "0.1.0.dev0"
+    },
+    {
+      "task": "sort",
+      "repo_id": "local/sort-reference",
+      "path": "outputs/benchtop/reference/sort",
+      "card": "baselines/datasets/sort/README.md",
+      "report": "baselines/datasets/sort/doctor-report.json",
+      "episodes": 30,
+      "frames": 7796,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 100,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "data_sha256": "d449f7cb73fd283e6c39e090b5452c0946c220d5ed7016e5e4ab1a8be2bf342c",
+      "benchtop_sim": "0.1.0.dev0"
+    },
+    {
+      "task": "stack",
+      "repo_id": "local/stack-reference",
+      "path": "outputs/benchtop/reference/stack",
+      "card": "baselines/datasets/stack/README.md",
+      "report": "baselines/datasets/stack/doctor-report.json",
+      "episodes": 30,
+      "frames": 8014,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 100,
+      "errors": 0,
+      "warnings": 0,
+      "infos": 1,
+      "data_sha256": "0cffbc6c88da6481300d5806b0528ae0b2e2067c821ac854a262797f6e12e951",
+      "benchtop_sim": "0.1.0.dev0"
+    },
+    {
+      "task": "obstacle_place",
+      "repo_id": "local/obstacle_place-reference",
+      "path": "outputs/benchtop/reference/obstacle_place",
+      "card": "baselines/datasets/obstacle_place/README.md",
+      "report": "baselines/datasets/obstacle_place/doctor-report.json",
+      "episodes": 30,
+      "frames": 8716,
+      "fps": 30,
+      "seeds": [
+        0,
+        29
+      ],
+      "left_out": 0,
+      "cameras": [
+        "front",
+        "wrist"
+      ],
+      "image_size": [
+        128,
+        128
+      ],
+      "score": 97,
+      "errors": 0,
+      "warnings": 1,
+      "infos": 4,
+      "data_sha256": "a41d63ffe4e5f363af35626efc59f0e094e5f0b9604005d57f5b848e6d2f6949",
+      "benchtop_sim": "0.1.0.dev0"
+    }
+  ]
+}

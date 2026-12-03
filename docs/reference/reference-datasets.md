@@ -26,9 +26,45 @@ Four terms carry this page:
 ## The datasets
 
 <!-- reference-datasets:start -->
+| Task | Episodes | Frames | Time | Seeds left out | Doctor score | Card |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `reach` | 30 | 1,387 | 0.8 min | 0 | 100/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/reach/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/reach/doctor-report.md) |
+| `push` | 30 | 4,861 | 2.7 min | 0 | 95/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/push/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/push/doctor-report.md) |
+| `pick_lift` | 30 | 5,180 | 2.9 min | 0 | 100/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/pick_lift/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/pick_lift/doctor-report.md) |
+| `pick_place` | 30 | 7,796 | 4.3 min | 0 | 100/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/pick_place/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/pick_place/doctor-report.md) |
+| `sort` | 30 | 7,796 | 4.3 min | 0 | 100/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/sort/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/sort/doctor-report.md) |
+| `stack` | 30 | 8,014 | 4.5 min | 0 | 100/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/stack/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/stack/doctor-report.md) |
+| `obstacle_place` | 30 | 8,716 | 4.8 min | 0 | 97/100 | [card](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/obstacle_place/README.md) · [report](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/datasets/obstacle_place/doctor-report.md) |
+| **All** | **210** | **43,750** | **24.3 min** | | | |
 <!-- reference-datasets:end -->
 
-PENDING-RESULTS
+Every dataset passes the bar of 95 with no errors: five score 100, `obstacle_place` 97 and `push` 95.
+Together they hold 210 episodes, 43,750 frames and 85 MB on disk.
+
+## What the doctor found
+
+A finding on a reference dataset is either something true about the task or a limit of the doctor; none is a
+recording fault. Each one, and why it stays:
+
+- **Two strategies in `obstacle_place` (D10, warning on 15 of 30 episodes).** The cube goes around the wall
+  on the left in half the episodes and on the right in the other half. That is the task's design: both
+  routes are equally good, and P5 asks why a policy that averages them drives into the wall. The doctor is
+  right to say so; your own `obstacle_place` data should show the same split.
+- **Three approaches in `push` (D10, warning on 14 of 30 episodes).** The expert pushes from whichever side
+  the cube must move, so its wrist turns differently for different starting positions. The choice follows
+  from what the policy sees, so it can be learned; the doctor cannot tell such a choice from an operator
+  who changes habits, and warns either way.
+- **A slow arm while pushing in `push` (D6, warning on 2 of 30 episodes).** In two episodes the joints
+  trail the commands by 6.2 and 6.7 frames, over the doctor's limit of 5, while the arm pushes the cube
+  and the contact holds it back. The limit stays: a recording whose columns are shifted by 6 frames is a
+  real fault, and this costs `push` a few points.
+- **Where `obstacle_place`'s objects start (D11, info).** The task's region places the wall; the cube and
+  goal start either side of it, so the doctor has no single area to judge their spread against and reports
+  where each object started instead.
+- **The `front` camera's pose (D13, info, every dataset).** The doctor measures a fixed camera's pose by
+  matching background features between episodes; the simulated table and backdrop are too plain at
+  128 × 128 to match, so it says it could not measure, and costs nothing.
+
 
 ## What is in each one
 
@@ -41,7 +77,7 @@ Every dataset is a LeRobotDataset v3 that `lerobot-train` reads, recorded with t
 | Rate | 30 frames per second; one action per frame, the joint targets the expert sent |
 | State | `observation.state`: the six joint positions |
 | Environment state | `observation.environment_state`: each object's position (metres) and orientation (quaternion) |
-| Cameras | `front` and `wrist`, 128 × 128 RGB, stored as MP4 video (AV1) |
+| Cameras | `front` and `wrist`, 128 × 128 RGB, stored as MP4 video (AV1) |
 | Start region | `in_distribution`, the task's training region |
 | Success labels | `meta/benchtop/annotations.json`, from the simulator's success check, so the doctor's D9 runs |
 | Recording log | `meta/benchtop/recording.json`: every episode's seed, starting joints and object poses, outcome and metrics |
@@ -55,7 +91,10 @@ from the repository root:
 uv run python tools/reference_datasets.py build
 ```
 
-PENDING-BUILD
+Rendering the camera images is the slow part. On an 8-core machine without a GPU (software OpenGL) each
+task records about 4.5 frames per second on its own and the seven together about 18, so the full build
+takes about 40 minutes; `reach` alone about 5. A GPU makes it much faster. The datasets take
+85 MB.
 
 The command records each task with `benchtop demo`'s recorder into `outputs/benchtop/reference/<task>`,
 labels each episode's success, runs the doctor exactly as the card shows, and fails if any dataset scores
@@ -98,6 +137,9 @@ uv run benchtop data check outputs/benchtop/reference/pick_place --video \
   --annotations outputs/benchtop/reference/pick_place/meta/benchtop/annotations.json
 uv run benchtop data check outputs/benchtop/demos/pick_place --video
 ```
+
+Your `benchtop demo` recording has no annotations file, so the doctor skips D9 (success labels) on it and
+scores it out of the remaining checks; the two scores are still comparable check by check.
 
 ## Why they are not on the Hugging Face Hub
 
