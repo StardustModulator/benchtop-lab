@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 29 / 70 (S01–S19, S21, S23–S28, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 41.4% |
-| Estimated sessions remaining | 41 |
-| Estimated build time remaining | ~9 five-hour usage windows (41 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.75 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S28 merge (`benchtop grade`), rebase-merged by `land-pr.sh` once CI is green; before it S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S22 · Teleop paths and M3 review** (S20 and S21 are in), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 30 / 70 (S01–S21, S23–S28, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 42.9% |
+| Estimated sessions remaining | 40 |
+| Estimated build time remaining | ~8 five-hour usage windows (40 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 8–19 incl. contingency). Running non-stop from the owner's go, ~1.7 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S20 merge (`obstacle_place` expert, `expert-report`), rebase-merged by `land-pr.sh` once CI is green; before it S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -23,7 +23,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M0 Foundations | S01–S04 | 4/4 | done |
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
-| M3 Experts and demos | S17–S22 | 4/6 | in progress |
+| M3 Experts and demos | S17–S22 | 5/6 | in progress |
 | M4 Grader | S23–S30 | 6/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
@@ -226,6 +226,61 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S20 · `obstacle_place` expert and expert analysis tool — DONE
+- Date (IST): 2026-12-02 20:11–2026-12-03 00:20 (lane 3; in parallel with S26 and S27); resumed
+  2026-12-03 04:10–08:25 and 09:20–11:40 (lane 1; in parallel with S28).
+- Branch / PR: `session/S20-obstacle-expert` → PR (rebase-merged by `land-pr.sh` once CI is green). Third run:
+  render and slow on the S27-based head (39 and 355 passed), then S28 landed; rebased onto it (`e54e2a5`;
+  only `DECISIONS.md`/`PROGRESS.md` conflicted), ADR renumbered to **ADR-037**, full gate re-run.
+- Done (all Tasks and Acceptance met in code, measured):
+  - `benchtop_sim.experts.ObstaclePlaceExpert` (`experts/obstacle.py`): a `CarryExpert` with two waypoints
+    around the wall (phases `approach, descend, close, lift, around, carry, lower, release, retreat, hold`),
+    `ObstacleOracle`'s heights and 30 fps timing (`OBSTACLE_TIMING`, `DetourTiming`), read from
+    `environment_state`. Jaw axis along the wall toward its `-v` end for both routes (`along_wall`; toward `+v`
+    11/20 `left` episodes stalled at the wrist camera mount). Route: `draw_route(seed, episode)` pairs seeds
+    `2k`/`2k+1` on one seeded fair coin (opposite routes), read from `env.episode_seed` via `make_expert`
+    (`episode_seed=` callable; reset count as fallback; `route="left"|"right"` forces). `make_expert` now
+    covers every task (builder table); ADR-037.
+  - `benchtop envs expert-report <task>` (`benchtop_lab/envs/expert_cli.py`, `expert_run.py`,
+    `expert_report.py`, `expert_present.py`): success with Wilson interval, stage funnel, routes drawn vs taken
+    with the 45–55% verdict, metric spreads with units, failed seeds with reasons, `--json`
+    (`benchtop-expert-report/1`), `--videos DIR` (failed seeds + one success per route, front|wrist MP4,
+    `report.json`, replay checked against the run). `present._ASCII` gained em dash and superscript three.
+  - Docs: ADR-037, ARCHITECTURE experts bullet, API pages (`benchtop_sim` experts, `benchtop_lab` expert
+    report), guide section "Check the expert first" with a real 200-seed run (re-run after the fixes: 55 s,
+    identical numbers).
+  - Review (`reviewer`, one pass, CHANGES REQUIRED; all fixed in `fix(lab,sim): address the S20 review`):
+    below 72 columns the Metrics table cropped numbers (now one block per metric, labelled values that wrap
+    whole); a narrow run without failures printed a bare heading (now `✓ No failed seeds.`); `--videos` write
+    errors and a seed range past `MAX_SEED` were tracebacks (now what/cause/next-command errors, and the
+    folder is made only after the episodes ran); the balance verdict needs 200 episodes around the wall
+    (`BALANCE_EPISODES`; fewer get a neutral `•` note with the count); `expert_run` typed with `FSMExpert`,
+    dead `_ending` used; the route is set only once every pose solves; the slow acceptance test also forces
+    each route (200 seeds × 2 regions); `EXPERT_TASKS == TASKS` is asserted. Not taken: the private
+    `carry._length` import inside `experts` (same subpackage) and Rich's trailing cell padding in the spec
+    rows (as in every `envs` command).
+- Measured (MuJoCo 4.0.1, seeds 0–199): 200/200 in distribution and 200/200 in the extrapolation ring, 100
+  `left` / 100 `right` in each, every episode on its drawn route, zero wall contact; forcing either route on all
+  200 seeds: 200/200 per route per region.
+- Tests: full gate green on the final head (rebased onto S28 `e54e2a5`; test-runner): ruff, format (415 files),
+  mypy strict (344 files), import-linter (4 contracts kept); default 4441 passed, coverage 96.64%; render 39
+  passed; slow 356 passed (incl. the 200-seed acceptance, drawn and forced routes, both regions);
+  `mkdocs build --strict` clean.
+- Next: S22 · Teleop paths and M3 review (S20 and S21 are both in), S29 · Report cards, S33 / S35, as the
+  runner's dependency graph allows.
+- Blockers: none.
+- Notes for next session:
+  - Consider a default-suite test for `expert_run.record_videos`' loop (75% file coverage; the path is
+    covered only by the `render` test).
+  - The `max_contact_force` metric is ~100 N for every carrying expert (the closed pinch); worth a look in M4,
+    not an S20 issue.
+  - `make_expert` closure reads `env.episode_seed`: build the expert in the process that owns the env (as for
+    `sort`).
+- Usage: stopped early due to usage limit? no; the first two runs hit the wall-clock cap (the full local gate
+  takes ~45 min on this machine; render + slow ~35 min of it).
+- Superseded origin branches the owner may delete: `wip/S20-obstacle-expert-rebased`,
+  `wip/S20-obstacle-expert-on-s28`.
 
 ### S28 · Grading and `benchtop grade` — DONE
 - Date (IST): 2026-12-03 06:19–09:35 (lane 3, Claude Code), then landing via `land-pr.sh`
