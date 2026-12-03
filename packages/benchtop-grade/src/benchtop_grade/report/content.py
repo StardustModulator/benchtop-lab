@@ -1,0 +1,270 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""The report card's content as plain, frozen dataclasses, filled by `benchtop_grade.report.view.build_view`.
+
+The Markdown and HTML renderers read only these, so both show the same numbers.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from benchtop_grade.report._format import TARGET_HALF_WIDTH, number
+
+if TYPE_CHECKING:
+    from pathlib import Path
+
+__all__ = [
+    "ComparisonRow",
+    "CriterionRow",
+    "FunnelSeries",
+    "FunnelView",
+    "GalleryItem",
+    "PolicyView",
+    "ReflectionView",
+    "ReportView",
+    "RobustnessRow",
+    "Stat",
+    "SuiteRow",
+    "TaxonomyCount",
+    "TaxonomyRow",
+    "target_text",
+]
+
+
+@dataclass(frozen=True)
+class Stat:
+    """One number in the summary row: a label, the value and a short note under it."""
+
+    label: str
+    value: str
+    note: str
+
+
+@dataclass(frozen=True)
+class PolicyView:
+    """A graded policy: name, series index (colour and marker), how it was loaded and its configuration."""
+
+    id: str
+    index: int
+    kind: str
+    ref: str
+    checkpoint_sha256: str | None
+    config: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class SuiteRow:
+    """One policy on one suite: counts, the recomputed Wilson interval and how to narrow it.
+
+    Attributes:
+        to_target: Episodes that would bring the interval to ±`TARGET_HALF_WIDTH` at the same rate (`n` when
+            it already is; `None` when more than 10 000 would be needed).
+    """
+
+    policy: str
+    index: int
+    suite_id: str
+    task: str
+    split: str
+    region: str
+    perturbation: str | None
+    n: int
+    successes: int
+    rate: float
+    low: float
+    high: float
+    to_target: int | None
+
+    @property
+    def half_width(self) -> float:
+        """Half the interval's width."""
+        return (self.high - self.low) / 2
+
+    @property
+    def failures(self) -> int:
+        """Failed episodes."""
+        return self.n - self.successes
+
+
+@dataclass(frozen=True)
+class FunnelSeries:
+    """How many of one policy's episodes entered each stage of a suite."""
+
+    policy: str
+    index: int
+    n: int
+    entered: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class FunnelView:
+    """The stage funnel of one suite, one series per policy."""
+
+    suite_id: str
+    stages: tuple[str, ...]
+    series: tuple[FunnelSeries, ...]
+
+
+@dataclass(frozen=True)
+class TaxonomyCount:
+    """One policy's failures in one category, as a share of its failures with a Wilson interval."""
+
+    policy: str
+    index: int
+    count: int
+    failures: int
+    low: float
+    high: float
+
+    @property
+    def share(self) -> float:
+        """The fraction of the policy's failures in this category."""
+        return self.count / self.failures if self.failures else 0.0
+
+
+@dataclass(frozen=True)
+class TaxonomyRow:
+    """A failure category with each policy's count; `key` is `unclassified` for failures with no category."""
+
+    key: str
+    title: str
+    summary: str
+    docs_path: str | None
+    counts: tuple[TaxonomyCount, ...]
+
+
+@dataclass(frozen=True)
+class RobustnessRow:
+    """A perturbed suite against its unperturbed baseline: the change in success rate with its interval."""
+
+    policy: str
+    index: int
+    suite_id: str
+    label: str
+    baseline: str
+    rate: float
+    baseline_rate: float
+    diff: float
+    low: float
+    high: float
+
+
+@dataclass(frozen=True)
+class ComparisonRow:
+    """Two policies on the same suite and seeds; they differ only if the interval excludes zero."""
+
+    suite_id: str
+    policy_a: str
+    policy_b: str
+    rate_a: float
+    rate_b: float
+    diff: float
+    low: float
+    high: float
+
+    @property
+    def verdict(self) -> str:
+        """One plain sentence on what the interval says."""
+        if self.low > 0:
+            return f"`{self.policy_a}` is better"
+        if self.high < 0:
+            return f"`{self.policy_b}` is better"
+        return "No detectable difference"
+
+
+@dataclass(frozen=True)
+class CriterionRow:
+    """One rubric criterion: its level, a description, whether it was met and the grader's sentence.
+
+    Attributes:
+        threshold: `(suite, value)` for a lower-bound threshold on one suite, which the success chart draws.
+    """
+
+    level: str
+    level_word: str
+    met: bool
+    text: str
+    detail: str
+    threshold: tuple[str, float] | None = None
+
+
+@dataclass(frozen=True)
+class GalleryItem:
+    """A failed episode with its media, paths relative to the report (`None` when the file is missing).
+
+    Attributes:
+        filmed: Whether the run recorded a video for it (its files may still be missing beside the report).
+    """
+
+    policy: str
+    suite_id: str
+    seed: int
+    category: str
+    title: str
+    summary: str
+    stage: str | None
+    steps: int
+    instruction: str | None
+    filmed: bool
+    video: str | None
+    gif: str | None
+    poster: str | None
+    poster_file: Path | None
+
+
+@dataclass(frozen=True)
+class ReflectionView:
+    """A reflection question and the learner's answer (`None` when it was not found)."""
+
+    id: str
+    prompt: str | None
+    answer: str | None
+    words: int
+
+
+@dataclass(frozen=True)
+class ReportView:
+    """Everything a report card shows, rendered by `report.markdown` and `report.html`.
+
+    Attributes:
+        notes: Caveats to show near the top, e.g. that the rubric file has changed since the run.
+        threshold_note: A plain-language example of what a lower-bound threshold needs, or `""`.
+    """
+
+    title: str
+    project: str
+    official: bool
+    level: str
+    level_word: str
+    glyph: str
+    created: str
+    headline: SuiteRow | None
+    stats: tuple[Stat, ...]
+    policies: tuple[PolicyView, ...]
+    suites: tuple[SuiteRow, ...]
+    criteria: tuple[CriterionRow, ...]
+    comparisons: tuple[ComparisonRow, ...]
+    robustness: tuple[RobustnessRow, ...]
+    funnels: tuple[FunnelView, ...]
+    taxonomy: tuple[TaxonomyRow, ...]
+    gallery: tuple[GalleryItem, ...]
+    failures: int
+    reflections: tuple[ReflectionView, ...]
+    reflections_note: str
+    commands: tuple[tuple[str, str], ...]
+    run_spec: tuple[tuple[str, str], ...]
+    environment: tuple[tuple[str, str], ...]
+    notes: tuple[str, ...]
+    threshold_note: str
+    generator: str
+
+
+def target_text(row: SuiteRow) -> str:
+    """Say how many episodes would narrow a suite's interval to ±0.05, e.g. `≈ 340 episodes`."""
+    if row.to_target is None:
+        return "more than 10,000 episodes"
+    if row.to_target <= row.n:
+        return f"already within ±{number(TARGET_HALF_WIDTH)}"
+    return f"\N{ALMOST EQUAL TO} {row.to_target:,} episodes"

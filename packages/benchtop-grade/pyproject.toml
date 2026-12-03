@@ -33,6 +33,8 @@ dependencies = [
     "numpy>=2.1",
     # GIF thumbnails and poster frames of episode videos. MIT-CMU (HPND) licence, permissive.
     "pillow>=11.0",
+    # Report cards (`benchtop_grade.report`) are rendered from Jinja2 templates with autoescaping. BSD-3-Clause.
+    "jinja2>=3.1",
     "pydantic>=2.11",
     "pyyaml>=6.0",
     "rich>=13.9",

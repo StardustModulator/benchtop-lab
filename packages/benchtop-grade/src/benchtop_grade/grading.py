@@ -8,6 +8,7 @@ folder holds everything one grade produces, so it can be resumed, verified and s
 ```
 <run folder>/
   results.json                                   # benchtop_grade.models.Results
+  report.md, report.html                         # report cards (benchtop_grade.report)
   episodes/<policy>/<suite>-<key>.jsonl          # resume files (benchtop_grade.checkpoint)
   artifacts/videos/<policy>/<suite>/seed-N.mp4   # failures and sampled successes (+ .gif, .png)
 ```
@@ -36,6 +37,7 @@ from benchtop_grade import __version__
 from benchtop_grade.adapters import LeRobotCheckpointAdapter
 from benchtop_grade.documents import file_sha256, write_results
 from benchtop_grade.models import PolicyRecord, Results, Rubric, Suite, SuiteResult, TaskName
+from benchtop_grade.report import write_reports
 from benchtop_grade.runner import SuiteRunner
 from benchtop_grade.scoring import compare_policies, evaluate_grade
 from benchtop_grade.video import VideoPlan
@@ -49,6 +51,7 @@ if TYPE_CHECKING:
     from rich.console import Console
 
     from benchtop_grade.policy_spec import GradedPolicy
+    from benchtop_grade.report import ReportFiles
     from benchtop_grade.scoring import Submission
 
 __all__ = [
@@ -96,10 +99,12 @@ class GradeOutcome:
     Attributes:
         results: The validated results.
         path: Where `results.json` was written.
+        reports: The report cards written beside it (`report.md`, `report.html`).
     """
 
     results: Results
     path: Path
+    reports: ReportFiles | None = None
 
 
 def find_rubric(project: str | Path, root: Path | None = None) -> Path:
@@ -285,7 +290,7 @@ def grade(
     options: GradeOptions | None = None,
     console: Console | None = None,
 ) -> GradeOutcome:
-    """Run the rubric for every policy, grade the run and write `<run_dir>/results.json`.
+    """Run the rubric for every policy, grade the run, write `<run_dir>/results.json` and the report cards.
 
     Args:
         rubric: The rubric.
@@ -340,4 +345,7 @@ def grade(
     )
     path = run_dir / RESULTS_FILE
     write_results(results, path)
-    return GradeOutcome(results, path)
+    reports = write_reports(
+        results, path, rubric=rubric, rubric_path=rubric_path, reflections=submission.reflections
+    )
+    return GradeOutcome(results, path, reports)

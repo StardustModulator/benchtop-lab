@@ -21,7 +21,7 @@ from benchtop_core.errors import BenchtopError
 from benchtop_core.schema import parse_document
 from benchtop_grade.models import Results, Rubric
 
-__all__ = ["dump_results", "file_sha256", "load_results", "load_rubric", "write_results"]
+__all__ = ["dump_results", "file_sha256", "load_results", "load_rubric", "write_results", "write_text_atomic"]
 
 _RUBRIC_FIX: Final = (
     "correct the listed fields (schema: docs/reference/schemas/rubric.schema.json), then rerun the command."
@@ -185,12 +185,27 @@ def write_results(results: Results, path: Path) -> None:
     Raises:
         BenchtopError: The folder cannot be created or written.
     """
+    write_text_atomic(dump_results(results), path)
+
+
+def write_text_atomic(text: str, path: Path) -> None:
+    """Write a UTF-8 text file atomically: a synced temporary file in the same folder, then a rename.
+
+    A reader never sees a half-written file, and an interrupted write leaves the old file in place.
+
+    Args:
+        text: The file's content.
+        path: Destination; its folder is created if needed.
+
+    Raises:
+        BenchtopError: The folder cannot be created or written.
+    """
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(dump_results(results))
+                handle.write(text)
                 handle.flush()
                 os.fsync(handle.fileno())
             # mkstemp creates the file readable by its owner only; give it the mode a normal write would.

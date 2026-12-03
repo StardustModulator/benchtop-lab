@@ -22,7 +22,12 @@ SPDX-License-Identifier = "CC-BY-4.0"
 # Vendored fonts for the docs site (self-hosted, no CDN). WOFF2 subsets of upstream fonts under the SIL Open Font
 # License 1.1 (tools/subset-fonts.sh); each directory keeps its upstream licence as OFL.txt and an UPSTREAM.md record.
 [[annotations]]
-path = ["docs/assets/fonts/instrument-serif/*.woff2", "docs/assets/fonts/instrument-serif/OFL.txt"]
+path = [
+  "docs/assets/fonts/instrument-serif/*.woff2",
+  "docs/assets/fonts/instrument-serif/OFL.txt",
+  "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/instrument-serif-*.woff2",
+  "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/OFL-instrument-serif.txt",
+]
 precedence = "override"
 SPDX-FileCopyrightText = "2022 The Instrument Serif Project Authors (https://github.com/Instrument/instrument-serif)"
 SPDX-License-Identifier = "OFL-1.1"
@@ -33,6 +38,8 @@ path = [
   "docs/assets/fonts/geist/OFL.txt",
   "docs/assets/fonts/geist-mono/*.woff2",
   "docs/assets/fonts/geist-mono/OFL.txt",
+  "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/geist-*.woff2",
+  "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/OFL-geist.txt",
 ]
 precedence = "override"
 SPDX-FileCopyrightText = "2026 The Geist Project Authors (https://github.com/vercel/geist-font)"

@@ -26,6 +26,8 @@ OFL.txt and an UPSTREAM.md record):
 - Geist and Geist Mono, Copyright 2026 The Geist Project Authors,
   https://github.com/vercel/geist-font
   All licensed under the SIL Open Font License, Version 1.1 (LICENSES/OFL-1.1.txt).
+  The HTML report cards embed copies of the Latin subsets
+  (packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/, with the OFL texts).
 
 Runtime dependencies (not vendored), all Apache-2.0 unless noted:
 LeRobot, MuJoCo, PyTorch (BSD-style), Gymnasium (MIT). Optional extra `benchtop-sim[mink]`: mink

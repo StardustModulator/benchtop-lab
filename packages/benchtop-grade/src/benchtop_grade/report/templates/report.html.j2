@@ -1,0 +1,326 @@
+{#- SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+    SPDX-License-Identifier: Apache-2.0
+    The HTML report card (benchtop_grade.report.html). Autoescaped; charts and fonts arrive as Markup. -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="{{ v.generator }}">
+<meta name="referrer" content="no-referrer">
+<title>{{ v.title }} · {{ v.level_word }}{% if not v.official %} (practice){% endif %} · Benchtop Lab report card</title>
+<style>
+{{ fonts }}
+{{ css }}
+</style>
+<script>
+/* Theme: the saved choice, else the system's. Runs before first paint so there is no flash. */
+(function () {
+  try {
+    var saved = localStorage.getItem("benchtop-report-theme");
+    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the report</a>
+<div class="page">
+<header class="topbar">
+  <p class="eyebrow">Benchtop Lab · Report card · <span class="mono">{{ v.project }}</span></p>
+  <button type="button" class="theme-toggle" id="theme-toggle" hidden aria-pressed="false">Dark theme</button>
+</header>
+
+<main id="main">
+<div class="masthead">
+  <div>
+    <p class="eyebrow">{% if v.official %}Official grade{% else %}Practice run{% endif %} · {{ v.created }}</p>
+    <h1>{{ v.title }}</h1>
+    {%- if v.headline %}
+    <p class="dek"><code>{{ v.headline.policy }}</code> succeeded on <strong class="num">{{ v.headline.successes }} of {{ v.headline.n }}</strong> <code>{{ v.headline.suite_id }}</code> episodes: a success rate of <strong class="num">{{ fmt.number(v.headline.rate) }}</strong>, with a 95% interval of <span class="num">{{ fmt.interval(v.headline.low, v.headline.high) }}</span>.</p>
+    {%- endif %}
+  </div>
+  <section class="grade-card level-{{ v.level }}" aria-labelledby="grade-label">
+    <p class="eyebrow" id="grade-label">{% if v.official %}Grade{% else %}Practice grade{% endif %}</p>
+    <p class="grade-word"><span class="grade-glyph" aria-hidden="true">{{ v.glyph }}</span>{{ v.level_word }}</p>
+    <p>{{ met }} of {{ v.criteria | length }} criteria met. Levels are cumulative: Merit needs Pass, Distinction needs Merit.</p>
+  </section>
+</div>
+
+{%- if not v.official %}
+<p class="callout warning" role="note"><strong>▲ Practice run.</strong> This run used fewer suites or episodes than the rubric, so the grade above is what these episodes would earn, not an official grade.</p>
+{%- endif %}
+{%- for note in v.notes %}
+<p class="callout info" role="note">{{ note | spans }}</p>
+{%- endfor %}
+
+<ul class="stats" aria-label="Key numbers">
+  {%- for stat in v.stats %}
+  <li><span class="eyebrow">{{ stat.label }}</span><span class="value">{{ stat.value }}</span><span class="note">{{ stat.note }}</span></li>
+  {%- endfor %}
+</ul>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    {%- for id, title in sections %}
+    <li><a href="#{{ id }}"><span class="n">{{ "%02d" % loop.index }}</span>{{ title }}</a></li>
+    {%- endfor %}
+  </ol>
+</nav>
+
+{%- macro section_head(id) -%}
+<header>
+  <p class="eyebrow">{{ "%02d" % section_number[id] }}</p>
+  <h2 id="{{ id }}-h">{{ section_title[id] }}</h2>
+</header>
+{%- endmacro %}
+
+<section class="section" id="criteria" aria-labelledby="criteria-h">
+{{ section_head("criteria") }}
+<div class="prose"><p>Each criterion comes from the project’s rubric. The grade is the highest level whose criteria, and every lower level’s, are all met.</p></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Criteria">
+<table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Criterion</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead>
+  <tbody>
+  {%- for c in v.criteria %}
+  <tr>
+    <td><span class="level-tag level-{{ c.level }}">{{ c.level_word }}</span></td>
+    <th scope="row">{{ c.text | spans }}</th>
+    <td>{% if c.met %}<span class="status met">✓ Met</span>{% else %}<span class="status unmet">✕ Not met</span>{% endif %}</td>
+    <td class="detail">{{ c.detail | spans }}</td>
+  </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+</div>
+</section>
+
+<section class="section" id="success" aria-labelledby="success-h">
+{{ section_head("success") }}
+<div class="prose">
+<p>Each point is a success rate; the whiskers are its 95% Wilson interval, the range of true rates consistent with these episodes. Thresholds apply to the interval’s <em>lower bound</em>, so a lucky streak on a few episodes cannot earn a grade. {{ v.threshold_note | spans }}</p>
+</div>
+<figure>
+  <div class="chart-frame">{{ charts.success }}</div>
+  <figcaption><b>Figure {{ figure_number.success }}</b>Success rate per suite with 95% Wilson intervals.{% if has_thresholds %} Dashed lines mark rubric thresholds on the lower bound (P Pass, M Merit, D Distinction).{% endif %}</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Success by suite">
+<table>
+  <caption>Width: half the interval. To ±0.05: episodes that would narrow the interval to ±0.05 if the rate held.</caption>
+  <thead><tr>{% if v.policies | length > 1 %}<th scope="col">Policy</th>{% endif %}<th scope="col">Suite</th><th scope="col">Condition</th><th scope="col" class="n">Successes</th><th scope="col" class="n">Rate [95% CI]</th><th scope="col" class="n">Width</th><th scope="col" class="n">To ±0.05</th></tr></thead>
+  <tbody>
+  {%- for r in v.suites %}
+  <tr>
+    {%- if v.policies | length > 1 %}<td><code>{{ r.policy }}</code></td>{% endif %}
+    <th scope="row"><code>{{ r.suite_id }}</code></th>
+    <td>{{ condition(r) }}</td>
+    <td class="n">{{ r.successes }}/{{ r.n }}</td>
+    <td class="n">{{ fmt.number(r.rate) }} <span class="ci">{{ fmt.interval(r.low, r.high) }}</span></td>
+    <td class="n">±{{ fmt.number(r.half_width) }}</td>
+    <td class="n">{{ target(r) }}</td>
+  </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+</div>
+</section>
+
+{%- if v.comparisons %}
+<section class="section" id="comparisons" aria-labelledby="comparisons-h">
+{{ section_head("comparisons") }}
+<div class="prose"><p>The difference in success rate between two policies on the same suite and seeds, with its 95% Newcombe interval. Two policies differ only when that interval excludes zero; overlapping per-policy intervals alone say nothing either way.</p></div>
+<figure>
+  <div class="chart-frame">{{ charts.comparisons }}</div>
+  <figcaption><b>Figure {{ figure_number.comparisons }}</b>Difference in success rate (first policy minus second) with 95% Newcombe intervals; right of zero favours the first policy.</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Comparisons">
+<table>
+  <thead><tr><th scope="col">Suite</th><th scope="col">Policies</th><th scope="col" class="n">Rates</th><th scope="col" class="n">Difference [95% CI]</th><th scope="col">Reading</th></tr></thead>
+  <tbody>
+  {%- for c in v.comparisons %}
+  <tr>
+    <th scope="row"><code>{{ c.suite_id }}</code></th>
+    <td><code>{{ c.policy_a }}</code> − <code>{{ c.policy_b }}</code></td>
+    <td class="n">{{ fmt.number(c.rate_a) }} − {{ fmt.number(c.rate_b) }}</td>
+    <td class="n">{{ fmt.signed(c.diff) }} <span class="ci">{{ fmt.interval(c.low, c.high, sign=True) }}</span></td>
+    <td>{{ c.verdict | spans }}</td>
+  </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+</div>
+</section>
+{%- endif %}
+
+{%- if v.robustness %}
+<section class="section" id="robustness" aria-labelledby="robustness-h">
+{{ section_head("robustness") }}
+<div class="prose"><p>How much each perturbation changed the success rate against the unperturbed suite of the same task. Left of zero is a loss. The suites ran different seeds, so the interval is the 95% Newcombe interval for two independent rates.</p></div>
+<figure>
+  <div class="chart-frame">{{ charts.robustness }}</div>
+  <figcaption><b>Figure {{ figure_number.robustness }}</b>Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Robustness">
+<table>
+  <thead><tr>{% if v.policies | length > 1 %}<th scope="col">Policy</th>{% endif %}<th scope="col">Suite</th><th scope="col">Perturbation</th><th scope="col">Baseline</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Change [95% CI]</th></tr></thead>
+  <tbody>
+  {%- for r in v.robustness %}
+  <tr>
+    {%- if v.policies | length > 1 %}<td><code>{{ r.policy }}</code></td>{% endif %}
+    <th scope="row"><code>{{ r.suite_id }}</code></th>
+    <td>{{ r.label }}</td>
+    <td><code>{{ r.baseline }}</code> ({{ fmt.number(r.baseline_rate) }})</td>
+    <td class="n">{{ fmt.number(r.rate) }}</td>
+    <td class="n">{{ fmt.signed(r.diff) }} <span class="ci">{{ fmt.interval(r.low, r.high, sign=True) }}</span></td>
+  </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+</div>
+</section>
+{%- endif %}
+
+{%- if v.funnels %}
+<section class="section" id="stages" aria-labelledby="stages-h">
+{{ section_head("stages") }}
+<div class="prose"><p>Every task is a sequence of stages. A bar is the share of episodes that got at least as far as that stage, so the step where a bar shrinks is where the policy loses episodes.</p></div>
+<div>
+{%- for f in v.funnels %}
+<figure>
+  <div class="chart-frame">{{ charts.funnels[loop.index0] }}</div>
+  <figcaption><b>Figure {{ figure_number.stages + loop.index0 }}</b>Stage funnel of <code>{{ f.suite_id }}</code>: episodes that entered each stage.</figcaption>
+</figure>
+{%- endfor %}
+</div>
+</section>
+{%- endif %}
+
+<section class="section" id="failures" aria-labelledby="failures-h">
+{{ section_head("failures") }}
+{%- if v.taxonomy %}
+<div class="prose"><p>Each failed episode is assigned one category from what happened during it. The bars are shares of the policy’s failures with 95% Wilson intervals. The Benchtop Lab docs page <em>Failure taxonomy</em> (<code>concepts/failure-taxonomy</code>) gives typical causes and fixes for each.</p></div>
+<figure>
+  <div class="chart-frame">{{ charts.taxonomy }}</div>
+  <figcaption><b>Figure {{ figure_number.failures }}</b>Failure categories as a share of failed episodes, with 95% Wilson intervals.</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Failure taxonomy">
+<table>
+  <thead><tr><th scope="col">Category</th><th scope="col">What happened</th>{% for p in v.policies %}<th scope="col" class="n">{% if v.policies | length > 1 %}<code>{{ p.id }}</code>{% else %}Episodes{% endif %}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {%- for row in v.taxonomy %}
+  <tr>
+    <th scope="row">{{ row.title }}{% if row.docs_path %}<br><code class="detail">{{ row.docs_path }}</code>{% endif %}</th>
+    <td>{{ row.summary }}</td>
+    {%- for c in row.counts %}<td class="n">{{ c.count }} <span class="ci">of {{ c.failures }}</span></td>{% endfor %}
+  </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+</div>
+{%- else %}
+<div class="prose"><p>No episode failed, so there is nothing to classify.</p></div>
+{%- endif %}
+</section>
+
+<section class="section" id="gallery" aria-labelledby="gallery-h">
+{{ section_head("gallery") }}
+{%- if v.gallery %}
+<div class="prose"><p>{% if v.failures > v.gallery | length %}The first {{ v.gallery | length }} of {{ v.failures }} failed episodes, one category at a time; every episode is listed in <code>results.json</code>.{% else %}Every failed episode.{% endif %} Each still is the episode’s first frame; open the thumbnail (it plays once, under five seconds) or the full video beside this report.</p></div>
+<ul class="gallery">
+{%- for g in v.gallery %}
+<li><figure>
+  <div class="frame">
+    {%- if posters[loop.index0] %}<img src="{{ posters[loop.index0] }}" alt="First frame of seed {{ g.seed }} on {{ g.suite_id }}, an episode that failed: {{ g.title | lower }}." width="240" height="180" loading="lazy" decoding="async">
+    {%- else %}<p class="no-video">{% if g.filmed %}The video files are not beside this report.{% else %}Not filmed. Grade with <code>--videos</code> to record failures.{% endif %}</p>{% endif %}
+  </div>
+  <figcaption>
+    <span class="cat">{{ g.title }}</span>
+    <span class="meta">{% if v.policies | length > 1 %}{{ g.policy }} · {% endif %}{{ g.suite_id }} · seed {{ g.seed }} · {{ g.steps }} steps{% if g.stage %} · reached {{ g.stage }}{% endif %}</span>
+    {%- if g.instruction %}<span class="detail">“{{ g.instruction }}”</span>{% endif %}
+    {%- if g.gif %}
+    <details><summary>Play thumbnail</summary><img src="{{ g.gif }}" alt="Thumbnail of seed {{ g.seed }}: {{ g.summary | lower }}" loading="lazy"></details>
+    {%- endif %}
+    {%- if g.video %}<span class="links"><a href="{{ g.video }}">Full video (MP4)</a></span>{% endif %}
+  </figcaption>
+</figure></li>
+{%- endfor %}
+</ul>
+{%- else %}
+<div class="prose"><p>No episode failed.</p></div>
+{%- endif %}
+</section>
+
+{%- if show_reflections %}
+<section class="section" id="reflections" aria-labelledby="reflections-h">
+{{ section_head("reflections") }}
+{%- if v.reflections_note %}<p class="callout info" role="note">{{ v.reflections_note | spans }}</p>{% endif %}
+{%- for r in v.reflections %}
+<article class="reflection" aria-labelledby="reflection-{{ r.id }}">
+  <p class="eyebrow" id="reflection-{{ r.id }}">{{ r.id }}{% if r.answer %} · {{ r.words }} words{% endif %}</p>
+  {%- if r.prompt %}<p class="prompt">{{ r.prompt }}</p>{% endif %}
+  {%- if r.answer %}
+  <blockquote>{% for paragraph in paragraphs(r.answer) %}<p>{{ paragraph }}</p>{% endfor %}</blockquote>
+  {%- elif not v.reflections_note %}
+  <p class="muted">Not answered in reflections.md.</p>
+  {%- endif %}
+</article>
+{%- endfor %}
+</section>
+{%- endif %}
+
+<section class="section" id="reproduce" aria-labelledby="reproduce-h">
+{{ section_head("reproduce") }}
+<div class="prose"><p>Every episode is fully determined by its seed, the suite and the policy, so these commands give the same episodes on the same platform. Policy paths are relative to the submission folder.</p></div>
+<h3>Policies</h3>
+<div class="policies">
+{%- for p in v.policies %}
+<div class="policy-card">
+  <h3><svg class="swatch" viewBox="0 0 12 12" aria-hidden="true"><rect class="s{{ p.index % 8 }}" x="0.5" y="0.5" width="11" height="11" rx="2" stroke="currentColor" stroke-opacity="0.7"/></svg>{{ p.id }}</h3>
+  <dl class="spec">
+    <div><dt>Kind</dt><dd>{{ p.kind }}</dd></div>
+    <div><dt>Loaded from</dt><dd>{{ p.ref }}</dd></div>
+    {%- if p.checkpoint_sha256 %}<div><dt>Weights</dt><dd>sha256 {{ p.checkpoint_sha256 }}</dd></div>{% endif %}
+    {%- for key, value in p.config %}<div><dt>{{ key | replace("_", " ") }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+</div>
+{%- endfor %}
+</div>
+<h3>Commands</h3>
+{%- for label, command in v.commands %}
+<div class="command"><p class="eyebrow">{{ label }}</p><pre><code>{{ command }}</code></pre></div>
+{%- endfor %}
+<div class="two-col">
+  <div><h3>Run</h3><dl class="spec">{% for key, value in v.run_spec %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></div>
+  <div><h3>Machine</h3><dl class="spec">{% for key, value in v.environment %}<div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl></div>
+</div>
+</section>
+</main>
+
+<footer class="colophon">
+  <p>Generated by Benchtop Lab from <code>results.json</code>. Intervals are 95% Wilson intervals (Newcombe for differences), recomputed from the episode counts.</p>
+  <p>This file is self-contained: no fonts, scripts or images are fetched from the network. Fonts: Instrument Serif, Geist and Geist Mono (SIL Open Font License 1.1).</p>
+</footer>
+</div>
+<script>
+/* Theme toggle: an enhancement; without JavaScript the system theme applies. */
+(function () {
+  var root = document.documentElement, button = document.getElementById("theme-toggle");
+  if (!button) return;
+  var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function current() { return root.dataset.theme || (media && media.matches ? "dark" : "light"); }
+  function render() {
+    button.setAttribute("aria-pressed", current() === "dark" ? "true" : "false");
+  }
+  button.hidden = false;
+  render();
+  button.addEventListener("click", function () {
+    root.dataset.theme = current() === "dark" ? "light" : "dark";
+    try { localStorage.setItem("benchtop-report-theme", root.dataset.theme); } catch (e) {}
+    render();
+  });
+  if (media && media.addEventListener) media.addEventListener("change", render);
+})();
+</script>
+</body>
+</html>
