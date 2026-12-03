@@ -49,6 +49,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Seeded EnvHub reset for the leader route (S22).** LeRobot's sim robot resets without a seed; a `first_seed` option in the export's `make_env` would make leader recordings replayable and keep them in the `train` split (ADR-038 consequences).
+- **Shared CLI helpers (S22).** `benchtop teleop` imports `_fail`, `_cameras`, `_count`, `_same_command` and `_kept_after_interrupt` from `benchtop_lab.demo.commands`; move them to one helpers module.
+
 - **Grading follow-ups (S28, ADR-036).** (1) Build `docker/grader/Dockerfile` in a CI job (an owner choice:
   it adds a few minutes and pulls the base image) and pin the base image by digest. (2) Store reflection answers
   and check values in `results.json` (a results-schema field, so a version bump) so a shared results file is
@@ -226,6 +229,67 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S22 · Teleop paths and M3 review — DONE
+- Date (IST): 2026-12-03 12:24–(landing) (lane 2; in parallel with S29 in lane 1).
+- Branch / PR: `session/S22-teleop` → PR (rebase-merged by `land-pr.sh` once CI is green).
+- Done (every Task and Acceptance item met):
+  - `benchtop_sim.teleop` (pure, no LeRobot): key map (`KEYMAP`, `Jog`, `Event`, `lookup`, `keys_for_move`),
+    `ToolPose` + `JogSolver` (warm-started, never restarting IK: tip position first, approach pitch in the
+    null space, position-only fallback at joint limits; wrist roll set directly), `CartesianTeleop`
+    (target followed at ≤ 0.25 m/s and 120°/s, bounds 5 mm–40 cm high and 8–45 cm reach, `at_limit` for
+    joint limits, unholdable tilt and workspace edges; the experts' `reset`/`act` interface), SDL gamepad
+    mapping (`gamepad_input`), and `reach_key_script` (scripted key events). `benchtop_sim.demo.EpisodeRun`
+    is the stepwise core of `record_episode` (behaviour unchanged for `benchtop demo`).
+  - `benchtop teleop <task>` (`benchtop_lab.teleop`): terminal keys in cbreak mode (POSIX; Windows console
+    path), optional `pygame` gamepad (never declared: LGPL-2.1, user-installed), MuJoCo passive viewer when
+    a display exists, ready → recording episodes (Enter start/end, Backspace discard, Esc quit, H home,
+    -/= step size), success saved, time-outs and operator stops only with `--keep-failures`, recording
+    through `DatasetRecorder` (ADR-030: same frames, seeds, resume, checkpoints every 5), `ended_by` and
+    `input` per episode in the recording log, `--keys-from FILE` key scripts, `--json`, live Rich panel.
+  - Leader route: `benchtop teleop <task> --leader-port P --leader-id I` prints `benchtop envs export`,
+    `lerobot-teleoperate` and `lerobot-record` with `--robot.type=sim --teleop.type=so101_leader`
+    (`benchtop_lab.teleop.leader` builders; wall-clock episode limit as a safety net past the simulated one,
+    `--dataset.no_stamp=true`, cameras/region in `make_env_kwargs`, recorder-only options refused).
+  - Docs: guide `docs/guides/teleop.md` (keys, a real scripted 3-episode run: 92/126/71 frames, 289 total,
+    the leader commands), ADR-038, ARCHITECTURE teleop bullet, API pages, `lerobot-commands.md` updated
+    (`lerobot-teleoperate` now tested).
+  - Acceptance: `test_three_scripted_episodes_make_a_dataset_lerobot_loads` records 3 `reach` episodes with
+    scripted key events and loads them with `LeRobotDataset`; render test records both cameras as video;
+    `tests/test_teleop_leader_route.py` (slow) parses the printed commands with LeRobot's `RecordConfig` /
+    `TeleoperateConfig` and runs `lerobot-record` and `lerobot-teleoperate` on a real export with the
+    scripted-key plugin in place of the leader.
+  - Review (`reviewer`, one pass over the diff and M3, CHANGES REQUIRED; all fixed in `fix(sim,lab): address
+    the S22 review`): a double tap of Enter saved an empty episode (crash with `--keep-failures`) or burned a
+    seed (now ignored before the first frame; regression test); the pitch wound up past what the wrist can
+    hold and the panel showed it (command and target now take the reached pitch, `at_limit` set; regression
+    test); workspace-edge clamps now set `at_limit`; SDL triggers read 0–1 (were half speed); a split or
+    Alt escape sequence no longer quits (trailing ESC held one poll); pygame banner hidden and pump errors
+    are BenchtopErrors; leader route carries cameras/region and refuses recorder-only options, bad region is
+    a clear error; `--input` error names the fix; operator stop is a `▲ Stopped with N of M` note (exit 1);
+    `record.py`/`commands.py` split (`loop.py`, `leader_cli.py`); TCSAFLUSH; `wait N` capped at 100,000.
+    Not taken: promoting `demo.commands`' private CLI helpers to a shared module (nit; both commands are in
+    this lane's area, follow-up below).
+- M3 review (S17–S22, reviewer): every Acceptance item met on main + this branch (S17 FK/IK accuracy, S18–S20
+  200-seed expert rates incl. 100/100 routes, S21 `lerobot-train` smoke, S22 above); ADR-029/030/037/038
+  consistent with the code. Carried forward: leader-route episodes are unseeded (LeRobot resets the sim
+  without a seed; documented in the guide and ADR-038, follow-up below); `max_contact_force` ≈ 100 N for every
+  carrying expert (S20 note; check before M4 thresholds use it); build `make_expert` in the process that owns
+  the env (M6 baselines).
+- Tests: see the gate line below.
+- Next: S29 · Report cards (lane 1), S30, S33 / S35, S36 (M6 can start: M3 is done), as the runner's
+  dependency graph allows.
+- Blockers: none.
+- Notes for next session:
+  - New dependencies: none (pygame is optional and never declared).
+  - Follow-ups (Ideas list): a seeded EnvHub reset option (`first_seed` in `make_env_kwargs`) so leader
+    recordings are replayable and stay in the train split; move `_fail`/`_cameras`/`_count`/… from
+    `benchtop_lab.demo.commands` into a shared CLI-helpers module now that `teleop` uses them too.
+  - The gamepad reader and the viewer window are tested against stand-ins only (no device in CI); on macOS
+    the viewer needs `mjpython`.
+  - On this machine offscreen rendering needs `MUJOCO_GL=egl` (DISPLAY is set but unusable: exit 139 for
+    `benchtop demo` and `benchtop teleop` with cameras without it).
+- Usage: stopped early due to usage limit? no.
 
 ### S20 · `obstacle_place` expert and expert analysis tool — DONE
 - Date (IST): 2026-12-02 20:11–2026-12-03 00:20 (lane 3; in parallel with S26 and S27); resumed
