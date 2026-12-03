@@ -286,7 +286,9 @@ Template for each entry (newest first):
 - Dependencies: none added.
 - Acceptance: cross-check passes (both tests, both regions); release notes checked against the code, ADRs
   and measured numbers (expert rates from ADR-029/033/037, perturbation families from the registry).
-- Tests: TBD
+- Tests: on main `98af8af` + S30: default 4820/4820 passed (coverage 96.85%), render 40/40, slow 365/365 (30.5 min
+  locally; the cross-check's shared `lerobot-eval` setup is the slowest item at ~128 s, the rollout test ~7 s per
+  region); ruff, mypy (390 files), import-linter (4 contracts kept) and `mkdocs build --strict` clean.
 - Review: one S30 + M4 pass, CHANGES REQUIRED (5 Must fix): the default suite was red (launch drafts missing
   from the nav check), and the release notes, guide and drafts claimed agreement for any checkpoint and suite;
   now limited to deterministic policies on unperturbed `train`/`val` suites, with the observation-path test
