@@ -195,6 +195,32 @@ def test_links_to_files_outside_docs_use_absolute_github_urls(path: Path) -> Non
         )
 
 
+@pytest.mark.parametrize(
+    "path",
+    sorted(DOCS.rglob("*.md")),
+    ids=lambda p: p.relative_to(DOCS).as_posix() if isinstance(p, Path) else "",
+)
+def test_front_matter_parses_as_a_mapping(path: Path) -> None:
+    """MkDocs renders front matter that is not valid YAML as page text, and `--strict` does not notice.
+
+    A colon followed by a space in an unquoted value (`description: The first release: seven tasks`) is the
+    usual cause; quote the value.
+    """
+    page = path.relative_to(ROOT)
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        return
+    block, separator, _ = text[4:].partition("\n---\n")
+    assert separator, f"{page} opens front matter with --- but never closes it"
+    try:
+        meta = yaml.safe_load(block)
+    except yaml.YAMLError as exc:
+        pytest.fail(f"{page} front matter is not valid YAML (quote values that contain ': '): {exc}")
+    assert isinstance(meta, dict), f"{page} front matter is not a mapping"
+    for key in ("title", "description"):
+        assert meta.get(key) is None or isinstance(meta[key], str), f"{page}: {key} is not text"
+
+
 def test_api_reference_has_one_page_per_package() -> None:
     for package in PACKAGES:
         page = (DOCS / "reference/api" / f"{package}.md").read_text(encoding="utf-8")
