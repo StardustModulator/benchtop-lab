@@ -18,3 +18,4 @@ where possible, so it cannot drift from what is installed.
 | [File formats](schemas/index.md) | `rubric.yaml`, `results.json` and the doctor report, with their JSON Schemas | Available |
 | [Tasks](tasks/index.md) | One card per task, generated from its code | `reach`, `push`, `pick_lift`, `pick_place`, `sort`; grows to seven |
 | [Dataset doctor checks](dataset-doctor.md) | What each check finds, its severity, and the score | D1–D5; grows to D17 |
+| [Reference datasets](reference-datasets.md) | Scripted-expert demonstrations of every task, their cards and doctor reports | Seven tasks, built locally |
