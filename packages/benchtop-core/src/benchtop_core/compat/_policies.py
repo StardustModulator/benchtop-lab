@@ -119,6 +119,11 @@ def load_policy(
     if threads is not None:
         torch.set_num_threads(threads)
     config.device = chosen
+    # ACT, Diffusion and VQ-BeT build their vision backbone from torchvision's ImageNet weights (a download)
+    # before the checkpoint's own weights replace every parameter. Skipping it changes nothing in the loaded
+    # model and lets a checkpoint load offline (the grader container runs with no network, ADR-036).
+    if getattr(config, "pretrained_backbone_weights", None) is not None:
+        config.pretrained_backbone_weights = None
     if getattr(config, "use_peft", False) and Path(source, "adapter_config.json").is_file():
         raise BenchtopError(
             f"{source!r} is a PEFT adapter, which Benchtop Lab cannot grade yet.",

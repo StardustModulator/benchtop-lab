@@ -12,8 +12,9 @@ folder holds everything one grade produces, so it can be resumed, verified and s
   artifacts/videos/<policy>/<suite>/seed-N.mp4   # failures and sampled successes (+ .gif, .png)
 ```
 
-The resume key is a hash of the policy's identity (its weights, code or recording), the exam salt, the suite
-and the camera settings, so changing any of them starts that suite over instead of resuming stale episodes.
+The resume key is a hash of the policy's identity (its weights, code or recording) and device, the task
+version and simulator version, the exam salt, the suite, the camera settings and whether episodes are filmed,
+so changing any of them starts that suite over instead of resuming stale episodes.
 Rerunning the same command after an interruption picks up where it stopped.
 
 A run is *official* only when it runs every suite of the rubric with the rubric's episode counts. `--suites`
@@ -191,11 +192,29 @@ def env_config_for(rubric: Rubric) -> EnvConfig:
     )
 
 
-def checkpoint_path(run_dir: Path, policy: GradedPolicy, suite: Suite, salt: str, config: EnvConfig) -> Path:
-    """The resume file of one policy on one suite (see the module docstring for the key)."""
+def checkpoint_path(
+    run_dir: Path,
+    policy: GradedPolicy,
+    suite: Suite,
+    *,
+    task: TaskName,
+    salt: str,
+    config: EnvConfig,
+    videos: bool,
+) -> Path:
+    """The resume file of one policy on one suite (see the module docstring for the key).
+
+    The key also holds the task's `task_version` and the simulator version, so episodes recorded before a
+    task changed are never resumed into a grade that records the new version, and whether the run films
+    episodes, so a filmed run never resumes episodes that have no video.
+    """
     key = json.dumps(
         {
             "identity": policy.identity,
+            "device": policy.config_summary.get("device"),
+            "task_version": make_task(task).task_version,
+            "sim_version": sim_version,
+            "videos": videos,
             "salt": salt,
             "suite": suite.model_dump(mode="json"),
             "cameras": list(config.cameras),
@@ -234,7 +253,9 @@ def _run_policy(
     plan = VideoPlan(run_dir, folder=f"artifacts/videos/{policy.name}") if videos else None
     for suite in suites:
         task = rubric.task_of(suite)
-        path = checkpoint_path(run_dir, policy, suite, rubric.salt, runner.env_config)
+        path = checkpoint_path(
+            run_dir, policy, suite, task=task, salt=rubric.salt, config=runner.env_config, videos=videos
+        )
         run = runner.run(suite, policy.adapter, task=task, checkpoint=path, videos=plan)
         if run.result is None:  # pragma: no cover  (no budget is passed, so a run ends complete or raises)
             raise BenchtopError(

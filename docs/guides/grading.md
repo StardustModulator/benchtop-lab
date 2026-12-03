@@ -63,7 +63,7 @@ Distinction   success_lb95 on nominal, light   ✕ not met   min lower bound of 
                                                            rate over 2 suites (nominal 0.51, light 0.44):
                                                            0.44 not ≥ 0.90 (nominal 4/4, light 3/3 successes)
 
-Grade: ▲ Merit
+Grade: ✓ Merit
 ```
 
 Notice the Distinction row: every episode succeeded, yet the criterion is not met. Seven episodes cannot show a
@@ -108,14 +108,15 @@ benchtop grade p3 --policy act=... --suites nominal        # only the nominal su
 ```
 
 `results.json` records `"official": false`, and the output says "practice run, not official". A practice run
-keeps its own resume files, so it never mixes with an official run's episodes.
+goes to its own run folder (`outputs/benchtop/grade/<project>-practice/`) with its own resume files, so it never
+overwrites or mixes with an official run.
 
 ## Interrupted runs
 
 Press <kbd>Ctrl</kbd>+<kbd>C</kbd> at any time. Every finished episode is already saved, so rerunning the same
 command continues where it stopped. The resume files are keyed by the policy's identity (its weights, code or
-recording): retrain a checkpoint in place and the next run starts that policy's episodes over instead of
-mixing old and new ones.
+recording) and by the task's version: retrain a checkpoint in place, or update Benchtop Lab to a changed task,
+and the next run starts those episodes over instead of mixing old and new ones.
 
 ## Verify a result
 
@@ -129,8 +130,13 @@ Verification reads the file, then:
    physics, randomization or success check changed, so the grade must be redone);
 2. checks that the rubric file, the exam salt, every suite's seeds and the checkpoint weights are the ones the
    run used, and re-evaluates every metric criterion from the recorded episodes;
-3. re-runs a random sample of each suite's seeds (`--sample 5` by default, drawn from `--sample-seed 0`) and
-   compares each outcome with its record.
+3. re-runs a random sample of each suite's seeds (`--sample 5` by default) and compares each outcome with its
+   record. The sample is drawn from a fresh random seed that the output prints; pass `--sample-seed` with that
+   number to repeat the same check.
+
+A results file names the policies it graded. `--verify` reloads checkpoints, recordings and the expert from
+those names, but it never runs Python code or downloads a model just because a results file says so: for a
+`module:object` policy or a Hub id, pass it again with `--policy NAME=TARGET`.
 
 On the machine type that recorded the run (same OS, architecture and MuJoCo version) episodes are
 deterministic, so every re-run must match exactly. On another platform, contact physics can differ in the last

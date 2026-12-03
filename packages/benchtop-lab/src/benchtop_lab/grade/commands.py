@@ -31,6 +31,31 @@ __all__ = ["grade"]
 DEFAULT_OUT = Path("outputs") / "benchtop" / "grade"
 """Run folders go in `outputs/benchtop/grade/<project>/` unless `--out` says otherwise."""
 INTERRUPTED = 130
+DEFAULT_SAMPLE = 5
+_ONLY_WITH = {
+    "verify": ("--suites", "--episodes", "--out"),
+    "batch": ("--submission", "--rename-map", "--sample", "--sample-seed"),
+    "grade": ("--sample", "--sample-seed"),
+}
+"""Options that make no sense in each mode: `--verify`, `--batch`, or a plain grade."""
+
+
+def _check_combination(*, verify: Path | None, batch: Path | None, used: dict[str, bool]) -> None:
+    """Refuse options the chosen mode would silently ignore."""
+    if verify is not None and batch is not None:
+        _fail(
+            "--verify and --batch cannot be combined.", cause="Each is its own mode.", fix="Pick one.", code=2
+        )
+    mode = "verify" if verify is not None else "batch" if batch is not None else "grade"
+    ignored = [flag for flag in _ONLY_WITH[mode] if used[flag]]
+    if ignored:
+        where = {"verify": "with --verify", "batch": "with --batch", "grade": "without --verify"}[mode]
+        _fail(
+            f"{', '.join(ignored)} {'does' if len(ignored) == 1 else 'do'} nothing {where}.",
+            cause="The option belongs to another mode of benchtop grade.",
+            fix=f"Drop {', '.join(ignored)}, or see benchtop grade --help.",
+            code=2,
+        )
 
 
 def _fail(what: str, *, cause: str = "", fix: str = "", code: int = 1) -> NoReturn:
@@ -101,12 +126,23 @@ def _load_policies(
     device: str,
     rename_map: dict[str, str] | None,
     console: Console,
+    untrusted: frozenset[str] = frozenset(),
 ) -> list[GradedPolicy]:
+    """Load each policy; names in `untrusted` (read from a results file) may not run code or download."""
     from benchtop_grade.policy_spec import load_policy  # noqa: PLC0415
 
     with console.status("Loading policies\N{HORIZONTAL ELLIPSIS}") if console.is_terminal else _nothing():
         return [
-            load_policy(name, target, rubric, base=base, device=device, rename_map=rename_map)
+            load_policy(
+                name,
+                target,
+                rubric,
+                base=base,
+                device=device,
+                rename_map=rename_map,
+                allow_code=name not in untrusted,
+                allow_hub=name not in untrusted,
+            )
             for name, target in targets.items()
         ]
 
@@ -189,8 +225,13 @@ def grade(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameter
     ] = None,
     sample: Annotated[
         int, typer.Option(help="With --verify: episodes to re-run per suite (0 for none).", min=0)
-    ] = 5,
-    sample_seed: Annotated[int, typer.Option(help="With --verify: seed of the sample draw.", min=0)] = 0,
+    ] = DEFAULT_SAMPLE,
+    sample_seed: Annotated[
+        int | None,
+        typer.Option(
+            help="With --verify: seed of the sample draw. Default: a fresh random seed, printed.", min=0
+        ),
+    ] = None,
     batch: Annotated[
         Path | None,
         typer.Option(
@@ -208,6 +249,20 @@ def grade(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameter
     from benchtop_core.errors import BenchtopError  # noqa: PLC0415
 
     console = make_console()
+    _check_combination(
+        verify=verify,
+        batch=batch,
+        used={
+            "--suites": bool(suites),
+            "--episodes": episodes is not None,
+            "--out": out is not None,
+            "--no-videos": not videos,
+            "--submission": submission is not None,
+            "--rename-map": rename_map is not None,
+            "--sample": sample != DEFAULT_SAMPLE,
+            "--sample-seed": sample_seed is not None,
+        },
+    )
     try:
         if verify is not None:
             _verify(
@@ -291,7 +346,7 @@ def _grade(
     folder = submission or rubric_path.parent
     targets = assign_policies([parse_policy_spec(text) for text in policy or ()], rubric)
     _, official = select_suites(rubric, options.suites, options.episodes)
-    run_dir = out or DEFAULT_OUT / rubric.project
+    run_dir = out or DEFAULT_OUT / (rubric.project if official else f"{rubric.project}-practice")
     print_plan(
         console,
         rubric,
@@ -330,9 +385,12 @@ def _verify(
     device: str,
     rename_map: str | None,
     sample: int,
-    seed: int,
+    seed: int | None,
     workers: int | None,
 ) -> None:
+    import numpy as np  # noqa: PLC0415
+
+    from benchtop_core.errors import BenchtopError  # noqa: PLC0415
     from benchtop_grade.documents import load_results, load_rubric  # noqa: PLC0415
     from benchtop_grade.grading import find_rubric  # noqa: PLC0415
     from benchtop_grade.policy_spec import assign_policies, parse_policy_spec  # noqa: PLC0415
@@ -344,15 +402,24 @@ def _verify(
     rubric = load_rubric(rubric_path)
     folder = submission or rubric_path.parent
     targets = policy_targets(results, folder)
-    if policy:
-        targets |= assign_policies([parse_policy_spec(text) for text in policy], rubric)
-    policies = (
-        _load_policies(
-            targets, rubric, base=folder, device=device, rename_map=_rename_map(rename_map), console=console
+    explicit = assign_policies([parse_policy_spec(text) for text in policy], rubric) if policy else {}
+    targets |= explicit
+    if seed is None:
+        seed = int(np.random.SeedSequence().entropy % 2**32)  # type: ignore[operator]
+    try:
+        policies = _load_policies(
+            targets,
+            rubric,
+            base=folder,
+            device=device,
+            rename_map=_rename_map(rename_map),
+            console=console,
+            untrusted=frozenset(targets) - frozenset(explicit),
         )
-        if sample > 0
-        else []
-    )
+    except BenchtopError:
+        static = verify(results, rubric, rubric_path, {}, sample=0)
+        print_verify(console, static, results, path, sample_seed=None, loaded=False)
+        raise
     report = verify(
         results,
         rubric,
@@ -363,7 +430,7 @@ def _verify(
         workers=workers,
         console=console,
     )
-    print_verify(console, report, results, path)
+    print_verify(console, report, results, path, sample_seed=seed if sample > 0 else None)
     if not report.verified:
         raise typer.Exit(1)
 
@@ -380,7 +447,7 @@ def _batch(
 ) -> None:
     from benchtop_grade.batch import SUMMARY_FILE, grade_batch  # noqa: PLC0415
     from benchtop_grade.documents import load_rubric  # noqa: PLC0415
-    from benchtop_grade.grading import find_rubric  # noqa: PLC0415
+    from benchtop_grade.grading import find_rubric, select_suites  # noqa: PLC0415
     from benchtop_lab.grade.present import print_batch  # noqa: PLC0415
 
     if policy:
@@ -392,7 +459,8 @@ def _batch(
         )
     rubric_path = find_rubric(project)
     rubric = load_rubric(rubric_path)
-    run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch"
+    _, official = select_suites(rubric, options.suites, options.episodes)
+    run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch{'' if official else '-practice'}"
 
     def started(name: str, index: int, total: int) -> None:
         console.print()

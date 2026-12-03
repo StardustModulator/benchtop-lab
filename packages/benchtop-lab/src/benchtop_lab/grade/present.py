@@ -41,10 +41,10 @@ __all__ = [
 GRADE_LOOK: Final = {
     "fail": ("error", "error", "Fail"),
     "pass": ("success", "success", "Pass"),
-    "merit": ("warning", "accent", "Merit"),
-    "distinction": ("warning", "accent", "Distinction"),
+    "merit": ("success", "accent", "Merit"),
+    "distinction": ("success", "accent", "Distinction"),
 }
-"""Grade level → (glyph key in `STATUS_GLYPHS`, style, word). Merit and Distinction share the `▲` glyph."""
+"""Grade level → (glyph key in `STATUS_GLYPHS`, style, word). An earned grade is `✓`; `▲` means a warning."""
 
 _ASCII: Final = str.maketrans(
     {
@@ -244,8 +244,30 @@ def print_results(console: Console, results: Results, path: Path, *, command: st
     console.print(f"[muted]Verify:[/muted]  {escape(command)}")
 
 
-def print_verify(console: Console, report: VerifyReport, results: Results, path: Path) -> None:
-    """Print what verification checked and found, ending with a verified / not verified verdict."""
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
+def print_verify(
+    console: Console,
+    report: VerifyReport,
+    results: Results,
+    path: Path,
+    *,
+    sample_seed: int | None,
+    loaded: bool = True,
+) -> None:
+    """Print what verification checked and found, ending with a verdict and the next step.
+
+    Args:
+        console: Where to print.
+        report: What verification found.
+        results: The verified results.
+        path: Their file.
+        sample_seed: Seed of the re-run sample, shown so the check can be repeated; `None` when none ran.
+        loaded: `False` when the policies could not be loaded: only the static findings are shown, and the
+            load error follows.
+    """
     look = _Look(console)
     when = results.created_at_utc.strftime("%Y-%m-%d %H:%M UTC")
     kind = "official" if results.official else "practice"
@@ -259,28 +281,41 @@ def print_verify(console: Console, report: VerifyReport, results: Results, path:
             else f"other platform: success only, up to {report.tolerance} may differ"
         )
         console.print(
-            f"Re-ran {len(report.checks)} episodes; {matched} match their record [muted]({rule})[/muted]."
+            f"Re-ran {_plural(len(report.checks), 'episode')} (sample seed {sample_seed}); {matched} match "
+            f"their record [muted]({rule})[/muted]."
         )
     elif report.stale:
         console.print("[muted]No episode was re-run: a task changed since this run.[/muted]")
+    elif loaded:
+        console.print("[muted]No episode was re-run (--sample 0): static checks only.[/muted]")
     for finding in report.findings:
         style, glyph = ("warning", "warning") if finding.kind == "stale" else ("error", "error")
         message = escape(look(finding.message.replace("`", "")))
         console.print(f"[{style}]{look.glyph(glyph)} {finding.kind}[/{style}] {message}", soft_wrap=True)
+    if not loaded:
+        return
     console.print()
     level = GRADE_LOOK[results.grade.level][2]
+    regrade = f"benchtop grade {results.project} --policy NAME=PATH --out <new folder>"
     if report.verified:
+        what = "stands" if report.checks else "is consistent (static checks only; no episode re-run)"
         console.print(
-            f"[success]{look.glyph('success')} Verified[/success]: the recorded grade {level} stands."
+            f"[success]{look.glyph('success')} Verified[/success]: the recorded grade {level} {what}."
         )
     elif report.stale:
         console.print(
-            f"[warning]{look.glyph('warning')} Stale[/warning]: regrade with this version of Benchtop Lab "
-            f"(benchtop grade {escape(results.project)} --policy ...)."
+            f"[warning]{look.glyph('warning')} Stale[/warning]: a task changed since this run, so the "
+            "grade must be redone with this version of Benchtop Lab."
         )
+        console.print(f"  [muted]Next:[/muted] {escape(regrade)}")
     else:
         console.print(
-            f"[error]{look.glyph('error')} Not verified[/error]: {len(report.findings)} problem(s) above."
+            f"[error]{look.glyph('error')} Not verified[/error]: "
+            f"{_plural(len(report.findings), 'problem')} above."
+        )
+        console.print(
+            "  [muted]Next:[/muted] if the rubric, salt or checkpoint changed on purpose, regrade: "
+            f"{escape(regrade)}; otherwise treat this results.json as unreliable."
         )
 
 

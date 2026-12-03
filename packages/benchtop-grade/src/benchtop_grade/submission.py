@@ -107,11 +107,14 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
     """
     answers: dict[str, list[str]] = {}
     current: list[str] | None = None
-    fenced = False
+    fence: str | None = None
     for line in text.splitlines():
-        if _FENCE.match(line):
-            fenced = not fenced
-        heading = None if fenced else _HEADING.match(line)
+        if marker := _FENCE.match(line):
+            if fence is None:
+                fence = marker[1]
+            elif marker[1] == fence:
+                fence = None
+        heading = None if fence is not None or marker else _HEADING.match(line)
         if heading is None:
             if current is not None:
                 current.append(line)
@@ -148,7 +151,11 @@ def read_checks(path: Path) -> dict[str, float]:
             f"{path} is not valid JSON: {error}.", cause="The file was edited by hand or cut off.", fix=fix
         ) from error
     if not isinstance(data, dict):
-        raise BenchtopError(f"{path} holds a {type(data).__name__}, not an object.", cause="", fix=fix)
+        raise BenchtopError(
+            f"{path} holds a {type(data).__name__}, not an object.",
+            cause="checks.json maps each check id to its measured number.",
+            fix=fix,
+        )
     values: dict[str, float] = {}
     for key, value in data.items():
         if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):

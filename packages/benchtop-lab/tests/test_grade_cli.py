@@ -68,7 +68,7 @@ def test_grade_prints_suites_criteria_and_the_grade(project: Path, tmp_path: Pat
     assert re.search(r"policy\s+nominal\s+2/2\s+1\.00\s+\[0\.34, 1\.00\]", out)
     assert "✓ met" in out
     assert "`" not in out
-    assert "Grade: ▲ Merit" in out
+    assert "Grade: ✓ Merit" in out
     assert "practice" not in out
     path = tmp_path / "outputs" / "benchtop" / "grade" / "p0_cli" / "results.json"
     assert f"Verify:  benchtop grade p0 --verify {path.relative_to(tmp_path)}" in out
@@ -78,8 +78,16 @@ def test_grade_prints_suites_criteria_and_the_grade(project: Path, tmp_path: Pat
 
     verified = _run("grade", "--verify", str(path), "--sample", "1", "--workers", "1")
     assert verified.exit_code == 0, verified.output
-    assert "Re-ran 2 episodes; 2 match their record" in verified.output
+    assert re.search(r"Re-ran 2 episodes \(sample seed \d+\); 2 match their record", verified.output)
     assert "✓ Verified: the recorded grade Merit stands." in verified.output
+
+
+def test_practice_runs_default_to_their_own_folder(project: Path, tmp_path: Path) -> None:
+    result = _run("grade", "p0", "-p", "expert", "--episodes", "1", "--no-videos", "--workers", "1")
+    assert result.exit_code == 0, result.output
+    folder = tmp_path / "outputs" / "benchtop" / "grade"
+    assert (folder / "p0_cli-practice" / "results.json").is_file()
+    assert not (folder / "p0_cli").exists()
 
 
 def test_practice_run_is_marked_and_kept_apart(project: Path, tmp_path: Path) -> None:
@@ -121,6 +129,14 @@ def test_comparison_of_two_named_policies(project: Path, tmp_path: Path) -> None
         (("grade", "p0", "-p", "expert", "--suites", "hard"), "has no suite 'hard'", 1),
         (("grade", "p0", "-p", "expert", "--rename-map", "[1]"), "--rename-map is not a JSON object", 1),
         (("grade", "p0", "--batch", "subs", "-p", "expert"), "--batch does not take --policy", 2),
+        (("grade", "--verify", "r.json", "--episodes", "3"), "--episodes does nothing with --verify", 2),
+        (
+            ("grade", "p0", "--batch", "subs", "--submission", "x"),
+            "--submission does nothing with --batch",
+            2,
+        ),
+        (("grade", "p0", "-p", "expert", "--sample", "2"), "--sample does nothing without --verify", 2),
+        (("grade", "--verify", "r.json", "--batch", "subs"), "--verify and --batch cannot be combined", 2),
     ],
 )
 def test_errors_say_what_happened_and_what_to_do(
@@ -152,7 +168,8 @@ def test_verify_fails_on_a_stale_task(project: Path, tmp_path: Path, monkeypatch
     assert result.exit_code == 1
     assert "▲ stale `reach`" not in result.output
     assert "▲ stale reach ran at task_version 1; this install has 2" in result.output
-    assert "▲ Stale: regrade" in result.output
+    assert "▲ Stale: a task changed since this run" in result.output
+    assert "Next: benchtop grade p0_cli --policy NAME=PATH" in result.output
 
 
 def test_batch_grades_each_submission_and_refuses_unsafe_ones(
@@ -177,7 +194,7 @@ def test_batch_grades_each_submission_and_refuses_unsafe_ones(
     result = _run("grade", "p0", "--batch", str(subs), "--out", str(out), "--no-videos", "--workers", "1")
     assert result.exit_code == 1, result.output  # two submissions could not be graded
     assert "1/3 ada" in result.output
-    assert re.search(r"ada\s+▲ Merit", result.output)
+    assert re.search(r"ada\s+✓ Merit", result.output)
     assert "bob has no checkpoint at policy/" in result.output
     assert "eve contains files batch grading refuses: policy/model.pt" in result.output
     assert seen == [{"target": str(subs / "ada" / "policy"), "base": subs / "ada", "device": "cpu",
@@ -202,3 +219,38 @@ def test_grade_is_listed_in_the_help() -> None:
     help_text = CliRunner().invoke(app, ["grade", "--help"], env={"COLUMNS": "200"}).output
     for option in ("--policy", "--suites", "--episodes", "--verify", "--batch", "--submission", "--out"):
         assert option in help_text
+
+
+def test_ascii_terminals_get_plain_stand_ins() -> None:
+    import io
+
+    from rich.console import Console
+
+    from benchtop_lab.grade.present import _Look
+
+    class AsciiStream(io.StringIO):
+        encoding = "ascii"
+
+    look = _Look(Console(file=AsciiStream()))
+    assert look("✓ met · ✕ not met ▲ 0.44 ≥ 0.40 ≤ − →") == "+ met | x not met ^ 0.44 >= 0.40 <= - ->"
+    assert look.signed(-0.25) == "-0.25"
+
+    class Utf8Stream(io.StringIO):
+        encoding = "utf-8"
+
+    assert _Look(Console(file=Utf8Stream())).signed(-0.25) == "\N{MINUS SIGN}0.25"
+
+
+def test_verify_runs_code_named_in_results_only_when_asked(project: Path, tmp_path: Path) -> None:
+    code = "benchtop_grade.adapters:hold_position"
+    assert _run("grade", "p0", "-p", code, "--no-videos", "--workers", "1").exit_code == 0
+    path = str(tmp_path / "outputs/benchtop/grade/p0_cli/results.json")
+    refused = _run("grade", "p0", "--verify", path)
+    assert refused.exit_code == 1
+    assert "Verifying" in refused.output  # the static checks are still shown
+    assert "is Python code (benchtop_grade.adapters:hold_position)" in refused.output
+    allowed = _run(
+        "grade", "p0", "--verify", path, "-p", code, "--sample", "1", "--sample-seed", "7", "--workers", "1"
+    )
+    assert allowed.exit_code == 0, allowed.output
+    assert "(sample seed 7)" in allowed.output

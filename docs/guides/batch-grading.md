@@ -20,8 +20,11 @@ down in layers:
   `policies/<name>/` when the rubric grades several named policies), which must hold a LeRobot
   `pretrained_model/` (`config.json`, `model.safetensors`, processor files). A submission that contains any
   file only `pickle` can load (`.pt`, `.pth`, `.bin`, `.pkl`, `.pickle`, `.ckpt`, `.joblib`, `.dill`) is
-  refused, as is one with a symbolic link that leaves its folder. Python policies (`module:object`) and Hub
-  downloads are not accepted in batch mode.
+  refused, as is one that is, or contains, a symbolic link out of its folder. Processor files may only name
+  LeRobot's registered steps: a step given by Python class path (which LeRobot would import and call) is
+  refused. Python policies (`module:object`) and Hub downloads are not accepted in batch mode.
+- **These checks narrow the risk; the container is the boundary.** Loading a model still runs PyTorch and
+  LeRobot code on student-controlled data, so run batches inside the grader container.
 - **Read-only submissions.** The grader never writes into the submissions folder; outputs go to `--out`, which
   must be outside it.
 - **The container** adds no network, a read-only root file system, no Linux capabilities and an unprivileged
@@ -73,7 +76,8 @@ What each flag does:
 | `--user "$(id -u):$(id -g)"` | Results in `grades/` belong to you, not to root |
 | `--pids-limit 512` | A runaway submission cannot fork without bound |
 
-Episodes render with OSMesa (software OpenGL), so no GPU or display is needed. Add `--no-videos` to skip the
+Episodes render with OSMesa (software OpenGL), so no GPU or display is needed, and image checkpoints load
+without fetching torchvision's ImageNet weights (the checkpoint's own weights replace them anyway). Add `--no-videos` to skip the
 failure videos and finish faster, `--episodes 20` for a quick practice pass, and `--workers N` to set the
 processes per suite (the default uses every processor but one).
 
@@ -82,7 +86,7 @@ The output lists each submission and its grade, and ends with the summary:
 ```text
 Submissions
 Submission   Grade          Note
-ada          ▲ Merit
+ada          ✓ Merit
 bob          ✕ not graded   Submission bob has no checkpoint at policy/. Put the folder lerobot-train
                             writes (pretrained_model/) at policy/.
 eve          ✕ not graded   Submission eve contains files batch grading refuses: policy/model.pt. Submit
@@ -104,11 +108,15 @@ grades/
 ```
 
 Rerunning the same command after an interruption resumes each submission where it stopped. To check a single
-result later, verify it against the same submission folder:
+result later, verify it against the same submission folder, inside the container too:
 
 ```bash
-benchtop grade p3_first_policy --verify grades/ada/results.json --submission submissions/ada
+docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --user "$(id -u):$(id -g)" \
+  -v "$PWD/submissions:/submissions:ro" -v "$PWD/grades:/grades:ro" \
+  benchtop-grader p3_first_policy --verify /grades/ada/results.json --submission /submissions/ada
 ```
+
+Verification never runs Python code or downloads a model because a results file names it.
 
 Batch grading guards against *accidents and casual tampering*. The exam seeds come from the project's exam salt,
 which is public in an open-source course; set a private `exam_salt` in your copy of the rubric if students

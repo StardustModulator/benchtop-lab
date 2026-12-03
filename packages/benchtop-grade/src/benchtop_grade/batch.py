@@ -7,12 +7,13 @@ checkpoint in `policy/` (or `policies/<name>/` when the rubric names several pol
 `reflections.md` and `checks.json` the rubric asks for. Each is graded on its own into `OUT/<folder name>/`,
 and `OUT/grades.csv` lists every grade.
 
-Submissions are untrusted, so batch grading only loads what cannot run code: LeRobot checkpoints, whose
-weights are safetensors. A submission that contains a file only `pickle` can load (`.pt`, `.pth`, `.bin`,
-`.pkl`, ...), a symbolic link that leaves its folder, or a `module:object` policy is refused, and nothing is
-downloaded. The grader never writes inside `SUBMISSIONS`, so it can be mounted read-only. The Docker image
-(`docker/grader/Dockerfile`) adds the rest of the isolation: no network and a read-only root file system.
-One submission's failure is recorded in its row and the batch goes on.
+Submissions are untrusted, so batch grading narrows what it loads to LeRobot checkpoints, whose weights are
+safetensors and whose processor files may only name LeRobot's registered steps. A submission that contains a
+file only `pickle` can load (`.pt`, `.pth`, `.bin`, `.pkl`, ...), a symbolic link that leaves its folder, or a
+`module:object` policy is refused, and nothing is downloaded. The grader never writes inside `SUBMISSIONS`, so
+it can be mounted read-only. Loading a model still runs PyTorch and LeRobot on student data, so the Docker
+image (`docker/grader/Dockerfile`) is the real boundary: no network and a read-only root file system. One
+submission's failure is recorded in its row and the batch goes on.
 """
 
 from __future__ import annotations
@@ -69,6 +70,8 @@ class BatchEntry:
 def find_submissions(folder: Path) -> list[Path]:
     """The submission folders in `folder`, sorted by name; hidden folders are skipped.
 
+    A symbolic link to a folder is listed too, so its row in `grades.csv` says it was refused.
+
     Raises:
         BenchtopError: If `folder` is not a folder or holds no submission.
     """
@@ -78,9 +81,7 @@ def find_submissions(folder: Path) -> list[Path]:
             cause="Batch grading reads one submission folder per student from it.",
             fix="Pass the folder that holds the submissions, for example --batch submissions/.",
         )
-    found = sorted(
-        p for p in folder.iterdir() if p.is_dir() and not p.is_symlink() and not p.name.startswith(".")
-    )
+    found = sorted(p for p in folder.iterdir() if p.is_dir() and not p.name.startswith("."))
     if not found:
         raise BenchtopError(
             f"{folder} holds no submission folders.",
@@ -119,6 +120,12 @@ def _is_checkpoint(path: Path) -> bool:
 
 
 def _refuse_unsafe(folder: Path) -> None:
+    if folder.is_symlink():
+        raise BenchtopError(
+            f"Submission {folder.name} is a symbolic link, which batch grading refuses.",
+            cause="A link can point at files outside the submissions folder.",
+            fix="Copy the submission into the folder instead of linking it.",
+        )
     if found := find_pickles(folder):
         shown = ", ".join(path.as_posix() for path in found[:5])
         more = f" and {len(found) - 5} more" if len(found) > 5 else ""  # noqa: PLR2004
@@ -211,9 +218,20 @@ def grade_batch(
             )
         except BenchtopError as error:
             entry = BatchEntry(folder.name, error=f"{error.what} {error.fix}")
+        except Exception as error:  # noqa: BLE001  (one submission's failure must not stop the batch)
+            message = f"{type(error).__name__}: {error}".strip()
+            fix = (
+                f"Grade it alone to see the full error: benchtop grade {rubric.project} --submission {folder}"
+            )
+            entry = BatchEntry(folder.name, error=f"{message} {fix}")
         entries.append(entry)
         write_summary(entries, out)
     return entries
+
+
+def _cell(value: str) -> str:
+    """Keep a spreadsheet from reading a submission's name or error as a formula."""
+    return f"'{value}" if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
 def write_summary(entries: list[BatchEntry], out: Path) -> Path:
@@ -230,5 +248,6 @@ def write_summary(entries: list[BatchEntry], out: Path) -> Path:
         for entry in entries:
             official = "" if entry.official is None else ("yes" if entry.official else "no (practice)")
             results = entry.results.relative_to(out).as_posix() if entry.results is not None else ""
-            writer.writerow([entry.name, entry.level or "not graded", official, results, entry.error or ""])
+            row = [entry.name, entry.level or "not graded", official, results, entry.error or ""]
+            writer.writerow([_cell(value) for value in row])
     return path

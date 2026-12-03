@@ -330,3 +330,75 @@ def test_find_submissions_and_the_summary(tmp_path: Path) -> None:
         "a,pass,no (practice),a/results.json,",
         "b,not graded,,,broken",
     ]
+
+
+def test_resume_files_start_over_when_the_task_version_or_filming_changes(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from types import SimpleNamespace
+
+    from benchtop_grade.grading import checkpoint_path
+
+    rubric = load_rubric(project / "rubric.yaml")
+    policy = _policies(project)[0]
+    config = env_config_for(rubric)
+
+    def path(*, videos: bool = False) -> Path:
+        suite = rubric.suites[0]
+        return checkpoint_path(
+            tmp_path, policy, suite, task="reach", salt=rubric.salt, config=config, videos=videos
+        )
+
+    first = path()
+    assert first == path()
+    assert first.parent == tmp_path / "episodes" / "expert"
+    assert path(videos=True) != first
+    monkeypatch.setattr("benchtop_grade.grading.make_task", lambda task: SimpleNamespace(task_version=2))
+    assert path() != first
+
+
+def test_verify_notices_a_criterion_removed_from_the_file(project: Path, tmp_path: Path) -> None:
+    path, rubric_path = _grade(project, tmp_path / "run")
+    results, rubric = load_results(path), load_rubric(rubric_path)
+    trimmed = results.grade.criteria[:-1]  # drop the Merit reflection; the rest still earns Merit
+    edited = results.model_copy(update={"grade": Grade(level="merit", criteria=trimmed)})
+    messages = [f.message for f in static_findings(edited, rubric, rubric_path)]
+    assert messages == [
+        "results.json lists 2 criteria that are not the rubric's 3 (a criterion was added, removed or edited)"
+    ]
+
+
+def test_one_broken_submission_does_not_stop_the_batch(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import os
+
+    from benchtop_grade.batch import grade_batch
+
+    rubric = load_rubric(project / "rubric.yaml")
+    subs = tmp_path / "subs"
+    for name in ("ada", "bob"):
+        for policy in ("expert", "still"):
+            (subs / name / "policies" / policy).mkdir(parents=True)
+            (subs / name / "policies" / policy / "config.json").write_text("{}")
+    if os.name != "nt":
+        (subs / "zed").symlink_to(subs / "ada", target_is_directory=True)
+
+    def explode(*args: object, **kwargs: object) -> GradedPolicy:
+        raise RuntimeError("safetensors header is corrupt")
+
+    monkeypatch.setattr("benchtop_grade.batch.load_policy", explode)
+    entries = grade_batch(rubric, project / "rubric.yaml", subs, tmp_path / "out", options=FAST)
+    assert [e.name for e in entries][:2] == ["ada", "bob"]
+    assert entries[0].error is not None
+    assert entries[0].error.startswith("RuntimeError: safetensors header is corrupt Grade it alone")
+    if os.name != "nt":
+        assert entries[2].error is not None
+        assert "is a symbolic link" in entries[2].error
+
+
+def test_summary_cells_cannot_become_spreadsheet_formulas(tmp_path: Path) -> None:
+    from benchtop_grade.batch import BatchEntry, write_summary
+
+    text = write_summary([BatchEntry("=cmd()", error="-1 +2")], tmp_path).read_text()
+    assert text.splitlines()[1] == "'=cmd(),not graded,,,'-1 +2"

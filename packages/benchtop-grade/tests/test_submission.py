@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -216,3 +217,27 @@ def test_a_checkpoint_with_pickled_files_is_refused(tmp_path: Path) -> None:
     (folder / "pytorch_model.bin").write_bytes(b"x")
     with pytest.raises(BenchtopError, match=r"only pickle can load: pytorch_model\.bin"):
         load_policy("policy", str(tmp_path), _rubric(), base=tmp_path)
+
+
+def test_untrusted_checkpoints_may_not_name_processor_steps_by_class(tmp_path: Path) -> None:
+    from benchtop_grade.policy_spec import processor_code
+
+    folder = tmp_path / "pretrained_model"
+    folder.mkdir()
+    (folder / "config.json").write_text("{}")
+    registered = {
+        "name": "policy_preprocessor",
+        "steps": [{"registry_name": "normalizer_processor", "config": {}}],
+    }
+    (folder / "policy_preprocessor.json").write_text(json.dumps(registered))
+    (folder / "notes.json").write_text("[1, 2]")
+    (folder / "broken.json").write_text("{")
+    assert processor_code(folder) == []
+    smuggled = {"steps": [{"class": "subprocess.Popen", "config": {"args": ["true"]}}, "odd"]}
+    (folder / "policy_postprocessor.json").write_text(json.dumps(smuggled))
+    assert processor_code(folder) == [
+        "policy_postprocessor.json: subprocess.Popen",
+        "policy_postprocessor.json: step 1",
+    ]
+    with pytest.raises(BenchtopError, match=r"processor steps by Python class: policy_postprocessor\.json"):
+        load_policy("policy", str(folder), _rubric(), base=tmp_path, allow_code=False)
