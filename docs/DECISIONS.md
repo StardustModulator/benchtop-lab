@@ -1369,3 +1369,47 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   provisional until real datasets exist (PROGRESS ideas: "Doctor thresholds on real data"). D11's gap warnings
   need a declared area, so on simulated datasets they wait for S35 to pass the task's workspace. Clean
   synthetic datasets still score 100 (D11 skipped without positions).
+
+## ADR-041 · `benchtop data check`: a CI gate with three exit statuses, and broken datasets as fixtures
+- Status: Accepted — 2026-12-03 (S35)
+- Context: PLAN §8 asks for a doctor that works on a local folder or a Hub id, with "JSON for CI, and a
+  Markdown report"; ADR-019 asks that broken-dataset fixtures "each trigger exactly their intended finding";
+  P2 (planted problems) and P7 (the clinic's cases) need the same broken datasets. Three questions were open:
+  what fails a CI run, where the fixtures live and how far they can go on disk, and where a simulated
+  dataset's coverage area (D11) comes from, since `benchtop_data` may not import the simulator (ADR-040).
+- Decision:
+  - **Exit statuses**: 0 passes, 1 fails the gate, 2 could not check (missing or unreadable dataset, bad
+    option or settings file), matching `benchtop doctor` and `benchtop report`. The gate is `--fail-on error`
+    by default (a dataset with an error is never "mostly fine", ADR-019), `warning` or `never`, plus an
+    optional `--min-score`. `--json` and `--markdown` print only the report on standard output (the summary
+    goes to standard error), so CI can pipe it; `--out DIR` saves `doctor-report.json` and
+    `doctor-report.md`. Thresholds come from `--config` (a `DoctorConfig` JSON file).
+  - **Markdown** is a pure function of the report (`benchtop_data.markdown.render_markdown`): summary table,
+    one row per check with the points of the 100 it cost, skipped checks with reasons, each finding with its
+    severity in words, episodes, evidence, fix and link. The report's `plots` are rendered when present; no
+    check attaches figures yet (PROGRESS ideas), so the score breakdown is the table.
+  - **Fixtures**: `benchtop_data.broken` builds a clean synthetic dataset (success labels and statistics
+    always; object positions, filmed frames or a calibration reference when a problem needs them) and plants
+    eighteen named problems, one or more per check D1–D17, each into its own seeded episodes. The contract
+    tested for every problem (and over eight more seeds and 30 random triples in the slow suite): only the
+    intended check reports anything, at the intended severity, naming exactly the planted episodes (all of
+    them for a habit, none for a dataset-wide problem). Combinations that would break that contract are
+    refused with the reason (two problems for one check; `renamed-joints` or `wrong-fps` with others; a
+    habit with a problem that cuts or pads episodes; `mixed-strategies` with a camera problem). Problems are
+    planted in a fixed order (what the arm did, then which frames were kept, then the metadata) so they
+    compose.
+  - **On disk**: `benchtop_data.writer.write_dataset` writes through `compat.DatasetRecorder` (LeRobot's own
+    writer), then sets `meta/info.json`'s fps and `meta/stats.json`'s statistics to the in-memory values
+    (what `wrong-fps` and `stale-stats` change). The coverage area and calibration reference go to
+    `meta/benchtop/annotations.json` and `meta/benchtop/calibration-reference.json`, and the CLI prints the
+    exact `check` command that passes them; the doctor does not discover them by itself (ADR-021's
+    annotations stay an explicit input). Camera problems and dropped frames are memory-only: the writer stores
+    no video and LeRobot re-stamps frames. `benchtop data broken PROBLEM… --out DIR` exposes it.
+  - **Simulated coverage**: `benchtop data check` reads `meta/benchtop/recording.json`; for a recording in a
+    task's `in_distribution` region it passes that sector as D11's area (in `benchtop_lab`, which may import
+    `benchtop_sim`), unless `--config` or the annotations name one, and says so. Other regions (the
+    extrapolation ring) get a note and no area.
+- Consequences: the fixtures double as the doctor's regression suite: a change to a check's thresholds that
+  makes a fixture fire elsewhere fails the tests. Filmed fixtures sweep the arm 25° (the plain pick moves too
+  little per frame for D15 to tell a stalled camera), which is why they cannot carry `mixed-strategies`.
+  P2 and P7 build on `broken_dataset` and `write_dataset` rather than on their own corruptions.

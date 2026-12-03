@@ -66,7 +66,7 @@ def test_a_wrong_frame_rate_is_written_to_the_metadata(tmp_path: Path) -> None:
     built = broken_dataset("wrong-fps", n_episodes=EPISODES)
     written = write_dataset(built.dataset, tmp_path / "fps")
     info = json.loads((written.root / "meta" / "info.json").read_text())
-    assert info["fps"] == 15
+    assert info["fps"] == 60
     report = _check(written)
     assert {f.check_id for f in report.findings} == {"D2"}
     assert report.has_errors

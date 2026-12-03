@@ -201,9 +201,7 @@ def _skipped(report: DoctorReport, console: Console, look: _Look) -> None:
     console.print(Text("Skipped (left out of the score)", style="accent"))
     for check in skipped:
         reason = look.text(check.skipped_reason or "")
-        console.print(
-            Padding(Text(f"{check.check_id}: {reason}", style="muted"), (0, 0, 0, 2)), soft_wrap=True
-        )
+        console.print(Padding(Text(f"{check.check_id}: {reason}", style="muted"), (0, 0, 0, 2), expand=False))
     console.print()
 
 
@@ -215,7 +213,7 @@ def _findings(report: DoctorReport, console: Console, look: _Look) -> None:
         head = look.severity(finding)
         head.append(f"  {finding.check_id} \N{MIDDLE DOT} " if look.unicode else f"  {finding.check_id} - ")
         head.append(look.text(finding.title), style="bold")
-        console.print(Padding(head, (0, 0, 0, 2), expand=False), soft_wrap=True)
+        console.print(Padding(head, (0, 0, 0, 2), expand=False))
         if finding.episodes:
             shown = ", ".join(str(k) for k in finding.episodes)
             word = "Episode" if len(finding.episodes) == 1 else "Episodes"

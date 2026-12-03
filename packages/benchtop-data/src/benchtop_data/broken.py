@@ -190,7 +190,7 @@ def _renamed_joints(draft: _Draft, _: tuple[int, ...]) -> None:
 
 
 def _wrong_fps(draft: _Draft, _: tuple[int, ...]) -> None:
-    draft.dataset = replace(draft.dataset, fps=draft.dataset.fps / 2)
+    draft.dataset = replace(draft.dataset, fps=draft.dataset.fps * 2)
 
 
 def _dropped_frames(draft: _Draft, positions: tuple[int, ...]) -> None:
@@ -363,7 +363,7 @@ PROBLEMS: Final[Mapping[str, Problem]] = MappingProxyType(
                 _renamed_joints,
             ),
             _problem(
-                "wrong-fps", "D2", _E, "meta/info.json says 15 fps; the frames are 30 fps apart.", _wrong_fps
+                "wrong-fps", "D2", _E, "meta/info.json says 60 fps; the frames are 30 fps apart.", _wrong_fps
             ),
             _problem(
                 "dropped-frames",
