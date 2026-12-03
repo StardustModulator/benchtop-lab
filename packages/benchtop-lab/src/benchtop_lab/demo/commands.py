@@ -12,7 +12,7 @@ import json
 import shlex
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, NoReturn
+from typing import TYPE_CHECKING, Annotated, NoReturn, Protocol
 
 import typer
 from rich.markup import escape
@@ -25,7 +25,7 @@ if TYPE_CHECKING:
     from benchtop_lab.demo.record import DemoResult, DemoSettings
     from benchtop_sim.demo import EpisodeSummary
 
-__all__ = ["demo", "train_command"]
+__all__ = ["RecordedDataset", "demo", "train_command"]
 
 MIN_SIDE = 32
 """Smallest camera side: LeRobot's AV1 encoder crashes on tiny frames (24 px does, 32 px works)."""
@@ -50,8 +50,22 @@ def _fail(what: str, *, cause: str = "", fix: str = "", code: int = 1) -> NoRetu
     raise typer.Exit(code)
 
 
-def train_command(result: DemoResult) -> str:
-    """A `lerobot-train` command line (ACT on the CPU) for the recorded dataset."""
+class RecordedDataset(Protocol):
+    """A recorded dataset: its folder and `repo_id` (a `DemoResult` or a `TeleopResult`)."""
+
+    @property
+    def root(self) -> Path:
+        """The dataset folder."""
+        ...
+
+    @property
+    def repo_id(self) -> str:
+        """The dataset's LeRobot `repo_id`."""
+        ...
+
+
+def train_command(result: RecordedDataset) -> str:
+    """A `lerobot-train` command line (ACT on the CPU) for a recorded dataset."""
     return shlex.join(
         [
             "lerobot-train",
