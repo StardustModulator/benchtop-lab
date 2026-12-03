@@ -203,6 +203,7 @@ nav:
       - Command line: reference/cli.md
       - File formats: reference/schemas/index.md
       - Dataset doctor checks: reference/dataset-doctor.md
+      - Reference datasets: reference/reference-datasets.md
       - Tasks:
           - reference/tasks/index.md
           - reach: reference/tasks/reach.md
