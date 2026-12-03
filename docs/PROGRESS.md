@@ -298,6 +298,8 @@ Template for each entry (newest first):
 - Tests: on main `98af8af` + S30: default 4820/4820 passed (coverage 96.85%), render 40/40, slow 365/365 (30.5 min
   locally; the cross-check's shared `lerobot-eval` setup is the slowest item at ~128 s, the rollout test ~7 s per
   region); ruff, mypy (390 files), import-linter (4 contracts kept) and `mkdocs build --strict` clean.
+  Fourth run: default 4822/4822 on `c9ce3ec` (96.85%), the CI config tests 89/89 after the review fixes;
+  CI on PR #43 green with the slow suite sharded (run 47173013085: 300 sim + 30 packages + 35 tests/).
 - Review: one S30 + M4 pass, CHANGES REQUIRED (5 Must fix): the default suite was red (launch drafts missing
   from the nav check), and the release notes, guide and drafts claimed agreement for any checkpoint and suite;
   now limited to deterministic policies on unperturbed `train`/`val` suites, with the observation-path test
