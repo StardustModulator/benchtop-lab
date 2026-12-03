@@ -1131,27 +1131,42 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      and nothing resolves outside the folder.
   5. **Official and practice runs.** A run is official only when it runs every rubric suite at the rubric's
      episode counts; `--suites` or `--episodes` make it practice (`Results.official = false`, labelled in the
-     output), with the grade those episodes would earn.
+     output), with the grade those episodes would earn, in its own default run folder
+     (`<project>-practice/`) so it never overwrites the official `results.json`.
   6. **Run folder and resume.** `outputs/benchtop/grade/<project>/` by default: `results.json`,
      `episodes/<policy>/<suite>-<key>.jsonl` and `artifacts/videos/<policy>/...` (S27's `VideoPlan`). The
      key hashes the policy identity (checkpoint files, replay bytes, callable source file, or simulator
-     version for an expert), the salt, the suite and the camera settings, so a retrained checkpoint or a
-     practice run never resumes another run's episodes. `seed_list_sha256` is the SHA-256 of compact JSON
+     version for an expert) and device, the task's `task_version` and the simulator version, the salt, the
+     suite, the camera settings and whether episodes are filmed, so a retrained checkpoint, a changed task or
+     a practice run never resumes another run's episodes. `seed_list_sha256` is the SHA-256 of compact JSON
      `{suite_id: [seeds in record order]}` with sorted keys. Environment options come from the rubric
      (cameras from `policy_inputs`, `image_size`, `environment_state`).
   7. **Verification.** Static checks (task versions, rubric SHA-256, salt, each suite's seeds against the
-     salt, `seed_list_sha256`, checkpoint weights, every metric criterion re-evaluated) then a re-run of
-     `--sample` seeds per suite (default 5, drawn with `numpy.random.default_rng(--sample-seed)`) through the
-     new keyword-only `SuiteRunner.run(seeds=...)`. Same platform (OS, architecture, MuJoCo version): every
+     salt, `seed_list_sha256`, checkpoint weights, the criterion list against the rubric when the rubric is
+     unchanged, every metric criterion re-evaluated) then a re-run of `--sample` seeds per suite (default 5,
+     drawn with `numpy.random.default_rng(seed)`; the seed is fresh and printed unless `--sample-seed` gives
+     it, so a student cannot predict which episodes are re-run) through the new keyword-only
+     `SuiteRunner.run(seeds=...)`; suites whose recorded seeds are not the salt's are reported, not re-run.
+     Policies are reloaded from the refs in the file, but a ref is never run as Python code or downloaded
+     from the Hub unless the same policy is passed again with `--policy`. Same platform (OS, architecture, MuJoCo version): every
      re-run must match success, steps, furthest stage and failure category exactly. Other platforms: success
      only, with up to `max(1, round(0.1 × re-runs))` flips tolerated.
   8. **Batch flow.** Each submission is graded from `policy/` (or `policies/<name>/`), which must be a LeRobot
      checkpoint; submissions holding any pickle-format file (`.pt .pth .bin .pkl .pickle .ckpt .joblib
-     .dill`) or a symbolic link out of the folder are refused, `module:object` and Hub ids are not accepted,
-     and outputs may not be inside the submissions folder. One failure is recorded in `grades.csv` and the
-     batch continues. `docker/grader/Dockerfile` (python:3.12-slim-bookworm, uv 0.13.10, `uv sync --frozen
+     .dill`), a symbolic link out of the folder, or processor files naming a step by Python `class` (LeRobot
+     imports and calls it) are refused; a submission folder that is itself a link is refused in its row;
+     `module:object` and Hub ids are not accepted; outputs may not be inside the submissions folder. Any
+     failure of one submission (not only Benchtop errors) is recorded in `grades.csv` and the batch
+     continues; CSV cells that a spreadsheet would read as a formula are quoted. These checks narrow the risk;
+     the container is the boundary, because loading a model still runs PyTorch and LeRobot on student data. `docker/grader/Dockerfile` (python:3.12-slim-bookworm, uv 0.13.10, `uv sync --frozen
      --no-dev --all-packages --extra cpu`, OSMesa, non-root, `HF_HUB_OFFLINE=1`) runs it with
      `--network none --read-only --cap-drop ALL` and read-only submissions.
+  9. **Offline image checkpoints.** `benchtop_core.compat.load_policy` clears
+     `config.pretrained_backbone_weights` before loading (ACT, Diffusion and VQ-BeT otherwise fetch
+     torchvision's ImageNet weights, which the checkpoint's own weights then replace), so a checkpoint loads
+     with no network and no torch hub cache. The loaded model is unchanged.
+  10. **Console.** An earned grade is `✓ Pass` / `✓ Merit` / `✓ Distinction` (Merit and Distinction in the
+     accent style), `✕ Fail` in the error style; `▲` is kept for warnings (practice run, stale, no videos).
 - Consequences: S29's report reads `Results.official`, `Grade.criteria[*].detail` (plain sentences with
   Markdown code spans) and the run-folder layout; reflection answers are read with
   `benchtop_grade.submission.parse_reflections` (results do not store them). Projects (S41+) may set

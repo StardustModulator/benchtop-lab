@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S28 · `benchtop grade` CLI**, **S29 · Report cards**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 28 / 70 (S01–S19, S21, S23–S27, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 40.0% |
-| Estimated sessions remaining | 42 |
-| Estimated build time remaining | ~9 five-hour usage windows (42 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.75 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S27 merge (PR #36), rebase-merged by `land-pr.sh` once CI is green; before it S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 29 / 70 (S01–S19, S21, S23–S28, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 41.4% |
+| Estimated sessions remaining | 41 |
+| Estimated build time remaining | ~9 five-hour usage windows (41 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.75 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S28 merge (`benchtop grade`), rebase-merged by `land-pr.sh` once CI is green; before it S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 4/6 | in progress |
-| M4 Grader | S23–S30 | 5/8 | in progress |
+| M4 Grader | S23–S30 | 6/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -49,6 +49,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Grading follow-ups (S28, ADR-036).** (1) Build `docker/grader/Dockerfile` in a CI job (an owner choice:
+  it adds a few minutes and pulls the base image) and pin the base image by digest. (2) Store reflection answers
+  and check values in `results.json` (a results-schema field, so a version bump) so a shared results file is
+  self-contained for S29's report. (3) `--verify` for practice runs of a subset could re-run only the suites the
+  rubric still has. (4) A `--json` summary for `benchtop grade` for LMS integrations.
 - **Taxonomy follow-ups (S27, ADR-035).** (1) Expose each step's `TaskStatus.failure_flags` and a `grasped`
   flag in `info` (a `benchtop_sim` change, with a `task_version` note), so "not released" for tasks without a
   release stage and a grasp lost on the table no longer have to be inferred from the gripper aperture and the
@@ -221,6 +226,52 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S28 · Grading and `benchtop grade` — DONE
+- Date (IST): 2026-12-03 06:19– (lane 3, Claude Code)
+- Branch / PR: `session/S28-grade-cli` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Done:
+  - **Criterion evaluation (ADR-036, `benchtop_grade.scoring`, pure).** Metric criteria on recomputed Wilson
+    bounds (never stored fields, ADR-017), with `suites` + `aggregate` and `group_by` instruction/route;
+    `wrong_object_rate`, `collision_rate`, `drop_rate` as fractions of episodes, `route_share` per route among
+    successes. Artifact (content-checked files and datasets, comparison artifacts from the run), reflection
+    (word counts) and check criteria. Unmeasurable criteria are not met, with a reason. Newcombe comparisons
+    for every pair of graded policies on shared suites. Cumulative grade via `achieved_level`.
+  - **Hand-ins (`benchtop_grade.submission`).** `reflections.md` (`## <id>` sections), `checks.json`
+    (finite numbers), artifacts judged by their first bytes and kept inside the submission folder;
+    `find_pickles` for the batch flow.
+  - **Grading runs (`benchtop_grade.grading`, `policy_spec`).** `--policy [NAME=]TARGET` (checkpoint folder,
+    Hub id, `module:object`, replay, `expert`) matched to the rubric's policy names; environment from the
+    rubric (cameras, image size, object state); run folder `outputs/benchtop/grade/<project>/` with
+    resume files keyed by policy identity, salt, suite and camera settings; videos via S27's `VideoPlan` per
+    policy; `results.json` with task versions, `seed_list_sha256`, fingerprint, comparisons and grade.
+    `--suites` / `--episodes` make a practice run (`official: false`).
+  - **`--verify` (`benchtop_grade.verify`).** Stale/newer task versions, rubric SHA-256, exam salt, seeds per
+    suite, `seed_list_sha256`, checkpoint weights, metric criteria re-evaluated; then a seeded sample re-run
+    (`SuiteRunner.run(seeds=...)`, additive) compared exactly on the same platform, success-only with a
+    10% (min 1) flip tolerance across platforms.
+  - **Batch flow (`benchtop_grade.batch`, `docker/grader/Dockerfile`).** One folder per submission, checkpoints
+    only from `policy/` or `policies/<name>/`, pickle-format files and escaping links refused, no code or Hub
+    targets, outputs outside the submissions, `grades.csv`; a CPU/OSMesa, non-root, offline image run with
+    `--network none --read-only` and read-only submissions.
+  - **CLI (`benchtop_lab.grade`).** `benchtop grade` with plan, suite table, comparisons, criteria (glyph +
+    word), grade, verify and batch summaries; ASCII fallback, `NO_COLOR` clean; render probe skips videos
+    with a warning when offscreen GL is unavailable; exit 0/1/130.
+  - **Contracts.** `benchtop_sim.task.Task.task_version` (1 for every task, validated), `Rubric.exam_salt` /
+    `Rubric.salt` (default: project id; rubric schema regenerated, still version 1).
+  - **Docs.** Guides "Grade a project" and "Batch grading", API reference sections, ADR-036.
+- Tests: GATE_RESULTS
+- Next: S29 · Report cards, S30 · Cross-check and v0.1.0.
+- Blockers: none
+- Notes for next session: S29 reads `Results.official`, `Grade.criteria[*].detail` (plain sentences with
+  Markdown code spans for ids; the CLI strips the backticks) and the run folder layout in
+  `benchtop_grade.grading`'s docstring; reflection answers are not in `results.json`, read them with
+  `benchtop_grade.submission.parse_reflections(folder / "reflections.md")`. A results file records a policy's
+  `ref` relative to the submission folder, so `--verify` needs `--submission` when that is not the project
+  folder. The Docker image is not built in CI (no Docker in the test jobs; `tests/test_grader_docker.py`
+  checks the file statically); building it in CI is an owner choice. No projects exist yet, so the guides'
+  output comes from a small `reach` test project.
+- Usage: stopped early due to usage limit? no
 
 ### S27 · Taxonomy, stage funnel, video capture — DONE
 - Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11–00:20 (lane 2, Claude Code: rebased onto S19 `5ac0e22`, gate, PR #36; cut off by the cap while CI never started); 2026-12-03 04:10– (lane 3, Claude Code: S26 landed first, so rebased onto S26 `8811897`, ADR renumbered to ADR-035, full gate re-run, landed by `land-pr.sh`).

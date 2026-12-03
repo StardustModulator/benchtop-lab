@@ -31,7 +31,7 @@ from benchtop_core.errors import BenchtopError
 from benchtop_grade.documents import file_sha256
 from benchtop_grade.episode import suite_seeds
 from benchtop_grade.grading import env_config_for, seed_list_sha256, task_versions
-from benchtop_grade.models import MetricCriterion, Suite
+from benchtop_grade.models import MetricCriterion, Suite, achieved_level
 from benchtop_grade.runner import SuiteRunner
 from benchtop_grade.scoring import Submission, evaluate_criterion
 
@@ -169,18 +169,31 @@ def _seed_findings(results: Results) -> list[Finding]:
     return findings
 
 
-def _grade_findings(results: Results, rubric: Rubric) -> list[Finding]:
+def _grade_findings(results: Results, rubric: Rubric, *, same_rubric: bool) -> list[Finding]:
     findings = []
-    for stored in results.grade.criteria:
-        if not isinstance(stored.criterion, MetricCriterion):
+    stored = results.grade.criteria
+    if same_rubric and [(c.level, c.criterion) for c in stored] != list(rubric.grades.by_level()):
+        message = (
+            f"results.json lists {len(stored)} criteria that are not the rubric's "
+            f"{sum(1 for _ in rubric.grades.by_level())} (a criterion was added, removed or edited)"
+        )
+        findings.append(Finding("mismatch", message))
+    combined = []
+    for result in stored:
+        if not isinstance(result.criterion, MetricCriterion):
+            combined.append(result)
             continue
-        again = evaluate_criterion(stored.level, stored.criterion, rubric, results.policies, Submission())
-        if again.met != stored.met:
+        again = evaluate_criterion(result.level, result.criterion, rubric, results.policies, Submission())
+        combined.append(again)
+        if again.met != result.met:
             message = (
-                f"a {stored.level} criterion is recorded as {'met' if stored.met else 'not met'}, but the "
+                f"a {result.level} criterion is recorded as {'met' if result.met else 'not met'}, but the "
                 f"recorded episodes give: {again.detail}"
             )
             findings.append(Finding("mismatch", message))
+    level = achieved_level(combined)
+    if not findings and level != results.grade.level:  # pragma: no cover  (Grade validates its own level)
+        findings.append(Finding("mismatch", f"the criteria earn {level}, not {results.grade.level}"))
     return findings
 
 
@@ -202,13 +215,14 @@ def static_findings(
     if results.project != rubric.project:
         message = f"results.json is for project `{results.project}`, not `{rubric.project}`"
         return [*findings, Finding("mismatch", message)]
-    if file_sha256(rubric_path) != results.rubric_sha256:
+    same_rubric = file_sha256(rubric_path) == results.rubric_sha256
+    if not same_rubric:
         findings.append(Finding("changed", f"{rubric_path.name} changed since this run; regrade with it"))
     if results.exam_salt != rubric.salt:
         message = f"the run used exam salt {results.exam_salt!r}; the rubric now uses {rubric.salt!r}"
         findings.append(Finding("changed", message))
     findings += _seed_findings(results)
-    findings += _grade_findings(results, rubric)
+    findings += _grade_findings(results, rubric, same_rubric=same_rubric)
     for policy in policies:
         record = results.policy(policy.name)
         recorded = record.checkpoint_sha256 if record is not None else None
@@ -278,7 +292,8 @@ def rerun_sample(
         console: Where progress goes (it stays quiet).
 
     Returns:
-        One check per re-run episode, in policy, suite and seed-record order.
+        One check per re-run episode, in policy, suite and seed-record order. Suites whose recorded seeds
+        are not the salt's are skipped (the static checks report them).
 
     Raises:
         BenchtopError: If a recorded policy was not rebuilt.
@@ -297,6 +312,10 @@ def rerun_sample(
                 fix=f"Add --policy {record.id}=PATH.",
             )
         for suite in record.suites:
+            if [e.seed for e in suite.episodes] != suite_seeds(
+                suite.split, suite.task, suite.n, results.exam_salt
+            ):
+                continue  # reported by the static checks; the runner only runs the salt's own seeds
             count = min(sample, suite.n)
             picked = set(
                 rng.choice(np.array([e.seed for e in suite.episodes]), size=count, replace=False).tolist()

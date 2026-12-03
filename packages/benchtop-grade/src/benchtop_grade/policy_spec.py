@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -39,7 +40,14 @@ if TYPE_CHECKING:
     from benchtop_grade.adapters import PolicyAdapter
     from benchtop_grade.models import Rubric
 
-__all__ = ["GradedPolicy", "PolicySpec", "assign_policies", "load_policy", "parse_policy_spec"]
+__all__ = [
+    "GradedPolicy",
+    "PolicySpec",
+    "assign_policies",
+    "load_policy",
+    "parse_policy_spec",
+    "processor_code",
+]
 
 _NAME: Final = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _CALLABLE: Final = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_][\w.]*$")
@@ -219,6 +227,45 @@ def _refuse_pickles(folder: Path, target: str) -> None:
         )
 
 
+def processor_code(folder: Path) -> list[str]:
+    """Processor steps in a checkpoint that LeRobot would import by class path, which runs code.
+
+    LeRobot's processor files (`policy_preprocessor.json`, ...) name each step by `registry_name` (one of
+    LeRobot's own steps) or by `class`, a `module.Name` it imports and calls with the step's config. The
+    second form can run anything, so untrusted checkpoints may only use registered steps.
+
+    Returns:
+        One `<file>: <step>` entry per offending step; empty when every step is registered.
+    """
+    found = []
+    for path in sorted(folder.glob("*.json")):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError):
+            continue
+        steps = data.get("steps") if isinstance(data, dict) else None
+        if not isinstance(steps, list):
+            continue
+        for index, step in enumerate(steps):
+            if (
+                not isinstance(step, dict)
+                or "class" in step
+                or not isinstance(step.get("registry_name"), str)
+            ):
+                name = step.get("class", f"step {index}") if isinstance(step, dict) else f"step {index}"
+                found.append(f"{path.name}: {name}")
+    return found
+
+
+def _refuse_processor_code(folder: Path, target: str) -> None:
+    if found := processor_code(folder):
+        raise BenchtopError(
+            f"The checkpoint {target!r} names processor steps by Python class: {', '.join(found[:3])}.",
+            cause="LeRobot imports and calls such a class while loading processors, which can run any code.",
+            fix="Save the processors with lerobot-train, which records LeRobot's registered steps by name.",
+        )
+
+
 def load_policy(
     name: str,
     target: str,
@@ -239,7 +286,8 @@ def load_policy(
         base: Folder that relative refs are recorded against (the submission folder).
         device: Torch device for a checkpoint.
         rename_map: LeRobot's `--rename_map` for a checkpoint.
-        allow_code: Accept `module:object` targets. `--batch` passes `False`.
+        allow_code: Accept `module:object` targets and checkpoints whose processors name steps by Python
+            class. `--batch` passes `False`.
         allow_hub: Accept Hugging Face repository ids. `--batch` passes `False` (no network).
 
     Returns:
@@ -261,6 +309,8 @@ def load_policy(
             replay = ReplayAdapter.from_path(path, ref=ref)
             return GradedPolicy(name, replay, _text_sha256("replay", _tree_sha256(path)))
         _refuse_pickles(folder, target)
+        if not allow_code:
+            _refuse_processor_code(folder, target)
         checkpoint = LeRobotCheckpointAdapter.for_rubric(
             folder, rubric, device=device, rename_map=rename_map, ref=ref
         )

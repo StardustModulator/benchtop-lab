@@ -373,3 +373,30 @@ def test_threads_setting_reaches_torch(checkpoints: dict[str, Path]) -> None:
         assert torch.get_num_threads() == 2
     finally:
         torch.set_num_threads(before)
+
+
+@pytest.mark.slow
+def test_an_image_checkpoint_loads_without_downloading_backbone_weights(
+    checkpoints: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A trained ACT config names torchvision's ImageNet weights; the grader container has no network."""
+    import shutil
+
+    from torchvision.models import _api  # type: ignore[import-untyped]
+
+    folder = tmp_path / "camera"
+    shutil.copytree(checkpoints["camera"], folder)
+    config = json.loads((folder / "config.json").read_text())
+    config["pretrained_backbone_weights"] = "ResNet18_Weights.IMAGENET1K_V1"
+    (folder / "config.json").write_text(json.dumps(config))
+
+    def no_network(*args: object, **kwargs: object) -> None:
+        raise AssertionError("tried to fetch torchvision backbone weights")
+
+    # Patched where torchvision calls it, so a locally cached copy cannot hide the fetch.
+    monkeypatch.setattr(_api.WeightsEnum, "get_state_dict", no_network)
+    reference = load_policy(checkpoints["camera"])
+    policy = load_policy(folder)
+    image = np.full((16, 24, 3), 90, np.uint8)
+    pixels = {"top": image}
+    assert np.array_equal(_episode(policy, seed=1, pixels=pixels), _episode(reference, seed=1, pixels=pixels))
