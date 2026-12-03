@@ -55,6 +55,9 @@ __all__ = [
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
 """Prose written by a rubric author: trimmed, non-empty, at most 2,000 characters."""
 
+Salt = Annotated[str, StringConstraints(min_length=1, max_length=200, pattern=r"^\S(.*\S)?$")]
+"""An exam salt: 1 to 200 characters with no space at either end (`Results.exam_salt` stores it)."""
+
 PolicyInput = Literal["state", "environment_state", "front", "wrist", "language"]
 """What a policy may observe: joint state, object state, the `front`/`wrist` cameras, the instruction."""
 
@@ -245,6 +248,8 @@ class Rubric(VersionedModel):
         project: Project folder name, e.g. `p3_first_policy`.
         title: Project title shown in the report.
         task: Default task for suites that do not name one.
+        exam_salt: Salt the exam seeds are derived from (PLAN §6.4). `None` uses the project id; see
+            `salt`. Changing it changes every exam seed, so earlier results no longer verify.
         policies: Names of the policies this project grades together (`--policy NAME=PATH`), primary first.
             Empty means one unnamed policy, called `policy`.
         policy_inputs: What the graded policy may observe.
@@ -260,6 +265,7 @@ class Rubric(VersionedModel):
     project: ProjectId
     title: Text
     task: TaskName | None = None
+    exam_salt: Salt | None = None
     policies: list[PolicyName] = Field(default_factory=list)
     policy_inputs: Annotated[list[PolicyInput], Field(min_length=1)]
     image_size: tuple[Annotated[int, Field(ge=16, le=1024)], Annotated[int, Field(ge=16, le=1024)]] = (
@@ -271,6 +277,11 @@ class Rubric(VersionedModel):
     artifacts: list[ArtifactSpec] = Field(default_factory=list)
     reflections: list[Reflection] = Field(default_factory=list)
     checks: list[Check] = Field(default_factory=list)
+
+    @property
+    def salt(self) -> str:
+        """The exam salt suites are graded with: `exam_salt`, or the project id when it is not set."""
+        return self.exam_salt if self.exam_salt is not None else self.project
 
     @property
     def primary_policy(self) -> str:

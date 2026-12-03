@@ -763,6 +763,22 @@
       "description": "Default task for suites that do not name one.",
       "title": "Task"
     },
+    "exam_salt": {
+      "anyOf": [
+        {
+          "maxLength": 200,
+          "minLength": 1,
+          "pattern": "^\\S(.*\\S)?$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Salt the exam seeds are derived from (PLAN §6.4). `None` uses the project id; see `salt`. Changing it changes every exam seed, so earlier results no longer verify.",
+      "title": "Exam Salt"
+    },
     "policies": {
       "description": "Names of the policies this project grades together (`--policy NAME=PATH`), primary first. Empty means one unnamed policy, called `policy`.",
       "items": {

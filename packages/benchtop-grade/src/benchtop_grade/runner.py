@@ -169,6 +169,7 @@ class SuiteRunner:
         checkpoint: Path | str | None = None,
         max_episodes: int | None = None,
         videos: VideoPlan | None = None,
+        seeds: Sequence[int] | None = None,
     ) -> SuiteRun:
         """Run `suite` with `adapter`, resuming from `checkpoint` when it already holds episodes.
 
@@ -185,6 +186,9 @@ class SuiteRunner:
                 `videos.run_dir / videos.folder / suite.id` (`benchtop_grade.video`). Needs offscreen
                 rendering (`MUJOCO_GL=egl`). Keep the checkpoint in the same run folder: records store video
                 paths relative to it. `None` films nothing.
+            seeds: Run only these seeds of the plan (for example a sample `benchtop grade --verify` re-runs),
+                then return; `result` is set only if that leaves no seed of the plan unfinished. Every seed
+                must belong to the plan. `None` runs every pending seed.
 
         Returns:
             A `SuiteRun`. `result` is set only when every seed in the plan has a record. `episodes` is in
@@ -204,22 +208,26 @@ class SuiteRunner:
                 fix="Pass videos=VideoPlan(run_dir), or omit it to film nothing.",
             )
         plan, config = self._plan(suite, adapter, task)
-        missing = adapter.missing_seeds(plan.seeds)
+        chosen = _chosen_seeds(plan.seeds, seeds)
+        missing = adapter.missing_seeds(plan.seeds if chosen is None else chosen)
         if missing:
             raise _missing_seeds(missing)
         path = None if checkpoint is None else Path(checkpoint)
         store = Checkpoint(plan, path)
         stored = store.ordered()
         pending = store.pending()
+        if chosen is not None:
+            wanted = set(chosen)
+            pending = [seed for seed in pending if seed in wanted]
         view = self._view(plan, completed=len(stored), successes=_successes(stored))
-        if not pending:
+        if not pending and not store.pending():
             result = assemble_suite(plan, stored)
             view.summary(result)
             return _done(result, path)
         budget = _budget(pending, max_episodes)
         if not budget:
-            view.stopped(path, len(pending))
-            return _partial(stored, pending, path)
+            view.stopped(path, len(store.pending()))
+            return _partial(stored, store.pending(), path)
         worker_count = _worker_count(self.workers, len(budget), adapter)
         adapter.ensure_workers(worker_count)
         view.workers = worker_count
@@ -374,6 +382,28 @@ def _require_budget(max_episodes: int) -> None:
             cause="It is how many unfinished seeds to run on this call.",
             fix="Omit max_episodes to run the rest of the suite, or pass 0 to write the plan and stop.",
         )
+
+
+def _chosen_seeds(plan_seeds: Sequence[int], seeds: Sequence[int] | None) -> list[int] | None:
+    """Check a seed subset against the plan; `None` means every seed."""
+    if seeds is None:
+        return None
+    chosen = list(seeds)
+    allowed = set(plan_seeds)
+    if foreign := [seed for seed in chosen if seed not in allowed]:
+        shown = ", ".join(str(seed) for seed in foreign[:_MISSING_PREVIEW])
+        raise SuiteRunnerError(
+            f"{len(foreign)} of the requested seeds are not in this suite's plan: {shown}.",
+            cause="Only the suite's own seeds can be run, because the records are checked against its plan.",
+            fix="Pick seeds from the suite (results.json lists them per episode), or pass seeds=None.",
+        )
+    if len(set(chosen)) != len(chosen):
+        raise SuiteRunnerError(
+            "The requested seeds list a seed more than once.",
+            cause="Each seed is one episode, run once.",
+            fix="Remove the repeated seeds.",
+        )
+    return chosen
 
 
 def _budget(pending: Sequence[int], max_episodes: int | None) -> list[int]:
