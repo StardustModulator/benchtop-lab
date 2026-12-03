@@ -1,6 +1,6 @@
 ---
 title: Grade a project
-description: Grade your policy with benchtop grade on held-out exam seeds, compare two policies, run a quick practice grade, and verify a results.json.
+description: Grade your policy with benchtop grade on held-out exam seeds, compare two policies, run a quick practice grade, read the report card, and verify a results.json.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -8,8 +8,8 @@ description: Grade your policy with benchtop grade on held-out exam seeds, compa
 # Grade a project
 
 `benchtop grade` runs your policy on a project's exam suites, checks every Pass, Merit and Distinction
-criterion in the project's `rubric.yaml`, and writes the outcome to `results.json`. The grade is the same on any
-machine that runs the same seeds, and anyone can check it with `--verify`.
+criterion in the project's `rubric.yaml`, and writes the outcome to `results.json` and a report card. The grade
+is the same on any machine that runs the same seeds, and anyone can check it with `--verify`.
 { .lead }
 
 Four terms carry this page:
@@ -21,8 +21,8 @@ Four terms carry this page:
   `val` seeds you tune on.
 - A **criterion** is one requirement of a grade level, such as "the lower bound of the 95% interval of the
   success rate on `nominal` is at least 0.60", "the scaling plot exists" or "the reflection has 150 words".
-- The **run folder** holds everything one grade produced: `results.json`, the resume files and the episode
-  videos. It defaults to `outputs/benchtop/grade/<project>/`.
+- The **run folder** holds everything one grade produced: `results.json`, the report cards (`report.html`,
+  `report.md`), the resume files and the episode videos. It defaults to `outputs/benchtop/grade/<project>/`.
 
 ## Grade one policy
 

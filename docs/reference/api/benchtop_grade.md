@@ -141,3 +141,29 @@ ReplayAdapter` works; each class is documented once, in the module that defines 
 ::: benchtop_grade.batch
     options:
       heading_level: 3
+
+## Report cards
+
+::: benchtop_grade.report
+    options:
+      heading_level: 3
+
+::: benchtop_grade.report.view
+    options:
+      heading_level: 3
+
+::: benchtop_grade.report.content
+    options:
+      heading_level: 3
+
+::: benchtop_grade.report.charts
+    options:
+      heading_level: 3
+
+::: benchtop_grade.report.markdown
+    options:
+      heading_level: 3
+
+::: benchtop_grade.report.html
+    options:
+      heading_level: 3
