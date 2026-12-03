@@ -266,7 +266,7 @@ Template for each entry (newest first):
     refs from `results.json` never run as code or downloaded; random printed sample seed; practice runs in
     their own folder; mode-irrelevant flags refused; `✓` for earned grades; CSV formula quoting.
   - **Docs.** Guides "Grade a project" and "Batch grading", API reference sections, ADR-036.
-- Tests: full gate on 685ab86: default 4357/4357 passed, coverage 96.76% (new grading modules 88–100%); render 38/38; slow 350/350; `ruff`, `mypy` (337 files), `lint-imports` (4 kept) and `mkdocs build --strict` clean.
+- Tests: full gate on 685ab86: default 4357/4357 passed, coverage 96.76% (new grading modules 88–100%); render 38/38; slow 350/350; `ruff`, `mypy` (337 files), `lint-imports` (4 kept) and `mkdocs build --strict` clean. First CI run caught one test that built a `SuiteRunner` with the default cameras (needs OpenGL, absent on CI's test job); it now uses the rubric's state-only config, and the grading tests pass with no display.
 - Next: S29 · Report cards, S30 · Cross-check and v0.1.0.
 - Blockers: none
 - Notes for next session: S29 reads `Results.official`, `Grade.criteria[*].detail` (plain sentences with
