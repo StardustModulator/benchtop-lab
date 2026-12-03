@@ -34,12 +34,13 @@ to start.
 
 </div>
 
-!!! info "Status: under construction"
+!!! info "Status: the simulator and the grader are in; the lessons are under construction"
 
-    The project is being built in the open, milestone by milestone. Today the repository installs,
-    `benchtop doctor` checks your machine, the SO-101 model loads in MuJoCo, and this site exists. The simulated
-    tasks, the grader and the lessons arrive in later milestones. [Progress](PROGRESS.md) records what is done, and nothing on this site describes a feature as
-    available before it is.
+    The project is being built in the open, milestone by milestone. Today seven simulated SO-101 tasks run in
+    MuJoCo and under LeRobot's own commands, scripted experts record demonstrations, and `benchtop grade` tests
+    a policy on held-out seeds and writes a report card ([v0.1.0 release notes](project/releases/v0.1.0.md)).
+    The graded projects arrive in later milestones. [Progress](PROGRESS.md) records what is done, and nothing on
+    this site describes a feature as available before it is.
 
 ## Why it exists
 

@@ -19,6 +19,7 @@ same files the build sessions read and update.
 | [Decisions](../DECISIONS.md) | Architecture decision records: what was decided and why |
 | [Progress](../PROGRESS.md) | What is done, what is next, and what is blocked |
 | [Changelog](changelog.md) | Changes grouped by release |
+| [Release notes: v0.1.0](releases/v0.1.0.md) | What the first release contains, and what it does not |
 
 The repository is at
 [github.com/StardustModulator/benchtop-lab](https://github.com/StardustModulator/benchtop-lab).
