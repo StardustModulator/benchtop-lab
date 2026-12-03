@@ -150,7 +150,8 @@ out of steps.
 
 With a real SO-101 **leader arm** plugged in (the arm you move by hand), recording demonstrations in simulation
 looks like this. Find the port with `lerobot-find-port`, and use the `id` you gave the leader arm when you
-calibrated it. This command needs the hardware, so CI does not run it.
+calibrated it. This command needs the hardware, so CI runs it with the leader swapped for a scripted
+teleoperator (below); `benchtop teleop <task> --leader-port <port> --leader-id <id>` prints it for any task.
 
 ```bash
 uv run lerobot-record \
@@ -199,8 +200,9 @@ print(dataset.info.robot_type, dataset.info.total_episodes, dataset.info.total_f
 ```
 
 The same `--robot.type=sim --robot.env.type=envhub --robot.env.hub_path=... --robot.env.trust_remote_code=true`
-flags work with `lerobot-teleoperate`, `lerobot-replay` and `lerobot-rollout`. Our tests do not exercise those
-three yet.
+flags work with `lerobot-teleoperate`, `lerobot-replay` and `lerobot-rollout`. `lerobot-teleoperate` is tested
+(see [Teleoperate the arm](teleop.md#drive-the-simulation-with-a-leader-arm), whose `benchtop teleop
+--leader-port` prints these commands for any task); `lerobot-replay` and `lerobot-rollout` are not tested yet.
 
 ## Options
 
