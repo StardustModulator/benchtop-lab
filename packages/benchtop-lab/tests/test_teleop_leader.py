@@ -109,6 +109,8 @@ def test_cli_prints_the_three_commands() -> None:
     assert "--teleop.id=arm1" in teleoperate
     assert "'--dataset.single_task=Touch the red sphere with the gripper tip and hold it there.'" in record
     assert "nothing here moves a real arm" in result.output
+    assert "--dataset.root=outputs/benchtop/teleop/reach-leader" in record
+    assert "--dataset.repo_id=local/reach-leader" in record
 
 
 def test_cli_leader_json_and_the_missing_id() -> None:

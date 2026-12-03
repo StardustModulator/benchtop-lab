@@ -157,7 +157,7 @@ class TeleopView:
         status: The controller's target, command and limit flag.
         stage: The task's current stage (`env.stage`).
         message: The last thing that happened (`Saved episode 3 ...`), or an empty string.
-        result: The running totals.
+        saved: Episodes saved so far (the dataset's size when this view was taken).
     """
 
     phase: Phase
@@ -168,7 +168,7 @@ class TeleopView:
     status: TeleopStatus
     stage: str
     message: str
-    result: TeleopResult
+    saved: int
 
 
 class Viewer(Protocol):
@@ -385,7 +385,7 @@ class _Loop:
             status=self.controller.status,
             stage=str(self.env.stage),
             message=self.message,
-            result=self.result,
+            saved=self.result.saved,
         )
 
 
