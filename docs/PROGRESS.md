@@ -276,9 +276,20 @@ Template for each entry (newest first):
   JSON/Markdown purity, `--out`, `--only/--skip`, `--config`, narrow/NO_COLOR output, refusals, the recorded
   area). Every fixture: only its check fires, at its severity, on exactly its episodes (default: seed 1; slow:
   seeds 2–9 for all 18, and 30 random triples).
-- Tests: GATE_NUMBERS
-- Review: REVIEW_SUMMARY
-- M5 review: M5_SUMMARY
+- Tests: default 4833/4833 passed (coverage 96.87%; new modules 80–100%, `broken/camera.py` 80% because its
+  slower camera cases run in the slow suite), slow 40/40 in `benchtop-data` and `benchtop-lab` on the final head
+  `2c6ebdf` (the whole slow suite runs in CI before the merge); ruff, mypy (400 files), import-linter (4 kept) and
+  `mkdocs build --strict` clean.
+- Review: two passes. First: CHANGES REQUIRED (2 Must fix: no verdict on stderr with `--json`/`--markdown`;
+  PLAN §8's plots missing), 8 Should fix, 10 nits; fixed (verdict on stderr, `doctor-points.svg`, `broken/`
+  package, typed `BrokenDatasetError`, writer guards, shortened episode runs, more tests). The second pass
+  (the fixes changed the design) found 2 Must fix in the new figure (text unreadable when the system theme
+  and the page disagree; bars scaled to the largest loss), fixed with its own background and a 0–N points
+  axis; light/dark and 380/560 px renders checked in headless Chrome. Not done (Ideas): a `Finding.command`
+  field so fix commands print unwrapped.
+- M5 review: PLAN §8 met: 17 checks, 0–100 score, findings, JSON for CI, Markdown with a figure, local path or
+  Hub id (tested with a mocked Hub call). Finding and skip texts mix lower- and upper-case starts across
+  checks (cosmetic; left as is).
 - Next: S36 · Reference datasets (M6), and S30 in lane 1.
 - Blockers: none.
 - Notes for next session:
