@@ -236,8 +236,9 @@ Template for each entry (newest first):
 -->
 
 ### S22 · Teleop paths and M3 review — DONE
-- Date (IST): 2026-12-03 12:24–(landing) (lane 2; in parallel with S29 in lane 1; rebased onto S29, ADR renumbered to ADR-039).
-- Branch / PR: `session/S22-teleop` → PR (rebase-merged by `land-pr.sh` once CI is green).
+- Date (IST): 2026-12-03 12:24–15:51 (lane 2; in parallel with S29 in lane 1; rebased onto S29, ADR renumbered to ADR-039).
+- Branch / PR: `session/S22-teleop` → PR #40, rebase-merged by `land-pr.sh` at head `97825ee` (main
+  `d5d81ce`) with every CI check green; Grok cross-review unavailable (fail-open for Claude PRs).
 - Done (every Task and Acceptance item met):
   - `benchtop_sim.teleop` (pure, no LeRobot): key map (`KEYMAP`, `Jog`, `Event`, `lookup`, `keys_for_move`),
     `ToolPose` + `JogSolver` (warm-started, never restarting IK: tip position first, approach pitch in the
@@ -281,7 +282,10 @@ Template for each entry (newest first):
   without a seed; documented in the guide and ADR-039, follow-up below); `max_contact_force` ≈ 100 N for every
   carrying expert (S20 note; check before M4 thresholds use it); build `make_expert` in the process that owns
   the env (M6 baselines).
-- Tests: see the gate line below.
+- Tests: full local gate green on the rebased head (`dbdd384`, onto S29): ruff, format (451 files), mypy strict
+  (378 files), import-linter (4 contracts kept); default 4650 passed, coverage 96.73%; render 40 passed; slow
+  359 passed; `mkdocs build --strict` and `check_site` (46 pages) clean. The last commit only adds a `loop.py`
+  test (88% → 99%); CI ran the whole suite on it.
 - Next: S30 · Cross-check and v0.1.0, S33 / S35, S36 (M6 can start: M3 is done), as the runner's
   dependency graph allows.
 - Blockers: none.
