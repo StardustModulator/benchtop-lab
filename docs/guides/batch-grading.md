@@ -103,6 +103,7 @@ status is 0 only when every submission was graded.
 grades/
   grades.csv                 # submission, grade, official, results, error
   ada/results.json           # the full results, as benchtop grade writes them
+  ada/report.html            # the student's report card (and report.md), with their reflections
   ada/artifacts/videos/...   # failure videos, when filmed
   ada/episodes/...           # resume files
 ```
