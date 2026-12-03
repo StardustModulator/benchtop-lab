@@ -283,6 +283,8 @@ def _charts(view: ReportView) -> dict[str, object]:
                         row.title,
                         tuple(
                             Bar(c.index, c.policy, c.share, f"{c.count} of {c.failures}", c.low, c.high)
+                            if c.failures
+                            else Bar(c.index, c.policy, 0.0, "no failures")
                             for c in row.counts
                         ),
                     )
@@ -291,7 +293,10 @@ def _charts(view: ReportView) -> dict[str, object]:
                 title="Failure categories",
                 desc="; ".join(
                     f"{row.title}: "
-                    + ", ".join(f"{c.policy} {c.count} of {c.failures} failures" for c in row.counts)
+                    + ", ".join(
+                        f"{c.policy} {f'{c.count} of {c.failures}' if c.failures else 'no'} failures"
+                        for c in row.counts
+                    )
                     for row in view.taxonomy
                 )
                 + ".",

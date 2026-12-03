@@ -350,3 +350,28 @@ def test_reports_are_deterministic(tmp_path: Path) -> None:
     digest = hashlib.sha256(first.html.read_bytes() + first.markdown.read_bytes()).hexdigest()
     second = write_reports(example_results(), run / "results.json")
     assert hashlib.sha256(second.html.read_bytes() + second.markdown.read_bytes()).hexdigest() == digest
+
+
+def test_a_policy_without_failures_says_so_in_the_taxonomy() -> None:
+    results = example_results()
+    nominal = results.policies[0].suites[0]
+    passing = nominal.model_copy(
+        update={
+            "successes": nominal.n,
+            "episodes": [
+                e.model_copy(update={"success": True, "failure_category": None, "stage_reached": "release"})
+                for e in nominal.episodes
+            ],
+        }
+    )
+    perfect = results.policies[1].model_copy(update={"id": "perfect", "suites": [passing]})
+    both = results.model_copy(update={"policies": [results.policies[0], perfect], "comparisons": []})
+    view = build_view(both)
+    assert all(row.counts[1].failures == 0 for row in view.taxonomy)
+    html = render_html(view, embed_fonts=False)
+    assert "0 of 0" not in html
+    assert ">no failures</text>" in html
+    assert '<span class="ci">no failures</span>' in html
+    markdown = render_markdown(view)
+    assert "0 of 0" not in markdown
+    assert "| no failures |" in markdown

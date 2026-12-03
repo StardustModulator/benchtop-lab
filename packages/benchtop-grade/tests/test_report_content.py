@@ -308,3 +308,13 @@ def test_practice_reproduction_commands() -> None:
     # With the rubric, counts equal to the rubric's need no --episodes.
     words = shlex.split(build_view(practice, rubric=example_rubric()).commands[0][1])
     assert words[3:] == ["--policy", "my policy", "--suites", "nominal"]
+
+
+def test_threshold_note_when_every_episode_must_succeed() -> None:
+    results = example_results()
+    pass_ = results.grade.criteria[0].model_copy(
+        update={"criterion": MetricCriterion(suite="nominal", metric="success_lb95", op=">=", value=0.83)}
+    )
+    grade = results.grade.model_copy(update={"criteria": [pass_]})
+    view = build_view(results.model_copy(update={"grade": grade}))
+    assert "a lower bound of at least 0.83 needs all 20 successes; this run had 18." in view.threshold_note
