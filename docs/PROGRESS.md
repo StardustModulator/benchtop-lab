@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core, M2 Task suite and M3 Experts and demos complete) |
-| Next session | **S30 · Cross-check and v0.1.0** (S29 is in), **S35 · `benchtop data check`** (doctor lane; S33 is in) and **S36** (M6 can start: M3 is done), as the runner's dependency graph allows |
-| Sessions done | 33 / 70 (S01–S29, S31–S34; + 0 contingency used of ~7) |
-| Percent complete | 47.1% |
-| Estimated sessions remaining | 37 |
-| Estimated build time remaining | ~7 five-hour usage windows (37 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–19 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S33 merge (dataset doctor D10 and D11, PR #33), rebase-merged by `land-pr.sh` once CI is green; before it S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M5 Dataset doctor and M6 Reference baselines (parallel lanes; M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos and M4 Grader complete) |
+| Next session | **S35 · `benchtop data check`** (closes M5) and **S36** (M6 can start: M3 and M4 are done), as the runner's dependency graph allows |
+| Sessions done | 34 / 70 (S01–S34; + 0 contingency used of ~7) |
+| Percent complete | 48.6% |
+| Estimated sessions remaining | 36 |
+| Estimated build time remaining | ~7 five-hour usage windows (36 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review), rebase-merged by `land-pr.sh` once CI is green; before it S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 6/6 | done |
-| M4 Grader | S23–S30 | 7/8 | in progress |
+| M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 4/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -51,6 +51,15 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 - **Seeded EnvHub reset for the leader route (S22).** LeRobot's sim robot resets without a seed; a `first_seed` option in the export's `make_env` would make leader recordings replayable and keep them in the `train` split (ADR-039 consequences).
 - **Shared CLI helpers (S22).** `benchtop teleop` imports `_fail`, `_cameras`, `_count`, `_same_command` and `_kept_after_interrupt` from `benchtop_lab.demo.commands`; move them to one helpers module.
+
+- **Cross-check follow-ups (S30).** (1) Split CI's Slow-tests job (for example LeRobot command-line tests vs
+  the rest) once it runs past ~40 of its 45 minutes; S30's two tests add a few minutes. (2) A sampling-policy
+  cross-check: run `lerobot-eval` once per episode with `--seed=<episode seed>` so ADR-034's per-episode torch
+  seed is matched, then compare a Diffusion checkpoint episode by episode. (3) Check episode lengths too
+  (grader `steps` against the frame counts of LeRobot's videos). (4) The subprocess calls in
+  `packages/benchtop-core/tests/compat/test_recorder.py` and `test_compat_policies.py` have no `timeout=`; a hang
+  there only ends at the job limit. Switch them to `benchtop_test_process.run_command` (on pytest's
+  `pythonpath`) if they ever start workers.
 
 - **Report-card follow-ups (S29, ADR-038).** (1) A paired interval (Newcombe method 10) for robustness and
   comparisons when both sides ran the same seeds; today's independent interval is conservative. (2) Add
@@ -107,11 +116,6 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **D13 zoom outside the matcher's window (S34 cross-review nit).** `match_images` only samples similarities
   with a scale in 0.8–1.25, so a camera zoomed further reads as "view changed beyond recognition" (still a
   warning). Score the least-squares fallback, or report a zoom on its own, once real datasets (S36) show it.
-
-- **S28: grade on recomputed bounds.** `results.json` bounds load within ±1e-4 of the exact Wilson/Newcombe
-  values (ADR-017), so a stored `lb95` may be rounded up by that much. Evaluate criteria such as
-  `success_lb95 >= 0.60` on `wilson_interval(successes, n)`, never on the stored field, and tie
-  `CriterionResult.observed` to it.
 
 - **Default torch flavour (needs an ADR).** `uv sync --all-packages --all-groups` (CLAUDE.md gate, `make
   setup`) installs PyPI's CUDA torch on Linux (several GB) because LeRobot depends on torch without an extra;
@@ -236,6 +240,59 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S30 · Cross-check and v0.1.0 — DONE
+- Date (IST): 2026-12-03 16:20–landing, over three runs (lane 1; in parallel with S22, S33 and S35). The
+  second run stopped PARTIAL while its gate was running (the runner's WIP checkpoint could not be pushed); the
+  third run rebased the branch onto main `98af8af` (S33 and S22's PROGRESS entry; no conflicts), applied the
+  process-helper review below and re-ran the full gate.
+- Branch / PR: `session/S30-crosscheck-v0.1.0` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Done:
+  - **Grade ↔ `lerobot-eval` cross-check** (`tests/test_grade_matches_lerobot_eval.py`, slow): one real ACT
+    checkpoint that holds the `reach` expert's end pose on a val seed is graded by `benchtop grade` and by
+    `lerobot-eval` on the EnvHub export with the same seeds, region, cameras and image size, in both regions.
+    Every episode's success, the count and the Wilson interval agree: `in_distribution` 2/8 on both sides (the
+    3rd and 7th episodes), [0.07, 0.59], equal to LeRobot's `pc_success_ci95`; `extrapolation` 0/3, [0, 0.56].
+    The mixed pattern keeps agreement from being trivial.
+  - **Observation-path equivalence** (`tests/test_grade_actions_match_lerobot_rollout.py`, slow): a randomly
+    initialised ACT reading joint state, object poses and a 16 × 16 front camera acts on one seeded episode
+    through the grader's checkpoint adapter and through `lerobot-eval`'s own rollout loop; actions agree on
+    every step to 0.001°, in both regions (added after the review: the holding checkpoint ignores its inputs).
+  - **No more hung LeRobot subprocesses**: `tests/plugins/benchtop_test_process.py` (`run_command`,
+    `kill_group`) writes output to files, starts the command in its own session and kills the whole process
+    group on timeout, on any interruption and after it exits. The EnvHub contract, leader-route, `lerobot-train`
+    and cross-check tests use it (Sylvie's 17:59 request after CI run 47085132574 hung 20 min on a
+    `lerobot-record` grandchild holding `capture_output` pipes); regression tests in `tests/test_test_process.py`.
+  - **v0.1.0 release notes** (`docs/project/releases/v0.1.0.md`, in the Project nav): what ships (seven tasks,
+    LeRobot unchanged, demonstrations, grading), the cross-check with its numbers, what cannot be matched
+    episode by episode (perturbed suites; sampling policies, ADR-034), what is not in the release, known
+    limitations, install. Marked draft: the owner tags and releases; no PyPI until D4.
+  - **Guide** "Check a grade with lerobot-eval" in `docs/guides/lerobot-commands.md`; README and home page
+    point at the release notes.
+  - **Soft-launch drafts** (`docs/launch/drafts/`: README, HF forum post, LeRobot Discord `#showcase` post),
+    never posted; `exclude_docs: /launch/` keeps them out of the site and a test guards that. A new test parses
+    every page's front matter.
+  - **M4 milestone review** (S23–S30): S23–S29 acceptance met with evidence (schemas, Wilson/Newcombe vs LeRobot,
+    1-vs-N workers, resume, tiny ACT/Diffusion end to end, video, `--verify`, container, self-contained HTML);
+    ADR-017/032/034/035/036/038 match the code. Pruned the "grade on recomputed bounds" idea (`scoring.py`
+    already does it); the rest is carried in Ideas.
+- Dependencies: none added.
+- Acceptance: cross-check passes (both tests, both regions); release notes checked against the code, ADRs
+  and measured numbers (expert rates from ADR-029/033/037, perturbation families from the registry).
+- Tests: TBD
+- Review: one S30 + M4 pass, CHANGES REQUIRED (5 Must fix): the default suite was red (launch drafts missing
+  from the nav check), and the release notes, guide and drafts claimed agreement for any checkpoint and suite;
+  now limited to deterministic policies on unperturbed `train`/`val` suites, with the observation-path test
+  added, plus wording fixes. A focused pass on the process-group commit approved it; its should-fixes (kill on
+  any interruption, Linux-only `/proc` test, 3 s timeout, `errors="replace"`, Popen registration) are in.
+- UI: `mkdocs build --strict` clean; `tools/check_site.py` 47 pages, no external requests, landmarks in place;
+  headless Chrome screenshot of the release notes at 375 px inspected (spec rows, admonition and code wrap);
+  a "Features" eyebrow that sat apart from its h2 was removed. No axe run: Playwright is not in the dev group.
+- Next: S35 · `benchtop data check` (closes M5), S36 (M6).
+- Blockers: none.
+- Notes for next session: CI's Slow-tests job was ~34 of its 45 minutes before S30; the two cross-check tests add
+  a few minutes (see Ideas: split the job). The owner can delete origin `wip/S30-rebased` after the merge.
+- Usage: stopped early due to usage limit? no
 
 ### S33 · D10 strategy consistency and D11 coverage — DONE
 - Date (IST): 2026-12-02 06:23–12:20 (lane 3; in parallel with S16, S19 and S25), landed 2026-12-03 13:00–landing
