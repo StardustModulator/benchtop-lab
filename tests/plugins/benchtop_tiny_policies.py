@@ -12,15 +12,18 @@ Tests import this module by name (`tests/plugins` is on pytest's `pythonpath`) a
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping, Sequence
     from pathlib import Path
 
-__all__ = ["save_tiny_act", "save_tiny_diffusion"]
+    import torch
+
+__all__ = ["save_holding_act", "save_tiny_act", "save_tiny_diffusion"]
 
 JOINTS = 6
+_HOLD_CHUNK = 10
 
 
 def save_tiny_act(
@@ -62,6 +65,51 @@ def save_tiny_act(
         n_action_steps=chunk_size,
     )
     return _save(ACTPolicy, config, out, seed)
+
+
+def save_holding_act(out: Path, pose: Sequence[float], *, environment_state: int) -> Path:
+    """Save a tiny ACT checkpoint that always commands one joint pose, and return `out`.
+
+    The weights are random except the action head: its weights are zeroed and its bias is set to `pose`
+    in normalised units, so every action the saved post-processor returns is `pose`, whatever the
+    observation. A real checkpoint that holds a target pose succeeds exactly on the seeds whose goal that
+    pose reaches, which makes a deterministic policy with a known, mixed success pattern (S30 cross-check).
+
+    Args:
+        out: The folder to write (created if missing).
+        pose: Six joint targets in LeRobot units (degrees, gripper 0-100).
+        environment_state: Width of `observation.environment_state` (ACT needs an image or this input).
+    """
+    import torch
+    from lerobot.policies.act.configuration_act import ACTConfig
+    from lerobot.policies.act.modeling_act import ACTPolicy
+
+    if len(pose) != JOINTS:
+        raise ValueError(f"A pose has {JOINTS} joint targets, got {len(pose)}.")
+    config = ACTConfig(
+        **_features(environment_state, None, True, (JOINTS,)),
+        device="cpu",
+        push_to_hub=False,
+        pretrained_backbone_weights=None,
+        use_vae=False,
+        dim_model=16,
+        n_heads=2,
+        dim_feedforward=32,
+        n_encoder_layers=1,
+        n_decoder_layers=1,
+        chunk_size=_HOLD_CHUNK,
+        n_action_steps=_HOLD_CHUNK,
+    )
+
+    def hold(policy: torch.nn.Module) -> None:
+        stats = _stats(config)["action"]
+        mean, std = cast("torch.Tensor", stats["mean"]), cast("torch.Tensor", stats["std"])
+        head = cast("torch.nn.Linear", policy.get_submodule("model.action_head"))
+        with torch.no_grad():
+            head.weight.zero_()
+            head.bias.copy_((torch.tensor(pose, dtype=torch.float32) - mean) / std)
+
+    return _save(ACTPolicy, config, out, 0, edit=hold)
 
 
 def save_tiny_diffusion(
@@ -147,13 +195,22 @@ def _stats(config: object) -> dict[str, dict[str, object]]:
     return stats
 
 
-def _save(policy_class: type, config: object, out: Path, seed: int) -> Path:
+def _save(
+    policy_class: type,
+    config: object,
+    out: Path,
+    seed: int,
+    *,
+    edit: Callable[[torch.nn.Module], None] | None = None,
+) -> Path:
     import torch
     from lerobot.policies.factory import make_pre_post_processors
 
     torch.manual_seed(seed)
     out.mkdir(parents=True, exist_ok=True)
     policy = policy_class(config, dataset_stats=_stats(config))
+    if edit is not None:
+        edit(policy)
     policy.save_pretrained(out)
     preprocessor, postprocessor = make_pre_post_processors(config, dataset_stats=_stats(config))
     preprocessor.save_pretrained(out)
