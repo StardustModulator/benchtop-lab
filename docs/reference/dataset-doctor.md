@@ -42,8 +42,104 @@ D2 warning Gaps between frames (dropped frames) (4,)
 ```
 
 The report is a [`DoctorReport`](api/benchtop_data.md#benchtop_data.models.DoctorReport); its JSON form is
-described by [`doctor-report.schema.json`](schemas/doctor-report.schema.json). The `benchtop data check`
-command that prints and saves it arrives in session S35.
+described by [`doctor-report.schema.json`](schemas/doctor-report.schema.json).
+
+### On the command line
+
+`benchtop data check` runs the same doctor on a dataset folder or a Hub id (`user/so101_pick`; add
+`--revision` for a branch, tag or commit). It prints a table of the checks, with the points of the 100 each
+one cost, the findings with their fixes, and a one-line verdict. Here it examines a dataset with two planted
+problems (made by `benchtop data broken`, below):
+
+```console
+$ benchtop data check bad_demo --out bad_demo-report
+Dataset doctor  bad_demo
+20 episodes · 2,287 frames · 30 fps · so_follower · LeRobotDataset v3.0
+
+ Check   Name                      Status      Weight   Points lost
+ ──────────────────────────────────────────────────────────────────
+ D1      Schema and features       ✓ passed        20           0.0
+ ⋮
+ D4      Idle frames               ▲ warned        10           2.0
+ ⋮
+ D8      Gripper chatter           ▲ warned        10           1.5
+ ⋮
+ D11     Workspace coverage        – skipped       10             –
+ ⋮
+Findings
+  ▲ warning  D4 · Idle frames at the start of episodes
+    Episodes 2, 6, 9
+    episodes 2, 6 and 9 are still for more than 1 s at the start (median 1.3 s, longest 1.4 s;
+    5.3% of all frames). A policy trained on them learns to wait.
+    Fix: trim the still frames at the start of each episode (keep about 1 s), or start and stop
+    recording closer to the motion.
+  ⋮
+✓ Score 96/100: 0 errors, 2 warnings, 0 info. Passes --fail-on error.
+Report:   bad_demo-report/doctor-report.md
+JSON:     bad_demo-report/doctor-report.json
+```
+
+| Option | What it does |
+| --- | --- |
+| `--out DIR` | Save `doctor-report.json` (the `DoctorReport`) and `doctor-report.md` (the same report as Markdown, for a pull request or a lesson hand-in) |
+| `--json`, `--markdown` | Print the whole report in that format instead of the summary; nothing else goes to standard output |
+| `--only D1,D2`, `--skip D13` | Choose the checks (repeatable) |
+| `--annotations FILE` | Success labels (D9) and object start positions and area (D11) for a real dataset |
+| `--calibration-reference FILE` | A fingerprint of the same arm to compare with (D17) |
+| `--video` | Decode the camera videos so D13–D15 run (slower; a Hub dataset's videos are downloaded) |
+| `--config FILE` | Thresholds as a JSON `DoctorConfig`, e.g. `{"idle": {"max_idle_s": 2.0}}` |
+
+For a dataset recorded by `benchtop demo` or `benchtop teleop` in a task's demonstration region, the command
+reads the task from `meta/benchtop/recording.json` and lets D11 judge coverage of that region's sector,
+unless `--config` or the annotations file names an area.
+
+### In continuous integration
+
+The exit status makes the doctor a quality gate:
+
+| Status | Meaning |
+| --- | --- |
+| 0 | The dataset passes: no finding at or above `--fail-on`, and the score is at least `--min-score` |
+| 1 | The dataset fails the gate; the summary (or the JSON) says why |
+| 2 | The dataset could not be checked: a missing folder, an unreadable file, a wrong option |
+
+`--fail-on error` (the default) fails only on errors, `--fail-on warning` on warnings too, `--fail-on never`
+only on `--min-score`. P2's bar, for example, is a score of at least 90 with no errors:
+
+```console
+$ benchtop data check data/pick_place_100 --min-score 90 --out doctor
+```
+
+### Practise on broken datasets
+
+`benchtop_data.broken` plants known problems in a clean synthetic dataset, so the doctor (and a learner) has
+something to find. Each problem is found by exactly one check, with a known severity, naming exactly the
+episodes it was planted in; the tests hold every problem, and random combinations of three, to that. Several
+problems go into separate episodes:
+
+```pycon
+>>> from benchtop_data import diagnose
+>>> from benchtop_data.broken import broken_dataset
+>>> broken = broken_dataset("idle-start", "gripper-chatter", seed=0)
+>>> [(p.problem.check_id, p.episodes) for p in broken.planted]
+[('D4', (2, 6, 9)), ('D8', (13,))]
+>>> report = diagnose(broken.dataset, config=broken.config)
+>>> [(f.check_id, f.episodes) for f in report.findings]
+[('D4', (2, 6, 9)), ('D8', (13,))]
+
+```
+
+`benchtop data broken --list` shows all eighteen, one or more for every check. `benchtop data broken PROBLEM…
+--out DIR` writes the dataset with LeRobot's own writer, so `benchtop data check DIR` (and LeRobot) can read
+it; it prints the exact `check` command, with the annotations file or calibration reference it saved in
+`meta/benchtop/` when a problem needs one. Camera problems (D13–D15) and dropped frames exist in memory only:
+the writer stores no videos, and LeRobot stamps frame *k* at *k* / fps, which closes a gap.
+
+A few combinations are refused, with the reason: two problems for one check (one cause per finding),
+`renamed-joints` or `wrong-fps` with anything else (they change what every other check sees), a habit
+reported in every episode (`flipped-gripper`, `lagging-actions`, `recalibrated-arm`) with a problem that cuts
+or pads episodes, and `mixed-strategies` with a camera problem (filmed datasets sweep the arm, which hides
+the two routes).
 
 ## Severities and the score
 

@@ -18,6 +18,12 @@ description: API reference for the benchtop_data package, the dataset doctor.
     options:
       heading_level: 3
 
+## Markdown reports
+
+::: benchtop_data.markdown
+    options:
+      heading_level: 3
+
 ## Scoring
 
 ::: benchtop_data.scoring
@@ -167,6 +173,16 @@ description: API reference for the benchtop_data package, the dataset doctor.
       heading_level: 3
 
 ::: benchtop_data.synthetic_video
+    options:
+      heading_level: 3
+
+## Broken datasets
+
+::: benchtop_data.broken
+    options:
+      heading_level: 3
+
+::: benchtop_data.writer
     options:
       heading_level: 3
 
