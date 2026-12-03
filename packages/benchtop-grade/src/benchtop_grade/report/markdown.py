@@ -12,9 +12,8 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Final
 
-from benchtop_grade.report._format import interval, number, signed
+from benchtop_grade.report._format import condition, interval, number, signed
 from benchtop_grade.report.content import target_text
-from benchtop_grade.report.html import condition
 
 if TYPE_CHECKING:
     from benchtop_grade.report.content import ReportView
@@ -30,10 +29,21 @@ def _cell(text: str) -> str:
 
 
 def _code(text: str) -> str:
-    """A Markdown code span that survives backticks inside `text`."""
-    fence = "``" if "`" in text else "`"
+    """A Markdown code span that survives backticks inside `text`: its fence is longer than any run in it."""
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * (longest + 1)
     pad = " " if text.startswith("`") or text.endswith("`") else ""
     return f"{fence}{pad}{text}{pad}{fence}"
+
+
+def _text(text: str) -> str:
+    """Learner-supplied text as inert Markdown: no raw HTML (which viewers render and may fetch from)."""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _link(path: str) -> str:
+    """A link destination in angle brackets, so spaces or parentheses in a path cannot end it early."""
+    return f"<{path}>"
 
 
 def _table(head: list[str], rows: list[list[str]], numeric: set[int]) -> list[str]:
@@ -157,12 +167,13 @@ def _gallery(view: ReportView) -> list[str]:
             f"- **{item.title}**: {where}{_code(item.suite_id)} seed {item.seed}, {item.steps} steps{stage}."
         )
         if item.instruction:
-            lines.append(f"  Instruction: “{_cell(item.instruction)}”.")
+            lines.append(f"  Instruction: “{_text(_cell(item.instruction))}”.")
         media = []
         if item.gif:
-            media.append(f"![Thumbnail of seed {item.seed}: {item.summary.rstrip('.').lower()}]({item.gif})")
+            alt = f"Thumbnail of seed {item.seed}: {item.summary.rstrip('.').lower()}"
+            media.append(f"![{alt}]({_link(item.gif)})")
         if item.video:
-            media.append(f"[Full video (MP4)]({item.video})")
+            media.append(f"[Full video (MP4)]({_link(item.video)})")
         if media:
             lines.append("  " + " ".join(media))
     return [*lines, ""]
@@ -176,9 +187,9 @@ def _reflections(view: ReportView) -> list[str]:
         words = f" ({reflection.words} words)" if reflection.answer else ""
         lines += [f"### {_code(reflection.id)}{words}", ""]
         if reflection.prompt:
-            lines += [f"*{_cell(reflection.prompt)}*", ""]
+            lines += [f"*{_text(_cell(reflection.prompt))}*", ""]
         if reflection.answer:
-            lines += [("> " + line).rstrip() for line in reflection.answer.splitlines()] + [""]
+            lines += [("> " + _text(line)).rstrip() for line in reflection.answer.splitlines()] + [""]
         elif not view.reflections_note:
             lines += ["Not answered in reflections.md.", ""]
     return lines

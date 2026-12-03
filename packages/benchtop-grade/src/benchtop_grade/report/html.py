@@ -28,7 +28,7 @@ from benchtop_grade.report.content import target_text
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from benchtop_grade.report.content import ReportView, SuiteRow
+    from benchtop_grade.report.content import ReportView
 
 __all__ = ["POSTER_BUDGET", "render_html"]
 
@@ -131,7 +131,7 @@ def _poster(path: Path | None, budget: list[int]) -> str | None:
                 still = still.resize((_POSTER_WIDTH, round(still.height * _POSTER_WIDTH / still.width)))
             buffer = io.BytesIO()
             still.save(buffer, format="JPEG", quality=82, optimize=True, progressive=True)
-    except (OSError, UnidentifiedImageError):
+    except (OSError, UnidentifiedImageError, Image.DecompressionBombError):
         return None
     data = buffer.getvalue()
     if len(data) > budget[0]:
@@ -141,25 +141,15 @@ def _poster(path: Path | None, budget: list[int]) -> str | None:
     return "data:image/jpeg;base64," + base64.b64encode(data).decode("ascii")
 
 
-def condition(row: SuiteRow) -> str:
-    """The suite's condition in words, e.g. `exam · object mass 2` or `exam · out of distribution`."""
-    parts = [row.split]
-    if row.region != "in_distribution":
-        parts.append(row.region.replace("_", " "))
-    if row.perturbation:
-        family, _, severity = row.perturbation.partition(":")
-        parts.append(f"{family.replace('_', ' ')} {severity}")
-    return " · ".join(parts)
-
-
 def _charts(view: ReportView) -> dict[str, object]:
     names = tuple(policy.id for policy in view.policies)
     many = len(names) > 1
-    thresholds: dict[str, list[tuple[float, str, str]]] = {}
+    thresholds: dict[tuple[str, str], list[tuple[float, str, str]]] = {}
     for criterion in view.criteria:
         if criterion.threshold is not None:
-            suite, value = criterion.threshold
-            thresholds.setdefault(suite, []).append((value, criterion.level, _LEVEL_MARK[criterion.level]))
+            suite, value, policy = criterion.threshold
+            mark = (value, criterion.level, _LEVEL_MARK[criterion.level])
+            thresholds.setdefault((suite, policy), []).append(mark)
     success = interval_chart(
         "fig-success",
         [
@@ -223,7 +213,7 @@ def _charts(view: ReportView) -> dict[str, object]:
                 "fig-robustness",
                 [
                     Datum(
-                        r.label,
+                        f"{r.suite_id} · {r.label}",
                         r.index,
                         r.policy,
                         r.diff,
@@ -352,7 +342,7 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
         met=sum(c.met for c in view.criteria),
         posters=[_poster(item.poster_file, budget) for item in view.gallery],
         show_reflections="reflections" in dict(sections),
-        condition=condition,
+        condition=fmt.condition,
         target=target_text,
         paragraphs=_paragraphs,
     )

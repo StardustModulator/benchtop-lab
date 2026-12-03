@@ -31,6 +31,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from rich.markup import escape
+
 from benchtop_core.errors import BenchtopError
 from benchtop_core.fingerprint import collect_fingerprint
 from benchtop_grade import __version__
@@ -345,7 +347,28 @@ def grade(
     )
     path = run_dir / RESULTS_FILE
     write_results(results, path)
-    reports = write_reports(
-        results, path, rubric=rubric, rubric_path=rubric_path, reflections=submission.reflections
-    )
+    reports = _write_reports(results, path, rubric, rubric_path, submission=submission, console=console)
     return GradeOutcome(results, path, reports)
+
+
+def _write_reports(
+    results: Results,
+    path: Path,
+    rubric: Rubric,
+    rubric_path: Path,
+    *,
+    submission: Submission,
+    console: Console | None,
+) -> ReportFiles | None:
+    """Write the report cards; a failure here warns instead of losing a finished grade."""
+    try:
+        return write_reports(
+            results, path, rubric=rubric, rubric_path=rubric_path, reflections=submission.reflections
+        )
+    except Exception as error:  # noqa: BLE001 (the grade is already saved; the report can be rebuilt)
+        message = f"The grade is saved, but the report cards could not be written: {error}"
+        fix = f"Rebuild them with: benchtop report {path.parent.as_posix()}"
+        if console is not None:
+            text = f"[warning]{escape(message)}[/warning]\n[muted]{escape(fix)}[/muted]"
+            console.print(text, soft_wrap=True)
+        return None

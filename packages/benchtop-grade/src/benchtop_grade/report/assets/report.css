@@ -243,6 +243,7 @@ h3 {
   cursor: pointer;
 }
 .theme-toggle:hover { border-color: var(--color-text); }
+.theme-toggle[aria-pressed="true"] { background: var(--color-surface); border-color: var(--color-text); }
 
 .masthead {
   display: grid;
@@ -394,12 +395,12 @@ figure { margin: 0 0 var(--space-6); }
   border-radius: var(--radius-md);
   background: var(--color-surface-raised);
 }
-svg.chart { display: block; width: 100%; max-width: 860px; min-width: 34rem; height: auto; overflow: visible; }
+svg.chart { display: block; width: 100%; max-width: 860px; min-width: 40rem; height: auto; overflow: visible; }
 figcaption { max-width: var(--measure); margin-top: var(--space-3); font-size: var(--fs-small); line-height: var(--lh-ui); color: var(--color-text-muted); text-wrap: pretty; }
 figcaption b { font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text); margin-right: var(--space-1); }
 
 .chart text { font-family: var(--font-sans); font-size: 14px; fill: var(--color-text); }
-.chart .num, .chart .tick { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart .num, .chart .tick { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
 .chart .tick, .chart .muted { fill: var(--color-text-muted); }
 .chart .label { font-weight: 500; }
 .chart .sublabel, .chart .legend, .chart .axislabel { font-size: 13px; }
@@ -411,7 +412,7 @@ figcaption b { font-family: var(--font-mono); font-size: var(--fs-micro); font-w
 .chart .mark { stroke: var(--color-text); stroke-width: 1.25; }
 .chart .bar { stroke: var(--color-text); stroke-width: 1; stroke-opacity: 0.7; }
 .chart .threshold { stroke: var(--grade-color); stroke-width: 2; stroke-dasharray: 3 3; }
-.chart .thlabel { fill: var(--grade-color); font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+.chart .thlabel { fill: var(--grade-color); font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
 .s0 { fill: var(--series-0); } .s1 { fill: var(--series-1); } .s2 { fill: var(--series-2); } .s3 { fill: var(--series-3); }
 .s4 { fill: var(--series-4); } .s5 { fill: var(--series-5); } .s6 { fill: var(--series-6); } .s7 { fill: var(--series-7); }
 
@@ -420,7 +421,7 @@ figcaption b { font-family: var(--font-mono); font-size: var(--fs-micro); font-w
 
 .policies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); margin: 0 0 var(--space-5); }
 .policy-card { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); }
-.policy-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-family: var(--font-mono); font-size: var(--fs-ui); font-weight: 500; letter-spacing: 0; }
+.policy-card h4 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-family: var(--font-mono); font-size: var(--fs-ui); font-weight: 500; letter-spacing: 0; }
 .swatch { width: 12px; height: 12px; flex: none; }
 
 dl.spec { margin: 0; font-size: var(--fs-small); }

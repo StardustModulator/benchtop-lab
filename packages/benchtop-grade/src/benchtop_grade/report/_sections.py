@@ -9,6 +9,7 @@ import shlex
 from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Final
+from urllib.parse import quote
 
 from benchtop_grade.models import MetricCriterion
 from benchtop_grade.report._format import min_successes, number
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "UNCLASSIFIED",
+    "UNCLASSIFIED_SUMMARY",
     "category_info",
     "gallery_items",
     "reflection_views",
@@ -34,6 +36,7 @@ __all__ = [
 
 UNCLASSIFIED: Final = "unclassified"
 """Taxonomy key of failures no rule placed (or whose policy raised)."""
+UNCLASSIFIED_SUMMARY: Final = "The episode failed in a way no rule matched (or the policy raised)."
 
 
 def category_info(key: str) -> CategoryInfo | None:
@@ -42,11 +45,17 @@ def category_info(key: str) -> CategoryInfo | None:
 
 
 def _relative(target: str | Path, run_dir: Path, report_dir: Path) -> str | None:
-    """`target` (relative to the run folder) as a POSIX path relative to the report, if the file exists."""
+    """`target` (relative to the run folder) as a link relative to the report, if the file exists.
+
+    The path is percent-encoded and starts with `./` or `../`, so spaces, `#` or `?` in a folder name keep the
+    link working and a file named like `javascript:x` can never become a URL scheme.
+    """
     path = run_dir / target
     if not path.is_file():
         return None
-    return PurePosixPath(Path(os.path.relpath(path, report_dir))).as_posix()
+    relative = PurePosixPath(Path(os.path.relpath(path, report_dir))).as_posix()
+    encoded = quote(relative, safe="/")
+    return encoded if encoded.startswith("../") else f"./{encoded}"
 
 
 def gallery_items(
@@ -85,7 +94,7 @@ def gallery_items(
                 seed=episode.seed,
                 category=category,
                 title=info.title if info else "Unclassified",
-                summary=info.summary if info else "No rule matched this failure.",
+                summary=info.summary if info else UNCLASSIFIED_SUMMARY,
                 stage=episode.stage_reached,
                 steps=episode.steps,
                 instruction=episode.instruction,
@@ -102,6 +111,15 @@ def gallery_items(
 def reflection_views(
     rubric: Rubric | None, answers: Mapping[str, str] | None
 ) -> tuple[tuple[ReflectionView, ...], str]:
+    """The rubric's reflection questions with the learner's answers, and a note when answers are unavailable.
+
+    Args:
+        rubric: The rubric, for the questions; `None` shows only the answers.
+        answers: Reflection id → answer, or `None` when `reflections.md` was not read.
+
+    Returns:
+        One view per question (then per unprompted answer), and a note for the reader or `""`.
+    """
     if rubric is None and answers is None:
         return (), (
             "Reflection answers are not stored in results.json. Rerun `benchtop report` with "
@@ -120,6 +138,19 @@ def reflection_views(
 def reproduction_commands(
     results: Results, rubric: Rubric | None, results_path: str
 ) -> tuple[tuple[str, str], ...]:
+    """The commands that re-run the grade, verify `results.json` and rebuild the report.
+
+    The re-run names every policy as recorded (paths relative to the folder it was graded from) and, for a
+    practice run, the suites and the episode count it used.
+
+    Args:
+        results: The results.
+        rubric: The rubric, to tell which practice options differ from it; `None` lists them all.
+        results_path: How the commands refer to `results.json`.
+
+    Returns:
+        (label, shell command) pairs.
+    """
     grade = ["benchtop", "grade", results.project]
     for policy in results.policies:
         grade += ["--policy", policy.ref if policy.id == "policy" else f"{policy.id}={policy.ref}"]
@@ -144,13 +175,23 @@ def reproduction_commands(
 
 
 def threshold_note(results: Results, rows: Sequence[SuiteRow]) -> str:
+    """Say in plain words what the first lower-bound threshold needs on its suite (PLAN §7.2), or `""`.
+
+    Args:
+        results: The results, for the grade's criteria and the policy each criterion measures.
+        rows: The suite rows of the report.
+
+    Returns:
+        One or two sentences, or `""` when no criterion is a lower bound on a single suite.
+    """
     for result in results.grade.criteria:
         criterion = result.criterion
         if not (isinstance(criterion, MetricCriterion) and criterion.metric == "success_lb95"):
             continue
         if criterion.suite is None or criterion.op not in {">=", ">"}:
             continue
-        row = next((row for row in rows if row.suite_id == criterion.suite and row.index == 0), None)
+        policy = criterion.policy or results.policies[0].id
+        row = next((row for row in rows if row.suite_id == criterion.suite and row.policy == policy), None)
         if row is None:
             continue
         needed = min_successes(row.n, criterion.value)
