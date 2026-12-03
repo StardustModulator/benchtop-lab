@@ -144,9 +144,9 @@ under `--output_dir`.
 
 ### Check a grade with lerobot-eval
 
-`benchtop grade` and `lerobot-eval` count the same successes when they run the same checkpoint on the same
-seeds with the same environment options, episode for episode. To repeat one suite of a grading run with
-LeRobot, match these settings:
+For a deterministic policy such as ACT, `benchtop grade` and `lerobot-eval` count the same successes, episode
+for episode, when they run the same checkpoint on the same seeds with the same environment options. To repeat
+one unperturbed `train` or `val` suite of a grading run with LeRobot, match these settings:
 
 | In the rubric or `results.json` | In `lerobot-eval` |
 | --- | --- |
@@ -154,6 +154,9 @@ LeRobot, match these settings:
 | The rubric's camera inputs, `image_size` and `environment_state` | `cameras`, `image_size` and `environment_state` in `--env.make_env_kwargs` |
 | The suite's `region` | `region` in `--env.make_env_kwargs` |
 | The suite's seeds, `val` split: 1000000000, 1000000001, … | `--seed=1000000000` and `--eval.n_episodes` (`train` seeds start at 0) |
+| `benchtop grade --device` | `--policy.device` |
+| `benchtop grade --rename-map` | `--rename_map` |
+| The suite's `perturbation` | No match: an export has no perturbation option, so only unperturbed suites can be repeated |
 
 For example, eight `val` episodes in the outer region, for a checkpoint that reads the joint state, the object
 poses and a 16 × 16 front camera:
@@ -168,9 +171,16 @@ uv run lerobot-eval \
 ```
 
 `eval_info.json` then lists one success flag per episode under `per_task[0].metrics.successes`, in seed order,
-to compare with the episodes in `results.json`. Exam suites cannot be repeated this way: their seeds are salted
-per task rather than consecutive, and `lerobot-eval` only runs consecutive seeds from `--seed`. `lerobot-eval`
-films every evaluation, so it needs at least one camera even when the policy reads none.
+to compare with the episodes in `results.json`. Three things cannot be matched episode by episode:
+
+- **Exam suites.** Their seeds are salted per task rather than consecutive, and `lerobot-eval` only runs
+  consecutive seeds from `--seed`.
+- **Perturbed suites.** The export has no perturbation option.
+- **Policies that sample**, such as Diffusion. The grader reseeds torch with each episode's seed (ADR-034), while
+  `lerobot-eval` seeds it once with `--seed`, so the same episode draws different noise. Both still estimate the
+  same success rate, so the two rates should agree within their intervals; single episodes may not.
+
+`lerobot-eval` films every evaluation, so it needs at least one camera even when the policy reads none.
 
 ## Drive the simulation as a robot
 
@@ -283,4 +293,7 @@ MUJOCO_GL=egl uv run pytest tests/test_lerobot_envhub_contract.py -m slow -q
 [`tests/test_grade_matches_lerobot_eval.py`](https://github.com/StardustModulator/benchtop-lab/blob/main/tests/test_grade_matches_lerobot_eval.py)
 is the cross-check above: it grades one ACT checkpoint with `benchtop grade` and with `lerobot-eval` on the same
 `val` seeds, in both regions, and asserts that every episode, the success count and the 95% interval agree.
-It is marked `slow` too.
+That checkpoint holds one pose whatever it sees, so
+[`tests/test_grade_actions_match_lerobot_rollout.py`](https://github.com/StardustModulator/benchtop-lab/blob/main/tests/test_grade_actions_match_lerobot_rollout.py)
+covers the inputs: a random ACT checkpoint that reads the state, the object poses and a camera computes the same
+action on every step through the grader and through `lerobot-eval`'s rollout loop. Both are marked `slow`.
