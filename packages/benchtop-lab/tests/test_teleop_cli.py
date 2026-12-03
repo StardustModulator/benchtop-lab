@@ -85,7 +85,7 @@ def test_three_scripted_episodes_make_a_dataset_lerobot_loads(tmp_path: Path) ->
     result = teleop(out, script(tmp_path, reach_lines(0, 1, 2)), "--episodes", "3")
     assert result.exit_code == 0, result.output
     assert "Saved 3 episodes" in result.output
-    assert "lerobot-train" in result.output
+    assert "--output_dir=outputs/train/reach-teleop-teleop-act" in result.output
     saved, dropped = log_of(out)
     assert [e["seed"] for e in saved] == [0, 1, 2]
     assert {e["ended_by"] for e in saved} == {"success"}
@@ -363,11 +363,10 @@ def test_keep_rule_and_settings() -> None:
     assert TeleopSettings(task="reach", episode_seconds=0.01).episode_steps == 1
 
 
-def view(phase: str, *, at_limit: bool, message: str) -> TeleopView:
+def view(phase: str, *, at_limit: bool, message: str, stage: str = "reach") -> TeleopView:
     pose = ToolPose((0.25, -0.004, 0.12), 0.61, -0.2)
     status = TeleopStatus(pose, pose, 31.0, at_limit, 1, STEP_LEVELS[1])
-    result = TeleopResult(root=__import__("pathlib").Path("x"), repo_id="local/x", saved=1)
-    return TeleopView(phase, 4, 102, 1800, "Touch it.", status, "reach", message, result)  # type: ignore[arg-type]
+    return TeleopView(phase, 4, 102, 1800, "Touch it.", status, stage, message, 1)  # type: ignore[arg-type]
 
 
 def render(renderable: Any, *, utf8: bool = True, width: int = 100) -> str:
@@ -394,10 +393,13 @@ def test_live_panel_shows_phase_pose_step_limit_and_keys() -> None:
     assert "Seed 3 succeeded." in text
     assert "Backspace or X" in text
     console = Console(record=True, width=100, file=__import__("io").StringIO())
-    console.print(live_panel(view("ready", at_limit=False, message=""), settings, console))
+    console.print(live_panel(view("ready", at_limit=False, message="", stage=""), settings, console))
     ready = console.export_text()
     assert "• READY  episode 2 of 3 · seed 4 · press Enter to start" in ready
     assert "At a limit" not in ready
+    console = Console(record=True, width=100, file=__import__("io").StringIO())
+    console.print(live_panel(view("recording", at_limit=False, message="", stage=""), settings, console))
+    assert "3.4 s of 60 s\n" in console.export_text()  # no empty "stage" before one is reached
 
 
 def test_numbers_use_a_true_minus_and_ascii_falls_back() -> None:

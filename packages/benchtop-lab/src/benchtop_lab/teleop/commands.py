@@ -140,9 +140,10 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
         first_seed=first_seed,
         episode_seconds=seconds,
         checkpoint_every=checkpoint_every,
-        repo_id=repo_id or f"local/{task}-teleop",
+        repo_id=repo_id or f"local/{task}-{'leader' if leader_port else 'teleop'}",
     )
-    root = out if out is not None else Path("outputs") / "benchtop" / "teleop" / task
+    folder = f"{task}-leader" if leader_port is not None else task
+    root = out if out is not None else Path("outputs") / "benchtop" / "teleop" / folder
     console = make_console()
     if leader_port is not None:
         _print_leader(settings, root, leader_port, leader_id, console, json_output=json_output)
@@ -313,7 +314,13 @@ def _print_summary(result: TeleopResult, settings: TeleopSettings, console: Cons
         f" ({_count(result.frames, 'frame')}) to [accent]{escape(str(result.root))}[/accent]",
         soft_wrap=True,
     )
-    print_rows(console, summary_rows(result, train_command(result) if result.complete else None))
+    print_rows(
+        console,
+        summary_rows(
+            result,
+            train_command(result, name=f"{Path(result.root).name}-teleop") if result.complete else None,
+        ),
+    )
 
 
 def _instruction(settings: TeleopSettings) -> str:
