@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S22 · Teleop paths and M3 review** (S20 and S21 are in), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 30 / 70 (S01–S21, S23–S28, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 42.9% |
-| Estimated sessions remaining | 40 |
-| Estimated build time remaining | ~8 five-hour usage windows (40 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 8–19 incl. contingency). Running non-stop from the owner's go, ~1.7 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S20 merge (`obstacle_place` expert, `expert-report`), rebase-merged by `land-pr.sh` once CI is green; before it S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S22 · Teleop paths and M3 review** (S20 and S21 are in), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S35 · `benchtop data check`** (doctor lane; S33 is in), as the runner's dependency graph allows |
+| Sessions done | 31 / 70 (S01–S21, S23–S28, S31–S34; + 0 contingency used of ~7) |
+| Percent complete | 44.3% |
+| Estimated sessions remaining | 39 |
+| Estimated build time remaining | ~8 five-hour usage windows (39 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 8–19 incl. contingency). Running non-stop from the owner's go, ~1.7 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S33 merge (dataset doctor D10 and D11, PR #33), rebase-merged by `land-pr.sh` once CI is green; before it S20 (`86750f2`, PR #39, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 5/6 | in progress |
 | M4 Grader | S23–S30 | 6/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 3/5 | in progress |
+| M5 Dataset doctor | S31–S35 | 4/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -167,6 +167,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **Doctor thresholds on real data (S36, S62).** D6–D8's thresholds (ADR-020) were calibrated on synthetic picks:
   run the doctor on the S36 reference datasets and a real SO-101 recording, and retune `smoothness.max_jitter`
   (the index rises for slow motions), `lag.max_lag_frames` and `chatter.min_swings` from what clean data show.
+  D10's `strategy.separation` and D11's `coverage.same_place_m` (ADR-038) were also set on synthetic data:
+  check D10 against real teleop (habits drift within a session) and simulated `obstacle_place` demos.
 - **More motion checks (S32).** D7 looks at the action only; spikes in `observation.state` (sensor glitches) also
   hurt a policy and could get their own finding. D6 reports one delay per episode; a single joint with its own
   delay (a slow servo, a slipping horn) would need a per-joint estimate.
@@ -226,6 +228,70 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S33 · D10 strategy consistency and D11 coverage — DONE
+- Date (IST): 2026-12-02 06:23–12:20 (lane 3; in parallel with S16, S19 and S25), landed 2026-12-03 13:00–landing
+  (lane 3; in parallel with S22 and S29). The first run stopped PARTIAL because main's Slow-tests job was red
+  (S15's push noise ladder on GitHub runners); the parent's answer to Q1202104754 confirmed `1aa390b` fixed it.
+  Rebased onto main `86750f2` (S20): the ADR is now **ADR-038** (S16 took 031, S19 032, then S27/S26/S28/S20
+  took 033–037). The commit `d3f899a` still says "ADR-031" in its subject; the record is ADR-038.
+- Branch / PR: `session/S33-doctor-d10-d11` → PR #33, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Done:
+  - **D10 · Strategy consistency** (`checks/strategy.py`, weight 10) on a new pure-NumPy
+    `benchtop_data.trajectories` (resample, `path_shape`, banded DTW vectorised over pairs, Prim's MST,
+    single-linkage `groups_at`): arm joints of the action (else state), 64 points, minus the straight
+    start-to-end line, DTW with a 10% band; groups split at max(2.5 × median nearest-neighbour distance, 5°),
+    a strategy needs max(3, 10%) episodes. The warning names every episode outside the largest group, lists each
+    group with its typical (medoid) episode, the gap ratio and the joint whose paths differ most, and gives the
+    `lerobot-edit-dataset` command for the minority. No numba: 500 episodes take ~4 s; larger datasets use 500
+    evenly spread episodes. `synthetic_dataset(..., detours={episode: degrees})` builds mixed strategies without
+    changing any other random draw.
+  - **D11 · Workspace coverage** (`checks/workspace.py`, weight 10) on a new `benchtop_data.coverage`
+    (`Rectangle`, `Sector`, `grid_coverage`, `GridCoverage`, `Part`, exact `binomial_cdf`): start positions from
+    annotated `start_positions` or the first finite frame of `observation.environment_state` (`<object>.x/.y`);
+    a 3×3 grid over `DoctorConfig.coverage.area` or the annotations `workspace`; rows, columns and cells tested
+    against an even, area-weighted spread (exact binomial, 0.01 Bonferroni over 15 parts). Findings: same place
+    (all objects SD < 5 mm; a lone fixed object is a fixture), under-covered parts, starts outside the area
+    (frame/unit hint), and an info with the spanned rectangle when no area is declared.
+  - Annotations v1 gain optional `EpisodeAnnotation.start_positions` and `DatasetAnnotations.workspace` (schema
+    regenerated; files without them read as before). `DoctorConfig` gains `strategy` and `coverage`.
+  - ADR-038 records weights (total 200), measures, thresholds and the measured false-alarm and detection rates.
+    Docs: D10/D11 sections with runnable examples (every threshold tied to `DoctorConfig` by the existing test),
+    File formats, API page, ARCHITECTURE §5.3; the "checks still to come" table is gone (all 17 checks exist).
+- Dependencies: none added.
+- Acceptance: a mixed-strategy synthetic dataset (routes ±60°) is detected with exactly its minority episodes,
+  also three strategies, the state-only and non-SO-101 cases; clean datasets, a single odd episode, two odd
+  episodes, ±10° swings, identical episodes and 2° differences are not. Slow Monte Carlo: 0 false alarms in 300
+  clean datasets (8/20/60 episodes), routes found in 100 of 100. Coverage numbers are tested cell by cell for
+  rectangles and sectors (area shares, ±180° edge, margins in metres along the arc), the binomial tail against
+  its definition, and the counts in D11's detail against an independent recount.
+- Tests: first run (on S16's `a6657ed`): default 3743/3743 (98.44%), slow 320/320. After the rebase onto
+  `86750f2` (head before this log commit): default 4546/4546 passed (coverage 96.70%), slow 357/357; ruff, mypy
+  (352 files), import-linter (4 contracts kept) and `mkdocs build --strict` clean.
+- Review: one full pass, CHANGES REQUIRED (6 Must fix, 6 Should fix, 6 nits), all addressed with regression
+  tests: D10's delete command and named episodes left out odd episodes beside the strategies (now every episode
+  outside the largest group); duplicated episodes made the nearest-neighbour spacing 0 and split everything
+  (exact copies are now ignored); the documented 18/62 episodes for a missing third/empty cell were off by
+  one (19/63, pinned by boundary tests); non-breaking spaces before units and the link-rule wording in the
+  docs; plus sector bands across ±180° (yaw measured from the band centre), a skip reason for annotations
+  that only name deleted episodes, arm-only finite frames in D10's skip rule, a note when a large dataset was
+  sampled, a test tying every number in D10's detail to the computation, and wording nits. The fixes refine
+  the measures without changing the design; the rebase changed only ADR numbers and this log, so no second
+  review pass.
+- UI: `mkdocs build --strict` clean; `tools/check_site.py` 41 pages, no external requests, landmarks in place;
+  headless Chrome screenshot of a D10/D11 preview of the dataset-doctor page at 375 px inspected (steps,
+  tables and threshold chips wrap; code scrolls inside its block). No axe run: Playwright is not in the dev
+  group (unchanged since S04).
+- Next: S35 · `benchtop data check` and broken-dataset fixtures (closes M5).
+- Blockers: none.
+- Notes for next session:
+  - S35: for a dataset with `meta/benchtop/recording.json`, build `benchtop_data.coverage.Sector` from the
+    recorded task's in-distribution `Workspace` sector (same field names) and pass
+    `DoctorConfig(coverage=CoverageConfig(area=...))`, so D11 can judge gaps on simulated data; expose
+    `--annotations` (D9/D11) and print D10's typical episodes.
+  - D10/D11 thresholds are provisional until real datasets exist (Ideas: "Doctor thresholds on real data").
+  - S22 also planned ADR-038: whichever of S22/S33 lands second renumbers.
+- Usage: stopped early due to usage limit? no
 
 ### S20 · `obstacle_place` expert and expert analysis tool — DONE
 - Date (IST): 2026-12-02 20:11–2026-12-03 00:20 (lane 3; in parallel with S26 and S27); resumed
