@@ -29,8 +29,9 @@ test: ## Fast tests with the coverage gate (excludes slow, render, network, gpu,
 	uv run pytest -q --cov --cov-fail-under=85
 
 # Both suites have tests now (S03), so an empty selection (pytest exit code 5) fails the target.
+# SLOW_ARGS narrows it to some test paths (CI's slow job runs it in shards); --durations shows where time goes.
 test-slow: ## Slow suite (LeRobot training/eval, long simulations)
-	uv run pytest -q -m "slow" || [ $$? -eq 5 ]
+	uv run pytest -q -m "slow" --durations=15 $(SLOW_ARGS) || [ $$? -eq 5 ]
 
 test-render: ## Render suite (needs offscreen OpenGL; MUJOCO_GL defaults to egl)
 	MUJOCO_GL=$${MUJOCO_GL:-egl} uv run pytest -q -m "render"
