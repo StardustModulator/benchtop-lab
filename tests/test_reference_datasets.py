@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import pickle
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,7 @@ def test_every_reference_dataset_scores_at_least_95_without_errors() -> None:
         assert entry.cameras == ("front", "wrist")
         assert entry.image_size == (128, 128)
         assert entry.repo_id == f"local/{entry.task}-reference"
+        assert entry.episodes == rd.Recipe().episodes, entry.task
         assert entry.path == f"outputs/benchtop/reference/{entry.task}"
 
 
@@ -146,10 +148,12 @@ def test_doctor_runs_the_cli_with_every_check_and_the_bar(
     got, command = rd._doctor("reach", tmp_path / "data/reach", layout.cards, layout, rd.Recipe(min_score=0))
     assert got == report
     assert calls[0][1:3] == ["-m", "benchtop_lab"]
+    # The card's command has no --out: a reader running it must not overwrite the committed reports.
     assert command == (
-        "benchtop data check data/reach --annotations data/reach/meta/benchtop/annotations.json --video "
-        "--min-score 0 --out cards"
+        "uv run benchtop data check data/reach --annotations data/reach/meta/benchtop/annotations.json "
+        "--video --min-score 0"
     )
+    assert calls[0][-2:] == ["--out", "cards"]
 
 
 def test_doctor_without_cameras_skips_video(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -269,3 +273,27 @@ def test_verify_without_a_manifest_says_how_to_build_one(tmp_path: Path) -> None
         rd.BuildError, match=r"no manifest at cards/manifest\.json; run: uv run python tools/"
     ):
         rd.verify(("reach",), layout)
+
+
+def test_a_recorder_error_crosses_the_process_boundary(monkeypatch: pytest.MonkeyPatch) -> None:
+    from benchtop_core.errors import BenchtopError
+    from benchtop_lab.demo import record
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise BenchtopError("Cannot resume.", cause="other settings", fix="benchtop demo reach")
+
+    monkeypatch.setattr(record, "record_demos", refuse)
+    with pytest.raises(rd.BuildError) as raised:
+        rd._record("reach", "/nonexistent", rd.Recipe())
+    copy = pickle.loads(pickle.dumps(raised.value))  # noqa: S301  (what a worker process sends back)
+    assert str(copy).startswith("reach: Cannot resume.")
+
+
+def test_docs_page_has_the_heading_the_cards_link_to() -> None:
+    from reference_card import FOUND_PAGE
+
+    anchor = FOUND_PAGE.rsplit("#", 1)[1]
+    assert (
+        f"## {anchor.replace('-', ' ').capitalize()}"
+        in (ROOT / "docs/reference/reference-datasets.md").read_text()
+    )
