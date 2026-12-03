@@ -1424,3 +1424,44 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   makes a fixture fire elsewhere fails the tests. Filmed fixtures sweep the arm 25° (the plain pick moves too
   little per frame for D15 to tell a stalled camera), which is why they cannot carry `mixed-strategies`.
   P2 and P7 build on `broken_dataset` and `write_dataset` rather than on their own corruptions.
+
+## ADR-042 · Reference datasets: 30 rendered episodes per task, built locally, labelled and gated at 95
+- Status: Accepted — 2026-12-04 (S36)
+- Context: MILESTONES S36 asks for scripted datasets of every task (state, environment state, 128 × 128
+  images) with CC BY 4.0 dataset cards and a doctor report each, every one scoring at least 95, pushed to the
+  Hub only if D3 is approved. It does not say how many episodes, where the datasets and their descriptions
+  live, how a simulated dataset gets success labels (`benchtop demo` writes no `next.success`, so D9 was
+  skipped), or how anyone can tell a rebuilt dataset from ours. ADR-020, ADR-021 and ADR-026 left the
+  doctor's thresholds provisional until it ran on these datasets.
+- Decision:
+  - **Builder**: `tools/reference_datasets.py` (`build [TASK…] [--jobs N]`, `verify`), a repository script
+    rather than a `benchtop` command, because it writes the repository's own `baselines/` and docs. It records
+    through `benchtop demo`'s recorder (`benchtop_lab.demo.record.record_demos`), one process per task.
+  - **Recipe** (`Recipe`): 30 successful episodes per task from `train` seed 0 (failed seeds left out and
+    listed), `in_distribution` starts, `front` and `wrist` cameras at 128 × 128 as AV1 MP4, `repo_id`
+    `local/<task>-reference`. Thirty, not fifty, because rendering bounds it: on the 8-core build machine
+    without a GPU (Mesa llvmpipe) two cameras render at about 4.5 frames/s per process and seven processes
+    reach about 18 frames/s in total, so 50 episodes of every task (about 75,000 frames) would take more than
+    an hour longer than a session can spend. A recording resumes and can grow (`episodes` is not part of the
+    resume settings), so raising `Recipe.episodes` later extends the same seeds.
+  - **Where things live**: the datasets in `outputs/benchtop/reference/<task>` (not committed, not uploaded:
+    D3 is open); their description in `baselines/datasets/<task>/` (committed, CC BY 4.0): the card
+    `README.md` (also copied into the dataset), `doctor-report.{json,md}` and, when points were lost,
+    `doctor-points.svg`; `baselines/datasets/manifest.json` (`ReferenceManifest` v1: size, seeds, score,
+    finding counts, data digest per task); and a table generated from the manifest between marker comments
+    in `docs/reference/reference-datasets.md` and `baselines/datasets/README.md`.
+  - **Success labels**: the builder writes `meta/benchtop/annotations.json` (ADR-021's format, as S35's
+    writer does) from the recording log's per-episode `success`, which is the simulator's success check, so D9
+    runs on every reference dataset. Adding `next.success` to `benchtop demo` recordings would change that
+    command's dataset features and is left as a follow-up.
+  - **The bar**: the builder runs `benchtop data check DATASET --annotations … --video --min-score 95 --out
+    baselines/datasets/<task>` (every check, cameras included, the exact command the card prints) and fails
+    the build below 95. Tests pin the committed result: every task present, score ≥ 95, no errors, all 17
+    checks run and none skipped, cards, reports and tables consistent with the manifest.
+  - **Reproducibility**: the manifest's `data_sha256` hashes the state, environment-state and action
+    columns (float32, episode order); `verify` recomputes it. Videos are not hashed (encoders differ across
+    builds), and MuJoCo can differ in the last bits across platforms, so a different digest on another
+    machine is reported, not judged.
+  - **Cards** carry Hugging Face front matter (`license: cc-by-4.0`, `task_categories: robotics`, tags,
+    `size_categories`, the parquet `data_files`), so publishing after D3 is an upload, not a rewrite.
+OBSERVATIONS-PENDING
