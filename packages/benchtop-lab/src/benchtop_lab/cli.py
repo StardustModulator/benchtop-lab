@@ -17,6 +17,7 @@ from benchtop_lab.console import configure_help_output, make_console
 from benchtop_lab.demo.commands import demo
 from benchtop_lab.envs.commands import envs_app
 from benchtop_lab.grade.commands import grade
+from benchtop_lab.teleop.commands import teleop
 
 __all__ = ["app", "main"]
 
@@ -30,6 +31,7 @@ app = typer.Typer(
 
 app.add_typer(envs_app)
 app.command()(demo)
+app.command()(teleop)
 app.command()(grade)
 
 

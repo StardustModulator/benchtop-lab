@@ -57,6 +57,7 @@ __all__ = [
     "STATE",
     "DemoController",
     "DemoFeature",
+    "EpisodeRun",
     "EpisodeSummary",
     "ObjectPoseRecord",
     "Outcome",
@@ -236,16 +237,89 @@ def _initial_objects(env: BenchtopEnv, obs: Mapping[str, Any]) -> dict[str, Obje
     }
 
 
-def _action(
-    controller: DemoController, obs: Mapping[str, Any], info: Mapping[str, Any]
-) -> npt.NDArray[np.float32]:
-    action = np.asarray(controller.act(obs, info), dtype=np.float32)
-    if action.shape != (len(JOINT_NAMES),) or not np.all(np.isfinite(action)):
+class EpisodeRun:
+    """One episode stepped by the caller: the building block of `record_episode`, for interactive control.
+
+    `record_episode` asks a controller for every action; a teleoperation loop instead decides itself when to
+    step (only while recording) and when the episode ends (the operator may stop it early). Both record the
+    same frames and the same `EpisodeSummary`.
+
+    Args:
+        env: The environment; it is reset with `seed` now.
+        seed: Episode seed for `env.reset`.
+
+    Attributes:
+        obs: The latest observation (the one the next action answers).
+        info: The latest `info` dict.
+        task: The episode's instruction.
+        frames: Frames handed to a sink so far.
+        done: Whether the environment ended the episode (success or time limit).
+        outcome: `success` once the success condition held, else `failure`.
+    """
+
+    def __init__(self, env: BenchtopEnv, seed: int) -> None:
+        self.env = env
+        self.seed = seed
+        self.obs, self.info = env.reset(seed=seed)
+        self.task = env.task_description
+        self._initial_joints = tuple(_round(v) for v in np.asarray(self.obs["agent_pos"], dtype=np.float64))
+        self._initial_objects = _initial_objects(env, self.obs)
+        self.frames = 0
+        self.done = False
+        self.outcome: Outcome = "failure"
+        self._metrics: dict[str, float] = {}
+
+    def step(self, action: npt.ArrayLike, sink: Callable[[dict[str, Any]], None]) -> bool:
+        """Record the frame of `action` on the current observation, then step the environment.
+
+        Args:
+            action: Six finite joint targets, LeRobot units.
+            sink: Where the frame goes (see `record_episode`).
+
+        Returns:
+            Whether the episode is over (the success condition held, or the time ran out).
+
+        Raises:
+            ValueError: If the action is not six finite numbers.
+            RuntimeError: If the episode is already over.
+        """
+        if self.done:
+            raise RuntimeError(f"Episode seed {self.seed} is over; start a new EpisodeRun.")
+        checked = _checked(action)
+        sink(_frame(self.obs, checked, self.task))
+        self.frames += 1
+        self.obs, _, terminated, truncated, self.info = self.env.step(checked)
+        self._metrics = {name: float(value) for name, value in self.info["metrics"].items()}
+        if terminated or truncated:
+            self.done = True
+            self.outcome = "success" if terminated else "failure"
+        return self.done
+
+    def summary(self, *, outcome: Outcome | None = None, error: str | None = None) -> EpisodeSummary:
+        """The episode's summary so far (`outcome` overrides the environment's, e.g. `expert_error`)."""
+        metrics = dict(self._metrics)
+        route = route_name(metrics["route"]) if "route" in metrics else None
+        return EpisodeSummary(
+            seed=self.seed,
+            task=self.task,
+            outcome=outcome or self.outcome,
+            frames=self.frames,
+            initial_joints=self._initial_joints,
+            initial_objects=self._initial_objects,
+            metrics=metrics,
+            route=route,
+            error=error,
+        )
+
+
+def _checked(action: npt.ArrayLike) -> npt.NDArray[np.float32]:
+    checked = np.asarray(action, dtype=np.float32)
+    if checked.shape != (len(JOINT_NAMES),) or not np.all(np.isfinite(checked)):
         raise ValueError(
-            f"The controller returned {action.shape} values (finite: {bool(np.all(np.isfinite(action)))}); "
+            f"The controller returned {checked.shape} values (finite: {bool(np.all(np.isfinite(checked)))}); "
             f"a demonstration step needs {len(JOINT_NAMES)} finite joint targets in LeRobot units."
         )
-    return action
+    return checked
 
 
 def record_episode(
@@ -274,36 +348,11 @@ def record_episode(
     Raises:
         ValueError: If the controller returns anything but six finite numbers (a bug, not an expert failure).
     """
-    obs, info = env.reset(seed=seed)
-    task = env.task_description
-    initial_joints = tuple(_round(v) for v in np.asarray(obs["agent_pos"], dtype=np.float64))
-    initial_objects = _initial_objects(env, obs)
-    frames = 0
-    metrics: dict[str, float] = {}
-    outcome: Outcome = "failure"
-    error: str | None = None
+    run = EpisodeRun(env, seed)
     try:
-        controller.reset(obs, info)
-        while True:
-            action = _action(controller, obs, info)
-            sink(_frame(obs, action, task))
-            frames += 1
-            obs, _, terminated, truncated, info = env.step(action)
-            metrics = {name: float(value) for name, value in info["metrics"].items()}
-            if terminated or truncated:
-                outcome = "success" if terminated else "failure"
-                break
+        controller.reset(run.obs, run.info)
+        while not run.step(controller.act(run.obs, run.info), sink):
+            pass
     except ExpertError as exc:
-        outcome, error = "expert_error", str(exc)
-    route = route_name(metrics["route"]) if "route" in metrics else None
-    return EpisodeSummary(
-        seed=seed,
-        task=task,
-        outcome=outcome,
-        frames=frames,
-        initial_joints=initial_joints,
-        initial_objects=initial_objects,
-        metrics=metrics,
-        route=route,
-        error=error,
-    )
+        return run.summary(outcome="expert_error", error=str(exc))
+    return run.summary()
