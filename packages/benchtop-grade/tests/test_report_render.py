@@ -82,7 +82,7 @@ def test_interval_chart_is_accessible_and_escaped() -> None:
         desc="What it shows.",
         axis_label="Success rate",
         legend=Legend(("p1", "p2"), (("interval", "95% interval"), ("threshold", "threshold"))),
-        thresholds={"other": [(0.6, "pass", "P")], "unknown": [(0.5, "merit", "M")]},
+        thresholds={("other", "p1"): [(0.6, "pass", "P")], ("other", "p2"): [(0.5, "merit", "M")]},
     )
     root = parse_svg(svg)
     assert root.get("role") == "img"
@@ -102,6 +102,7 @@ def test_interval_chart_is_accessible_and_escaped() -> None:
     assert root.find("circle[@class='mark s0']") is not None
     assert root.find("rect[@class='mark s1']") is not None
     assert len(root.findall("path[@class='threshold level-pass']")) == 2  # mark + legend sample
+    assert root.findall("path[@class='threshold level-merit']") == []  # no row `p2` in group `other`
     assert not re.search(r"#[0-9A-Fa-f]{6}|<script|href=|style=", svg)
 
 
@@ -197,9 +198,9 @@ def test_html_is_self_contained(tmp_path: Path) -> None:
     page = outline(html)
     for url in page.urls:
         assert not url.startswith(("//", "http", "ftp")), url
-        assert url.startswith(("#", "data:", "artifacts/")), url
+        assert url.startswith(("#", "data:", "./artifacts/")), url
     assert "link" not in page.tags  # no external style sheets or preloads
-    assert all((img.get("src") or "").startswith(("data:", "artifacts/")) for img in page.images)
+    assert all((img.get("src") or "").startswith(("data:", "./artifacts/")) for img in page.images)
     assert len(html.encode()) < 1_500_000
     # Noise stills are the worst case for JPEG; the budget keeps the page small however many fit.
     assert html.count('src="data:image/jpeg;base64,') >= 16
@@ -211,7 +212,9 @@ def test_poster_budget_limits_embedded_stills(tmp_path: Path) -> None:
     html = render_html(view, poster_budget=100_000)
     embedded = html.count('src="data:image/jpeg;base64,')
     assert 0 < embedded < 24
-    assert "The video files are not beside this report." in html
+    # Stills past the budget are still shown, by relative path, since their files are there.
+    assert html.count('src="./artifacts/videos/') + embedded >= 24
+    assert "The video files are not beside this report." not in html
 
 
 def test_html_structure_and_landmarks() -> None:
@@ -375,3 +378,57 @@ def test_a_policy_without_failures_says_so_in_the_taxonomy() -> None:
     markdown = render_markdown(view)
     assert "0 of 0" not in markdown
     assert "| no failures |" in markdown
+
+
+def test_markdown_does_not_pass_learner_html_through() -> None:
+    view = build_view(
+        example_results(),
+        rubric=example_rubric(),
+        reflections={"scaling_explanation": '<img src="https://example.org/t.png"> & <b>bold</b>'},
+    )
+    text = render_markdown(view)
+    assert "<img" not in text
+    assert "> &lt;img src=" in text
+    assert "&amp; &lt;b&gt;bold&lt;/b&gt;" in text
+
+
+def test_long_labels_are_cut_with_the_full_text_kept() -> None:
+    label = "a_suite_id_that_is_far_too_long_for_the_label_column_of_a_chart"
+    svg = interval_chart(
+        "l", [Datum(label, 0, "", 0.5, 0.3, 0.7, "0.50")], title="t", desc="d", axis_label="Rate"
+    )
+    root = parse_svg(svg)
+    cut = next(t for t in root.iter("text") if t.get("class") == "label")
+    assert cut.find("title").text == label  # type: ignore[union-attr]
+    assert "".join(cut.itertext()).endswith("…")
+
+
+def test_gallery_links_are_encoded_and_cannot_become_a_scheme(tmp_path: Path) -> None:
+    results = example_results()
+    nominal = results.policies[0].suites[0]
+    episodes = list(nominal.episodes)
+    episodes[-1] = episodes[-1].model_copy(update={"video": "artifacts/javascript:x #1.mp4"})
+    policy = results.policies[0].model_copy(
+        update={"suites": [nominal.model_copy(update={"episodes": episodes})]}
+    )
+    results = results.model_copy(update={"policies": [policy], "comparisons": []})
+    run = tmp_path / "my run"
+    (run / "artifacts").mkdir(parents=True)
+    for suffix in (".mp4", ".gif", ".png"):
+        (run / f"artifacts/javascript:x #1{suffix}").write_bytes(b"x")
+    view = build_view(results, run_dir=run, report_dir=tmp_path)
+    item = next(g for g in view.gallery if g.seed == episodes[-1].seed)
+    assert item.video == "./my%20run/artifacts/javascript%3Ax%20%231.mp4"
+    html = render_html(view, embed_fonts=False)
+    assert 'href="./my%20run/artifacts/javascript%3Ax%20%231.mp4"' in html
+    assert "[Full video (MP4)](<./my%20run/artifacts/javascript%3Ax%20%231.mp4>)" in render_markdown(view)
+
+
+def test_oversized_reflections_are_refused(tmp_path: Path) -> None:
+    from benchtop_core.errors import BenchtopError
+
+    (tmp_path / "reflections.md").write_text("## why\n" + "word " * 300_000)
+    run = tmp_path / "run"
+    write_results(example_results(), run / "results.json")
+    with pytest.raises(BenchtopError, match="larger than 1 MiB"):
+        write_reports(example_results(), run / "results.json", submission=tmp_path)

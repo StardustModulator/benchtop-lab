@@ -31,7 +31,7 @@ HEADER: Final = 22
 GROUP_GAP: Final = 12
 TOP: Final = 30
 AXIS_SPACE: Final = 34
-CHAR: Final = 8.0
+CHAR: Final = 8.4
 """Approximate advance of one character at the chart font size, for laying out label columns."""
 MARKERS: Final = ("circle", "square", "diamond", "triangle")
 _EPSILON: Final = 1e-9
@@ -152,10 +152,21 @@ def _label_width(single: Sequence[str], nested: Sequence[str]) -> float:
     return min(260.0, max(widths) + 24)
 
 
-def _group_label(rows: list[str], label: str, members: int, y: float) -> float:
-    """Label a group: beside its row when it has one, on its own line above them when it has several."""
+def _group_label(rows: list[str], label: str, members: int, y: float, width: float = WIDTH) -> float:
+    """Label a group: beside its row when it has one, on its own line above them when it has several.
+
+    A label beside its row is cut to the label column with an ellipsis; the full text stays in a `<title>`.
+    """
     if members == 1:
-        rows.append(_text(8, y + ROW / 2 + 4, label, "label"))
+        room = max(int((width - 24) / CHAR), 4)
+        if len(label) > room:
+            short = escape(label[: room - 1]) + "…"
+            rows.append(
+                f'<text x="8" y="{y + ROW / 2 + 4:.1f}" text-anchor="start" class="label">'
+                f"<title>{escape(label)}</title>{short}</text>"
+            )
+        else:
+            rows.append(_text(8, y + ROW / 2 + 4, label, "label"))
         return y
     rows.append(_text(8, y + HEADER - 6, label, "label"))
     return y + HEADER
@@ -178,7 +189,7 @@ def interval_chart(
     axis_label: str,
     legend: Legend | None = None,
     diverging: bool = False,
-    thresholds: dict[str, list[tuple[float, str, str]]] | None = None,
+    thresholds: dict[tuple[str, str], list[tuple[float, str, str]]] | None = None,
 ) -> str:
     """Draw point estimates with interval whiskers, one row per datum, grouped by `Datum.group`.
 
@@ -190,7 +201,8 @@ def interval_chart(
         axis_label: The x-axis label, with units.
         legend: Series names and mark explanations.
         diverging: Centre the axis on zero (for differences) instead of spanning 0 to 1.
-        thresholds: Group → (value, level class, short label) threshold marks drawn across that group.
+        thresholds: (group, row name) → (value, level class, short label) threshold marks drawn across
+            that row, e.g. a Pass threshold on the lower bound of the policy the criterion measures.
 
     Returns:
         The SVG markup.
@@ -208,14 +220,14 @@ def interval_chart(
     top = TOP if legend and (len(legend.names) > 1 or legend.extra) else 10
     y = float(top)
     rows: list[str] = []
-    spans: dict[str, tuple[float, float]] = {}
+    spans: dict[tuple[str, str], tuple[float, float]] = {}
     for index, group in enumerate(groups):
         if index:
             y += GROUP_GAP
         members = [d for d in data if d.group == group]
-        y = _group_label(rows, group, len(members), y)
-        start = y
+        y = _group_label(rows, group, len(members), y, label_w)
         for member in members:
+            spans[group, member.name] = (y, y + ROW)
             mid = y + ROW / 2
             if len(members) > 1:
                 rows.append(_text(20, mid + 4, member.name, "sublabel muted"))
@@ -227,7 +239,6 @@ def interval_chart(
             rows.append(_marker(member.series, sx(member.value), mid))
             rows.append(_text(WIDTH - 8, mid + 4, member.text, "num", "end"))
             y += ROW
-        spans[group] = (start, y)
     bottom = y + 6
     grid: list[str] = []
     steps = round((hi - lo) / 0.25)
@@ -241,10 +252,10 @@ def interval_chart(
         if diverging and zero:
             tick = "0"
         grid.append(_text(x, bottom + 16, tick, "tick num", "middle"))
-    for group, marks in (thresholds or {}).items():
-        if group not in spans:
+    for key, marks in (thresholds or {}).items():
+        if key not in spans:
             continue
-        start, end = spans[group]
+        start, end = spans[key]
         for value, level, label in marks:
             x = sx(value)
             grid.append(f'<path class="threshold level-{level}" d="M{x:.1f} {start + 2:.1f}V{end - 2:.1f}"/>')
@@ -296,7 +307,7 @@ def bar_chart(
     for index, group in enumerate(groups):
         if index:
             y += GROUP_GAP
-        y = _group_label(rows, group.label, len(group.bars), y)
+        y = _group_label(rows, group.label, len(group.bars), y, label_w)
         for bar in group.bars:
             mid = y + ROW / 2
             if len(group.bars) > 1:

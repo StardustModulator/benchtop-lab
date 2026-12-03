@@ -1186,22 +1186,29 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      dataclasses in `report.content`); `report.markdown` and `report.html` only format it, so both show the
      same numbers. Every interval is recomputed from counts with `benchtop_core.stats` (ADR-017).
   2. **Where.** `grading.grade()` writes `report.md` and `report.html` beside `results.json`, so batch
-     submissions get report cards too; `benchtop report RESULTS [--out] [--submission] [--rubric]` rebuilds
-     them, for example after editing `reflections.md` or for a shared results file.
+     submissions get report cards too. A report failure there only warns (with the `benchtop report` command
+     that rebuilds it), since the grade is already saved. `benchtop report RESULTS [--out] [--submission]
+     [--rubric]` rebuilds them, for example after editing `reflections.md` or for a shared results file.
+     Learner text is escaped in both formats (Markdown viewers render raw HTML).
   3. **Charts.** Inline SVG with no colours of their own: marks carry classes that the page's style sheet maps
      to the design tokens, so one chart works in light, dark and print. Series differ by marker shape as well
      as Okabe–Ito colour, and marks are outlined in the text colour (Okabe–Ito orange alone is under 3:1 on
-     paper). Rate axes always span 0–1. **Robustness is a bar of differences, not a radar**: each perturbed
-     suite against the unperturbed suite of the same task and region, with a 95% Newcombe interval for two
-     independent rates (radar areas exaggerate and cannot show intervals). The taxonomy shows each category's
+     paper). Rate axes always span 0–1. **Robustness is a chart of differences, not a radar**: each perturbed
+     suite against the unperturbed suite of the same task, split and region, with the 95% Newcombe interval
+     (radar areas exaggerate and cannot show intervals). Both suites usually run the same exam seeds
+     (`suite_seeds` ignores the perturbation), so outcomes are paired; the independent-samples interval is
+     kept, as for comparisons (ADR-036), and the report says it is wider than a paired one when outcomes are
+     positively correlated. Lower-bound thresholds are drawn on the row of the policy the criterion measures. The taxonomy shows each category's
      share of a policy's failures with a 95% Wilson interval. Each suite says how many episodes would narrow
      its interval to ±0.05 at the same rate, and the threshold note says how many successes a lower-bound
      threshold needs on that suite (PLAN §7.2).
   4. **Self-contained.** One HTML file from a Jinja2 template (autoescape, `StrictUndefined`): style sheet
      inline; the Latin subsets of Instrument Serif, Geist and Geist Mono embedded as `data:` URIs (byte-identical
      copies of the docs subsets with their OFL texts, about 140 kB; a test keeps them equal, as it does the
-     colour, type and space tokens); gallery stills re-encoded as JPEG and embedded up to 600 kB; GIF thumbnails
-     (inside a closed `<details>`) and MP4s linked by relative path and loaded only on request. The page
+     colour, type and space tokens); gallery stills re-encoded as JPEG and embedded up to 600 kB (later stills are
+     linked by relative path); GIF thumbnails (inside a closed `<details>`) and MP4s linked by relative path
+     and loaded only on request. Media links are percent-encoded and start with `./` or `../`, so a file name
+     can never become a URL scheme. The page
      contains no network URL at all, so docs pages (e.g. `concepts/failure-taxonomy`) are named in text, not
      linked. JavaScript only adds the theme toggle (saved in `localStorage`, no cookies).
   5. **Reflections and rubric.** At grading time the answers come from the `Submission`; `benchtop report`

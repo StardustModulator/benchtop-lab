@@ -54,7 +54,6 @@ GRADE_GLYPHS: Final = {"fail": "\N{MULTIPLICATION X}", "pass": "\N{CHECK MARK}",
 LEVEL_WORDS: Final = {"pass": "Pass", "merit": "Merit", "distinction": "Distinction"}
 MAX_GALLERY: Final = 24
 """Failed episodes shown in the gallery; the rest are counted, and listed in `results.json`."""
-_UNCLASSIFIED_SUMMARY: Final = "The episode failed in a way no rule matched (or the policy raised)."
 _KIND_WORDS: Final = {
     "lerobot_checkpoint": "LeRobot checkpoint",
     "callable": "Python callable",
@@ -162,12 +161,12 @@ def _robustness(results: Results) -> tuple[RobustnessRow, ...]:
     rows = []
     for index, policy in enumerate(results.policies):
         baselines = {
-            (suite.task, suite.region): suite
+            (suite.task, suite.split, suite.region): suite
             for suite in reversed(policy.suites)
             if suite.perturbation is None
         }
         for suite in policy.suites:
-            base = baselines.get((suite.task, suite.region))
+            base = baselines.get((suite.task, suite.split, suite.region))
             if suite.perturbation is None or base is None:
                 continue
             bounds = newcombe_interval(suite.successes, suite.n, base.successes, base.n)
@@ -218,7 +217,8 @@ def _comparisons(results: Results) -> tuple[ComparisonRow, ...]:
     return tuple(rows)
 
 
-def _threshold(criterion: object) -> tuple[str, float] | None:
+def _threshold(criterion: object, default_policy: str) -> tuple[str, float, str] | None:
+    """`(suite, value, policy)` for a lower-bound threshold on one suite, which the success chart draws."""
     if (
         isinstance(criterion, MetricCriterion)
         and criterion.metric == "success_lb95"
@@ -226,7 +226,7 @@ def _threshold(criterion: object) -> tuple[str, float] | None:
         and criterion.group_by is None
         and criterion.op in {">=", ">"}
     ):
-        return criterion.suite, criterion.value
+        return criterion.suite, criterion.value, criterion.policy or default_policy
     return None
 
 
@@ -300,7 +300,11 @@ def build_view(
     environment = (
         ("OS", f"{fingerprint.os} {fingerprint.os_release} ({fingerprint.machine})"),
         ("Python", f"{fingerprint.python_implementation} {fingerprint.python}"),
-        ("CPU", f"{fingerprint.cpu} · {fingerprint.cpu_count} logical · {fingerprint.ram_gb:g} GB RAM"),
+        (
+            "CPU",
+            f"{fingerprint.cpu} · {fingerprint.cpu_count} logical · "
+            f"{fingerprint.ram_gb:g}\N{NO-BREAK SPACE}GB RAM",
+        ),
         ("Device", f"{fingerprint.torch_device or 'cpu'} · GPU {gpu}"),
         ("Rendering", fingerprint.mujoco_gl or "default"),
         ("Packages", packages or "not recorded"),
@@ -345,7 +349,7 @@ def build_view(
                 result.met,
                 criterion_text(result.criterion),
                 result.detail,
-                _threshold(result.criterion),
+                _threshold(result.criterion, results.policies[0].id),
             )
             for result in results.grade.criteria
         ),
