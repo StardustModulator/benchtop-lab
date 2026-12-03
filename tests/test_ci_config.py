@@ -253,7 +253,7 @@ class TestCiWorkflow:
                     assert not arg.startswith("-"), f"shard {shard['name']}: only paths and --ignore= go here"
                     selected.append(arg)
         for path in selected + ignored:
-            assert (ROOT / path).is_dir(), f"slow shard path {path} does not exist"
+            assert (ROOT / path).exists(), f"slow shard path {path} does not exist"
         with (ROOT / "pyproject.toml").open("rb") as stream:
             testpaths = tomllib.load(stream)["tool"]["pytest"]["ini_options"]["testpaths"]
         for path in ignored:

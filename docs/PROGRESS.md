@@ -271,11 +271,13 @@ Template for each entry (newest first):
     group on timeout, on any interruption and after it exits. The EnvHub contract, leader-route, `lerobot-train`
     and cross-check tests use it (Sylvie's 17:59 request after CI run 47085132574 hung 20 min on a
     `lerobot-record` grandchild holding `capture_output` pipes); regression tests in `tests/test_test_process.py`.
-  - **Slow CI job split into three path shards** (fourth run): with the processes fixed, CI's single slow job
-    still hit its 45-minute limit with no failing test (PR #43 run 47160182046 at 78%, PR #42 at 91%). It is
-    now a matrix over `packages/benchtop-sim`, the other packages and `tests/`; `make test-slow` takes
-    `SLOW_ARGS` and prints the 15 slowest tests, and a config test proves the shards neither drop nor repeat
-    a test path.
+  - **Slow CI job split into four path shards** (fourth run): with the processes fixed, CI's single slow job
+    still hit its 45-minute limit with no failing test (PR #43 run 47160182046 at 78%, PR #42 at 91%). A
+    three-shard trial (run 47173013085, all green) took 30 min for `packages/benchtop-sim` (half of it the
+    expert 200-seed sweeps), 11 for `tests/` and 2 for the other packages, so the experts got their own shard:
+    "Slow tests (experts | sim | packages | integration)", 18 + 282 + 30 + 35 = 365 tests. `make test-slow`
+    takes `SLOW_ARGS` and prints the 15 slowest tests; a config test proves the shards neither drop nor
+    repeat a test path.
   - **v0.1.0 release notes** (`docs/project/releases/v0.1.0.md`, in the Project nav): what ships (seven tasks,
     LeRobot unchanged, demonstrations, grading), the cross-check with its numbers, what cannot be matched
     episode by episode (perturbed suites; sampling policies, ADR-034), what is not in the release, known
@@ -305,9 +307,9 @@ Template for each entry (newest first):
   a "Features" eyebrow that sat apart from its h2 was removed. No axe run: Playwright is not in the dev group.
 - Next: S35 · `benchtop data check` (closes M5), S36 (M6).
 - Blockers: none.
-- Notes for next session: CI's slow job is now a three-shard matrix, "Slow tests (sim | packages |
-  integration)" (`SLOW_ARGS` in `make test-slow`; `tests/test_ci_config.py` checks the shards select every
-  `testpaths` entry exactly once). If the owner applies D7's branch protection, require **CI passed** (it
+- Notes for next session: CI's slow job is now a four-shard matrix (`SLOW_ARGS` in `make test-slow`;
+  `tests/test_ci_config.py` checks the shards select every `testpaths` entry exactly once). A session that adds
+  long slow tests should read its shard's `--durations` table and rebalance before a shard nears 45 minutes. If the owner applies D7's branch protection, require **CI passed** (it
   depends on every shard), not the per-shard names. The owner can delete origin `wip/S30-rebased`,
   `wip/S30-r3` and the S30 branch after the merge.
 - Usage: stopped early due to usage limit? no
