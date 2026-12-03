@@ -253,7 +253,8 @@ Template for each entry (newest first):
   second run stopped PARTIAL while its gate was running (the runner's WIP checkpoint could not be pushed); the
   third run rebased the branch onto main `98af8af` (S33 and S22's PROGRESS entry; no conflicts), applied the
   process-helper review below and re-ran the full gate. Its landing failed on CI's slow-job time limit; the
-  fourth run (2026-12-03 23:49–) split that job into shards.
+  fourth run (2026-12-03 23:49–) split that job into shards and rebased onto main `af2180b` (S35; PROGRESS.md
+  conflicts only, both entries kept, status and milestone tables recomputed: M4 and M5 done, 35/70).
 - Branch / PR: `session/S30-crosscheck-v0.1.0` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Grade ↔ `lerobot-eval` cross-check** (`tests/test_grade_matches_lerobot_eval.py`, slow): one real ACT
@@ -308,7 +309,7 @@ Template for each entry (newest first):
 - UI: `mkdocs build --strict` clean; `tools/check_site.py` 47 pages, no external requests, landmarks in place;
   headless Chrome screenshot of the release notes at 375 px inspected (spec rows, admonition and code wrap);
   a "Features" eyebrow that sat apart from its h2 was removed. No axe run: Playwright is not in the dev group.
-- Next: S35 · `benchtop data check` (closes M5), S36 (M6).
+- Next: S36 · Reference datasets (M6; M4 and M5 are complete).
 - Blockers: none.
 - Notes for next session: CI's slow job is now a four-shard matrix (`SLOW_ARGS` in `make test-slow`;
   `tests/test_ci_config.py` checks every test file falls in exactly one shard). A session that adds long slow
