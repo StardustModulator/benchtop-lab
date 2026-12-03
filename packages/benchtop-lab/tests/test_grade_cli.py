@@ -72,6 +72,11 @@ def test_grade_prints_suites_criteria_and_the_grade(project: Path, tmp_path: Pat
     assert "practice" not in out
     path = tmp_path / "outputs" / "benchtop" / "grade" / "p0_cli" / "results.json"
     assert f"Verify:  benchtop grade p0 --verify {path.relative_to(tmp_path)}" in out
+    assert f"Report:  {path.parent.relative_to(tmp_path) / 'report.html'}" in out
+    report = (path.parent / "report.html").read_text(encoding="utf-8")
+    assert "<h1>CLI test</h1>" in report
+    assert "It reads the target." in report
+    assert (path.parent / "report.md").read_text(encoding="utf-8").startswith("# CLI test: ✓ Merit")
     data = json.loads(path.read_text())
     assert data["official"] is True
     assert data["grade"]["level"] == "merit"
