@@ -309,3 +309,24 @@ def test_runner_runs_only_the_requested_seeds_of_the_plan(project: Path) -> None
         runner.run(suite, ExpertAdapter(), task="reach", seeds=[seeds[0], 12345])
     with pytest.raises(BenchtopError, match="more than once"):
         runner.run(suite, ExpertAdapter(), task="reach", seeds=[seeds[0], seeds[0]])
+
+
+def test_find_submissions_and_the_summary(tmp_path: Path) -> None:
+    from benchtop_grade.batch import BatchEntry, find_submissions, write_summary
+
+    with pytest.raises(BenchtopError, match="is not a folder"):
+        find_submissions(tmp_path / "missing")
+    (tmp_path / "subs" / ".hidden").mkdir(parents=True)
+    with pytest.raises(BenchtopError, match="holds no submission folders"):
+        find_submissions(tmp_path / "subs")
+    (tmp_path / "subs" / "b").mkdir()
+    (tmp_path / "subs" / "a").mkdir()
+    assert [p.name for p in find_submissions(tmp_path / "subs")] == ["a", "b"]
+    out = tmp_path / "out"
+    entries = [BatchEntry("a", "pass", False, out / "a" / "results.json"), BatchEntry("b", error="broken")]
+    text = write_summary(entries, out).read_text()
+    assert text.splitlines() == [
+        "submission,grade,official,results,error",
+        "a,pass,no (practice),a/results.json,",
+        "b,not graded,,,broken",
+    ]
