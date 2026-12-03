@@ -300,7 +300,7 @@ def test_runner_runs_only_the_requested_seeds_of_the_plan(project: Path) -> None
     rubric = load_rubric(project / "rubric.yaml")
     suite = rubric.suites[0]
     seeds = suite_seeds("exam", "reach", 3, rubric.salt)
-    runner = SuiteRunner(rubric.salt, workers=1, progress=False)
+    runner = SuiteRunner(rubric.salt, env_config=env_config_for(rubric), workers=1, progress=False)
     run = runner.run(suite, ExpertAdapter(), task="reach", seeds=[seeds[2], seeds[0]])
     assert [e.seed for e in run.episodes] == [seeds[0], seeds[2]]
     assert run.remaining == (seeds[1],)
