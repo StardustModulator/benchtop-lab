@@ -1221,3 +1221,49 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   (S21's `benchtop demo`) are balanced by construction; seeds skipped by retries keep each kept episode a fair
   draw. An expert built without `make_expert` should be given `episode_seed`, or its routes follow its own
   reset count.
+
+## ADR-038 · Report cards: one view, self-contained HTML, honest robustness and taxonomy charts
+- Status: Accepted — 2026-12-03 (S29)
+- Context: PLAN §7.3 asks for `report.md` and a self-contained `report.html` (no external assets) with the
+  headline grade, interval bars, stage funnel, robustness chart, failure taxonomy, failure gallery, reflection
+  answers and a reproduction command; MILESTONES S29 adds `benchtop report` and "HTML has no external URLs".
+  Open points: where reports are written, what "robustness radar/bar" should show, how fonts and media stay
+  self-contained, and where reflection answers come from (they are not in `results.json`, ADR-036).
+- Decision:
+  1. **One view, two renderers.** `benchtop_grade.report.view.build_view` computes the content once (frozen
+     dataclasses in `report.content`); `report.markdown` and `report.html` only format it, so both show the
+     same numbers. Every interval is recomputed from counts with `benchtop_core.stats` (ADR-017).
+  2. **Where.** `grading.grade()` writes `report.md` and `report.html` beside `results.json`, so batch
+     submissions get report cards too. A report failure there only warns (with the `benchtop report` command
+     that rebuilds it), since the grade is already saved. `benchtop report RESULTS [--out] [--submission]
+     [--rubric]` rebuilds them, for example after editing `reflections.md` or for a shared results file.
+     Learner text is escaped in both formats (Markdown viewers render raw HTML).
+  3. **Charts.** Inline SVG with no colours of their own: marks carry classes that the page's style sheet maps
+     to the design tokens, so one chart works in light, dark and print. Series differ by marker shape as well
+     as Okabe–Ito colour, and marks are outlined in the text colour (Okabe–Ito orange alone is under 3:1 on
+     paper). Rate axes always span 0–1. **Robustness is a chart of differences, not a radar**: each perturbed
+     suite against the unperturbed suite of the same task, split and region, with the 95% Newcombe interval
+     (radar areas exaggerate and cannot show intervals). Both suites usually run the same exam seeds
+     (`suite_seeds` ignores the perturbation), so outcomes are paired; the independent-samples interval is
+     kept, as for comparisons (ADR-036), and the report says it is wider than a paired one when outcomes are
+     positively correlated. Lower-bound thresholds are drawn on the row of the policy the criterion measures. The taxonomy shows each category's
+     share of a policy's failures with a 95% Wilson interval. Each suite says how many episodes would narrow
+     its interval to ±0.05 at the same rate, and the threshold note says how many successes a lower-bound
+     threshold needs on that suite (PLAN §7.2).
+  4. **Self-contained.** One HTML file from a Jinja2 template (autoescape, `StrictUndefined`): style sheet
+     inline; the Latin subsets of Instrument Serif, Geist and Geist Mono embedded as `data:` URIs (byte-identical
+     copies of the docs subsets with their OFL texts, about 140 kB; a test keeps them equal, as it does the
+     colour, type and space tokens); gallery stills re-encoded as JPEG and embedded up to 600 kB (later stills are
+     linked by relative path); GIF thumbnails (inside a closed `<details>`) and MP4s linked by relative path
+     and loaded only on request. Media links are percent-encoded and start with `./` or `../`, so a file name
+     can never become a URL scheme. The page
+     contains no network URL at all, so docs pages (e.g. `concepts/failure-taxonomy`) are named in text, not
+     linked. JavaScript only adds the theme toggle (saved in `localStorage`, no cookies).
+  5. **Reflections and rubric.** At grading time the answers come from the `Submission`; `benchtop report`
+     reads `reflections.md` from `--submission` (default: the project folder). The rubric's title and prompts
+     are shown only when its SHA-256 still matches `results.rubric_sha256`; otherwise the report says it changed.
+  6. **Dependency.** `jinja2>=3.1` (BSD-3-Clause), already in the lock (MkDocs needs it).
+- Consequences: A report card opens offline from a single file and prints as a light A4/Letter document; moving
+  it away from the run folder keeps everything but the GIF/MP4 links. Reports are deterministic for the same
+  results and media (a test checks), so they can be committed or diffed. A future results-schema field for
+  reflection answers (S28 follow-up) would let `benchtop report` quote them without the submission folder.
