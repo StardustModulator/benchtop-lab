@@ -199,6 +199,13 @@ classDiagram
   only the ends matter, and a straight Cartesian line, solved at each step, when the path itself matters. A
   push steps that line from the current joints and keeps the step when the wrist stops short. The gripper
   opening (0 closed, 100 open) blends on the same profile.
+- **Teleoperation.** `benchtop_sim.teleop` (ADR-039) is a controller with the experts' `reset`/`act`
+  interface: keys or gamepad sticks move a target tool pose (tip position, approach pitch, wrist roll), and
+  `CartesianTeleop` follows it at a bounded speed with `JogSolver`, a warm-started IK step that never restarts
+  (tip first, pitch in the remaining freedom). `benchtop_sim.demo.EpisodeRun` steps one recorded episode at a
+  time, so `benchtop teleop` (`benchtop_lab.teleop`, which reads the terminal or a `pygame` gamepad) records
+  through the same `DatasetRecorder` as `benchtop demo`. Leader-arm owners use LeRobot's own
+  `lerobot-teleoperate`/`lerobot-record --robot.type=sim` on an EnvHub export; no Benchtop code runs there.
 - **Perturbation application.** Each family declares the `MjModel` fields it writes; they are snapshotted when the
   env is built and restored before every episode, then `apply_model` draws new values from the episode's
   `perturbation` stream after the objects are placed. Families that add textures or bodies edit the `MjSpec` once

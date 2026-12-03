@@ -278,3 +278,39 @@ to a sink, without importing LeRobot. The [demonstrations guide](../../guides/de
 ::: benchtop_sim.demo
     options:
       heading_level: 3
+
+## Teleoperation
+
+`benchtop_sim.teleop` drives the gripper in Cartesian space through Benchtop’s own inverse kinematics, because
+LeRobot 0.7’s `keyboard` teleoperator emits key presses and `keyboard_ee` end-effector deltas, neither of which
+a joint-space SO-101 simulation takes. Keys and gamepad sticks move a target pose (tip position, approach
+pitch, wrist roll); `CartesianTeleop` follows it at a bounded speed with `JogSolver`, a warm-started solve
+that puts the tip first and the pitch second, and returns joint targets in LeRobot units. It has the
+`reset`/`act` interface of a scripted expert, so a teleoperated episode records exactly like a demonstration
+([ADR-039](../../DECISIONS.md#adr-039-teleoperation-a-cartesian-controller-in-benchtop_sim-terminal-keys-in-benchtop_lab-leader-arms-through-lerobot)).
+The [teleoperation guide](../../guides/teleop.md) shows the `benchtop teleop` command built on it.
+
+::: benchtop_sim.teleop
+    options:
+      heading_level: 3
+      members: false
+
+::: benchtop_sim.teleop.keys
+    options:
+      heading_level: 3
+
+::: benchtop_sim.teleop.jog
+    options:
+      heading_level: 3
+
+::: benchtop_sim.teleop.controller
+    options:
+      heading_level: 3
+
+::: benchtop_sim.teleop.gamepad
+    options:
+      heading_level: 3
+
+::: benchtop_sim.teleop.script
+    options:
+      heading_level: 3

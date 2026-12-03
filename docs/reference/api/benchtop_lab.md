@@ -30,3 +30,21 @@ description: API reference for the benchtop_lab package (command line and consol
 ::: benchtop_lab.envs.expert_present
     options:
       heading_level: 3
+
+## Teleoperation
+
+`benchtop teleop` reads the keyboard (or a gamepad) and records through the same writer as `benchtop demo`.
+`inputs` reads the devices and key scripts; `record` runs the ready → recording loop and the dataset;
+`leader` builds the LeRobot commands for a real SO-101 leader arm.
+
+::: benchtop_lab.teleop.inputs
+    options:
+      heading_level: 3
+
+::: benchtop_lab.teleop.record
+    options:
+      heading_level: 3
+
+::: benchtop_lab.teleop.leader
+    options:
+      heading_level: 3

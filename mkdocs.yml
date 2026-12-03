@@ -193,6 +193,7 @@ nav:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md
       - Record demonstrations: guides/demonstrations.md
+      - Teleoperate the arm: guides/teleop.md
       - Grade a project: guides/grading.md
       - Batch grading: guides/batch-grading.md
       - The official SO-101 Space: guides/official-space.md
