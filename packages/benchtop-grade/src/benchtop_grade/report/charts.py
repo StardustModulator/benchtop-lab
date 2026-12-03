@@ -237,7 +237,9 @@ def interval_chart(
         zero = abs(value) < _EPSILON
         cls = "zero" if diverging and zero else "grid"
         grid.append(f'<path class="{cls}" d="M{x:.1f} {top - 4:.1f}V{bottom:.1f}"/>')
-        tick = "0" if zero else signed(value) if diverging else number(value)
+        tick = signed(value) if diverging else number(value)
+        if diverging and zero:
+            tick = "0"
         grid.append(_text(x, bottom + 16, tick, "tick num", "middle"))
     for group, marks in (thresholds or {}).items():
         if group not in spans:
