@@ -362,7 +362,7 @@ def test_obstacle_place_acceptance_over_200_seeds(region: Region, route: str) ->
     own, not only on the seeds the coin gives them. The assertion lists every seed that missed, the route it
     was given and the stage it reached. Measured on 2026-12-02 (S20, MuJoCo 4.0.1): 200/200 in both regions
     for the drawn and for each forced route; drawn, 100 `left` and 100 `right`, every episode on the route
-    it drew; no step touching the wall (ADR-034).
+    it drew; no step touching the wall (ADR-036).
     """
     env = _env(region)
     if route == "random":

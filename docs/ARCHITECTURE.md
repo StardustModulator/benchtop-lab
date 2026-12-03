@@ -191,7 +191,7 @@ classDiagram
   `make_expert(env)` returns an `FSMExpert` for every task (`EXPERT_TASKS`). It reads only `agent_pos` and
   `environment_state` (and, for `sort`, the episode's instruction, the text a language policy receives;
   ADR-033) and returns joint targets in LeRobot units. The `obstacle_place` expert also reads the episode seed,
-  only to draw its route (a fair coin per pair of seeds, never the scene; ADR-034). The four carrying experts
+  only to draw its route (a fair coin per pair of seeds, never the scene; ADR-036). The four carrying experts
   share `CarryExpert`, one open-loop grasp, lift, carry, lower, release and retreat script timed in seconds;
   `obstacle_place` adds two waypoints around the wall. `benchtop envs expert-report` runs an expert on a run
   of seeds and reports its success rate, failed seeds, routes and videos. `CartesianPlanner` tracks tool waypoints with
