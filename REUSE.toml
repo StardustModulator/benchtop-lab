@@ -21,7 +21,7 @@ SPDX-License-Identifier = "CC-BY-4.0"
 
 # Reference datasets' cards, doctor reports, figures and manifest (tools/reference_datasets.py): content.
 [[annotations]]
-path = "baselines/**"
+path = "baselines/datasets/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"

@@ -120,11 +120,16 @@ class Layout:
     def show(self, path: Path) -> str:
         """`path` as commands and cards name it: relative to `root` when inside it."""
         resolved = path.resolve()
-        return resolved.relative_to(self.root).as_posix() if resolved.is_relative_to(self.root) else str(path)
+        return (
+            resolved.relative_to(self.root).as_posix()
+            if resolved.is_relative_to(self.root)
+            else str(resolved)
+        )
 
 
 def _record(task: str, root: str, recipe: Recipe) -> tuple[str, int, int, bool]:
     """Record (or resume) one task's dataset in a worker process; returns task, saved, tried, complete."""
+    from benchtop_core.errors import BenchtopError  # noqa: PLC0415
     from benchtop_lab.demo.record import DemoSettings, record_demos  # noqa: PLC0415
 
     settings = DemoSettings(
@@ -134,7 +139,10 @@ def _record(task: str, root: str, recipe: Recipe) -> tuple[str, int, int, bool]:
         image_size=recipe.image_size,
         repo_id=recipe.repo_id(task),
     )
-    result = record_demos(settings, Path(root))
+    try:
+        result = record_demos(settings, Path(root))
+    except BenchtopError as error:  # its keyword-only fields do not cross a process boundary; ours does
+        raise BuildError(f"{task}: {error}") from None
     return task, result.saved, result.tried, result.complete
 
 
@@ -170,8 +178,9 @@ def data_digest(root: Path) -> str:
     for episode in sorted(load_dataset(root).episodes, key=lambda episode: episode.index):
         for name in DIGEST_FEATURES:
             if name in episode.values:
-                digest.update(name.encode())
-                digest.update(np.ascontiguousarray(episode.values[name], dtype=np.float32).tobytes())
+                values = np.ascontiguousarray(episode.values[name], dtype=np.float32)
+                digest.update(f"{episode.index}:{name}:{values.shape}".encode())
+                digest.update(values.tobytes())
     return digest.hexdigest()
 
 
@@ -258,7 +267,8 @@ def _doctor(task: str, root: Path, cards: Path, layout: Layout, recipe: Recipe) 
             f"Read {layout.show(cards / 'doctor-report.md')} for the findings, fix the cause and build again."
         )
         raise BuildError(msg)
-    return report, "benchtop " + " ".join(args)
+    shown = [*args[: args.index("--out")]]  # the builder's --out would overwrite the committed reports
+    return report, "uv run benchtop " + " ".join(shown)
 
 
 def _finish(task: str, layout: Layout, recipe: Recipe) -> ManifestEntry:
@@ -268,6 +278,8 @@ def _finish(task: str, layout: Layout, recipe: Recipe) -> ManifestEntry:
     labels = root / "meta/benchtop/annotations.json"
     labels.write_text(json.dumps(annotations_for(recording), indent=2) + "\n", encoding="utf-8")
     cards.mkdir(parents=True, exist_ok=True)
+    for old in (cards / "README.md", root / "README.md"):  # a failed check must not leave the old card
+        old.unlink(missing_ok=True)
     report, check = _doctor(task, root, cards, layout, recipe)
     facts = dataset_facts(task, root, layout)
     build_command = f"{COMMAND} {task}"
@@ -334,17 +346,23 @@ def build(
             outcomes = [future.result() for future in futures]
     else:
         outcomes = [_record(task, str(layout.datasets / task), recipe) for task in tasks]
+    incomplete = []
     for task, saved, tried, complete in outcomes:
         print(f"{task}: recorded {saved} episodes from {tried} seeds", flush=True)
         if not complete:
-            msg = f"{task}: only {saved} of {recipe.episodes} episodes succeeded in {tried} seeds"
-            raise BuildError(msg)
+            incomplete.append(
+                f"{task}: only {saved} of {recipe.episodes} episodes succeeded in {tried} seeds"
+            )
     entries = []
-    for task in tasks:
-        entry = _finish(task, layout, recipe)
-        print(f"{task}: doctor score {entry.score}/100 → {entry.card}", flush=True)
-        entries.append(entry)
-    return _write_manifest(entries, layout)
+    for task, *_, complete in outcomes:
+        if complete:
+            entry = _finish(task, layout, recipe)
+            print(f"{task}: doctor score {entry.score}/100 → {entry.card}", flush=True)
+            entries.append(entry)
+    manifest = _write_manifest(entries, layout)
+    if incomplete:  # the complete ones are described first, so a long build is not lost to one task
+        raise BuildError("; ".join(incomplete))
+    return manifest
 
 
 def verify(tasks: tuple[str, ...], layout: Layout) -> list[str]:
@@ -373,6 +391,8 @@ def verify(tasks: tuple[str, ...], layout: Layout) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     """Command-line entry point; returns the exit code (0 done, 1 a dataset failed, 2 bad arguments)."""
+    from benchtop_core.errors import BenchtopError  # noqa: PLC0415
+
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0] if __doc__ else None)
     parser.add_argument("action", choices=("build", "verify"))
     parser.add_argument(
@@ -391,7 +411,7 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(problems) if problems else f"✓ {len(tasks)} datasets match the manifest")
             return 1 if problems else 0
         manifest = build(tasks, layout, jobs=max(1, args.jobs))
-    except BuildError as error:
+    except (BuildError, BenchtopError) as error:
         print(f"✕ {error}", file=sys.stderr)
         return 1
     scores = ", ".join(f"{entry.task} {entry.score}" for entry in manifest.datasets)

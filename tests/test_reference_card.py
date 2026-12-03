@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from benchtop_data import diagnose
+from benchtop_data.broken import broken_dataset
 from benchtop_data.synthetic import synthetic_dataset
 from reference_card import (
     MIN_SCORE,
@@ -187,3 +188,19 @@ def test_card_counts_the_checks_that_ran_and_links_findings_to_their_meaning() -
     assert "1 of 2 checks ran" in card
     clean = report.model_copy(update={"findings": ()})
     assert "What these findings mean" not in _card(report=clean)
+
+
+def test_card_counts_findings_in_the_singular_and_plural() -> None:
+    report = diagnose(broken_dataset("gripper-chatter", n_episodes=12).dataset)
+    one = report.model_copy(update={"findings": report.findings[:1]})
+    assert one.findings[0].severity.value == "warning"
+    card = _card(report=one)
+    assert "0 errors, 1 warning, 0 info" in card
+
+
+def test_state_only_card_mentions_no_images() -> None:
+    card = _card(replace(FACTS, cameras=()))
+    assert "| Cameras | none |" in card
+    assert "two camera views" not in card
+    assert "The images are" not in card
+    assert "object poses, the expert's actions" in card

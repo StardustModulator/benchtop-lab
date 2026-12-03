@@ -218,6 +218,15 @@ def _front_matter(facts: DatasetFacts) -> str:
     )
 
 
+def _views(count: int) -> str:
+    words = {0: "", 1: "one camera view and ", 2: "two camera views and "}
+    return words.get(count, f"{count} camera views and ")
+
+
+def _plural(count: int, word: str) -> str:
+    return f"{count} {word}" if count == 1 or word == "info" else f"{count} {word}s"
+
+
 def _seed_range(seeds: tuple[int, ...]) -> str:
     return f"{min(seeds)}–{max(seeds)}" if len(seeds) > 1 else str(seeds[0])
 
@@ -313,8 +322,9 @@ def _doctor(facts: DatasetFacts, report: DoctorReport, check: str) -> str:
     meaning = f" [What these findings mean]({FOUND_PAGE}) for a reference dataset." if lines else ""
     return (
         "## Dataset doctor\n\n"
-        f"**Score {report.score}/100**, {counts['error']} errors, {counts['warning']} warnings, "
-        f"{counts['info']} info ({report.generator}; {ran} of {len(report.checks)} checks ran). "
+        f"**Score {report.score}/100**, {_plural(counts['error'], 'error')}, "
+        f"{_plural(counts['warning'], 'warning')}, {_plural(counts['info'], 'info')} "
+        f"({report.generator}; {ran} of {len(report.checks)} checks ran). "
         f"Every reference dataset must score at least {MIN_SCORE}. The full report, with each check's "
         f"evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained]({DOCTOR_PAGE})).\n\n"
         f"{findings}{skips}{meaning}\n\nCheck it yourself:\n\n```bash\n{check}\n```"
@@ -342,10 +352,14 @@ def _limitations(facts: DatasetFacts) -> str:
     )
     return (
         "## Limitations\n\n"
-        "- **Simulated.** The images are MuJoCo renders of the SO-101 model, "
-        "with no sensor noise, motion blur "
-        "or lighting changes; a policy trained only on them is not ready for a real arm.\n"
-        "- **One expert.** A scripted expert solves each starting state the "
+        + (
+            "- **Simulated.** The images are MuJoCo renders of the SO-101 model, with no sensor noise, "
+            "motion blur or lighting changes; a policy trained only on them is not ready for a real arm.\n"
+            if facts.cameras
+            else "- **Simulated.** The joint readings and object poses are exact, with no sensor noise; "
+            "a policy trained only on them is not ready for a real arm.\n"
+        )
+        + "- **One expert.** A scripted expert solves each starting state the "
         "same way every time, smoothly and "
         "without hesitation, so the data show no recoveries from mistakes.\n"
         f"- **Successes only, {facts.episodes} episodes, {instructions}.** It "
@@ -375,7 +389,7 @@ def render_card(facts: DatasetFacts, report: DoctorReport, *, build: str, check:
         f"| Episodes | {facts.episodes} successful demonstrations, `train` "
         f"seeds {_seed_range(facts.seeds)} |\n"
         f"| Frames | {facts.frames:,} at {facts.fps}{NBSP}fps ({facts.minutes:.1f}{NBSP}min) |\n"
-        f"| Cameras | {cameras}, {height}{NBSP}×{NBSP}{width} |\n"
+        f"| Cameras | {cameras}{f', {height}{NBSP}×{NBSP}{width}' if facts.cameras else ''} |\n"
         f"| Doctor score | {report.score}/100 |\n"
         "| Licence | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |\n"
         f"| LeRobot `repo_id` | `{facts.repo_id}` (local; not on the Hugging Face Hub) |"
@@ -384,8 +398,8 @@ def render_card(facts: DatasetFacts, report: DoctorReport, *, build: str, check:
         f"# Benchtop Lab reference demonstrations · `{facts.task}`\n\n"
         f"{facts.episodes} scripted-expert demonstrations of the `{facts.task}` "
         "task on a simulated SO-101 arm, "
-        "as a LeRobotDataset v3: joint positions, object poses, two camera views and the expert's actions at "
-        "every step. It is one of Benchtop Lab's [reference "
+        f"as a LeRobotDataset v3: joint positions, object poses, {_views(len(facts.cameras))}the expert's "
+        "actions at every step. It is one of Benchtop Lab's [reference "
         f"datasets]({REPOSITORY}/tree/main/baselines/datasets), "
         "the yardstick for your own recordings."
     )

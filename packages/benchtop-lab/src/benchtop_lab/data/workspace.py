@@ -28,7 +28,8 @@ __all__ = ["RecordedArea", "recorded_area"]
 RECORDING_LOG = Path("meta") / "benchtop" / "recording.json"
 
 SAMPLED_STARTS: Final = 64
-"""Initial states drawn (seeds 0, 1, …) to check that the region holds every object's start."""
+"""Initial states drawn to probe whether the region holds every object's start (generator seeds 0, 1, …;
+not the task's `train` seeds). D11's default margin counts as inside."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -69,7 +70,8 @@ def recorded_area(root: Path) -> RecordedArea | None:
     from benchtop_sim.tasks import make_task  # noqa: PLC0415
 
     try:
-        workspace = getattr(make_task(task), "workspace", None)
+        made = make_task(task)
+        workspace = getattr(made, "workspace", None)
     except (KeyError, ValueError):
         return RecordedArea(task, region, None, f"the recorded task {task!r} is not one this version knows")
     if not isinstance(workspace, Workspace):
@@ -82,7 +84,7 @@ def recorded_area(root: Path) -> RecordedArea | None:
             f"the episodes started in the {region} region, a ring D11's grid does not cover",
         )
     sector = workspace.in_distribution
-    placed, outside = _objects_by_containment(make_task(task), sector)
+    placed, outside = _objects_by_containment(made, sector)
     if outside:
         held = f"the {' and the '.join(placed)}" if placed else "no object"
         verb = "starts" if len(outside) == 1 else "start"
