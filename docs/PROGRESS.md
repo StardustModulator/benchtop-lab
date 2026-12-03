@@ -228,7 +228,7 @@ Template for each entry (newest first):
 -->
 
 ### S28 · Grading and `benchtop grade` — DONE
-- Date (IST): 2026-12-03 06:19– (lane 3, Claude Code)
+- Date (IST): 2026-12-03 06:19–09:35 (lane 3, Claude Code), then landing via `land-pr.sh`
 - Branch / PR: `session/S28-grade-cli` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Criterion evaluation (ADR-036, `benchtop_grade.scoring`, pure).** Metric criteria on recomputed Wilson
@@ -258,9 +258,15 @@ Template for each entry (newest first):
     word), grade, verify and batch summaries; ASCII fallback, `NO_COLOR` clean; render probe skips videos
     with a warning when offscreen GL is unavailable; exit 0/1/130.
   - **Contracts.** `benchtop_sim.task.Task.task_version` (1 for every task, validated), `Rubric.exam_salt` /
-    `Rubric.salt` (default: project id; rubric schema regenerated, still version 1).
+    `Rubric.salt` (default: project id; rubric schema regenerated, still version 1). `compat.load_policy`
+    clears `pretrained_backbone_weights` so image checkpoints load offline (the loaded model is unchanged).
+  - **Review (one pass, CHANGES REQUIRED, all Must fix and Should fix items fixed).** Processor steps named by
+    Python class refused in untrusted checkpoints; offline backbone loading; resume key gains task/simulator
+    version, device and filming; criterion list checked against the rubric; any batch failure recorded;
+    refs from `results.json` never run as code or downloaded; random printed sample seed; practice runs in
+    their own folder; mode-irrelevant flags refused; `✓` for earned grades; CSV formula quoting.
   - **Docs.** Guides "Grade a project" and "Batch grading", API reference sections, ADR-036.
-- Tests: GATE_RESULTS
+- Tests: full gate on 685ab86: default 4357/4357 passed, coverage 96.76% (new grading modules 88–100%); render 38/38; slow 350/350; `ruff`, `mypy` (337 files), `lint-imports` (4 kept) and `mkdocs build --strict` clean.
 - Next: S29 · Report cards, S30 · Cross-check and v0.1.0.
 - Blockers: none
 - Notes for next session: S29 reads `Results.official`, `Grade.criteria[*].detail` (plain sentences with
