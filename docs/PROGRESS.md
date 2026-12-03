@@ -261,7 +261,7 @@ Template for each entry (newest first):
     grouped by suite, link encoding, Markdown escaping, report-failure guard, keyboard-reachable charts,
     mobile chart text and column order, oversized reflections, plus most nits.
   - New dependency: `jinja2>=3.1` for `benchtop-grade` (BSD-3-Clause; already locked through MkDocs).
-- Tests: GATE_RESULTS
+- Tests: full gate on 2f615cb: default 4434/4434 passed, coverage 96.79% (`benchtop_grade.report` 97%, `benchtop report` CLI 100%); render 38/38; slow 350/350; `ruff`, `mypy` (351 files), `lint-imports` (4 kept) and `mkdocs build --strict` clean. A real filmed grade (expert vs still policy on `reach`, 24 episodes) wrote a 268 kB report with 12 embedded stills.
 - Next: S30 · Cross-check and v0.1.0.
 - Blockers: none
 - Notes for next session: `benchtop_grade.report.write_reports(results, results_path, *, out_dir, rubric,
