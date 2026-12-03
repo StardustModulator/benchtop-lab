@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S27 · Taxonomy, stage funnel, video capture**, **S28 · `benchtop grade` CLI** (needs S27), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 27 / 70 (S01–S19, S21, S23–S26, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 38.6% |
-| Estimated sessions remaining | 43 |
-| Estimated build time remaining | ~9 five-hour usage windows (43 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.8 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S26 merge (PR #35), rebase-merged by `land-pr.sh` once CI is green; before it the S19 merge (PR #32, `5ac0e22`), rebase-merged by `land-pr.sh` once CI is green; before it the S25 merge (`efad083`), rebase-merged by `land-pr.sh` once CI is green; before it S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S28 · `benchtop grade` CLI**, **S29 · Report cards**, and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 28 / 70 (S01–S19, S21, S23–S27, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 40.0% |
+| Estimated sessions remaining | 42 |
+| Estimated build time remaining | ~9 five-hour usage windows (42 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.75 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S27 merge (PR #36), rebase-merged by `land-pr.sh` once CI is green; before it S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 4/6 | in progress |
-| M4 Grader | S23–S30 | 4/8 | in progress |
+| M4 Grader | S23–S30 | 5/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -222,8 +222,8 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S27 · Taxonomy, stage funnel, video capture — PARTIAL (landing only)
-- Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11– (lane 2, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered to ADR-035, gate, landing).
+### S27 · Taxonomy, stage funnel, video capture — DONE
+- Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11–00:20 (lane 2, Claude Code: rebased onto S19 `5ac0e22`, gate, PR #36; cut off by the cap while CI never started); 2026-12-03 04:10– (lane 3, Claude Code: S26 landed first, so rebased onto S26 `8811897`, ADR renumbered to ADR-035, full gate re-run, landed by `land-pr.sh`).
 - Branch / PR: `session/S27-taxonomy-video` → PR #36, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Failure classifier (ADR-035).** `benchtop_grade.trace.TraceRecorder` keeps a compact per-step trace
@@ -248,13 +248,13 @@ Template for each entry (newest first):
   - **Docs.** `docs/concepts/failure-taxonomy.md` (rule table, one anchored section per category with typical
     causes and fixes, a predict block, the video API), concepts index and nav, API reference for `trace`,
     `taxonomy` and `video`, ADR-035.
-- Tests: full gate green at `eea378b` (rebased onto S19 `5ac0e22`, before S26 landed; **not yet re-run on the S26 rebase**, whose `uv.lock` moved `huggingface-hub` 2.5 → 1.33 and added `diffusers`): default **4179 passed**, coverage **97.37%**; render **37 passed** (`MUJOCO_GL=egl`); slow **331 passed**; `ruff`, `ruff format` (384 files), `mypy` strict (315 files), `lint-imports` and `mkdocs build --strict` clean. The default run used `-n 3` (pytest-xdist); its first pass had one failure, S25's timing-sensitive `test_runner_pool.py::test_a_failing_seed_stops_the_pool_without_running_the_rest` (2-worker spawn pool inside an xdist worker, ~2 GB free RAM on the shared machine), which passed in 6 reruns (serial, package-level and a second full run). That run builds no video capture (`capture` is `None`). New: `test_taxonomy.py`, `test_taxonomy_episodes.py`, `test_episode_video.py`, `test_episode_video_render.py`, `benchtop-core/tests/test_video.py` additions.
+- Tests: full gate green on the final code (rebased onto S26 `8811897`): default **4264 passed**, coverage **96.89%** (`-n 3`); render **38 passed** (`MUJOCO_GL=egl`); slow **349 passed**; `ruff`, `ruff format` (392 files), `mypy` strict (323 files), `lint-imports` and `mkdocs build --strict` clean. Earlier, on the S19 rebase (`eea378b`): default 4179 passed (97.37%), render 37, slow 331. The default run used `-n 3` (pytest-xdist); its first pass had one failure, S25's timing-sensitive `test_runner_pool.py::test_a_failing_seed_stops_the_pool_without_running_the_rest` (2-worker spawn pool inside an xdist worker, ~2 GB free RAM on the shared machine), which passed in 6 reruns (serial, package-level and a second full run). That run builds no video capture (`capture` is `None`). New: `test_taxonomy.py`, `test_taxonomy_episodes.py`, `test_episode_video.py`, `test_episode_video_render.py`, `benchtop-core/tests/test_video.py` additions.
 - Dependencies: `benchtop-grade` declares `mujoco>=4.0,<4.1` (Apache-2.0) and `pillow>=11.0` (MIT-CMU, permissive) directly; both were already in the lock.
 - Review: one reviewer pass (4 Must fix, 7 Should fix, 8 nits), all fixed in `c093380` with regression tests: the docs-anchor test, GIF thumbnails that could exceed 5 s for some `thumbnail_frames` (frames now thinned to fit, every length 1–299 tested), `not_released` for objects held far from the goal (now needs `goal_tolerance_m`, pinned to the simulator), PROGRESS/screenshots; video cleanup on every error path, explained start/save errors, `WorkerSpec` pickling, partial resume over a stale video, ADR numbers, docs wording and units, NaN evidence, suite-id/folder validation, no rendering of unkeepable videos. Not taken: renaming `Mp4Writer`'s `write_mp4:` message prefix (cosmetic). Light and dark screenshots of the new docs page at 1280 px and 375 px were inspected (headless Chrome); no automated a11y tool is installed (no Playwright/axe), so none was run; the page adds no colours, components or scripts.
-- Next: resume S27 (landing only, see Notes), then S28 · Grading and `benchtop grade`, S29 · Report cards.
+- Next: S28 · Grading and `benchtop grade`, S29 · Report cards.
 - Blockers: none.
-- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-035 (S19 took ADR-033 and landed first); S26 and S33 take the next free number. **Resume (landing only):** check out the branch `land-pr.sh` left (or `origin/wip/S27-taxonomy-video-on-s26`), rebase onto `main` if it moved (PROGRESS/DECISIONS conflicts only: keep every entry, S27 ADR = next free), run the full gate once (`-n 3` is fine), flip this heading and the tables to DONE (28/70, M4 5/8, 40.0%, 42 left), then `land-pr.sh --ci-timeout 5400` (PR #36).
-- Usage: stopped early due to usage limit? no (wall-clock cap: the first gate took 3 h on the shared machine).
+- Notes for next session: S28 chooses the run folder: pass `videos=VideoPlan(run_dir, folder=f"artifacts/videos/{policy_id}")` when several policies are graded, and keep each suite's checkpoint inside the same run folder (records store paths relative to it). S29 reads `failure_category`, `taxonomy_counts`, `CATEGORY_INFO[cat].title/summary/docs_path`, and the video's siblings via `video.thumbnail_path()` / `video.poster_path()`. Filming costs one render per step (~150 ms per 320 × 240 frame with software OpenGL on this machine). `run_episode` and `WorkerSpec` gained keyword-only / defaulted parameters only (S26 compatible). ADR-035 (S19 took ADR-033 and S26 ADR-034, both landed first); S33 takes the next free number. The branches `wip/S27-taxonomy-video-*` on origin are superseded by the merge and can be deleted by the owner.
+- Usage: stopped early due to usage limit? no (two runs were cut off by the wall-clock cap; the first gate took 3 h on the shared machine).
 
 ### S26 · LeRobot checkpoint adapter — DONE
 - Date (IST): 2026-12-02 16:16–20:11 (lane 1, Claude Code: implementation, review and fixes; cut off while the first gate ran); 20:11– (lane 1, Claude Code: rebased onto S19 `5ac0e22`, ADR renumbered 033 -> 034, full gate green, landed).
