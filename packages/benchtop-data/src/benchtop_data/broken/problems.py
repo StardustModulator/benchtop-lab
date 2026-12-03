@@ -6,19 +6,19 @@ Each planter changes a `Draft` in place: the joint data, the frames kept, the me
 the camera frames of the episodes it was given.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from types import MappingProxyType
-from typing import Final, Literal
+from typing import Final
 
 import numpy as np
-import numpy.typing as npt
 
+from benchtop_data.broken.camera import FILM_SEED, camera_moved, exposure_jump, frozen_frames
+from benchtop_data.broken.draft import LAG, Draft, Need, Plant
 from benchtop_data.coverage import Rectangle
-from benchtop_data.dataset import ACTION, ENVIRONMENT_STATE, STATE, DoctorDataset, EpisodeData
+from benchtop_data.dataset import ACTION, ENVIRONMENT_STATE, STATE
 from benchtop_data.scoring import Severity
 from benchtop_data.synthetic import SUCCESS
-from benchtop_data.synthetic_video import CameraPose, film_episode, frozen, with_gain
 
 __all__ = [
     "ALONE",
@@ -34,64 +34,8 @@ __all__ = [
     "Problem",
 ]
 
-type FloatArray = npt.NDArray[np.float64]
-type UInt8Array = npt.NDArray[np.uint8]
-type Need = Literal["positions", "video", "reference"]
-"""What a problem needs besides state, action, success labels and statistics (which every dataset has)."""
-
 WORKSPACE: Final = Rectangle(x=(0.15, 0.30), y=(-0.12, 0.12))
 """Where the synthetic cube starts (metres, arm frame) when a problem needs object positions (D11)."""
-
-LAG: Final = 2
-_FPS: Final = 30.0
-
-
-@dataclass(slots=True)
-class Draft:
-    """A dataset being broken: its episodes by position, and its camera frames once filmed."""
-
-    dataset: DoctorDataset
-    rng: np.random.Generator
-    frames: list[list[UInt8Array]] = field(default_factory=list)
-    refilmed: set[int] = field(default_factory=set)
-    stale_stats: bool = False
-
-    def episode(self, position: int) -> EpisodeData:
-        """The episode at a position."""
-        return self.dataset.episodes[position]
-
-    def put(self, position: int, episode: EpisodeData) -> None:
-        """Replace the episode at a position."""
-        episodes = list(self.dataset.episodes)
-        episodes[position] = episode
-        self.dataset = replace(self.dataset, episodes=tuple(episodes))
-
-    def columns(self, position: int, **values: FloatArray) -> None:
-        """Replace some feature arrays of the episode at a position."""
-        episode = self.episode(position)
-        self.put(position, replace(episode, values=MappingProxyType({**episode.values, **values})))
-
-    def resize(self, position: int, rows: npt.NDArray[np.intp]) -> None:
-        """Keep (or repeat) these rows of an episode, restamped at the frame rate; success stays last."""
-        episode = self.episode(position)
-        values = {name: array[rows] for name, array in episode.values.items()}
-        if SUCCESS in values:
-            values[SUCCESS] = np.zeros_like(values[SUCCESS])
-            values[SUCCESS][-1] = 1.0
-        frames = len(rows)
-        self.put(
-            position,
-            replace(
-                episode,
-                declared_length=frames,
-                timestamp=np.arange(frames, dtype=np.float32).astype(np.float64) / self.dataset.fps,
-                frame_index=np.arange(frames, dtype=np.int64),
-                values=MappingProxyType(values),
-            ),
-        )
-
-
-type _Plant = Callable[[Draft, tuple[int, ...]], None]
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,7 +61,7 @@ class Problem:
     summary: str
     episodes: int
     needs: frozenset[Need]
-    plant: _Plant = field(repr=False, compare=False)
+    plant: Plant = field(repr=False, compare=False)
     names_every_episode: bool = False
     uneven_timestamps: bool = False
 
@@ -271,27 +215,6 @@ def _same_start_pose(draft: Draft, _: tuple[int, ...]) -> None:
         draft.columns(position, **moved)
 
 
-def _camera_moved(draft: Draft, positions: tuple[int, ...]) -> None:
-    for position in positions:
-        draft.frames[position] = film_episode(
-            draft.dataset, position, pose=CameraPose(shift_x=0.04), seed=FILM_SEED
-        )
-        draft.refilmed.add(position)
-
-
-def _exposure(draft: Draft, positions: tuple[int, ...]) -> None:
-    for position in positions:
-        draft.frames[position] = with_gain(draft.frames[position], [1.6] * len(draft.frames[position]))
-        draft.refilmed.add(position)
-
-
-def _frozen(draft: Draft, positions: tuple[int, ...]) -> None:
-    for position in positions:
-        start = len(draft.frames[position]) // 3
-        draft.frames[position] = frozen(draft.frames[position], start, start + 15)  # stalled for 0.5 s
-        draft.refilmed.add(position)
-
-
 def _stale_stats(draft: Draft, _: tuple[int, ...]) -> None:
     draft.stale_stats = True
 
@@ -304,7 +227,6 @@ def _recalibrated(draft: Draft, _: tuple[int, ...]) -> None:
 
 
 _HOME_ARM: Final = (0.0, -60.0, 60.0, 35.0, 0.0)
-FILM_SEED: Final = 5
 
 
 def _problem(
@@ -312,7 +234,7 @@ def _problem(
     check_id: str,
     severity: Severity,
     summary: str,
-    plant: _Plant,
+    plant: Plant,
     *,
     episodes: int = 0,
     needs: Sequence[Need] = (),
@@ -410,7 +332,7 @@ PROBLEMS: Final[Mapping[str, Problem]] = MappingProxyType(
                 "D13",
                 _W,
                 "The front camera was knocked sideways.",
-                _camera_moved,
+                camera_moved,
                 episodes=2,
                 needs=("video",),
             ),
@@ -419,7 +341,7 @@ PROBLEMS: Final[Mapping[str, Problem]] = MappingProxyType(
                 "D14",
                 _W,
                 "The front camera's exposure jumped up.",
-                _exposure,
+                exposure_jump,
                 episodes=1,
                 needs=("video",),
             ),
@@ -428,7 +350,7 @@ PROBLEMS: Final[Mapping[str, Problem]] = MappingProxyType(
                 "D15",
                 _W,
                 "The front camera stalled for half a second.",
-                _frozen,
+                frozen_frames,
                 episodes=1,
                 needs=("video",),
             ),

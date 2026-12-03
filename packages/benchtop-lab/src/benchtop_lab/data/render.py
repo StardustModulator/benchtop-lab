@@ -259,7 +259,7 @@ def _verdict(report: DoctorReport, console: Console, look: _Look, gate: Gate) ->
         )
     else:
         line = Text(f"{look.glyph('passed')} {sentence} Passes {gate.describe()}.", style="success")
-    console.print(line)
+    console.print(line, soft_wrap=True)  # one line, so CI logs can be searched for it
 
 
 def _plural(count: int, word: str) -> str:

@@ -1392,9 +1392,13 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     check of the points it cost, labelled with the number and the status in words, in the site's tokens
     with a `prefers-color-scheme` dark variant, `<title>` and `<desc>`. It describes the whole report, so
     `Plot.check_id` becomes optional (`null`), an additive change to `DoctorReport` v1 (old files still
-    load). Per-check figures (D11's grid, D3's lengths) are follow-ups.
-  - **Fixtures**: `benchtop_data.broken` (a package: `problems` holds the registry and planters) builds a clean synthetic dataset (success labels and statistics
-    always; object positions, filmed frames or a calibration reference when a problem needs them) and plants
+    load). Its bars share an axis from 0 to a round number of points, and it paints its own background so
+    its text stays readable whatever page and system theme show it. Per-check figures (D11's grid, D3's
+    lengths) are follow-ups.
+  - **Fixtures**: `benchtop_data.broken` (a package: `problems` holds the registry and planters, `camera`
+    the D13–D15 planters, `draft` the dataset being broken) builds a clean synthetic dataset (success labels
+    and statistics always; object positions, filmed frames or a calibration reference when a problem needs
+    them) and plants
     eighteen named problems, one or more per check D1–D17, each into its own seeded episodes. The contract
     tested for every problem (and over eight more seeds and 30 random triples in the slow suite): only the
     intended check reports anything, at the intended severity, naming exactly the planted episodes (all of

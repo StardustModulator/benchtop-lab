@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from contextlib import AbstractContextManager, nullcontext
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, Final
+from typing import TYPE_CHECKING, Annotated, Final, Literal, cast
 
 import typer
 from rich.markup import escape
@@ -218,7 +218,7 @@ def check(  # noqa: PLR0917  (Typer: one parameter per option)
             )
     except BenchtopError as error:
         fail(error.what, cause=error.cause, fix=error.fix, code=2)
-    gate = Gate(fail_on, min_score)  # type: ignore[arg-type]  # checked above
+    gate = Gate(cast("Literal['error', 'warning', 'never']", fail_on), min_score)
     if out is not None:
         report, written = _write(report, out)
     if json_output:
@@ -259,7 +259,8 @@ def _write(report: DoctorReport, out: Path) -> tuple[DoctorReport, tuple[Path, P
         plot = Plot(
             title="Points lost per check",
             path=POINTS_FIGURE,
-            alt="Bar chart of the points of the 100 that each check cost, with each check's status.",
+            alt="Bar chart of the points of the 100 that each check cost, with its status: the same "
+            "numbers as the Points lost column of the checks table.",
         )
         report = report.model_validate(
             {**report.model_dump(), "plots": [*report.model_dump()["plots"], plot]}
@@ -355,14 +356,15 @@ def _write_broken(names: tuple[str, ...], out: Path, episodes: int, seed: int, c
         if error.kind == "episodes":
             fail(
                 f"{episodes} episodes are too few for these problems.",
-                cause=str(error),
-                fix=f"Add --episodes {error.needed} (or plant fewer problems).",
+                cause="each problem needs its own episodes, and most episodes must stay clean.",
+                fix=f"Use --episodes {error.needed} (or plant fewer problems).",
                 code=2,
             )
         fail(
             "These problems cannot be planted together.",
             cause=str(error),
-            fix="Plant them in separate datasets; see the problems with: benchtop data broken --list",
+            fix="Name each problem once, then plant clashing ones in separate datasets; "
+            "see the problems with: benchtop data broken --list",
             code=2,
         )
     try:
