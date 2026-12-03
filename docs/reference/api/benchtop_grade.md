@@ -111,3 +111,33 @@ ReplayAdapter` works; each class is documented once, in the module that defines 
 ::: benchtop_grade.runner
     options:
       heading_level: 3
+
+## Grading a project
+
+::: benchtop_grade.grading
+    options:
+      heading_level: 3
+
+::: benchtop_grade.scoring
+    options:
+      heading_level: 3
+
+::: benchtop_grade.submission
+    options:
+      heading_level: 3
+
+::: benchtop_grade.policy_spec
+    options:
+      heading_level: 3
+
+## Verifying a result
+
+::: benchtop_grade.verify
+    options:
+      heading_level: 3
+
+## Batch grading
+
+::: benchtop_grade.batch
+    options:
+      heading_level: 3

@@ -1100,3 +1100,61 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   in the lock. Known limits: without a per-step grasp flag, "not released" for tasks without a release stage
   reads the final gripper aperture; a grasp lost on the table is only caught as "grasped but never carried".
   Exposing `failure_flags` and a grasp flag in `info` is a possible later refinement (PROGRESS Ideas).
+
+## ADR-036 · Grading: exam salt, criterion evaluation, practice runs, verification tolerance and the batch flow
+- Status: Accepted — 2026-12-03 (S28)
+- Context: S28 turns suite results into a grade (PLAN §7.1–7.7, ARCHITECTURE §4–5). Several inputs had no home
+  yet: the "project salt" exam seeds derive from (the rubric had no field), the `task_version` results record
+  and `--verify` compares (tasks did not carry one), where reflection answers and check values come from, how
+  `--verify` re-runs a subset of seeds, what "tolerance documented across platforms" means, and how batch
+  grading treats untrusted submissions.
+- Decision:
+  1. **Exam salt.** `Rubric.exam_salt` (optional, 1–200 characters, no outer spaces); `Rubric.salt` is it or,
+     by default, the project id. An instructor can set a private salt in their copy of the rubric. Additive:
+     rubric `schema_version` stays 1.
+  2. **Task versions.** `benchtop_sim.task.Task.task_version: ClassVar[int] = 1` on every task (validated by
+     `validate_task`), bumped whenever a task's physics, randomization or success logic changes. Results record
+     the versions they ran at; `--verify` flags an older one as *stale* and does not re-run it.
+  3. **Criteria** (`benchtop_grade.scoring`, pure). Success bounds are recomputed with `wilson_interval` from
+     the counts (ADR-017), never read from stored fields. `wrong_object_rate`, `collision_rate` and
+     `drop_rate` are fractions of episodes with the event; `route_share` is per route (`left`, `right`) among
+     successes, so `aggregate: min` fails when every success takes one route. `group_by` groups each suite's
+     episodes by instruction or route; `aggregate` combines suites and groups. A criterion that cannot be
+     measured (suite not run, policy not graded, file missing) is *not met* with a reason, never an error.
+     Comparison artifacts are met when both policies ran the listed suites on the same seeds; comparisons are
+     reported for every pair of graded policies on every shared suite (Newcombe, A minus B, primary first).
+  4. **Hand-ins** (`benchtop_grade.submission`). The submission folder (default: the project folder) holds
+     `reflections.md` (one `## <id>` section per reflection; headings in code fences ignored; an id answered
+     twice is an error), `checks.json` (an object of finite numbers) and the artifact files. Words are runs of
+     letters or digits joined by `'` or `-`. Artifacts count only if they are non-empty files whose first
+     bytes match their type (PNG, JPEG, WebP, GIF, MP4, WebM, SVG), a dataset folder has `meta/info.json`,
+     and nothing resolves outside the folder.
+  5. **Official and practice runs.** A run is official only when it runs every rubric suite at the rubric's
+     episode counts; `--suites` or `--episodes` make it practice (`Results.official = false`, labelled in the
+     output), with the grade those episodes would earn.
+  6. **Run folder and resume.** `outputs/benchtop/grade/<project>/` by default: `results.json`,
+     `episodes/<policy>/<suite>-<key>.jsonl` and `artifacts/videos/<policy>/...` (S27's `VideoPlan`). The
+     key hashes the policy identity (checkpoint files, replay bytes, callable source file, or simulator
+     version for an expert), the salt, the suite and the camera settings, so a retrained checkpoint or a
+     practice run never resumes another run's episodes. `seed_list_sha256` is the SHA-256 of compact JSON
+     `{suite_id: [seeds in record order]}` with sorted keys. Environment options come from the rubric
+     (cameras from `policy_inputs`, `image_size`, `environment_state`).
+  7. **Verification.** Static checks (task versions, rubric SHA-256, salt, each suite's seeds against the
+     salt, `seed_list_sha256`, checkpoint weights, every metric criterion re-evaluated) then a re-run of
+     `--sample` seeds per suite (default 5, drawn with `numpy.random.default_rng(--sample-seed)`) through the
+     new keyword-only `SuiteRunner.run(seeds=...)`. Same platform (OS, architecture, MuJoCo version): every
+     re-run must match success, steps, furthest stage and failure category exactly. Other platforms: success
+     only, with up to `max(1, round(0.1 × re-runs))` flips tolerated.
+  8. **Batch flow.** Each submission is graded from `policy/` (or `policies/<name>/`), which must be a LeRobot
+     checkpoint; submissions holding any pickle-format file (`.pt .pth .bin .pkl .pickle .ckpt .joblib
+     .dill`) or a symbolic link out of the folder are refused, `module:object` and Hub ids are not accepted,
+     and outputs may not be inside the submissions folder. One failure is recorded in `grades.csv` and the
+     batch continues. `docker/grader/Dockerfile` (python:3.12-slim-bookworm, uv 0.13.10, `uv sync --frozen
+     --no-dev --all-packages --extra cpu`, OSMesa, non-root, `HF_HUB_OFFLINE=1`) runs it with
+     `--network none --read-only --cap-drop ALL` and read-only submissions.
+- Consequences: S29's report reads `Results.official`, `Grade.criteria[*].detail` (plain sentences with
+  Markdown code spans) and the run-folder layout; reflection answers are read with
+  `benchtop_grade.submission.parse_reflections` (results do not store them). Projects (S41+) may set
+  `exam_salt`; changing it changes every exam seed. A task change must bump `task_version`, which makes earlier
+  grades stale. The Docker image is built and documented but not built in CI (no publishing; the owner may
+  add an image build job later).
