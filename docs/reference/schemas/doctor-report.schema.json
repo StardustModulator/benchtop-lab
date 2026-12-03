@@ -1011,10 +1011,18 @@
       "description": "A figure attached to the report.",
       "properties": {
         "check_id": {
-          "description": "The check the figure illustrates.",
-          "pattern": "D[1-9][0-9]?",
-          "title": "Check Id",
-          "type": "string"
+          "anyOf": [
+            {
+              "pattern": "D[1-9][0-9]?",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The check the figure illustrates, or `null` for a figure of the whole report (e.g. the points each check cost).",
+          "title": "Check Id"
         },
         "title": {
           "description": "Figure title.",
@@ -1036,7 +1044,6 @@
         }
       },
       "required": [
-        "check_id",
         "title",
         "path",
         "alt"

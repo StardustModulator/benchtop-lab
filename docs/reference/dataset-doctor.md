@@ -81,8 +81,10 @@ JSON:     bad_demo-report/doctor-report.json
 
 | Option | What it does |
 | --- | --- |
-| `--out DIR` | Save `doctor-report.json` (the `DoctorReport`) and `doctor-report.md` (the same report as Markdown, for a pull request or a lesson hand-in) |
-| `--json`, `--markdown` | Print the whole report in that format instead of the summary; nothing else goes to standard output |
+| `--out DIR` | Save `doctor-report.json` (the `DoctorReport`), `doctor-report.md` (the same report as Markdown, for a pull request or a lesson hand-in) and `doctor-points.svg`, a bar chart of the points each check cost that the Markdown shows |
+| `--json`, `--markdown` | Print the whole report in that format instead of the summary; nothing else goes to standard output, and the verdict (why the run fails) goes to standard error |
+| `--fail-on LEVEL`, `--min-score N` | When the run fails (exit status 1): see [In continuous integration](#in-continuous-integration) |
+| `--revision REV` | A branch, tag or commit of a Hub dataset |
 | `--only D1,D2`, `--skip D13` | Choose the checks (repeatable) |
 | `--annotations FILE` | Success labels (D9) and object start positions and area (D11) for a real dataset |
 | `--calibration-reference FILE` | A fingerprint of the same arm to compare with (D17) |
@@ -100,7 +102,7 @@ The exit status makes the doctor a quality gate:
 | Status | Meaning |
 | --- | --- |
 | 0 | The dataset passes: no finding at or above `--fail-on`, and the score is at least `--min-score` |
-| 1 | The dataset fails the gate; the summary (or the JSON) says why |
+| 1 | The dataset fails the gate; the verdict says why (on standard error with `--json` or `--markdown`) |
 | 2 | The dataset could not be checked: a missing folder, an unreadable file, a wrong option |
 
 `--fail-on error` (the default) fails only on errors, `--fail-on warning` on warnings too, `--fail-on never`

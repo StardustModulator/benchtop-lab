@@ -9,13 +9,15 @@ plain ASCII is used when the stream cannot encode Unicode.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Final
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Final, Literal
 
 from rich import box
 from rich.padding import Padding
 from rich.table import Table
 from rich.text import Text
 
+from benchtop_data.markdown import episode_list
 from benchtop_lab.console import STATUS_GLYPHS
 from benchtop_lab.doctor.report import NARROW_COLUMNS, is_unicode
 
@@ -24,7 +26,7 @@ if TYPE_CHECKING:
 
     from benchtop_data.models import CheckOutcome, DoctorReport, Finding
 
-__all__ = ["Gate", "print_report"]
+__all__ = ["Gate", "print_report", "print_verdict"]
 
 _ASCII: Final = {"success": "+", "warning": "!", "error": "x", "info": "-", "skipped": "-"}
 _ASCII_TEXT: Final = str.maketrans(
@@ -38,6 +40,7 @@ _ASCII_TEXT: Final = str.maketrans(
         "\N{HORIZONTAL ELLIPSIS}": "...",
         "\N{RIGHTWARDS ARROW}": "->",
         "\N{PLUS-MINUS SIGN}": "+/-",
+        "\N{MINUS SIGN}": "-",
     }
 )
 _STATUS_STYLE: Final = {"passed": "success", "warned": "warning", "failed": "error", "skipped": "muted"}
@@ -53,6 +56,7 @@ _GLYPH_KEY: Final = {
 }
 
 
+@dataclass(frozen=True, slots=True)
 class Gate:
     """When a report fails a CI run: errors (unless `never`), warnings too, or a score below a minimum.
 
@@ -61,10 +65,8 @@ class Gate:
         min_score: The lowest passing score, or `None`.
     """
 
-    def __init__(self, fail_on: str = "error", min_score: int | None = None) -> None:
-        """Set the rule; see the class docstring."""
-        self.fail_on = fail_on
-        self.min_score = min_score
+    fail_on: Literal["error", "warning", "never"] = "error"
+    min_score: int | None = None
 
     def reasons(self, report: DoctorReport) -> list[str]:
         """Why the report fails the gate; empty when it passes."""
@@ -76,7 +78,7 @@ class Gate:
             reasons.append(_plural(counts["warning"], "warning"))
         if self.min_score is not None and (report.score is None or report.score < self.min_score):
             shown = "no score" if report.score is None else f"score {report.score}"
-            reasons.append(f"{shown} < {self.min_score}")
+            reasons.append(f"{shown} (minimum {self.min_score})")
         return reasons
 
     def describe(self) -> str:
@@ -188,8 +190,10 @@ def _blocks(report: DoctorReport, console: Console, look: _Look, lost: dict[str,
     for check in report.checks:
         line = look.status(check)
         line.append(f"  {check.check_id} {look.text(check.title)}", style="bold")
-        if check.status.value != "skipped":
-            line.append(f"  -{lost[check.check_id]:.1f}", style="muted")
+        points = lost[check.check_id]
+        if points > 0:
+            minus = "\N{MINUS SIGN}" if look.unicode else "-"
+            line.append(f"  {minus}{points:.1f} pts", style="muted")
         console.print(line)
     console.print()
 
@@ -215,7 +219,7 @@ def _findings(report: DoctorReport, console: Console, look: _Look) -> None:
         head.append(look.text(finding.title), style="bold")
         console.print(Padding(head, (0, 0, 0, 2), expand=False))
         if finding.episodes:
-            shown = ", ".join(str(k) for k in finding.episodes)
+            shown = look.text(episode_list(finding.episodes))
             word = "Episode" if len(finding.episodes) == 1 else "Episodes"
             console.print(Padding(Text(f"{word} {shown}"), (0, 0, 0, 4), expand=False))
         console.print(Padding(Text(look.text(finding.detail)), (0, 0, 0, 4), expand=False))
@@ -225,6 +229,23 @@ def _findings(report: DoctorReport, console: Console, look: _Look) -> None:
         # One unwrapped line, so the link can be opened from any terminal.
         console.print(Text(f"    {finding.docs_url}", style="muted"), soft_wrap=True)
         console.print()
+
+
+def print_verdict(
+    report: DoctorReport, console: Console, *, gate: Gate, notes: list[str] | None = None
+) -> None:
+    """Print only the notes and the one-line verdict (for `--json` and `--markdown`, on standard error).
+
+    Args:
+        report: The doctor's report.
+        console: Where to print.
+        gate: The rule that decides the exit status.
+        notes: Remarks about how the dataset was read, printed muted.
+    """
+    look = _Look(console)
+    for note in notes or ():
+        console.print(Text(look.text(note), style="muted"))
+    _verdict(report, console, look, gate)
 
 
 def _verdict(report: DoctorReport, console: Console, look: _Look, gate: Gate) -> None:

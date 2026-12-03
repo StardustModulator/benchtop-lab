@@ -184,12 +184,13 @@ def check(  # noqa: PLR0917  (Typer: one parameter per option)
     """
     from benchtop_core.errors import BenchtopError  # noqa: PLC0415
     from benchtop_data import diagnose  # noqa: PLC0415
-    from benchtop_lab.data.render import Gate, print_report  # noqa: PLC0415
+    from benchtop_lab.data.render import Gate, print_report, print_verdict  # noqa: PLC0415
 
+    fail_on = fail_on.strip().lower()
     if fail_on not in _FAIL_ON:
         fail(
             f"--fail-on {fail_on} is not a level.",
-            cause="the level is the least serious finding that fails the run.",
+            cause="it names the least serious finding that fails the run, and only three levels exist.",
             fix="Use --fail-on error (the default), --fail-on warning or --fail-on never.",
             code=2,
         )
@@ -217,19 +218,25 @@ def check(  # noqa: PLR0917  (Typer: one parameter per option)
             )
     except BenchtopError as error:
         fail(error.what, cause=error.cause, fix=error.fix, code=2)
-    gate = Gate(fail_on, min_score)
-    written = _write(report, out) if out is not None else None
+    gate = Gate(fail_on, min_score)  # type: ignore[arg-type]  # checked above
+    if out is not None:
+        report, written = _write(report, out)
     if json_output:
         typer.echo(report.model_dump_json(indent=2))
     elif markdown:
         from benchtop_data.markdown import render_markdown  # noqa: PLC0415
 
         typer.echo(render_markdown(report), nl=False)
+    if json_output or markdown:
+        # the report is on standard output; the notes and the verdict (why the run fails) go to standard error
+        print_verdict(report, console, gate=gate, notes=notes)
     else:
         print_report(report, console, gate=gate, notes=notes)
-    if written is not None:
+    if out is not None:
         console.print(f"[muted]Report:[/muted]   {escape(str(written[1]))}", soft_wrap=True)
         console.print(f"[muted]JSON:[/muted]     {escape(str(written[0]))}", soft_wrap=True)
+        if written[2] is not None:
+            console.print(f"[muted]Figure:[/muted]   {escape(str(written[2]))}", soft_wrap=True)
     raise typer.Exit(1 if gate.reasons(report) else 0)
 
 
@@ -240,12 +247,28 @@ def _status(console: Console, message: str) -> AbstractContextManager[object]:
     return nullcontext()
 
 
-def _write(report: DoctorReport, out: Path) -> tuple[Path, Path]:
+def _write(report: DoctorReport, out: Path) -> tuple[DoctorReport, tuple[Path, Path, Path | None]]:
+    """Save the figure, then the report (which lists the figure) as JSON and Markdown."""
+    from benchtop_data.figures import POINTS_FIGURE, points_figure  # noqa: PLC0415
     from benchtop_data.markdown import render_markdown  # noqa: PLC0415
+    from benchtop_data.models import Plot  # noqa: PLC0415
 
+    figure = points_figure(report)
+    figure_path = out / POINTS_FIGURE if figure is not None else None
+    if figure is not None:
+        plot = Plot(
+            title="Points lost per check",
+            path=POINTS_FIGURE,
+            alt="Bar chart of the points of the 100 that each check cost, with each check's status.",
+        )
+        report = report.model_validate(
+            {**report.model_dump(), "plots": [*report.model_dump()["plots"], plot]}
+        )
     try:
         out.mkdir(parents=True, exist_ok=True)
         json_path, markdown_path = out / REPORT_JSON, out / REPORT_MARKDOWN
+        if figure_path is not None and figure is not None:
+            figure_path.write_text(figure, encoding="utf-8")
         json_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
         markdown_path.write_text(render_markdown(report), encoding="utf-8")
     except OSError as error:
@@ -255,7 +278,7 @@ def _write(report: DoctorReport, out: Path) -> tuple[Path, Path]:
             fix="Choose a folder you can write to with --out.",
             code=2,
         )
-    return json_path, markdown_path
+    return report, (json_path, markdown_path, figure_path)
 
 
 @data_app.command()
@@ -316,16 +339,30 @@ def broken(
 def _write_broken(names: tuple[str, ...], out: Path, episodes: int, seed: int, console: Console) -> None:
 
     from benchtop_core.errors import BenchtopError  # noqa: PLC0415
-    from benchtop_data.broken import broken_dataset  # noqa: PLC0415
+    from benchtop_data.broken import BrokenDatasetError, broken_dataset  # noqa: PLC0415
     from benchtop_data.writer import write_dataset  # noqa: PLC0415
 
     try:
         built = broken_dataset(*names, n_episodes=episodes, seed=seed)
-    except ValueError as error:
+    except BrokenDatasetError as error:
+        if error.kind == "unknown":
+            fail(
+                "No such problem.",
+                cause=str(error),
+                fix="See the problems with: benchtop data broken --list",
+                code=2,
+            )
+        if error.kind == "episodes":
+            fail(
+                f"{episodes} episodes are too few for these problems.",
+                cause=str(error),
+                fix=f"Add --episodes {error.needed} (or plant fewer problems).",
+                code=2,
+            )
         fail(
             "These problems cannot be planted together.",
             cause=str(error),
-            fix="See the problems with: benchtop data broken --list",
+            fix="Plant them in separate datasets; see the problems with: benchtop data broken --list",
             code=2,
         )
     try:

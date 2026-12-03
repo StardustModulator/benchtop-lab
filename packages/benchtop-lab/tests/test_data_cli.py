@@ -75,7 +75,8 @@ def test_warnings_pass_by_default_and_fail_on_request(folders: dict[str, Written
     assert "Fails --fail-on warning: 2 warnings." in out
     code, out, _ = _run("check", path, "--min-score", "99")
     assert code == 1
-    assert "< 99" in out
+    assert "(minimum 99)" in out
+    assert _run("check", path, "--fail-on", "WARNING")[0] == 1
     assert _run("check", path, "--min-score", "50")[0] == 0
 
 
@@ -101,15 +102,52 @@ def test_json_is_the_report_alone_and_markdown_too(folders: dict[str, WrittenDat
     assert _run("check", str(folders["warned"].root), "--json", "--markdown")[0] == 2
 
 
-def test_out_writes_both_reports(folders: dict[str, WrittenDataset], tmp_path: Path) -> None:
+def test_out_writes_both_reports_and_the_figure(folders: dict[str, WrittenDataset], tmp_path: Path) -> None:
     out_dir = tmp_path / "reports" / "nested"
     code, out, _ = _run("check", str(folders["warned"].root), "--out", str(out_dir))
     assert code == 0
     report = DoctorReport.model_validate_json((out_dir / "doctor-report.json").read_text())
     assert report.score is not None
+    assert [(p.check_id, p.path) for p in report.plots] == [(None, "doctor-points.svg")]
     markdown = (out_dir / "doctor-report.md").read_text()
     assert f"**Score {report.score}/100" in markdown
+    assert "](doctor-points.svg)" in markdown
+    assert (out_dir / "doctor-points.svg").read_text().startswith("<svg")
     assert "doctor-report.md" in out
+    assert "doctor-points.svg" in out
+
+
+def test_json_mode_explains_a_failure_on_standard_error(
+    folders: dict[str, WrittenDataset], tmp_path: Path
+) -> None:
+    code, out, err = _run(
+        "check", str(folders["warned"].root), "--json", "--out", str(tmp_path), "--fail-on", "warning"
+    )
+    assert code == 1
+    DoctorReport.model_validate_json(out)  # standard output holds the report and nothing else
+    assert "Fails --fail-on warning: 2 warnings." in " ".join(err.split())
+    assert "doctor-report.md" in err
+    assert "doctor-report.json" in err
+
+
+def test_a_hub_id_goes_to_the_hub_with_its_revision(monkeypatch: pytest.MonkeyPatch) -> None:
+    import benchtop_data
+
+    asked: dict[str, object] = {}
+    clean = benchtop_data.diagnose(broken_dataset(n_episodes=10).dataset)
+
+    def fake(dataset: object, **options: object) -> DoctorReport:
+        asked.update(options, dataset=dataset)
+        return clean
+
+    monkeypatch.setattr(benchtop_data, "diagnose", fake)
+    code, _, _ = _run("check", "user/so101_pick", "--revision", "v1.0", "--json")
+    assert code == 0
+    assert asked["dataset"] == "user/so101_pick"
+    assert asked["revision"] == "v1.0"
+    config = asked["config"]
+    assert isinstance(config, benchtop_data.DoctorConfig)
+    assert config.coverage.area is None  # no recording log to read on the Hub
 
 
 def test_only_and_skip_choose_checks(folders: dict[str, WrittenDataset]) -> None:
@@ -162,6 +200,23 @@ def test_narrow_and_ascii_terminals(
     assert all(len(line) <= 50 for line in out.splitlines() if "https://" not in line and root not in line)
 
 
+def test_an_ascii_stream_gets_ascii_only(folders: dict[str, WrittenDataset]) -> None:
+    import io
+
+    from benchtop_data import diagnose
+    from benchtop_lab.console import make_console
+    from benchtop_lab.data.render import Gate, print_report
+
+    stream = io.TextIOWrapper(io.BytesIO(), encoding="ascii", errors="strict")
+    console = make_console(stream, env={"NO_COLOR": "1"})
+    report = diagnose(folders["warned"].root)
+    print_report(report, console, gate=Gate(), notes=["D11 note – with a dash"])  # would raise if not ASCII
+    stream.flush()
+    text = stream.buffer.getvalue().decode("ascii")
+    assert "! warned" in text
+    assert "+ Score" in text
+
+
 def test_no_color_output_has_no_escape_codes(
     folders: dict[str, WrittenDataset], monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -200,7 +255,11 @@ def test_broken_writes_a_dataset_the_check_finds(tmp_path: Path) -> None:
         (("idle-start",), "No folder to write the dataset to."),
         (("frozen-frames", "--out", "{tmp}/x"), "frozen-frames cannot be written to a dataset folder."),
         (("wrong-fps", "idle-start", "--out", "{tmp}/y"), "These problems cannot be planted together."),
-        (("no-such", "--out", "{tmp}/z"), "unknown problem 'no-such'"),
+        (("no-such", "--out", "{tmp}/z"), "No such problem. unknown problem 'no-such'"),
+        (
+            ("idle-start", "mixed-strategies", "failed-episodes", "--out", "{tmp}/w", "--episodes", "10"),
+            "Add --episodes 20",
+        ),
     ],
 )
 def test_broken_refuses_what_it_cannot_write(tmp_path: Path, args: tuple[str, ...], message: str) -> None:
