@@ -179,3 +179,11 @@ def test_docs_table_has_a_row_per_dataset_and_totals() -> None:
     assert "| `reach` | 30 | 1,800 |" in table
     assert f"| **All** | **33** | **2,670** | **1.5{NBSP}min** |" in table
     assert "/blob/main/b/r.md" in table  # the report link points at the Markdown report
+
+
+def test_card_counts_the_checks_that_ran_and_links_findings_to_their_meaning() -> None:
+    report = diagnose(synthetic_dataset(12, seed=0), only=["D1", "D9"])
+    card = _card(report=report)
+    assert "1 of 2 checks ran" in card
+    clean = report.model_copy(update={"findings": ()})
+    assert "What these findings mean" not in _card(report=clean)

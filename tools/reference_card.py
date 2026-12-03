@@ -41,6 +41,9 @@ NBSP: Final = "\N{NO-BREAK SPACE}"
 
 REPOSITORY: Final = "https://github.com/StardustModulator/benchtop-lab"
 DOCTOR_PAGE: Final = "https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/"
+FOUND_PAGE: Final = (
+    "https://stardustmodulator.github.io/benchtop-lab/reference/reference-datasets/#what-the-doctor-found"
+)
 
 _TAGS: Final = ("LeRobot", "so101", "so_follower", "benchtop-lab", "simulation", "mujoco", "scripted-expert")
 
@@ -306,13 +309,15 @@ def _doctor(facts: DatasetFacts, report: DoctorReport, check: str) -> str:
         if skipped
         else ""
     )
+    ran = len(report.checks) - len(skipped)
+    meaning = f" [What these findings mean]({FOUND_PAGE}) for a reference dataset." if lines else ""
     return (
         "## Dataset doctor\n\n"
         f"**Score {report.score}/100**, {counts['error']} errors, {counts['warning']} warnings, "
-        f"{counts['info']} info ({report.generator}, all {len(report.checks)} checks, cameras included). "
+        f"{counts['info']} info ({report.generator}; {ran} of {len(report.checks)} checks ran). "
         f"Every reference dataset must score at least {MIN_SCORE}. The full report, with each check's "
         f"evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained]({DOCTOR_PAGE})).\n\n"
-        f"{findings}{skips}\n\nCheck it yourself:\n\n```bash\n{check}\n```"
+        f"{findings}{skips}{meaning}\n\nCheck it yourself:\n\n```bash\n{check}\n```"
     )
 
 
