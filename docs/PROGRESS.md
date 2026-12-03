@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36 next); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
-| Next session | **S36 · Reference datasets** (M6), as the runner's dependency graph allows |
-| Sessions done | 35 / 70 (S01–S35; + 0 contingency used of ~7) |
-| Percent complete | 50.0% |
-| Estimated sessions remaining | 35 |
-| Estimated build time remaining | ~7 five-hour usage windows (35 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M6 Reference baselines (S36 done, S37 next); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Next session | **S37 · CPU training recipes** (M6), as the runner's dependency graph allows |
+| Sessions done | 36 / 70 (S01–S36; + 0 contingency used of ~7) |
+| Percent complete | 51.4% |
+| Estimated sessions remaining | 34 |
+| Estimated build time remaining | ~7 five-hour usage windows (34 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
-| M6 Reference baselines | S36–S40 | 0/5 | not started |
+| M6 Reference baselines | S36–S40 | 1/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
 | M9 Hardware path | S58–S62 | 0/5 | not started |
@@ -42,13 +42,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D10 | Accept LGPL-3.0-or-later `qpsolvers` in `uv.lock`? mink (PLAN's IK library) cannot run without it. S17 made mink an optional extra `benchtop-sim[mink]` (only the P1 comparison solver `MinkIK` uses it; the default install and EnvHub exports contain no LGPL code) and installs it in the dev group for tests; uv locks every extra, so declaring it at all puts `qpsolvers` in `uv.lock` (SECURITY.md notes this until decided). Yes: ADR-016 becomes Accepted and SECURITY.md, CONTRIBUTING.md and the PR template list LGPL for unmodified installed libraries. No: delete `ik_mink.py`, its tests and the extra (see ADR-016) | before publishing (S70) |
 | D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form | S41 |
 | D2 | Free Kaggle account for GPU reference runs (optional) | S40 |
-| D3 | Hugging Face account/org for EnvHub Spaces, datasets, checkpoints (optional) | S36 |
+| D3 | Hugging Face account/org for EnvHub Spaces, datasets, checkpoints (optional). S36 built the seven reference datasets locally (not uploaded); their cards carry Hub front matter, so publishing is an upload once approved | before publishing |
 | D4 | PyPI account for Trusted Publishing of `benchtop-lab` (optional) | S70 |
 | D5 | Access to a real SO-101 (optional) | S62 |
 | D6 | Contact email for conduct/security reports (optional) | S70 |
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Reference datasets follow-ups (S36, ADR-042).** (1) Write `next.success` in `benchtop demo` recordings so
+  D9 runs without an annotations file. (2) 50 episodes per task once rendering is faster (GPU or lighter
+  offscreen settings; a `benchtop_sim` decision). (3) D10 cannot tell a strategy the start state explains
+  (`push` approach directions) from a changed habit; condition the grouping on the start positions. (4) Probe
+  the scene's `placeable` objects in `recorded_area` (S36 review). (5) A SIGTERM handler in `benchtop demo`
+  so a stopped recording checkpoints. (6) Publish the datasets when D3 is decided.
 - **More doctor figures (S35, ADR-041).** `benchtop data check --out` draws one figure, the points each check
   cost; per-check figures would help too: D11's coverage grid, D3's length histogram, an episode × check
   strip of flagged episodes (SVG, ui-excellence chart tokens).
@@ -247,6 +253,53 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S36 · Reference datasets — DONE
+- Date (IST): 2026-12-04 01:38–landing (lane 3; in parallel with S30 in lane 1; rebased onto S30's merge).
+- Branch / PR: `session/S36-reference-datasets` → PR, rebase-merged by `land-pr.sh` once CI is green.
+- Done (every Task and Acceptance item met; M6 1/5):
+  - **Seven reference datasets**, 30 successful scripted-expert episodes of every task (210 episodes,
+    43,750 frames, 85 MB): state, object poses (`observation.environment_state`), `front` and `wrist` at
+    128 × 128 (AV1 MP4), success labels for D9. Built locally in `outputs/benchtop/reference/<task>`; **not
+    pushed to the Hub** (D3 is open), as MILESTONES says; documented on the new docs page.
+  - **Doctor scores** (every check, cameras included, bar 95): reach 100, push 95, pick_lift 100,
+    pick_place 100, sort 100, stack 100, obstacle_place 97; no errors. Findings, each explained on the docs
+    page (“What the doctor found”) and in ADR-042: D10 two routes in `obstacle_place` (intended), D10 three
+    approach directions in `push`, D6 lag of 6.2/6.7 frames in 2 `push` episodes under contact, D11 infos
+    and D13 “could not measure the front camera” (plain simulated backdrop) everywhere. No threshold changed.
+  - **Builder** `tools/reference_datasets.py` (`build [TASK…] [--jobs N]`, `verify`; `Recipe`, `Layout`,
+    `annotations_for`, `data_digest`, `dataset_facts`) and the pure renderer `tools/reference_card.py`
+    (`DatasetFacts`, `render_card`, `ReferenceManifest` v1, `manifest_entry`, `docs_table`). Committed:
+    `baselines/datasets/<task>/` (card `README.md` with Hub front matter, CC BY 4.0; `doctor-report.{json,md}`;
+    `doctor-points.svg`), `baselines/datasets/manifest.json` (sizes, scores, data digests) and the table in
+    `docs/reference/reference-datasets.md` and `baselines/datasets/README.md`.
+  - **Fix** (S35's code): `benchtop data check` gave `obstacle_place`'s wall region to D11 as the cube's and
+    goal's area, two false warnings (10 points) on every clean recording; `recorded_area` now samples 64
+    starts and gives no area, with a note, when an object leaves the region. Regression tests for all tasks.
+  - ADR-042 (recipe, layout, labels, bar, digest, what the doctor found). REUSE: `baselines/datasets/**` is
+    CC-BY-4.0. No new dependencies.
+- Why 30 episodes, not 50: two 128 × 128 cameras render at ~4.5 frames/s per process on this machine
+  (Mesa llvmpipe; the SO-101 meshes have 173k vertices, plus shadows and 4× MSAA), ~18 frames/s for seven
+  processes; 50 episodes (~75k frames) did not fit a session. Recordings resume and grow, so raising
+  `Recipe.episodes` extends the same seeds.
+- Tests: default 4880/4880 passed (coverage 96.88%), slow 2/2 in `tests/test_reference_datasets.py` and `packages/benchtop-lab` (the whole slow suite runs in CI before the merge); ruff, mypy (404 files), import-linter (4 kept) and `mkdocs build --strict` clean. `verify`: all 7 datasets match the manifest.
+- Review: one pass, CHANGES REQUIRED (2 Must fix: worker `BenchtopError`s could not cross the process
+  boundary; “1 warnings” in a card), 8 Should fix, 8 nits. Fixed: both Must fix, Should fix 1–7 (state-only
+  card text, digest episode boundaries, stale cards on failure, card command without `--out`, the anchor
+  heading, finishing complete tasks first, pinning 30 episodes) and nits 1, 3, 4, 5, 6, 7. Not done (Ideas):
+  Should fix 8 (probe `placeable` scene objects rather than `sample_init`'s; equal for all seven tasks today),
+  nit 2 (the probe uses D11's default margin), nit 8 (link text in the table).
+- Next: S37 · CPU training recipes (M6).
+- Blockers: none. D3 (Hub organisation) decides publishing.
+- Notes for next session:
+  - S37/S38: train on `outputs/benchtop/reference/<task>` (`repo_id` `local/<task>-reference`); build them with
+    `uv run python tools/reference_datasets.py build` (~40 min on this CPU; `reach` ~5 min) and check with
+    `verify`. P3 needs 100 `pick_place` demos: state-only recordings take seconds (`benchtop demo pick_place
+    --episodes 100 --cameras none`).
+  - `push` sits exactly at 95: a doctor change that costs it a point fails `tests/test_reference_datasets.py`.
+  - Recording camera datasets here is render-bound; budget from frame counts. Background jobs ignore SIGINT
+    and `benchtop demo` has no SIGTERM handler (SIGKILL loses up to 10 episodes).
+- Usage: stopped early due to usage limit? no
 
 ### S30 · Cross-check and v0.1.0 — DONE
 - Date (IST): 2026-12-03 16:20–landing, over three runs (lane 1; in parallel with S22, S33 and S35). The
