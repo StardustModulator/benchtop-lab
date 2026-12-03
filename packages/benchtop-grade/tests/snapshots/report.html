@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="generator" content="benchtop-grade 0.1.0">
+<meta name="referrer" content="no-referrer">
+<title>Your first policy · Merit · Benchtop Lab report card</title>
+<style>
+@font-face { font-family: "Instrument Serif Fallback"; src: local("Times New Roman"), local("Liberation Serif"), local("Tinos"); size-adjust: 84.32%; ascent-override: 117.42%; descent-override: 36.77%; line-gap-override: 0%; }
+@font-face { font-family: "Geist Fallback"; src: local("Arial"), local("Liberation Sans"), local("Arimo"); size-adjust: 105.49%; ascent-override: 95.27%; descent-override: 27.97%; line-gap-override: 0%; }
+@font-face { font-family: "Geist Mono Fallback"; src: local("Courier New"), local("Liberation Mono"), local("Cousine"); size-adjust: 99.98%; ascent-override: 100.52%; descent-override: 29.50%; line-gap-override: 0%; }
+/* SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Style sheet of the HTML report card (ui-excellence skill §1–§5). Token values mirror
+ * docs/assets/stylesheets/tokens.css (a test keeps them equal); the report is one self-contained file, so they
+ * are copied rather than linked. Light theme by default, the dark theme from prefers-color-scheme or the
+ * toggle (data-theme on <html>), and a light, A4/Letter print layout. */
+
+:root {
+  color-scheme: light;
+  --color-bg: #F2F1EC;
+  --color-surface: #E6E2DA;
+  --color-surface-raised: #FCFCFA;
+  --color-text: #1F1F1F;
+  --color-text-muted: #4F4E4A;
+  --color-text-subtle: #67645F;
+  --color-border: #C5C4C0;
+  --color-border-strong: #7E7B74;
+  --color-accent: #3B4FD4;
+  --color-on-accent: #FFFFFF;
+  --color-link: #3346C4;
+  --color-success: #4B6148;
+  --color-warning: #8A5200;
+  --color-danger: #B3245A;
+  --color-distinction: #A2462F;
+  --color-focus: #3B4FD4;
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.06), 0 4px 12px rgb(0 0 0 / 0.06);
+  /* Okabe–Ito series palette (skill §2); s7 is black in light, paper in dark. */
+  --series-0: #0072B2;
+  --series-1: #E69F00;
+  --series-2: #009E73;
+  --series-3: #D55E00;
+  --series-4: #CC79A7;
+  --series-5: #56B4E9;
+  --series-6: #F0E442;
+  --series-7: #000000;
+  --tint: 8%;
+
+  --font-display: "Instrument Serif", "Instrument Serif Fallback", "Iowan Old Style", Charter, Georgia, serif;
+  --font-sans: "Geist", "Geist Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --tracking-display: -0.02em;
+  --tracking-heading: -0.01em;
+  --tracking-label: 0.08em;
+  --fs-display: clamp(2.25rem, 1.6rem + 3.2vw, 3.815rem);
+  --fs-h1: 2.441rem;
+  --fs-h2: 1.953rem;
+  --fs-h3: 1.563rem;
+  --fs-h4: 1.25rem;
+  --fs-body: 1.0625rem;
+  --fs-ui: 0.9375rem;
+  --fs-small: 0.875rem;
+  --fs-micro: 0.75rem;
+  --lh-display: 1.04;
+  --lh-h2: 1.2;
+  --lh-h3: 1.3;
+  --lh-prose: 1.65;
+  --lh-ui: 1.5;
+  --lh-code: 1.55;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --measure: 68ch;
+  --wide: 1100px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #1F1F1F;
+  --color-surface: #272725;
+  --color-surface-raised: #2E2D2B;
+  --color-text: #F2F1EC;
+  --color-text-muted: #C5C4C0;
+  --color-text-subtle: #AFAEAA;
+  --color-border: #393939;
+  --color-border-strong: #82817D;
+  --color-accent: #909CE6;
+  --color-on-accent: #1F1F1F;
+  --color-link: #A9B2E9;
+  --color-success: #A4B5A2;
+  --color-warning: #E8A93B;
+  --color-danger: #FF8FB3;
+  --color-distinction: #EC9F8C;
+  --color-focus: #909CE6;
+  --shadow-raised: none;
+  --series-7: #F2F1EC;
+  --tint: 14%;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #1F1F1F;
+    --color-surface: #272725;
+    --color-surface-raised: #2E2D2B;
+    --color-text: #F2F1EC;
+    --color-text-muted: #C5C4C0;
+    --color-text-subtle: #AFAEAA;
+    --color-border: #393939;
+    --color-border-strong: #82817D;
+    --color-accent: #909CE6;
+    --color-on-accent: #1F1F1F;
+    --color-link: #A9B2E9;
+    --color-success: #A4B5A2;
+    --color-warning: #E8A93B;
+    --color-danger: #FF8FB3;
+    --color-distinction: #EC9F8C;
+    --color-focus: #909CE6;
+    --shadow-raised: none;
+    --series-7: #F2F1EC;
+    --tint: 14%;
+  }
+}
+
+/* Base ------------------------------------------------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 100%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+body {
+  margin: 0;
+  font-size: var(--fs-body);
+  line-height: var(--lh-ui);
+  font-feature-settings: "kern", "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+.page {
+  max-width: calc(var(--wide) + 2 * var(--space-5));
+  margin: 0 auto;
+  padding: 0 var(--space-5) var(--space-8);
+}
+
+@media (max-width: 480px) {
+  .page { padding: 0 var(--space-4) var(--space-7); }
+}
+
+a { color: var(--color-link); text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
+
+.skip-link {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-radius: var(--radius-sm);
+  z-index: 10;
+}
+.skip-link:focus { top: var(--space-4); }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+p, li { text-wrap: pretty; }
+.prose { max-width: var(--measure); line-height: var(--lh-prose); }
+.prose p { margin: 0 0 var(--space-4); hyphens: auto; }
+
+code, pre, .num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; }
+code { font-size: 0.9em; overflow-wrap: anywhere; }
+
+.eyebrow {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.muted { color: var(--color-text-muted); }
+
+h1, h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: var(--tracking-display);
+  text-wrap: balance;
+  margin: 0;
+}
+h3 {
+  font-family: var(--font-sans);
+  font-size: var(--fs-h4);
+  font-weight: 600;
+  letter-spacing: var(--tracking-heading);
+  line-height: var(--lh-h3);
+  margin: var(--space-6) 0 var(--space-3);
+  text-wrap: balance;
+}
+
+/* Masthead --------------------------------------------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.topbar .eyebrow { margin: 0; }
+
+.theme-toggle {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: 500 var(--fs-small) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.theme-toggle:hover { border-color: var(--color-text); }
+
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  padding: var(--space-8) 0 var(--space-6);
+}
+@media (min-width: 1024px) {
+  .masthead { grid-template-columns: minmax(0, 1fr) 18rem; align-items: end; }
+}
+.masthead h1 {
+  font-size: var(--fs-display);
+  line-height: var(--lh-display);
+  max-width: 18ch;
+}
+.masthead h1 em { font-style: italic; }
+.dek {
+  margin: var(--space-4) 0 0;
+  max-width: var(--measure);
+  font-size: var(--fs-h4);
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+.dek strong { color: var(--color-text); font-weight: 600; }
+
+.grade-card {
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-left: 4px solid var(--grade-color);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-raised);
+}
+.grade-card .grade-word {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-h1);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-display);
+  color: var(--grade-color);
+}
+.grade-card .grade-glyph { font-family: var(--font-sans); font-size: var(--fs-h3); }
+.grade-card p { margin: var(--space-2) 0 0; font-size: var(--fs-small); color: var(--color-text-muted); }
+
+.level-fail { --grade-color: var(--color-danger); }
+.level-pass { --grade-color: var(--color-success); }
+.level-merit { --grade-color: var(--color-accent); }
+.level-distinction { --grade-color: var(--color-distinction); }
+
+.callout {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--callout);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: color-mix(in srgb, var(--callout) var(--tint), var(--color-bg));
+  font-size: var(--fs-ui);
+  line-height: var(--lh-ui);
+}
+.callout strong { font-weight: 600; }
+.callout.warning { --callout: var(--color-warning); }
+.callout.info { --callout: var(--color-accent); }
+
+/* Summary row ------------------------------------------------------------------------------------------ */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr));
+  margin: 0 0 var(--space-7);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  overflow: hidden;
+  list-style: none;
+}
+/* Hairlines between tiles that never leave a filled gap where the last row is short. */
+.stats li { margin: 0 -1px -1px 0; padding: var(--space-4); border-right: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.stats .value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--fs-h3);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.stats .note { display: block; margin-top: var(--space-1); font-size: var(--fs-small); color: var(--color-text-muted); }
+
+/* Contents --------------------------------------------------------------------------------------------- */
+
+.toc { margin: 0 0 var(--space-7); padding: var(--space-4) 0; border-top: 1px solid var(--color-border); border-bottom: 1px solid var(--color-border); }
+.toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-ui);
+}
+.toc a { display: inline-flex; align-items: baseline; gap: var(--space-2); min-height: 24px; text-decoration: none; color: var(--color-text); }
+.toc a:hover { color: var(--color-link); text-decoration: underline; }
+.toc .n { font-family: var(--font-mono); font-size: var(--fs-micro); color: var(--color-text-muted); }
+
+/* Sections --------------------------------------------------------------------------------------------- */
+
+.section { padding: var(--space-7) 0 0; }
+.section + .section { border-top: 1px solid var(--color-border); margin-top: var(--space-7); }
+.section > header { margin-bottom: var(--space-5); }
+.section h2 { font-size: var(--fs-h2); line-height: var(--lh-h2); }
+
+.table-wrap { max-width: 100%; overflow-x: auto; margin: 0 0 var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); }
+.table-wrap:focus-visible { outline-offset: 0; }
+table { width: 100%; min-width: 34rem; border-collapse: collapse; font-size: var(--fs-ui); line-height: var(--lh-ui); }
+caption { padding: var(--space-3) var(--space-4); text-align: left; font-size: var(--fs-small); color: var(--color-text-muted); caption-side: bottom; border-top: 1px solid var(--color-border); }
+th, td { padding: var(--space-2) var(--space-4); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-border); }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  background: var(--color-surface);
+}
+tbody th { font-weight: 500; }
+td.n, th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.ci { color: var(--color-text-muted); }
+.level-tag { font-family: var(--font-mono); font-size: var(--fs-micro); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--grade-color); font-weight: 500; white-space: nowrap; }
+.status { white-space: nowrap; font-weight: 500; }
+.status.met { color: var(--color-success); }
+.status.unmet { color: var(--color-danger); }
+.detail { color: var(--color-text-muted); font-size: var(--fs-small); }
+td code, th code { overflow-wrap: normal; }
+
+/* Figures ---------------------------------------------------------------------------------------------- */
+
+figure { margin: 0 0 var(--space-6); }
+.chart-frame {
+  overflow-x: auto;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+}
+svg.chart { display: block; width: 100%; max-width: 860px; min-width: 34rem; height: auto; overflow: visible; }
+figcaption { max-width: var(--measure); margin-top: var(--space-3); font-size: var(--fs-small); line-height: var(--lh-ui); color: var(--color-text-muted); text-wrap: pretty; }
+figcaption b { font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text); margin-right: var(--space-1); }
+
+.chart text { font-family: var(--font-sans); font-size: 14px; fill: var(--color-text); }
+.chart .num, .chart .tick { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+.chart .tick, .chart .muted { fill: var(--color-text-muted); }
+.chart .label { font-weight: 500; }
+.chart .sublabel, .chart .legend, .chart .axislabel { font-size: 13px; }
+.chart .grid { stroke: var(--color-border); stroke-width: 1; }
+.chart .axis { stroke: var(--color-border-strong); stroke-width: 1; }
+.chart .zero { stroke: var(--color-text-muted); stroke-width: 1.5; }
+.chart .whisker { fill: none; stroke: var(--color-text-muted); stroke-width: 1.5; stroke-linecap: round; }
+.chart .whisker.ink { stroke: var(--color-text); }
+.chart .mark { stroke: var(--color-text); stroke-width: 1.25; }
+.chart .bar { stroke: var(--color-text); stroke-width: 1; stroke-opacity: 0.7; }
+.chart .threshold { stroke: var(--grade-color); stroke-width: 2; stroke-dasharray: 3 3; }
+.chart .thlabel { fill: var(--grade-color); font-family: var(--font-mono); font-size: 11px; font-weight: 500; }
+.s0 { fill: var(--series-0); } .s1 { fill: var(--series-1); } .s2 { fill: var(--series-2); } .s3 { fill: var(--series-3); }
+.s4 { fill: var(--series-4); } .s5 { fill: var(--series-5); } .s6 { fill: var(--series-6); } .s7 { fill: var(--series-7); }
+
+
+/* Policies, spec rows and commands --------------------------------------------------------------------- */
+
+.policies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); margin: 0 0 var(--space-5); }
+.policy-card { padding: var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); }
+.policy-card h3 { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-family: var(--font-mono); font-size: var(--fs-ui); font-weight: 500; letter-spacing: 0; }
+.swatch { width: 12px; height: 12px; flex: none; }
+
+dl.spec { margin: 0; font-size: var(--fs-small); }
+dl.spec > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--color-border); }
+dl.spec > div:first-child { border-top: 0; }
+dl.spec dt { font-family: var(--font-mono); font-size: var(--fs-micro); font-weight: 500; letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--color-text-muted); padding-top: 0.15em; }
+dl.spec dd { margin: 0; font-family: var(--font-mono); color: var(--color-text); overflow-wrap: anywhere; }
+.policy-card dl.spec > div { grid-template-columns: 7.5rem minmax(0, 1fr); }
+@media (max-width: 480px) {
+  dl.spec > div, .policy-card dl.spec > div { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+}
+
+.command { margin: 0 0 var(--space-4); }
+.command .eyebrow { margin-bottom: var(--space-1); }
+pre {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--fs-small);
+  line-height: var(--lh-code);
+}
+.two-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
+@media (min-width: 1024px) { .two-col { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* Gallery ---------------------------------------------------------------------------------------------- */
+
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: var(--space-4); margin: 0 0 var(--space-5); padding: 0; list-style: none; }
+.gallery figure { height: 100%; margin: 0; display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface-raised); overflow: hidden; }
+.gallery .frame { aspect-ratio: 4 / 3; background: var(--color-surface); display: grid; place-items: center; border-bottom: 1px solid var(--color-border); }
+.gallery .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gallery .frame .no-video { padding: var(--space-4); font-size: var(--fs-small); color: var(--color-text-muted); text-align: center; }
+.gallery figcaption { margin: 0; padding: var(--space-3) var(--space-4) var(--space-4); max-width: none; display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
+.gallery .cat { font-family: var(--font-sans); font-size: var(--fs-ui); font-weight: 600; color: var(--color-text); }
+.gallery .meta { font-family: var(--font-mono); font-size: var(--fs-micro); letter-spacing: 0.02em; color: var(--color-text-muted); }
+.gallery .links { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); margin-top: auto; font-size: var(--fs-small); }
+.gallery .links a { display: inline-flex; align-items: center; min-height: 24px; }
+.gallery details { font-size: var(--fs-small); }
+.gallery summary { cursor: pointer; min-height: 24px; color: var(--color-link); }
+.gallery details img { display: block; width: 100%; margin-top: var(--space-2); border-radius: var(--radius-sm); }
+
+/* Reflections ------------------------------------------------------------------------------------------ */
+
+.reflection { max-width: var(--measure); margin: 0 0 var(--space-6); }
+.reflection .prompt { margin: 0 0 var(--space-3); font-family: var(--font-display); font-size: var(--fs-h4); line-height: 1.35; font-style: italic; }
+.reflection blockquote { margin: 0; padding: 0 0 0 var(--space-4); border-left: 2px solid var(--color-border-strong); line-height: var(--lh-prose); }
+.reflection blockquote p { margin: 0 0 var(--space-3); white-space: pre-line; hyphens: auto; }
+
+/* Footer ----------------------------------------------------------------------------------------------- */
+
+.colophon { margin-top: var(--space-8); padding-top: var(--space-5); border-top: 1px solid var(--color-border); font-size: var(--fs-small); color: var(--color-text-muted); }
+.colophon p { max-width: var(--measure); margin: 0 0 var(--space-2); }
+
+/* Print: a clean, light A4/Letter portfolio PDF -------------------------------------------------------- */
+
+@media print {
+  @page { size: auto; margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"] {
+    color-scheme: light;
+    --color-bg: #FFFFFF;
+    --color-surface: #F2F1EC;
+    --color-surface-raised: #FFFFFF;
+    --color-text: #1F1F1F;
+    --color-text-muted: #4F4E4A;
+    --color-text-subtle: #67645F;
+    --color-border: #C5C4C0;
+    --color-border-strong: #7E7B74;
+    --color-accent: #3B4FD4;
+    --color-link: #3346C4;
+    --color-success: #4B6148;
+    --color-warning: #8A5200;
+    --color-danger: #B3245A;
+    --color-distinction: #A2462F;
+    --series-7: #000000;
+    --shadow-raised: none;
+    --tint: 8%;
+  }
+  html { font-size: 87.5%; }
+  .page { max-width: none; padding: 0; }
+  .topbar .theme-toggle, .toc, .skip-link, .gallery details { display: none; }
+  .masthead { padding-top: var(--space-5); }
+  .section { break-before: page; padding-top: 0; }
+  .section + .section { border-top: 0; margin-top: 0; }
+  figure, .table-wrap, .policy-card, .gallery li, .command, .reflection { break-inside: avoid; }
+  .chart-frame, .table-wrap { overflow: visible; }
+  svg.chart, table { min-width: 0; }
+  a { color: inherit; text-decoration: none; }
+}
+
+</style>
+<script>
+/* Theme: the saved choice, else the system's. Runs before first paint so there is no flash. */
+(function () {
+  try {
+    var saved = localStorage.getItem("benchtop-report-theme");
+    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the report</a>
+<div class="page">
+<header class="topbar">
+  <p class="eyebrow">Benchtop Lab · Report card · <span class="mono">p3_first_policy</span></p>
+  <button type="button" class="theme-toggle" id="theme-toggle" hidden aria-pressed="false">Dark theme</button>
+</header>
+
+<main id="main">
+<div class="masthead">
+  <div>
+    <p class="eyebrow">Official grade · 2026-11-29</p>
+    <h1>Your first policy</h1>
+    <p class="dek"><code>act_state</code> succeeded on <strong class="num">18 of 20</strong> <code>nominal</code> episodes: a success rate of <strong class="num">0.90</strong>, with a 95% interval of <span class="num">[0.70, 0.97]</span>.</p>
+  </div>
+  <section class="grade-card level-merit" aria-labelledby="grade-label">
+    <p class="eyebrow" id="grade-label">Grade</p>
+    <p class="grade-word"><span class="grade-glyph" aria-hidden="true">✓</span>Merit</p>
+    <p>4 of 5 criteria met. Levels are cumulative: Merit needs Pass, Distinction needs Merit.</p>
+  </section>
+</div>
+
+<ul class="stats" aria-label="Key numbers">
+  <li><span class="eyebrow">Success · nominal</span><span class="value">0.90</span><span class="note">95% interval [0.70, 0.97]</span></li>
+  <li><span class="eyebrow">Lower bound</span><span class="value">0.70</span><span class="note">what thresholds are checked against</span></li>
+  <li><span class="eyebrow">Criteria met</span><span class="value">4 of 5</span><span class="note">Pass, Merit and Distinction</span></li>
+  <li><span class="eyebrow">Episodes</span><span class="value">60</span><span class="note">2 suites × 2 policies</span></li>
+  <li><span class="eyebrow">Failures</span><span class="value">20</span><span class="note">classified below, with videos when filmed</span></li>
+</ul>
+
+<nav class="toc" aria-label="Contents">
+  <ol>
+    <li><a href="#criteria"><span class="n">01</span>Grade and criteria</a></li>
+    <li><a href="#success"><span class="n">02</span>Success by suite</a></li>
+    <li><a href="#comparisons"><span class="n">03</span>Comparisons</a></li>
+    <li><a href="#robustness"><span class="n">04</span>Robustness</a></li>
+    <li><a href="#stages"><span class="n">05</span>Stage funnel</a></li>
+    <li><a href="#failures"><span class="n">06</span>Failure taxonomy</a></li>
+    <li><a href="#gallery"><span class="n">07</span>Failure gallery</a></li>
+    <li><a href="#reflections"><span class="n">08</span>Reflections</a></li>
+    <li><a href="#reproduce"><span class="n">09</span>Reproduce this run</a></li>
+  </ol>
+</nav>
+
+<section class="section" id="criteria" aria-labelledby="criteria-h">
+<header>
+  <p class="eyebrow">01</p>
+  <h2 id="criteria-h">Grade and criteria</h2>
+</header>
+<div class="prose"><p>Each criterion comes from the project’s rubric. The grade is the highest level whose criteria, and every lower level’s, are all met.</p></div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Criteria">
+<table>
+  <thead><tr><th scope="col">Level</th><th scope="col">Criterion</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead>
+  <tbody>
+  <tr>
+    <td><span class="level-tag level-pass">Pass</span></td>
+    <th scope="row">Success lower bound on <code>nominal</code> ≥ 0.60</th>
+    <td><span class="status met">✓ Met</span></td>
+    <td class="detail">lower bound 0.70 ≥ 0.60</td>
+  </tr>
+  <tr>
+    <td><span class="level-tag level-merit">Merit</span></td>
+    <th scope="row">Artifact <code>scaling_plot</code> handed in</th>
+    <td><span class="status met">✓ Met</span></td>
+    <td class="detail"></td>
+  </tr>
+  <tr>
+    <td><span class="level-tag level-merit">Merit</span></td>
+    <th scope="row">Artifact <code>comparison</code> handed in</th>
+    <td><span class="status met">✓ Met</span></td>
+    <td class="detail"></td>
+  </tr>
+  <tr>
+    <td><span class="level-tag level-distinction">Distinction</span></td>
+    <th scope="row">Success lower bound on <code>nominal</code> ≥ 0.80</th>
+    <td><span class="status unmet">✕ Not met</span></td>
+    <td class="detail">lower bound 0.70 &lt; 0.80</td>
+  </tr>
+  <tr>
+    <td><span class="level-tag level-distinction">Distinction</span></td>
+    <th scope="row">Reflection <code>scaling_explanation</code>, at least 150 words</th>
+    <td><span class="status met">✓ Met</span></td>
+    <td class="detail">212 words (at least 150)</td>
+  </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section class="section" id="success" aria-labelledby="success-h">
+<header>
+  <p class="eyebrow">02</p>
+  <h2 id="success-h">Success by suite</h2>
+</header>
+<div class="prose">
+<p>Each point is a success rate; the whiskers are its 95% Wilson interval, the range of true rates consistent with these episodes. Thresholds apply to the interval’s <em>lower bound</em>, so a lucky streak on a few episodes cannot earn a grade. For example, on <code>nominal</code>&#39;s 20 episodes a lower bound of at least 0.60 needs 17 or more successes; this run had 18.</p>
+</div>
+<figure>
+  <div class="chart-frame"><svg class="chart" viewBox="0 0 760 236" role="img" aria-labelledby="fig-success-t fig-success-d" preserveAspectRatio="xMinYMin meet"><title id="fig-success-t">Success rate per suite</title><desc id="fig-success-d">act_state on nominal: 18 of 20, rate 0.90, 95% interval [0.70, 0.97]; act_state on mass: 7 of 10, rate 0.70, 95% interval [0.40, 0.89]; mlp_bc on nominal: 11 of 20, rate 0.55, 95% interval [0.34, 0.74]; mlp_bc on mass: 4 of 10, rate 0.40, 95% interval [0.17, 0.69].</desc><circle class="mark s0" cx="13.0" cy="12.0" r="5.0"/><text x="22.0" y="16.0" text-anchor="start" class="legend">act_state</text><rect class="mark s1" x="106.5" y="7.5" width="9.0" height="9.0"/><text x="120.0" y="16.0" text-anchor="start" class="legend">mlp_bc</text><path class="whisker" d="M180.0 12.0h18M180.0 8.0v8M198.0 8.0v8"/><text x="204.0" y="16.0" text-anchor="start" class="legend muted">95% interval</text><path class="threshold level-pass" d="M325.0 5.0v14"/><text x="340.0" y="16.0" text-anchor="start" class="legend muted">threshold</text><path class="grid" d="M108.0 26.0V196.0"/><text x="108.0" y="212.0" text-anchor="middle" class="tick num">0.00</text><path class="grid" d="M232.0 26.0V196.0"/><text x="232.0" y="212.0" text-anchor="middle" class="tick num">0.25</text><path class="grid" d="M356.0 26.0V196.0"/><text x="356.0" y="212.0" text-anchor="middle" class="tick num">0.50</text><path class="grid" d="M480.0 26.0V196.0"/><text x="480.0" y="212.0" text-anchor="middle" class="tick num">0.75</text><path class="grid" d="M604.0 26.0V196.0"/><text x="604.0" y="212.0" text-anchor="middle" class="tick num">1.00</text><path class="threshold level-pass" d="M405.6 54.0V102.0"/><text x="408.6" y="61.0" text-anchor="start" class="thlabel level-pass">P</text><path class="threshold level-distinction" d="M504.8 54.0V102.0"/><text x="507.8" y="61.0" text-anchor="start" class="thlabel level-distinction">D</text><path class="axis" d="M108.0 196.0H604.0"/><text x="356.0" y="228.0" text-anchor="middle" class="axislabel muted">Success rate (fraction of episodes)</text><text x="8.0" y="46.0" text-anchor="start" class="label">nominal</text><text x="20.0" y="69.0" text-anchor="start" class="sublabel muted">act_state</text><path class="whisker s0" d="M454.7 65.0H590.2M454.7 60.0v10M590.2 60.0v10"/><circle class="mark s0" cx="554.4" cy="65.0" r="5.0"/><text x="752.0" y="69.0" text-anchor="end" class="num">0.90 [0.70, 0.97]</text><text x="20.0" y="95.0" text-anchor="start" class="sublabel muted">mlp_bc</text><path class="whisker s1" d="M277.7 91.0H475.9M277.7 86.0v10M475.9 86.0v10"/><rect class="mark s1" x="376.3" y="86.5" width="9.0" height="9.0"/><text x="752.0" y="95.0" text-anchor="end" class="num">0.55 [0.34, 0.74]</text><text x="8.0" y="132.0" text-anchor="start" class="label">mass</text><text x="20.0" y="155.0" text-anchor="start" class="sublabel muted">act_state</text><path class="whisker s0" d="M304.8 151.0H550.5M304.8 146.0v10M550.5 146.0v10"/><circle class="mark s0" cx="455.2" cy="151.0" r="5.0"/><text x="752.0" y="155.0" text-anchor="end" class="num">0.70 [0.40, 0.89]</text><text x="20.0" y="181.0" text-anchor="start" class="sublabel muted">mlp_bc</text><path class="whisker s1" d="M191.4 177.0H448.9M191.4 172.0v10M448.9 172.0v10"/><rect class="mark s1" x="301.9" y="172.5" width="9.0" height="9.0"/><text x="752.0" y="181.0" text-anchor="end" class="num">0.40 [0.17, 0.69]</text></svg></div>
+  <figcaption><b>Figure 1</b>Success rate per suite with 95% Wilson intervals. Dashed lines mark rubric thresholds on the lower bound (P Pass, M Merit, D Distinction).</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Success by suite">
+<table>
+  <caption>Width: half the interval. To ±0.05: episodes that would narrow the interval to ±0.05 if the rate held.</caption>
+  <thead><tr><th scope="col">Policy</th><th scope="col">Suite</th><th scope="col">Condition</th><th scope="col" class="n">Successes</th><th scope="col" class="n">Rate [95% CI]</th><th scope="col" class="n">Width</th><th scope="col" class="n">To ±0.05</th></tr></thead>
+  <tbody>
+  <tr><td><code>act_state</code></td>
+    <th scope="row"><code>nominal</code></th>
+    <td>exam</td>
+    <td class="n">18/20</td>
+    <td class="n">0.90 <span class="ci">[0.70, 0.97]</span></td>
+    <td class="n">±0.14</td>
+    <td class="n">≈ 141 episodes</td>
+  </tr>
+  <tr><td><code>act_state</code></td>
+    <th scope="row"><code>mass</code></th>
+    <td>exam · object mass 2</td>
+    <td class="n">7/10</td>
+    <td class="n">0.70 <span class="ci">[0.40, 0.89]</span></td>
+    <td class="n">±0.25</td>
+    <td class="n">≈ 320 episodes</td>
+  </tr>
+  <tr><td><code>mlp_bc</code></td>
+    <th scope="row"><code>nominal</code></th>
+    <td>exam</td>
+    <td class="n">11/20</td>
+    <td class="n">0.55 <span class="ci">[0.34, 0.74]</span></td>
+    <td class="n">±0.20</td>
+    <td class="n">≈ 377 episodes</td>
+  </tr>
+  <tr><td><code>mlp_bc</code></td>
+    <th scope="row"><code>mass</code></th>
+    <td>exam · object mass 2</td>
+    <td class="n">4/10</td>
+    <td class="n">0.40 <span class="ci">[0.17, 0.69]</span></td>
+    <td class="n">±0.26</td>
+    <td class="n">≈ 366 episodes</td>
+  </tr>
+  </tbody>
+</table>
+</div>
+</section>
+<section class="section" id="comparisons" aria-labelledby="comparisons-h">
+<header>
+  <p class="eyebrow">03</p>
+  <h2 id="comparisons-h">Comparisons</h2>
+</header>
+<div class="prose"><p>The difference in success rate between two policies on the same suite and seeds, with its 95% Newcombe interval. Two policies differ only when that interval excludes zero; overlapping per-policy intervals alone say nothing either way.</p></div>
+<figure>
+  <div class="chart-frame"><svg class="chart" viewBox="0 0 760 102" role="img" aria-labelledby="fig-comparisons-t fig-comparisons-d" preserveAspectRatio="xMinYMin meet"><title id="fig-comparisons-t">Difference in success rate between policies</title><desc id="fig-comparisons-d">act_state minus mlp_bc on nominal: +0.35, 95% interval [+0.07, +0.57], act_state is better.</desc><path class="whisker" d="M8.0 12.0h18M8.0 8.0v8M26.0 8.0v8"/><text x="32.0" y="16.0" text-anchor="start" class="legend muted">95% Newcombe interval</text><path class="zero" d="M225.0 5.0v14"/><text x="240.0" y="16.0" text-anchor="start" class="legend muted">no difference</text><path class="grid" d="M80.0 26.0V62.0"/><text x="80.0" y="78.0" text-anchor="middle" class="tick num">−0.75</text><path class="grid" d="M163.3 26.0V62.0"/><text x="163.3" y="78.0" text-anchor="middle" class="tick num">−0.50</text><path class="grid" d="M246.7 26.0V62.0"/><text x="246.7" y="78.0" text-anchor="middle" class="tick num">−0.25</text><path class="zero" d="M330.0 26.0V62.0"/><text x="330.0" y="78.0" text-anchor="middle" class="tick num">0</text><path class="grid" d="M413.3 26.0V62.0"/><text x="413.3" y="78.0" text-anchor="middle" class="tick num">+0.25</text><path class="grid" d="M496.7 26.0V62.0"/><text x="496.7" y="78.0" text-anchor="middle" class="tick num">+0.50</text><path class="grid" d="M580.0 26.0V62.0"/><text x="580.0" y="78.0" text-anchor="middle" class="tick num">+0.75</text><path class="axis" d="M80.0 62.0H580.0"/><text x="330.0" y="94.0" text-anchor="middle" class="axislabel muted">Difference in success rate (first minus second)</text><text x="8.0" y="47.0" text-anchor="start" class="label">nominal</text><path class="whisker s0" d="M354.0 43.0H520.0M354.0 38.0v10M520.0 38.0v10"/><circle class="mark s0" cx="446.7" cy="43.0" r="5.0"/><text x="752.0" y="47.0" text-anchor="end" class="num">+0.35 [+0.07, +0.57]</text></svg></div>
+  <figcaption><b>Figure 2</b>Difference in success rate (first policy minus second) with 95% Newcombe intervals; right of zero favours the first policy.</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Comparisons">
+<table>
+  <thead><tr><th scope="col">Suite</th><th scope="col">Policies</th><th scope="col" class="n">Rates</th><th scope="col" class="n">Difference [95% CI]</th><th scope="col">Reading</th></tr></thead>
+  <tbody>
+  <tr>
+    <th scope="row"><code>nominal</code></th>
+    <td><code>act_state</code> − <code>mlp_bc</code></td>
+    <td class="n">0.90 − 0.55</td>
+    <td class="n">+0.35 <span class="ci">[+0.07, +0.57]</span></td>
+    <td><code>act_state</code> is better</td>
+  </tr>
+  </tbody>
+</table>
+</div>
+</section>
+<section class="section" id="robustness" aria-labelledby="robustness-h">
+<header>
+  <p class="eyebrow">04</p>
+  <h2 id="robustness-h">Robustness</h2>
+</header>
+<div class="prose"><p>How much each perturbation changed the success rate against the unperturbed suite of the same task. Left of zero is a loss. The suites ran different seeds, so the interval is the 95% Newcombe interval for two independent rates.</p></div>
+<figure>
+  <div class="chart-frame"><svg class="chart" viewBox="0 0 760 150" role="img" aria-labelledby="fig-robustness-t fig-robustness-d" preserveAspectRatio="xMinYMin meet"><title id="fig-robustness-t">Change in success rate under perturbations</title><desc id="fig-robustness-d">act_state under object mass · severity 2: −0.20 against nominal, 95% interval [−0.51, +0.08]; mlp_bc under object mass · severity 2: −0.15 against nominal, 95% interval [−0.45, +0.20].</desc><circle class="mark s0" cx="13.0" cy="12.0" r="5.0"/><text x="22.0" y="16.0" text-anchor="start" class="legend">act_state</text><rect class="mark s1" x="106.5" y="7.5" width="9.0" height="9.0"/><text x="120.0" y="16.0" text-anchor="start" class="legend">mlp_bc</text><path class="whisker" d="M180.0 12.0h18M180.0 8.0v8M198.0 8.0v8"/><text x="204.0" y="16.0" text-anchor="start" class="legend muted">95% Newcombe interval</text><path class="zero" d="M397.0 5.0v14"/><text x="412.0" y="16.0" text-anchor="start" class="legend muted">no change</text><path class="grid" d="M108.0 26.0V110.0"/><text x="108.0" y="126.0" text-anchor="middle" class="tick num">−0.75</text><path class="grid" d="M186.7 26.0V110.0"/><text x="186.7" y="126.0" text-anchor="middle" class="tick num">−0.50</text><path class="grid" d="M265.3 26.0V110.0"/><text x="265.3" y="126.0" text-anchor="middle" class="tick num">−0.25</text><path class="zero" d="M344.0 26.0V110.0"/><text x="344.0" y="126.0" text-anchor="middle" class="tick num">0</text><path class="grid" d="M422.7 26.0V110.0"/><text x="422.7" y="126.0" text-anchor="middle" class="tick num">+0.25</text><path class="grid" d="M501.3 26.0V110.0"/><text x="501.3" y="126.0" text-anchor="middle" class="tick num">+0.50</text><path class="grid" d="M580.0 26.0V110.0"/><text x="580.0" y="126.0" text-anchor="middle" class="tick num">+0.75</text><path class="axis" d="M108.0 110.0H580.0"/><text x="344.0" y="142.0" text-anchor="middle" class="axislabel muted">Change in success rate versus the unperturbed suite</text><text x="8.0" y="46.0" text-anchor="start" class="label">object mass · severity 2</text><text x="20.0" y="69.0" text-anchor="start" class="sublabel muted">act_state</text><path class="whisker s0" d="M183.0 65.0H368.6M183.0 60.0v10M368.6 60.0v10"/><circle class="mark s0" cx="281.1" cy="65.0" r="5.0"/><text x="752.0" y="69.0" text-anchor="end" class="num">−0.20 [−0.51, +0.08]</text><text x="20.0" y="95.0" text-anchor="start" class="sublabel muted">mlp_bc</text><path class="whisker s1" d="M202.1 91.0H408.4M202.1 86.0v10M408.4 86.0v10"/><rect class="mark s1" x="292.3" y="86.5" width="9.0" height="9.0"/><text x="752.0" y="95.0" text-anchor="end" class="num">−0.15 [−0.45, +0.20]</text></svg></div>
+  <figcaption><b>Figure 3</b>Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Robustness">
+<table>
+  <thead><tr><th scope="col">Policy</th><th scope="col">Suite</th><th scope="col">Perturbation</th><th scope="col">Baseline</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Change [95% CI]</th></tr></thead>
+  <tbody>
+  <tr><td><code>act_state</code></td>
+    <th scope="row"><code>mass</code></th>
+    <td>object mass · severity 2</td>
+    <td><code>nominal</code> (0.90)</td>
+    <td class="n">0.70</td>
+    <td class="n">−0.20 <span class="ci">[−0.51, +0.08]</span></td>
+  </tr>
+  <tr><td><code>mlp_bc</code></td>
+    <th scope="row"><code>mass</code></th>
+    <td>object mass · severity 2</td>
+    <td><code>nominal</code> (0.55)</td>
+    <td class="n">0.40</td>
+    <td class="n">−0.15 <span class="ci">[−0.45, +0.20]</span></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+</section>
+<section class="section" id="stages" aria-labelledby="stages-h">
+<header>
+  <p class="eyebrow">05</p>
+  <h2 id="stages-h">Stage funnel</h2>
+</header>
+<div class="prose"><p>Every task is a sequence of stages. A bar is the share of episodes that got at least as far as that stage, so the step where a bar shrinks is where the policy loses episodes.</p></div>
+<div>
+<figure>
+  <div class="chart-frame"><svg class="chart" viewBox="0 0 760 494" role="img" aria-labelledby="fig-funnel-0-t fig-funnel-0-d" preserveAspectRatio="xMinYMin meet"><title id="fig-funnel-0-t">Stage funnel of nominal</title><desc id="fig-funnel-0-d">act_state: reach 20 of 20, grasp 20 of 20, transport 19 of 20, place 18 of 20, release 18 of 20; mlp_bc: reach 20 of 20, grasp 19 of 20, transport 17 of 20, place 15 of 20, release 13 of 20.</desc><circle class="mark s0" cx="13.0" cy="12.0" r="5.0"/><text x="22.0" y="16.0" text-anchor="start" class="legend">act_state</text><rect class="mark s1" x="106.5" y="7.5" width="9.0" height="9.0"/><text x="120.0" y="16.0" text-anchor="start" class="legend">mlp_bc</text><path class="grid" d="M108.0 26.0V454.0"/><text x="108.0" y="470.0" text-anchor="middle" class="tick num">0.00</text><path class="grid" d="M251.0 26.0V454.0"/><text x="251.0" y="470.0" text-anchor="middle" class="tick num">0.25</text><path class="grid" d="M394.0 26.0V454.0"/><text x="394.0" y="470.0" text-anchor="middle" class="tick num">0.50</text><path class="grid" d="M537.0 26.0V454.0"/><text x="537.0" y="470.0" text-anchor="middle" class="tick num">0.75</text><path class="grid" d="M680.0 26.0V454.0"/><text x="680.0" y="470.0" text-anchor="middle" class="tick num">1.00</text><text x="8.0" y="46.0" text-anchor="start" class="label">reach</text><text x="20.0" y="69.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="57.0" width="572.0" height="16" rx="2"/><text x="752.0" y="69.0" text-anchor="end" class="num">20/20</text><text x="20.0" y="95.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="83.0" width="572.0" height="16" rx="2"/><text x="752.0" y="95.0" text-anchor="end" class="num">20/20</text><text x="8.0" y="132.0" text-anchor="start" class="label">grasp</text><text x="20.0" y="155.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="143.0" width="572.0" height="16" rx="2"/><text x="752.0" y="155.0" text-anchor="end" class="num">20/20</text><text x="20.0" y="181.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="169.0" width="543.4" height="16" rx="2"/><text x="752.0" y="181.0" text-anchor="end" class="num">19/20</text><text x="8.0" y="218.0" text-anchor="start" class="label">transport</text><text x="20.0" y="241.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="229.0" width="543.4" height="16" rx="2"/><text x="752.0" y="241.0" text-anchor="end" class="num">19/20</text><text x="20.0" y="267.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="255.0" width="486.2" height="16" rx="2"/><text x="752.0" y="267.0" text-anchor="end" class="num">17/20</text><text x="8.0" y="304.0" text-anchor="start" class="label">place</text><text x="20.0" y="327.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="315.0" width="514.8" height="16" rx="2"/><text x="752.0" y="327.0" text-anchor="end" class="num">18/20</text><text x="20.0" y="353.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="341.0" width="429.0" height="16" rx="2"/><text x="752.0" y="353.0" text-anchor="end" class="num">15/20</text><text x="8.0" y="390.0" text-anchor="start" class="label">release</text><text x="20.0" y="413.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="401.0" width="514.8" height="16" rx="2"/><text x="752.0" y="413.0" text-anchor="end" class="num">18/20</text><text x="20.0" y="439.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="427.0" width="371.8" height="16" rx="2"/><text x="752.0" y="439.0" text-anchor="end" class="num">13/20</text><path class="axis" d="M108.0 454.0H680.0"/><text x="394.0" y="486.0" text-anchor="middle" class="axislabel muted">Episodes that entered the stage (fraction)</text></svg></div>
+  <figcaption><b>Figure 4</b>Stage funnel of <code>nominal</code>: episodes that entered each stage.</figcaption>
+</figure>
+<figure>
+  <div class="chart-frame"><svg class="chart" viewBox="0 0 760 494" role="img" aria-labelledby="fig-funnel-1-t fig-funnel-1-d" preserveAspectRatio="xMinYMin meet"><title id="fig-funnel-1-t">Stage funnel of mass</title><desc id="fig-funnel-1-d">act_state: reach 10 of 10, grasp 10 of 10, transport 9 of 10, place 8 of 10, release 7 of 10; mlp_bc: reach 10 of 10, grasp 9 of 10, transport 7 of 10, place 6 of 10, release 5 of 10.</desc><circle class="mark s0" cx="13.0" cy="12.0" r="5.0"/><text x="22.0" y="16.0" text-anchor="start" class="legend">act_state</text><rect class="mark s1" x="106.5" y="7.5" width="9.0" height="9.0"/><text x="120.0" y="16.0" text-anchor="start" class="legend">mlp_bc</text><path class="grid" d="M108.0 26.0V454.0"/><text x="108.0" y="470.0" text-anchor="middle" class="tick num">0.00</text><path class="grid" d="M251.0 26.0V454.0"/><text x="251.0" y="470.0" text-anchor="middle" class="tick num">0.25</text><path class="grid" d="M394.0 26.0V454.0"/><text x="394.0" y="470.0" text-anchor="middle" class="tick num">0.50</text><path class="grid" d="M537.0 26.0V454.0"/><text x="537.0" y="470.0" text-anchor="middle" class="tick num">0.75</text><path class="grid" d="M680.0 26.0V454.0"/><text x="680.0" y="470.0" text-anchor="middle" class="tick num">1.00</text><text x="8.0" y="46.0" text-anchor="start" class="label">reach</text><text x="20.0" y="69.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="57.0" width="572.0" height="16" rx="2"/><text x="752.0" y="69.0" text-anchor="end" class="num">10/10</text><text x="20.0" y="95.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="83.0" width="572.0" height="16" rx="2"/><text x="752.0" y="95.0" text-anchor="end" class="num">10/10</text><text x="8.0" y="132.0" text-anchor="start" class="label">grasp</text><text x="20.0" y="155.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="143.0" width="572.0" height="16" rx="2"/><text x="752.0" y="155.0" text-anchor="end" class="num">10/10</text><text x="20.0" y="181.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="169.0" width="514.8" height="16" rx="2"/><text x="752.0" y="181.0" text-anchor="end" class="num">9/10</text><text x="8.0" y="218.0" text-anchor="start" class="label">transport</text><text x="20.0" y="241.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="229.0" width="514.8" height="16" rx="2"/><text x="752.0" y="241.0" text-anchor="end" class="num">9/10</text><text x="20.0" y="267.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="255.0" width="400.4" height="16" rx="2"/><text x="752.0" y="267.0" text-anchor="end" class="num">7/10</text><text x="8.0" y="304.0" text-anchor="start" class="label">place</text><text x="20.0" y="327.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="315.0" width="457.6" height="16" rx="2"/><text x="752.0" y="327.0" text-anchor="end" class="num">8/10</text><text x="20.0" y="353.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="341.0" width="343.2" height="16" rx="2"/><text x="752.0" y="353.0" text-anchor="end" class="num">6/10</text><text x="8.0" y="390.0" text-anchor="start" class="label">release</text><text x="20.0" y="413.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="401.0" width="400.4" height="16" rx="2"/><text x="752.0" y="413.0" text-anchor="end" class="num">7/10</text><text x="20.0" y="439.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="427.0" width="286.0" height="16" rx="2"/><text x="752.0" y="439.0" text-anchor="end" class="num">5/10</text><path class="axis" d="M108.0 454.0H680.0"/><text x="394.0" y="486.0" text-anchor="middle" class="axislabel muted">Episodes that entered the stage (fraction)</text></svg></div>
+  <figcaption><b>Figure 5</b>Stage funnel of <code>mass</code>: episodes that entered each stage.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="section" id="failures" aria-labelledby="failures-h">
+<header>
+  <p class="eyebrow">06</p>
+  <h2 id="failures-h">Failure taxonomy</h2>
+</header>
+<div class="prose"><p>Each failed episode is assigned one category from what happened during it. The bars are shares of the policy’s failures with 95% Wilson intervals. The Benchtop Lab docs page <em>Failure taxonomy</em> (<code>concepts/failure-taxonomy</code>) gives typical causes and fixes for each.</p></div>
+<figure>
+  <div class="chart-frame"><svg class="chart" viewBox="0 0 760 494" role="img" aria-labelledby="fig-taxonomy-t fig-taxonomy-d" preserveAspectRatio="xMinYMin meet"><title id="fig-taxonomy-t">Failure categories</title><desc id="fig-taxonomy-d">Missed grasp: act_state 2 of 5 failures, mlp_bc 4 of 15 failures; Dropped in transport: act_state 2 of 5 failures, mlp_bc 3 of 15 failures; Misplaced: act_state 1 of 5 failures, mlp_bc 3 of 15 failures; Never reached: act_state 0 of 5 failures, mlp_bc 2 of 15 failures; Not released: act_state 0 of 5 failures, mlp_bc 3 of 15 failures.</desc><circle class="mark s0" cx="13.0" cy="12.0" r="5.0"/><text x="22.0" y="16.0" text-anchor="start" class="legend">act_state</text><rect class="mark s1" x="106.5" y="7.5" width="9.0" height="9.0"/><text x="120.0" y="16.0" text-anchor="start" class="legend">mlp_bc</text><path class="whisker" d="M180.0 12.0h18M180.0 8.0v8M198.0 8.0v8"/><text x="204.0" y="16.0" text-anchor="start" class="legend muted">95% interval</text><path class="grid" d="M108.0 26.0V454.0"/><text x="108.0" y="470.0" text-anchor="middle" class="tick num">0.00</text><path class="grid" d="M251.0 26.0V454.0"/><text x="251.0" y="470.0" text-anchor="middle" class="tick num">0.25</text><path class="grid" d="M394.0 26.0V454.0"/><text x="394.0" y="470.0" text-anchor="middle" class="tick num">0.50</text><path class="grid" d="M537.0 26.0V454.0"/><text x="537.0" y="470.0" text-anchor="middle" class="tick num">0.75</text><path class="grid" d="M680.0 26.0V454.0"/><text x="680.0" y="470.0" text-anchor="middle" class="tick num">1.00</text><text x="8.0" y="46.0" text-anchor="start" class="label">Missed grasp</text><text x="20.0" y="69.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="57.0" width="228.8" height="16" rx="2"/><path class="whisker ink" d="M175.3 65.0H548.0M175.3 60.0v10M548.0 60.0v10"/><text x="752.0" y="69.0" text-anchor="end" class="num">2 of 5</text><text x="20.0" y="95.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="83.0" width="152.5" height="16" rx="2"/><path class="whisker ink" d="M170.3 91.0H405.2M170.3 86.0v10M405.2 86.0v10"/><text x="752.0" y="95.0" text-anchor="end" class="num">4 of 15</text><text x="8.0" y="132.0" text-anchor="start" class="label">Dropped in transport</text><text x="20.0" y="155.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="143.0" width="228.8" height="16" rx="2"/><path class="whisker ink" d="M175.3 151.0H548.0M175.3 146.0v10M548.0 146.0v10"/><text x="752.0" y="155.0" text-anchor="end" class="num">2 of 5</text><text x="20.0" y="181.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="169.0" width="114.4" height="16" rx="2"/><path class="whisker ink" d="M148.3 177.0H366.5M148.3 172.0v10M366.5 172.0v10"/><text x="752.0" y="181.0" text-anchor="end" class="num">3 of 15</text><text x="8.0" y="218.0" text-anchor="start" class="label">Misplaced</text><text x="20.0" y="241.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="229.0" width="114.4" height="16" rx="2"/><path class="whisker ink" d="M128.7 237.0H465.2M128.7 232.0v10M465.2 232.0v10"/><text x="752.0" y="241.0" text-anchor="end" class="num">1 of 5</text><text x="20.0" y="267.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="255.0" width="114.4" height="16" rx="2"/><path class="whisker ink" d="M148.3 263.0H366.5M148.3 258.0v10M366.5 258.0v10"/><text x="752.0" y="267.0" text-anchor="end" class="num">3 of 15</text><text x="8.0" y="304.0" text-anchor="start" class="label">Never reached</text><text x="20.0" y="327.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="315.0" width="0.0" height="16" rx="2"/><path class="whisker ink" d="M108.0 323.0H356.5M108.0 318.0v10M356.5 318.0v10"/><text x="752.0" y="327.0" text-anchor="end" class="num">0 of 5</text><text x="20.0" y="353.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="341.0" width="76.3" height="16" rx="2"/><path class="whisker ink" d="M129.4 349.0H324.7M129.4 344.0v10M324.7 344.0v10"/><text x="752.0" y="353.0" text-anchor="end" class="num">2 of 15</text><text x="8.0" y="390.0" text-anchor="start" class="label">Not released</text><text x="20.0" y="413.0" text-anchor="start" class="sublabel muted">act_state</text><rect class="bar s0" x="108.0" y="401.0" width="0.0" height="16" rx="2"/><path class="whisker ink" d="M108.0 409.0H356.5M108.0 404.0v10M356.5 404.0v10"/><text x="752.0" y="413.0" text-anchor="end" class="num">0 of 5</text><text x="20.0" y="439.0" text-anchor="start" class="sublabel muted">mlp_bc</text><rect class="bar s1" x="108.0" y="427.0" width="114.4" height="16" rx="2"/><path class="whisker ink" d="M148.3 435.0H366.5M148.3 430.0v10M366.5 430.0v10"/><text x="752.0" y="439.0" text-anchor="end" class="num">3 of 15</text><path class="axis" d="M108.0 454.0H680.0"/><text x="394.0" y="486.0" text-anchor="middle" class="axislabel muted">Share of failed episodes</text></svg></div>
+  <figcaption><b>Figure 6</b>Failure categories as a share of failed episodes, with 95% Wilson intervals.</figcaption>
+</figure>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Failure taxonomy">
+<table>
+  <thead><tr><th scope="col">Category</th><th scope="col">What happened</th><th scope="col" class="n"><code>act_state</code></th><th scope="col" class="n"><code>mlp_bc</code></th></tr></thead>
+  <tbody>
+  <tr>
+    <th scope="row">Missed grasp<br><code class="detail">concepts/failure-taxonomy/#missed-grasp</code></th>
+    <td>The gripper reached the object but never held it.</td><td class="n">2 <span class="ci">of 5</span></td><td class="n">4 <span class="ci">of 15</span></td>
+  </tr>
+  <tr>
+    <th scope="row">Dropped in transport<br><code class="detail">concepts/failure-taxonomy/#dropped-in-transport</code></th>
+    <td>The object was grasped, then fell in the air.</td><td class="n">2 <span class="ci">of 5</span></td><td class="n">3 <span class="ci">of 15</span></td>
+  </tr>
+  <tr>
+    <th scope="row">Misplaced<br><code class="detail">concepts/failure-taxonomy/#misplaced</code></th>
+    <td>The object was moved but did not end at the goal.</td><td class="n">1 <span class="ci">of 5</span></td><td class="n">3 <span class="ci">of 15</span></td>
+  </tr>
+  <tr>
+    <th scope="row">Never reached<br><code class="detail">concepts/failure-taxonomy/#never-reached</code></th>
+    <td>The gripper never got to the object or target.</td><td class="n">0 <span class="ci">of 5</span></td><td class="n">2 <span class="ci">of 15</span></td>
+  </tr>
+  <tr>
+    <th scope="row">Not released<br><code class="detail">concepts/failure-taxonomy/#not-released</code></th>
+    <td>The object got to the goal, but the gripper never let go.</td><td class="n">0 <span class="ci">of 5</span></td><td class="n">3 <span class="ci">of 15</span></td>
+  </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<section class="section" id="gallery" aria-labelledby="gallery-h">
+<header>
+  <p class="eyebrow">07</p>
+  <h2 id="gallery-h">Failure gallery</h2>
+</header>
+<div class="prose"><p>Every failed episode. Each still is the episode’s first frame; open the thumbnail (it plays once, under five seconds) or the full video beside this report.</p></div>
+<ul class="gallery">
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Missed grasp</span>
+    <span class="meta">act_state · nominal · seed 1018 · 450 steps · reached grasp</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Dropped in transport</span>
+    <span class="meta">act_state · nominal · seed 1019 · 450 steps · reached transport</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Misplaced</span>
+    <span class="meta">act_state · mass · seed 2009 · 450 steps · reached place</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Missed grasp</span>
+    <span class="meta">mlp_bc · nominal · seed 1011 · 450 steps · reached grasp</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Dropped in transport</span>
+    <span class="meta">mlp_bc · nominal · seed 1012 · 450 steps · reached transport</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Misplaced</span>
+    <span class="meta">mlp_bc · nominal · seed 1013 · 450 steps · reached place</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Not released</span>
+    <span class="meta">mlp_bc · nominal · seed 1014 · 450 steps · reached release</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Never reached</span>
+    <span class="meta">mlp_bc · nominal · seed 1015 · 450 steps · reached reach</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Missed grasp</span>
+    <span class="meta">act_state · mass · seed 2007 · 450 steps · reached grasp</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Dropped in transport</span>
+    <span class="meta">act_state · mass · seed 2008 · 450 steps · reached transport</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Missed grasp</span>
+    <span class="meta">mlp_bc · nominal · seed 1016 · 450 steps · reached grasp</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Dropped in transport</span>
+    <span class="meta">mlp_bc · nominal · seed 1017 · 450 steps · reached transport</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Misplaced</span>
+    <span class="meta">mlp_bc · nominal · seed 1018 · 450 steps · reached place</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Not released</span>
+    <span class="meta">mlp_bc · nominal · seed 1019 · 450 steps · reached release</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Never reached</span>
+    <span class="meta">mlp_bc · mass · seed 2008 · 450 steps · reached reach</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Missed grasp</span>
+    <span class="meta">mlp_bc · mass · seed 2004 · 450 steps · reached grasp</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Dropped in transport</span>
+    <span class="meta">mlp_bc · mass · seed 2005 · 450 steps · reached transport</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Misplaced</span>
+    <span class="meta">mlp_bc · mass · seed 2006 · 450 steps · reached place</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Not released</span>
+    <span class="meta">mlp_bc · mass · seed 2007 · 450 steps · reached release</span>
+  </figcaption>
+</figure></li>
+<li><figure>
+  <div class="frame"><p class="no-video">The video files are not beside this report.</p>
+  </div>
+  <figcaption>
+    <span class="cat">Missed grasp</span>
+    <span class="meta">mlp_bc · mass · seed 2009 · 450 steps · reached grasp</span>
+  </figcaption>
+</figure></li>
+</ul>
+</section>
+<section class="section" id="reflections" aria-labelledby="reflections-h">
+<header>
+  <p class="eyebrow">08</p>
+  <h2 id="reflections-h">Reflections</h2>
+</header>
+<article class="reflection" aria-labelledby="reflection-scaling_explanation">
+  <p class="eyebrow" id="reflection-scaling_explanation">scaling_explanation · 11 words</p><p class="prompt">Explain why success changed with the number of demos.</p>
+  <blockquote><p>More demos covered more object positions.</p><p>The heavy cube still slipped.</p></blockquote>
+</article>
+</section>
+
+<section class="section" id="reproduce" aria-labelledby="reproduce-h">
+<header>
+  <p class="eyebrow">09</p>
+  <h2 id="reproduce-h">Reproduce this run</h2>
+</header>
+<div class="prose"><p>Every episode is fully determined by its seed, the suite and the policy, so these commands give the same episodes on the same platform. Policy paths are relative to the submission folder.</p></div>
+<h3>Policies</h3>
+<div class="policies">
+<div class="policy-card">
+  <h3><svg class="swatch" viewBox="0 0 12 12" aria-hidden="true"><rect class="s0" x="0.5" y="0.5" width="11" height="11" rx="2" stroke="currentColor" stroke-opacity="0.7"/></svg>act_state</h3>
+  <dl class="spec">
+    <div><dt>Kind</dt><dd>LeRobot checkpoint</dd></div>
+    <div><dt>Loaded from</dt><dd>outputs/train/act_state/checkpoints/last/pretrained_model</dd></div><div><dt>Weights</dt><dd>sha256 c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00c0ffee00</dd></div><div><dt>type</dt><dd>act</dd></div><div><dt>chunk size</dt><dd>100</dd></div><div><dt>n action steps</dt><dd>100</dd></div><div><dt>inputs</dt><dd>state</dd></div>
+  </dl>
+</div>
+<div class="policy-card">
+  <h3><svg class="swatch" viewBox="0 0 12 12" aria-hidden="true"><rect class="s1" x="0.5" y="0.5" width="11" height="11" rx="2" stroke="currentColor" stroke-opacity="0.7"/></svg>mlp_bc</h3>
+  <dl class="spec">
+    <div><dt>Kind</dt><dd>LeRobot checkpoint</dd></div>
+    <div><dt>Loaded from</dt><dd>outputs/train/mlp_bc/checkpoints/last/pretrained_model</dd></div><div><dt>Weights</dt><dd>sha256 beefcafebeefcafebeefcafebeefcafebeefcafebeefcafebeefcafebeefcafe</dd></div><div><dt>type</dt><dd>mlp_bc</dd></div><div><dt>hidden dims</dt><dd>256, 256</dd></div><div><dt>inputs</dt><dd>state</dd></div>
+  </dl>
+</div>
+</div>
+<h3>Commands</h3>
+<div class="command"><p class="eyebrow">Re-run the grade</p><pre><code>benchtop grade p3_first_policy --policy act_state=outputs/train/act_state/checkpoints/last/pretrained_model --policy mlp_bc=outputs/train/mlp_bc/checkpoints/last/pretrained_model</code></pre></div>
+<div class="command"><p class="eyebrow">Verify these results</p><pre><code>benchtop grade p3_first_policy --verify outputs/benchtop/grade/p3_first_policy/results.json</code></pre></div>
+<div class="command"><p class="eyebrow">Rebuild this report</p><pre><code>benchtop report outputs/benchtop/grade/p3_first_policy/results.json</code></pre></div>
+<div class="two-col">
+  <div><h3>Run</h3><dl class="spec"><div><dt>Project</dt><dd>p3_first_policy</dd></div><div><dt>Run</dt><dd>official</dd></div><div><dt>Finished</dt><dd>2026-11-29 16:30 UTC</dd></div><div><dt>Benchtop</dt><dd>benchtop-grade 0.1.0 · benchtop-sim 0.1.0</dd></div><div><dt>Tasks</dt><dd>pick_place v1</dd></div><div><dt>Exam salt</dt><dd>p3_first_policy</dd></div><div><dt>Seed list</dt><dd>sha256 9b8a7c6d5e4f30211203f4e5d6c7b8a99a8b7c6d5e4f30211203f4e5d6c7b8a9</dd></div><div><dt>Rubric</dt><dd>sha256 3f1c9a5e0b7d2468ace13579bdf02468ace13579bdf02468ace13579bdf02468</dd></div></dl></div>
+  <div><h3>Machine</h3><dl class="spec"><div><dt>OS</dt><dd>Linux 6.12.0 (x86_64)</dd></div><div><dt>Python</dt><dd>CPython 3.12.8</dd></div><div><dt>CPU</dt><dd>x86_64 · 8 logical · 31.3 GB RAM</dd></div><div><dt>Device</dt><dd>cpu · GPU none</dd></div><div><dt>Rendering</dt><dd>egl</dd></div><div><dt>Packages</dt><dd>benchtop-grade 0.1.0, benchtop-sim 0.1.0, lerobot 0.7.0, mujoco 4.0.0</dd></div><div><dt>Git commit</dt><dd>not recorded</dd></div></dl></div>
+</div>
+</section>
+</main>
+
+<footer class="colophon">
+  <p>Generated by Benchtop Lab from <code>results.json</code>. Intervals are 95% Wilson intervals (Newcombe for differences), recomputed from the episode counts.</p>
+  <p>This file is self-contained: no fonts, scripts or images are fetched from the network. Fonts: Instrument Serif, Geist and Geist Mono (SIL Open Font License 1.1).</p>
+</footer>
+</div>
+<script>
+/* Theme toggle: an enhancement; without JavaScript the system theme applies. */
+(function () {
+  var root = document.documentElement, button = document.getElementById("theme-toggle");
+  if (!button) return;
+  var media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function current() { return root.dataset.theme || (media && media.matches ? "dark" : "light"); }
+  function render() {
+    button.setAttribute("aria-pressed", current() === "dark" ? "true" : "false");
+  }
+  button.hidden = false;
+  render();
+  button.addEventListener("click", function () {
+    root.dataset.theme = current() === "dark" ? "light" : "dark";
+    try { localStorage.setItem("benchtop-report-theme", root.dataset.theme); } catch (e) {}
+    render();
+  });
+  if (media && media.addEventListener) media.addEventListener("change", render);
+})();
+</script>
+</body>
+</html>

@@ -218,7 +218,9 @@ def _criteria_table(look: _Look, criteria: Sequence[CriterionResult]) -> Table:
     return table
 
 
-def print_results(console: Console, results: Results, path: Path, *, command: str) -> None:
+def print_results(
+    console: Console, results: Results, path: Path, *, command: str, report: Path | None = None
+) -> None:
     """Print the suite results, comparisons, every criterion, the grade and what to run next.
 
     Args:
@@ -226,6 +228,7 @@ def print_results(console: Console, results: Results, path: Path, *, command: st
         results: The results.
         path: Where `results.json` was written.
         command: The command that verifies this run, shown as the next step.
+        report: The HTML report card, if one was written.
     """
     look = _Look(console)
     _heading(console, "Suites")
@@ -241,6 +244,8 @@ def print_results(console: Console, results: Results, path: Path, *, command: st
     practice = "" if results.official else " [warning](practice run, not official)[/warning]"
     console.print(f"Grade: {_grade_text(look, results.grade.level)}{practice}")
     console.print(f"[muted]Results:[/muted] {escape(str(path))}")
+    if report is not None:
+        console.print(f"[muted]Report:[/muted]  {escape(str(report))}")
     console.print(f"[muted]Verify:[/muted]  {escape(command)}")
 
 

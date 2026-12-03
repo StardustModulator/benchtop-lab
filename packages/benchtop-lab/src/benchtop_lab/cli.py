@@ -17,6 +17,7 @@ from benchtop_lab.console import configure_help_output, make_console
 from benchtop_lab.demo.commands import demo
 from benchtop_lab.envs.commands import envs_app
 from benchtop_lab.grade.commands import grade
+from benchtop_lab.report.commands import report
 
 __all__ = ["app", "main"]
 
@@ -31,6 +32,7 @@ app = typer.Typer(
 app.add_typer(envs_app)
 app.command()(demo)
 app.command()(grade)
+app.command()(report)
 
 
 def _print_version(value: bool) -> None:

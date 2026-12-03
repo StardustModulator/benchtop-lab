@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from benchtop_grade.models import Rubric
     from benchtop_grade.policy_spec import GradedPolicy
 
-__all__ = ["grade"]
+__all__ = ["fail", "grade"]
 
 DEFAULT_OUT = Path("outputs") / "benchtop" / "grade"
 """Run folders go in `outputs/benchtop/grade/<project>/` unless `--out` says otherwise."""
@@ -43,14 +43,14 @@ _ONLY_WITH = {
 def _check_combination(*, verify: Path | None, batch: Path | None, used: dict[str, bool]) -> None:
     """Refuse options the chosen mode would silently ignore."""
     if verify is not None and batch is not None:
-        _fail(
+        fail(
             "--verify and --batch cannot be combined.", cause="Each is its own mode.", fix="Pick one.", code=2
         )
     mode = "verify" if verify is not None else "batch" if batch is not None else "grade"
     ignored = [flag for flag in _ONLY_WITH[mode] if used[flag]]
     if ignored:
         where = {"verify": "with --verify", "batch": "with --batch", "grade": "without --verify"}[mode]
-        _fail(
+        fail(
             f"{', '.join(ignored)} {'does' if len(ignored) == 1 else 'do'} nothing {where}.",
             cause="The option belongs to another mode of benchtop grade.",
             fix=f"Drop {', '.join(ignored)}, or see benchtop grade --help.",
@@ -58,7 +58,7 @@ def _check_combination(*, verify: Path | None, batch: Path | None, used: dict[st
         )
 
 
-def _fail(what: str, *, cause: str = "", fix: str = "", code: int = 1) -> NoReturn:
+def fail(what: str, *, cause: str = "", fix: str = "", code: int = 1) -> NoReturn:
     """Print an error (what happened, the likely cause, the next step) to stderr and exit."""
     console = make_console(stderr=True)
     glyph = STATUS_GLYPHS["error"] if console.encoding.lower().startswith("utf") else "x"
@@ -85,7 +85,7 @@ def _rename_map(text: str | None) -> dict[str, str] | None:
     if not isinstance(data, dict) or not all(
         isinstance(k, str) and isinstance(v, str) for k, v in data.items()
     ):
-        _fail(
+        fail(
             "--rename-map is not a JSON object of strings.",
             cause="It maps the environment's keys to the checkpoint's, as lerobot-eval's --rename_map does.",
             fix="""Pass --rename-map '{"observation.images.front": "observation.images.top"}'.""",
@@ -279,7 +279,7 @@ def grade(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameter
             )
             return
         if project is None:
-            _fail(
+            fail(
                 "Which project?",
                 cause="benchtop grade needs the project whose rubric to run.",
                 fix="Run, for example: benchtop grade p3 --policy outputs/act/pretrained_model",
@@ -312,7 +312,7 @@ def grade(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameter
             rename_map=rename_map,
         )
     except BenchtopError as error:
-        _fail(error.what, cause=error.cause, fix=error.fix)
+        fail(error.what, cause=error.cause, fix=error.fix)
     except KeyboardInterrupt:
         console.print()
         console.print(
@@ -372,7 +372,8 @@ def _grade(
     command = ["benchtop", "grade", project, "--verify", str(outcome.path)]
     if submission is not None:
         command += ["--submission", str(submission)]
-    print_results(console, outcome.results, outcome.path, command=shlex.join(command))
+    report = outcome.reports.html if outcome.reports else None
+    print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
 
 
 def _verify(
@@ -451,7 +452,7 @@ def _batch(
     from benchtop_lab.grade.present import print_batch  # noqa: PLC0415
 
     if policy:
-        _fail(
+        fail(
             "--batch does not take --policy.",
             cause="Each submission's checkpoint is read from its own policy/ (or policies/<name>/) folder.",
             fix="Drop --policy, or grade one submission with --submission and --policy.",
