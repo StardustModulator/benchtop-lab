@@ -275,7 +275,8 @@ Template for each entry (newest first):
 - Acceptance: CLI tests through Typer's runner on datasets written to disk (exit statuses 0/1/2, gate options,
   JSON/Markdown purity, `--out`, `--only/--skip`, `--config`, narrow/NO_COLOR output, refusals, the recorded
   area). Every fixture: only its check fires, at its severity, on exactly its episodes (default: seed 1; slow:
-  seeds 2–9 for all 18, and 30 random triples).
+  seeds 2–4 for all 18 and 12 random triples; seeds 2–9 and 30 triples passed locally once). CI's first Slow
+  run hit the 45-min job limit at 91% with every test passing so far, so the sweeps were cut to that size.
 - Tests: default 4833/4833 passed (coverage 96.87%; new modules 80–100%, `broken/camera.py` 80% because its
   slower camera cases run in the slow suite), slow 40/40 in `benchtop-data` and `benchtop-lab` on the final head
   `2c6ebdf` (the whole slow suite runs in CI before the merge); ruff, mypy (400 files), import-linter (4 kept) and
