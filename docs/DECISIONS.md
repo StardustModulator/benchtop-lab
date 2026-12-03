@@ -1400,7 +1400,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     and statistics always; object positions, filmed frames or a calibration reference when a problem needs
     them) and plants
     eighteen named problems, one or more per check D1–D17, each into its own seeded episodes. The contract
-    tested for every problem (and over eight more seeds and 30 random triples in the slow suite): only the
+    tested for every problem (in the slow suite over three more seeds and 12 random triples; seeds 2–9 and
+    30 triples were run once locally): only the
     intended check reports anything, at the intended severity, naming exactly the planted episodes (all of
     them for a habit, none for a dataset-wide problem). Combinations that would break that contract are
     refused with the reason (`BrokenDatasetError`, a `ValueError` whose `kind` is `unknown`, `episodes` or
