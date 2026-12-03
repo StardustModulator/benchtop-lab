@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M4 Grader (S30 in its lane) and M6 Reference baselines (M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos and M5 Dataset doctor complete) |
-| Next session | **S30 · Cross-check and v0.1.0** (closes M4) and **S36 · Reference datasets** (M6; M3 and M5 are done), as the runner's dependency graph allows |
-| Sessions done | 34 / 70 (S01–S29, S31–S35; + 0 contingency used of ~7) |
-| Percent complete | 48.6% |
-| Estimated sessions remaining | 36 |
-| Estimated build time remaining | ~7 five-hour usage windows (36 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–19 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S35 merge (`benchtop data check` and broken-dataset fixtures, M5 done), rebase-merged by `land-pr.sh` once CI is green; before it S33's merge (dataset doctor D10 and D11, PR #33), rebase-merged by `land-pr.sh` once CI is green; before it S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M4 Grader (S30) and M5 Dataset doctor (S35's PR #42 awaits its merge); M0 Foundations, M1 Sim core, M2 Task suite and M3 Experts and demos complete |
+| Next session | **Resume S35: landing only** (PR #42; see its log entry), **S30 · Cross-check and v0.1.0** (closes M4) and **S36 · Reference datasets** (M6), as the runner's dependency graph allows |
+| Sessions done | 33 / 70 (S01–S29, S31–S34; S35 is complete on PR #42 but not merged yet; + 0 contingency used of ~7) |
+| Percent complete | 47.1% (48.6% once S35 merges) |
+| Estimated sessions remaining | 37 |
+| Estimated build time remaining | ~7 five-hour usage windows (37 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–19 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S33 merge (dataset doctor D10 and D11, PR #33), rebase-merged by `land-pr.sh` once CI is green; before it S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 7/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 5/5 | done |
+| M5 Dataset doctor | S31–S35 | 4/5 | S35 complete, PR #42 awaiting merge |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -244,9 +244,19 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S35 · `benchtop data check` and broken-dataset fixtures — DONE
-- Date (IST): 2026-12-03 19:12–(landing) (lane 2; in parallel with S30 in lane 1).
-- Branch / PR: `session/S35-data-check` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+### S35 · `benchtop data check` and broken-dataset fixtures — PARTIAL (landing only)
+- Date (IST): 2026-12-03 19:12–22:50 (lane 2; in parallel with S30 in lane 1).
+- Branch / PR: `session/S35-data-check` → PR #42 (open, not draft). Every Task and Acceptance item is done and
+  the local gate is green; only CI and the merge remain.
+- **Resume from: landing.** Run `/workspace/projects/benchtop-lab-runner/land-pr.sh --ci-timeout 5400` in the
+  lane clone on this branch. If the rebase onto S30 conflicts: in `docs/PROGRESS.md` keep both entries and
+  recompute the tables; in `docs/DECISIONS.md` renumber ADR-041 to the next free number if S30 took 041
+  (also in the S35 code comments/tests that cite it: `grep -rn ADR-041`); re-run the gate. After the merge,
+  flip this entry to DONE and the tables to 34/70, 48.6%, 36 remaining, M5 5/5 done (a docs-only PR).
+- Why not landed: CI's first run on head `ea440cc` passed every job except Slow tests, which GitHub
+  cancelled at its 45-min limit at 91% with every test so far passing (run 47149893269). S35 then cut its own
+  slow sweeps (`060d363`), but by then S30's `land-pr.sh` held the merge lock with a fresh 45-min CI run, so a
+  rebase plus CI could not finish before this run's wall-clock cap.
 - Done (every Task and Acceptance item met; M5 complete):
   - **`benchtop data check DATASET`** (`benchtop_lab.data`): a folder or Hub id (`--revision`), a table of the
     checks with the points of the 100 each cost (blocks under 60 columns, ASCII when the stream needs it),
