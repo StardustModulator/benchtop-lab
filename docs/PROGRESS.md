@@ -9,12 +9,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build in progress |
 | Current milestone | M3 Experts and demos, M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core and M2 Task suite complete) |
-| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S29 · Report cards**, **S30 · Cross-check and v0.1.0** (needs S29), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
-| Sessions done | 29 / 70 (S01–S19, S21, S23–S28, S31, S32, S34; + 0 contingency used of ~7) |
-| Percent complete | 41.4% |
-| Estimated sessions remaining | 41 |
-| Estimated build time remaining | ~9 five-hour usage windows (41 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 9–19 incl. contingency). Running non-stop from the owner's go, ~1.75 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S28 merge (`benchtop grade`), rebase-merged by `land-pr.sh` once CI is green; before it S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Next session | **S20 · `obstacle_place` expert and expert analysis tool**, **S22 · Teleop paths and M3 review** (needs S20 and S21), **S30 · Cross-check and v0.1.0** (S29 is done), and **S33 / S35** (doctor lane), as the runner's dependency graph allows |
+| Sessions done | 30 / 70 (S01–S19, S21, S23–S29, S31, S32, S34; + 0 contingency used of ~7) |
+| Percent complete | 42.9% |
+| Estimated sessions remaining | 40 |
+| Estimated build time remaining | ~8 five-hour usage windows (40 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 8–19 incl. contingency). Running non-stop from the owner's go, ~1.7 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S29 merge (report cards, `benchtop report`), rebase-merged by `land-pr.sh` once CI is green; before it S28 (`e54e2a5`, `benchtop grade`), rebase-merged by `land-pr.sh` once CI is green; before it S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -24,7 +24,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M1 Sim core | S05–S09 | 5/5 | done |
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 4/6 | in progress |
-| M4 Grader | S23–S30 | 6/8 | in progress |
+| M4 Grader | S23–S30 | 7/8 | in progress |
 | M5 Dataset doctor | S31–S35 | 3/5 | in progress |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
@@ -48,6 +48,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D6 | Contact email for conduct/security reports (optional) | S70 |
 
 ## Ideas and follow-ups (not in the current plan)
+
+- **Report-card follow-ups (S29, ADR-037).** (1) A paired interval (Newcombe method 10) for robustness and
+  comparisons when both sides ran the same seeds; today's independent interval is conservative. (2) Add
+  Playwright + axe-core to the dev group (an owner choice: it downloads a browser) so report and docs pages
+  get an automated a11y check and screenshot tests. (3) Store reflection answers in `results.json` (S28
+  idea 2) so `benchtop report` needs no submission folder.
 
 - **Grading follow-ups (S28, ADR-036).** (1) Build `docker/grader/Dockerfile` in a CI job (an owner choice:
   it adds a few minutes and pulls the base image) and pin the base image by digest. (2) Store reflection answers
@@ -227,25 +233,45 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S29 · Report cards — PARTIAL (in progress)
-- Date (IST): 2026-12-03 10:20– (lane 2, Claude Code)
-- Branch / PR: `session/S29-report-cards`
+### S29 · Report cards — DONE
+- Date (IST): 2026-12-03 10:20–12:30 (lane 2, Claude Code), then landing via `land-pr.sh`
+- Branch / PR: `session/S29-report-cards` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
 - Done:
   - **Report cards (ADR-037, `benchtop_grade.report`).** One view (`report.view.build_view`, dataclasses in
-    `report.content`) rendered as `report.md` and a self-contained `report.html`: headline grade and summary
-    numbers, criteria (glyph + word), success per suite with Wilson interval bars and rubric thresholds,
-    episodes to reach ±0.05, comparisons (Newcombe), robustness as the change against the unperturbed suite
-    (Newcombe), stage funnels, failure taxonomy (share of failures with Wilson intervals), failure gallery
-    (embedded stills, GIF/MP4 links), reflections and reproduction commands with run and machine spec rows.
-    Inline SVG charts styled by the design tokens (light, dark, print), fonts embedded, no network URL.
-  - **Wiring.** `grading.grade()` writes both reports beside `results.json` (so `--batch` submissions get
-    them); `benchtop grade` prints the report path; new `benchtop report RESULTS [--out] [--submission]
-    [--rubric]`. `documents.write_text_atomic` factored out of `write_results`.
+    `report.content`) rendered as `report.md` and a self-contained `report.html`: grade and key numbers,
+    criteria (glyph + word), success per suite with Wilson interval whiskers and the rubric's lower-bound
+    thresholds on the measured policy's row, episodes to reach ±0.05, comparisons (Newcombe), robustness as
+    the change against the unperturbed suite of the same task, split and region, stage funnels, failure
+    taxonomy (share of failures with Wilson intervals), failure gallery (embedded stills up to 600 kB, then
+    relative links; GIF/MP4 linked), reflections and reproduction commands with run and machine spec rows.
+  - **UI (ui-excellence).** Inline SVG charts styled only by token classes (light, dark, print); series by
+    Okabe–Ito colour and marker shape, outlined marks; embedded Latin subsets of Instrument Serif, Geist and
+    Geist Mono (OFL copies of the docs subsets, REUSE/NOTICE updated); skip link, landmarks, focusable scroll
+    regions, theme toggle (`localStorage`), A4/Letter print styles; no network URL anywhere. Inspected at
+    1280 px light and dark, 375 px and 320 px; no axe/pa11y tooling is installed, so the a11y check was by
+    markup review.
+  - **Wiring.** `grading.grade()` writes both reports beside `results.json` (batch submissions get them;
+    a report failure only warns); `benchtop grade` prints the report path; new `benchtop report RESULTS
+    [--out] [--submission] [--rubric]`. `documents.write_text_atomic` factored out of `write_results`.
+    Learner text is escaped in HTML and Markdown; media links are percent-encoded and scheme-safe.
+  - **Docs.** Guide section "Read the report card" (output from a real filmed `reach` run with the expert and
+    a still policy), batch guide layout, API reference, ADR-037.
+  - **Review (one pass, CHANGES REQUIRED, every Must and Should fix fixed):** robustness note made honest
+    about shared seeds, stills past the budget linked, baseline split, per-policy thresholds, robustness
+    grouped by suite, link encoding, Markdown escaping, report-failure guard, keyboard-reachable charts,
+    mobile chart text and column order, oversized reflections, plus most nits.
   - New dependency: `jinja2>=3.1` for `benchtop-grade` (BSD-3-Clause; already locked through MkDocs).
-- Tests: in progress.
+- Tests: GATE_RESULTS
 - Next: S30 · Cross-check and v0.1.0.
 - Blockers: none
-- Notes for next session: in progress.
+- Notes for next session: `benchtop_grade.report.write_reports(results, results_path, *, out_dir, rubric,
+  rubric_path, submission, reflections, embed_fonts) -> ReportFiles`; `GradeOutcome.reports` (additive,
+  `None` if the report step failed). Reports are deterministic for the same inputs. Snapshots live in
+  `packages/benchtop-grade/tests/snapshots/`; regenerate with `BENCHTOP_UPDATE_SNAPSHOTS=1` and review the
+  diff. The report fonts are copies of the docs subsets (`tests/test_report_assets.py` keeps them and the
+  colour/type/space tokens equal); rerun `tools/subset-fonts.sh` and copy again if the docs fonts change.
+  Robustness and comparisons use the independent-samples Newcombe interval although suites share seeds
+  (conservative; a paired interval is an idea for later).
 - Usage: stopped early due to usage limit? no
 
 ### S28 · Grading and `benchtop grade` — DONE
