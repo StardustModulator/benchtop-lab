@@ -459,3 +459,41 @@ def test_a_double_tap_of_enter_neither_crashes_nor_wastes_a_seed(tmp_path: Path)
     saved, dropped = log_of(tmp_path / "s")
     assert saved == []
     assert [(e["seed"], e["ended_by"], e["frames"]) for e in dropped] == [(0, "operator", 2)]
+
+
+def test_ready_state_keys_deltas_checkpoints_and_the_clock(tmp_path: Path) -> None:
+    """Moves before the start key only prompt; home, step size and stick deltas work while recording."""
+    from benchtop_sim.teleop import ToolDelta
+
+    class Stick:
+        name = "gamepad"
+
+        def __init__(self) -> None:
+            self.polls = 0
+
+        def poll(self, steps: Any) -> list[Any]:
+            self.polls += 1
+            return [ToolDelta(dz=0.002)] if self.polls % 2 else []
+
+        def close(self) -> None:
+            pass
+
+    class Clock:
+        ticks = 0
+
+        def tick(self) -> None:
+            Clock.ticks += 1
+
+    views: list[TeleopView] = []
+    keys = ScriptedKeys(["w", "backspace", "=", "enter", "w", "h", "-", "enter", "enter", "w", "w", "enter"])
+    settings = TeleopSettings(
+        task="reach", episodes=2, cameras=(), success_only=False, checkpoint_every=1, repo_id="local/s"
+    )
+    result = record_teleop(settings, tmp_path / "s", [keys, Stick()], clock=Clock(), on_update=views.append)  # type: ignore[arg-type]
+    assert result.complete
+    assert result.saved == 2
+    assert Clock.ticks == len(views) > 0
+    assert views[0].phase == "ready"
+    assert views[0].message.startswith("Press Enter")
+    assert views[0].status.level == 1  # "=" was pressed after this view
+    assert DatasetRecorder.read_log(tmp_path / "s").checkpoint >= 1
