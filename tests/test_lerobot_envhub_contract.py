@@ -26,6 +26,7 @@ from typing import Any
 import numpy as np
 import pytest
 from benchtop_scripted_keys import HOME, ScriptedKeysConfig, expected_actions
+from benchtop_test_process import run_command
 
 from benchtop_core.compat import make_hub_env, open_dataset
 from benchtop_sim import JOINT_NAMES, TASKS
@@ -93,15 +94,7 @@ def run_cli(command: str, *args: str, cwd: Path) -> subprocess.CompletedProcess[
         "HF_LEROBOT_HOME": str(cwd / "lerobot-home"),
         "PYTHONPATH": os.pathsep.join(filter(None, [str(PLUGINS), os.environ.get("PYTHONPATH")])),
     }
-    result = subprocess.run(
-        [str(BIN / command), *args],
-        capture_output=True,
-        text=True,
-        env=env,
-        cwd=cwd,
-        check=False,
-        timeout=600,
-    )
+    result = run_command([str(BIN / command), *args], cwd=cwd, env=env, timeout=600)
     assert result.returncode == 0, f"{command} failed:\n{result.stdout[-3000:]}\n{result.stderr[-3000:]}"
     # env.py warns when it falls back to an installed benchtop_sim; the run must use the export's own copy.
     assert "already imported" not in result.stderr, result.stderr[-3000:]
@@ -243,7 +236,7 @@ def test_lerobot_eval_refuses_an_export_without_trust_remote_code(
     folder: Path, untrained_policy: Path, tmp_path: Path
 ) -> None:
     sentinel = tmp_path / "ran"
-    result = subprocess.run(
+    result = run_command(
         [
             str(BIN / "lerobot-eval"),
             f"--policy.path={untrained_policy}",
@@ -253,11 +246,8 @@ def test_lerobot_eval_refuses_an_export_without_trust_remote_code(
             "--eval.n_episodes=1",
             f"--output_dir={sentinel}",
         ],
-        capture_output=True,
-        text=True,
-        env={**os.environ, **_GL, "HF_HUB_OFFLINE": "1", "HF_HOME": str(tmp_path / "hf-home")},
         cwd=tmp_path,
-        check=False,
+        env={**os.environ, **_GL, "HF_HUB_OFFLINE": "1", "HF_HOME": str(tmp_path / "hf-home")},
         timeout=600,
     )
     assert result.returncode != 0
