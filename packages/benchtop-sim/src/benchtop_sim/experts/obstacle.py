@@ -100,7 +100,7 @@ def along_wall(wall_yaw: float) -> float:
     Either direction along the wall keeps the gripper from reaching toward it, but they are not equal for
     the arm: with the jaw axis toward `+v` the folded wrist turns its camera mount into the shoulder for
     cubes close to the base and the descent stalls (measured, seeds 0-39: 11 of 20 `left` and 4 of 20
-    `right` episodes never reached the cube). Toward `-v`, every seed of either route succeeds (ADR-034).
+    `right` episodes never reached the cube). Toward `-v`, every seed of either route succeeds (ADR-036).
     `ObstacleOracle` decides the same thing by testing self-contact in the simulator; an expert does not
     read the simulator, so the direction is fixed.
 
