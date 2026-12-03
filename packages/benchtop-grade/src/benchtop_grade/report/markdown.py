@@ -127,7 +127,12 @@ def _taxonomy(view: ReportView) -> list[str]:
         [
             row.title,
             row.summary,
-            *(f"{c.count} of {c.failures} ({number(c.share)} {interval(c.low, c.high)})" for c in row.counts),
+            *(
+                f"{c.count} of {c.failures} ({number(c.share)} {interval(c.low, c.high)})"
+                if c.failures
+                else "no failures"
+                for c in row.counts
+            ),
         ]
         for row in view.taxonomy
     ]

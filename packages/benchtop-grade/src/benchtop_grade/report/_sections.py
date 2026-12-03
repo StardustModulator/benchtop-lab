@@ -159,8 +159,9 @@ def threshold_note(results: Results, rows: Sequence[SuiteRow]) -> str:
                 f"On `{row.suite_id}`'s {row.n} episodes, even {row.n} successes give a lower bound below "
                 f"{number(criterion.value)}: the suite needs more episodes for this threshold."
             )
+        count = f"all {row.n}" if needed == row.n else f"{needed} or more"
         return (
             f"For example, on `{row.suite_id}`'s {row.n} episodes a lower bound of at least "
-            f"{number(criterion.value)} needs {needed} or more successes; this run had {row.successes}."
+            f"{number(criterion.value)} needs {count} successes; this run had {row.successes}."
         )
     return ""
