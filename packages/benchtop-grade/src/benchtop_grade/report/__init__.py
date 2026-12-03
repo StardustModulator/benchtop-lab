@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from benchtop_core.errors import BenchtopError
 from benchtop_grade.documents import file_sha256, load_rubric, write_text_atomic
 from benchtop_grade.report.content import ReportView
 from benchtop_grade.report.html import render_html
@@ -71,7 +72,8 @@ def _rubric(results: Results, rubric: Rubric | None, rubric_path: Path | None) -
         return rubric, ""
     if file_sha256(rubric_path) != results.rubric_sha256:
         return None, (
-            f"The rubric at `{rubric_path.as_posix()}` has changed since this run (its SHA-256 differs), so "
+            f"The rubric at `{_shown_path(rubric_path)}` has changed since this run (its SHA-256 "
+            "differs), so "
             "its title and reflection prompts are not shown. The grade is the one recorded in results.json."
         )
     return rubric or load_rubric(rubric_path), ""
@@ -79,8 +81,14 @@ def _rubric(results: Results, rubric: Rubric | None, rubric_path: Path | None) -
 
 def _answers(submission: Path | None) -> dict[str, str] | None:
     path = submission / REFLECTIONS_FILE if submission else None
-    if path is None or not path.is_file() or path.stat().st_size > _MAX_REFLECTIONS_BYTES:
+    if path is None or not path.is_file():
         return None
+    if path.stat().st_size > _MAX_REFLECTIONS_BYTES:
+        raise BenchtopError(
+            f"{path} is larger than 1 MiB, so the report does not quote it.",
+            cause="Answers are a few hundred words each; a file this large is probably not reflections.md.",
+            fix="Shorten it (one `## <id>` section per question), then rerun benchtop report.",
+        )
     return parse_reflections(path.read_text(encoding="utf-8", errors="replace"), source=str(path))
 
 
@@ -110,7 +118,8 @@ def write_reports(
         results_path: The `results.json` they were read from or written to; its folder is the run folder,
             where the episode videos live.
         out_dir: Folder for the reports. Default: the run folder.
-        rubric: The rubric, if already loaded; used only when `rubric_path`'s SHA-256 matches the run's.
+        rubric: The rubric, if already loaded. With `rubric_path` it is used only when that file's SHA-256
+            matches the run's; without one it is trusted as given (the caller graded with it).
         rubric_path: The rubric file, to show its title and reflection prompts when it is unchanged.
         submission: The folder with the learner's `reflections.md`, whose answers the report quotes.
         reflections: The answers themselves, when already read (they take precedence over `submission`).
@@ -120,7 +129,8 @@ def write_reports(
         The paths written and the caveats shown.
 
     Raises:
-        BenchtopError: If a report cannot be written, or `reflections.md` answers an id twice.
+        BenchtopError: If a report cannot be written, or `reflections.md` answers an id twice or is
+            larger than 1 MiB.
     """
     run_dir = results_path.parent
     out = out_dir or run_dir

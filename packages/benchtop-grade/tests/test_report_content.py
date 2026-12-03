@@ -153,7 +153,7 @@ def test_grade_and_criteria() -> None:
         "Your first policy",
     )
     assert [c.met for c in view.criteria] == [True, True, True, False, True]
-    assert view.criteria[0].threshold == ("nominal", 0.6)
+    assert view.criteria[0].threshold == ("nominal", 0.6, "act_state")
     assert view.criteria[1].threshold is None
     assert "needs 17 or more successes; this run had 18" in view.threshold_note
 
@@ -195,6 +195,39 @@ def test_robustness_against_the_unperturbed_suite_of_the_same_task() -> None:
     assert (first.low, first.high) == (expected.low, expected.high)
     assert first.diff == pytest.approx(0.7 - 0.9)
     assert first.label == "object mass · severity 2"
+
+
+def test_robustness_on_shared_seeds() -> None:
+    """Perturbed suites rerun the baseline's seeds (`suite_seeds` ignores the perturbation)."""
+    results = example_results()
+    nominal, mass = results.policies[0].suites
+    shared = [
+        episode.model_copy(update={"seed": base.seed})
+        for episode, base in zip(mass.episodes, nominal.episodes, strict=False)
+    ]
+    results = with_suites(results, 0, suites=[nominal, mass.model_copy(update={"episodes": shared})])
+    row = build_view(results).robustness[0]
+    expected = newcombe_interval(7, 10, 18, 20)
+    assert (row.low, row.high) == (expected.low, expected.high)
+
+
+def test_robustness_baseline_must_share_the_split() -> None:
+    results = example_results()
+    nominal, mass = results.policies[0].suites
+    val_mass = mass.model_copy(update={"split": "val"})
+    results = with_suites(results, 0, suites=[nominal, val_mass])
+    assert [r.policy for r in build_view(results).robustness] == ["mlp_bc"]
+
+
+def test_threshold_note_reads_the_policy_the_criterion_measures() -> None:
+    results = example_results()
+    criterion = MetricCriterion(suite="nominal", metric="success_lb95", op=">=", value=0.4, policy="mlp_bc")
+    result = results.grade.criteria[0].model_copy(update={"criterion": criterion})
+    view = build_view(
+        results.model_copy(update={"grade": results.grade.model_copy(update={"criteria": [result]})})
+    )
+    assert "this run had 11." in view.threshold_note
+    assert view.criteria[0].threshold == ("nominal", 0.4, "mlp_bc")
 
 
 def test_no_robustness_without_a_baseline() -> None:
@@ -256,6 +289,7 @@ def test_gallery_media_paths_are_relative_to_the_report(tmp_path: Path) -> None:
     item = next(g for g in view.gallery if g.seed == 1018 and g.policy == "act_state")
     assert item.video == "../run/artifacts/videos/1018.mp4"
     assert item.gif == "../run/artifacts/videos/1018.gif"
+    assert item.poster == "../run/artifacts/videos/1018.png"
     assert item.poster_file == videos / "1018.png"
     other = next(g for g in view.gallery if g.seed == 1019)
     assert (other.video, other.gif, other.poster, other.poster_file) == (None, None, None, None)

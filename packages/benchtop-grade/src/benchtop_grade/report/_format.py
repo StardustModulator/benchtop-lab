@@ -8,7 +8,7 @@ no-break spaces between a number and its unit. Everything here is pure.
 
 from __future__ import annotations
 
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from benchtop_core.stats import wilson_interval
 from benchtop_grade.models import (
@@ -19,10 +19,13 @@ from benchtop_grade.models import (
     ReflectionCriterion,
 )
 
+if TYPE_CHECKING:
+    from benchtop_grade.report.content import SuiteRow
+
 __all__ = [
     "MINUS",
-    "NBSP",
     "TARGET_HALF_WIDTH",
+    "condition",
     "criterion_text",
     "episodes_for_half_width",
     "interval",
@@ -32,7 +35,6 @@ __all__ = [
 ]
 
 MINUS: Final = "\N{MINUS SIGN}"
-NBSP: Final = "\N{NO-BREAK SPACE}"
 TARGET_HALF_WIDTH: Final = 0.05
 """The interval half-width the report says how many episodes would reach (±0.05, i.e. ±5 points)."""
 MAX_EPISODES: Final = 10_000
@@ -140,3 +142,14 @@ def criterion_text(criterion: Criterion) -> str:
         return f"Reflection `{criterion.reflection}`, at least {criterion.min_words:,} words"
     check: CheckCriterion = criterion
     return f"Check `{check.check}` {_OPS[check.op]} {check.value:g}"
+
+
+def condition(row: SuiteRow) -> str:
+    """The suite's condition in words, e.g. `exam · object mass 2` or `exam · out of distribution`."""
+    parts = [row.split]
+    if row.region != "in_distribution":
+        parts.append(row.region.replace("_", " "))
+    if row.perturbation:
+        family, _, severity = row.perturbation.partition(":")
+        parts.append(f"{family.replace('_', ' ')} {severity}")
+    return " · ".join(parts)

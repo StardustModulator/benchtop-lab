@@ -138,9 +138,9 @@ order:
 | --- | --- |
 | Header and key numbers | The grade, the headline success rate with its 95% interval, criteria met, episodes, failures |
 | Grade and criteria | Every rubric criterion with ✓ Met or ✕ Not met and the grader's sentence |
-| Success by suite | Each rate with its 95% Wilson interval as a bar, the rubric's lower-bound thresholds, and how many episodes would narrow the interval to ±0.05 |
+| Success by suite | Each rate as a point with its 95% Wilson interval as whiskers, the rubric's lower-bound thresholds, and how many episodes would narrow the interval to ±0.05 |
 | Comparisons | For two policies: the difference on the same seeds with its 95% Newcombe interval |
-| Robustness | How much each perturbation changed the rate against the unperturbed suite of the same task |
+| Robustness | How much each perturbation changed the rate against the unperturbed suite of the same task and split |
 | Stage funnel | How many episodes reached each stage of the task, so you can see where episodes are lost |
 | Failure taxonomy | What went wrong in the failed episodes (see [Failure taxonomy](../concepts/failure-taxonomy.md)) |
 | Failure gallery | The first frame of each failed episode, with its thumbnail and full video when it was filmed |

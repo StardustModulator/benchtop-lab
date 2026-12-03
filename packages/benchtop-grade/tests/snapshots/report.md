@@ -175,7 +175,7 @@ benchtop report outputs/benchtop/grade/p3_first_policy/results.json
 | --- | --- |
 | OS | Linux 6.12.0 (x86_64) |
 | Python | CPython 3.12.8 |
-| CPU | x86_64 · 8 logical · 31.3 GB RAM |
+| CPU | x86_64 · 8 logical · 31.3 GB RAM |
 | Device | cpu · GPU none |
 | Rendering | egl |
 | Packages | benchtop-grade 0.1.0, benchtop-sim 0.1.0, lerobot 0.7.0, mujoco 4.0.0 |

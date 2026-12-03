@@ -81,13 +81,13 @@
 <div class="prose"><p>Each criterion comes from the project’s rubric. The grade is the highest level whose criteria, and every lower level’s, are all met.</p></div>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Criteria">
 <table>
-  <thead><tr><th scope="col">Level</th><th scope="col">Criterion</th><th scope="col">Result</th><th scope="col">Detail</th></tr></thead>
+  <thead><tr><th scope="col">Level</th><th scope="col">Result</th><th scope="col">Criterion</th><th scope="col">Detail</th></tr></thead>
   <tbody>
   {%- for c in v.criteria %}
   <tr>
     <td><span class="level-tag level-{{ c.level }}">{{ c.level_word }}</span></td>
-    <th scope="row">{{ c.text | spans }}</th>
     <td>{% if c.met %}<span class="status met">✓ Met</span>{% else %}<span class="status unmet">✕ Not met</span>{% endif %}</td>
+    <th scope="row">{{ c.text | spans }}</th>
     <td class="detail">{{ c.detail | spans }}</td>
   </tr>
   {%- endfor %}
@@ -102,7 +102,7 @@
 <p>Each point is a success rate; the whiskers are its 95% Wilson interval, the range of true rates consistent with these episodes. Thresholds apply to the interval’s <em>lower bound</em>, so a lucky streak on a few episodes cannot earn a grade. {{ v.threshold_note | spans }}</p>
 </div>
 <figure>
-  <div class="chart-frame">{{ charts.success }}</div>
+  <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.success }}, scrollable">{{ charts.success }}</div>
   <figcaption><b>Figure {{ figure_number.success }}</b>Success rate per suite with 95% Wilson intervals.{% if has_thresholds %} Dashed lines mark rubric thresholds on the lower bound (P Pass, M Merit, D Distinction).{% endif %}</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Success by suite">
@@ -131,7 +131,7 @@
 {{ section_head("comparisons") }}
 <div class="prose"><p>The difference in success rate between two policies on the same suite and seeds, with its 95% Newcombe interval. Two policies differ only when that interval excludes zero; overlapping per-policy intervals alone say nothing either way.</p></div>
 <figure>
-  <div class="chart-frame">{{ charts.comparisons }}</div>
+  <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.comparisons }}, scrollable">{{ charts.comparisons }}</div>
   <figcaption><b>Figure {{ figure_number.comparisons }}</b>Difference in success rate (first policy minus second) with 95% Newcombe intervals; right of zero favours the first policy.</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Comparisons">
@@ -156,9 +156,9 @@
 {%- if v.robustness %}
 <section class="section" id="robustness" aria-labelledby="robustness-h">
 {{ section_head("robustness") }}
-<div class="prose"><p>How much each perturbation changed the success rate against the unperturbed suite of the same task. Left of zero is a loss. The suites ran different seeds, so the interval is the 95% Newcombe interval for two independent rates.</p></div>
+<div class="prose"><p>How much each perturbation changed the success rate against the unperturbed suite of the same task, split and region. Left of zero is a loss. Both suites usually start from the same exam seeds; the 95% Newcombe interval treats their outcomes as independent, which makes it wider (more cautious) when a policy tends to pass or fail the same seeds in both.</p></div>
 <figure>
-  <div class="chart-frame">{{ charts.robustness }}</div>
+  <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.robustness }}, scrollable">{{ charts.robustness }}</div>
   <figcaption><b>Figure {{ figure_number.robustness }}</b>Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Robustness">
@@ -188,7 +188,7 @@
 <div>
 {%- for f in v.funnels %}
 <figure>
-  <div class="chart-frame">{{ charts.funnels[loop.index0] }}</div>
+  <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.stages + loop.index0 }}, scrollable">{{ charts.funnels[loop.index0] }}</div>
   <figcaption><b>Figure {{ figure_number.stages + loop.index0 }}</b>Stage funnel of <code>{{ f.suite_id }}</code>: episodes that entered each stage.</figcaption>
 </figure>
 {%- endfor %}
@@ -201,7 +201,7 @@
 {%- if v.taxonomy %}
 <div class="prose"><p>Each failed episode is assigned one category from what happened during it. The bars are shares of the policy’s failures with 95% Wilson intervals. The Benchtop Lab docs page <em>Failure taxonomy</em> (<code>concepts/failure-taxonomy</code>) gives typical causes and fixes for each.</p></div>
 <figure>
-  <div class="chart-frame">{{ charts.taxonomy }}</div>
+  <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.failures }}, scrollable">{{ charts.taxonomy }}</div>
   <figcaption><b>Figure {{ figure_number.failures }}</b>Failure categories as a share of failed episodes, with 95% Wilson intervals.</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Failure taxonomy">
@@ -232,6 +232,7 @@
 <li><figure>
   <div class="frame">
     {%- if posters[loop.index0] %}<img src="{{ posters[loop.index0] }}" alt="First frame of seed {{ g.seed }} on {{ g.suite_id }}, an episode that failed: {{ g.title | lower }}." width="240" height="180" loading="lazy" decoding="async">
+    {%- elif g.poster %}<img src="{{ g.poster }}" alt="First frame of seed {{ g.seed }} on {{ g.suite_id }}, an episode that failed: {{ g.title | lower }}." width="240" height="180" loading="lazy" decoding="async">
     {%- else %}<p class="no-video">{% if g.filmed %}The video files are not beside this report.{% else %}Not filmed. Grade with <code>--videos</code> to record failures.{% endif %}</p>{% endif %}
   </div>
   <figcaption>
@@ -271,12 +272,12 @@
 
 <section class="section" id="reproduce" aria-labelledby="reproduce-h">
 {{ section_head("reproduce") }}
-<div class="prose"><p>Every episode is fully determined by its seed, the suite and the policy, so these commands give the same episodes on the same platform. Policy paths are relative to the submission folder.</p></div>
+<div class="prose"><p>Every episode is fully determined by its seed, the suite and the policy, so these commands give the same episodes on the same platform. Run them from the folder the policies were graded from (the project or submission folder): the policy paths are relative to it.</p></div>
 <h3>Policies</h3>
 <div class="policies">
 {%- for p in v.policies %}
 <div class="policy-card">
-  <h3><svg class="swatch" viewBox="0 0 12 12" aria-hidden="true"><rect class="s{{ p.index % 8 }}" x="0.5" y="0.5" width="11" height="11" rx="2" stroke="currentColor" stroke-opacity="0.7"/></svg>{{ p.id }}</h3>
+  <h4><svg class="swatch" viewBox="0 0 12 12" aria-hidden="true"><rect class="s{{ p.index % 8 }}" x="0.5" y="0.5" width="11" height="11" rx="2" stroke="currentColor" stroke-opacity="0.7"/></svg>{{ p.id }}</h4>
   <dl class="spec">
     <div><dt>Kind</dt><dd>{{ p.kind }}</dd></div>
     <div><dt>Loaded from</dt><dd>{{ p.ref }}</dd></div>
