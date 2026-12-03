@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
+from benchtop_test_process import kill_group
 from benchtop_tiny_policies import save_holding_act
 
 from benchtop_grade.models import Results, SuiteResult
@@ -163,7 +164,13 @@ def _run_together(commands: dict[str, list[str]], cwd: Path) -> None:
     try:
         running = {
             name: subprocess.Popen(
-                command, stdout=logs[name], stderr=subprocess.STDOUT, env=_environ(cwd), cwd=cwd, text=True
+                command,
+                stdout=logs[name],
+                stderr=subprocess.STDOUT,
+                env=_environ(cwd),
+                cwd=cwd,
+                text=True,
+                start_new_session=True,
             )
             for name, command in commands.items()
         }
@@ -180,9 +187,7 @@ def _run_together(commands: dict[str, list[str]], cwd: Path) -> None:
             )
         finally:
             for process in running.values():
-                if process.poll() is None:
-                    process.kill()
-                    process.wait()
+                kill_group(process)  # and anything it started, so no worker outlives the test
     finally:
         for log in logs.values():
             log.close()

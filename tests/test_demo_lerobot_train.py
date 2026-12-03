@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pytest
+from benchtop_test_process import run_command
 
 from benchtop_core.compat import DatasetRecorder, open_dataset
 from benchtop_lab.demo.commands import train_command
@@ -68,9 +69,7 @@ def dataset(tmp_path_factory: pytest.TempPathFactory, rendering: None) -> Path:
     root = tmp_path_factory.mktemp("demo") / "reach-demo"
     argv = [sys.executable, "-m", "benchtop_lab", "demo", "reach", "--episodes", "2", "--out", str(root)]
     argv += ["--height", str(SIDE), "--width", str(SIDE)]
-    proc = subprocess.run(
-        argv, capture_output=True, text=True, env={**os.environ, **_GL, **OFFLINE}, check=False, timeout=600
-    )
+    proc = run_command(argv, env={**os.environ, **_GL, **OFFLINE}, timeout=600)
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
     assert "Saved 2 episodes" in proc.stdout
     assert "Svt[" not in proc.stderr  # the encoder's chatter is hidden
@@ -114,9 +113,7 @@ def test_lerobot_train_runs_act_for_ten_steps_on_the_cpu(dataset: Path, tmp_path
         "--trackio.enable=false",
         f"--output_dir={tmp_path / 'train'}",
     ]
-    proc = subprocess.run(
-        argv, capture_output=True, text=True, env={**os.environ, **OFFLINE}, check=False, timeout=1200
-    )
+    proc = run_command(argv, env={**os.environ, **OFFLINE}, timeout=1200)
     log = proc.stdout + proc.stderr
     assert proc.returncode == 0, log[-4000:]
     assert re.search(rf"\bstep:{STEPS}\b", log), log[-2000:]

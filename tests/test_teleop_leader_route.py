@@ -11,15 +11,19 @@
 from __future__ import annotations
 
 import os
-import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
+from benchtop_test_process import run_command
 
 from benchtop_core.compat import open_dataset
 from benchtop_lab.teleop.leader import LeaderRoute, record_command, teleoperate_command
 from benchtop_sim.envhub import export as export_task
+
+if TYPE_CHECKING:
+    import subprocess
 
 pytestmark = pytest.mark.slow
 
@@ -63,15 +67,7 @@ def run(command: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
         "HF_LEROBOT_HOME": str(cwd / "lerobot-home"),
         "PYTHONPATH": os.pathsep.join(filter(None, [str(PLUGINS), os.environ.get("PYTHONPATH")])),
     }
-    result = subprocess.run(
-        [str(BIN / command[0]), *command[1:]],
-        capture_output=True,
-        text=True,
-        env=env,
-        cwd=cwd,
-        check=False,
-        timeout=600,
-    )
+    result = run_command([str(BIN / command[0]), *command[1:]], cwd=cwd, env=env, timeout=600)
     assert result.returncode == 0, f"{command[0]} failed:\n{result.stdout[-3000:]}\n{result.stderr[-3000:]}"
     return result
 
