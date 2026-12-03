@@ -27,6 +27,7 @@ strict: false # the gate passes --strict explicitly; `mkdocs serve` stays forgiv
 # Provenance records for vendored assets live beside the files; they are not pages.
 exclude_docs: |
   /assets/**/*.md
+  /launch/
 
 theme:
   name: material
@@ -231,3 +232,5 @@ nav:
       - Decisions: DECISIONS.md
       - Progress: PROGRESS.md
       - Changelog: project/changelog.md
+      - Release notes:
+          - v0.1.0: project/releases/v0.1.0.md
