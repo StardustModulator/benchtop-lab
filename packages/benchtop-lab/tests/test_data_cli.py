@@ -317,3 +317,29 @@ def test_recorded_regions_without_an_area_are_explained(tmp_path: Path) -> None:
     assert "D11 has no area to judge coverage against" in out
     assert code == 0
     assert recorded_area(tmp_path) is None
+
+
+def test_a_region_that_places_only_some_objects_gives_no_area(tmp_path: Path) -> None:
+    # Regression (S36): obstacle_place's region is where the wall's centre goes; the cube and goal start
+    # either side of it, so using it as D11's area flagged every clean reference episode as out of bounds.
+    written = write_dataset(broken_dataset(n_episodes=10).dataset, tmp_path / "wall")
+    _demo_log(written.root, task="obstacle_place", region="in_distribution")
+    recorded = recorded_area(written.root)
+    assert recorded is not None
+    assert recorded.area is None
+    assert recorded.note == (
+        "the obstacle_place region places the wall, while the cube and the goal start outside it, "
+        "and D11 applies one area to every object"
+    )
+    code, out, _ = _run("check", str(written.root))
+    assert "D11 has no area to judge coverage against: the obstacle_place region places the wall" in out
+    assert code == 0
+
+
+@pytest.mark.parametrize("task", ["reach", "push", "pick_lift", "pick_place", "sort", "stack"])
+def test_tasks_whose_region_holds_every_object_keep_their_area(tmp_path: Path, task: str) -> None:
+    written = write_dataset(broken_dataset(n_episodes=10).dataset, tmp_path / task)
+    _demo_log(written.root, task=task, region="in_distribution")
+    recorded = recorded_area(written.root)
+    assert recorded is not None
+    assert recorded.area is not None, recorded.note
