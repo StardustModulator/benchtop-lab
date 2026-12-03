@@ -12,7 +12,7 @@ from typing import Final
 from benchtop_data.models import CheckOutcome, DoctorReport, Finding
 from benchtop_data.scoring import CheckStatus, Severity
 
-__all__ = ["points_lost", "render_markdown", "verdict"]
+__all__ = ["episode_list", "points_lost", "render_markdown", "verdict"]
 
 _STATUS: Final = {
     CheckStatus.PASSED: "✓ passed",
@@ -20,6 +20,8 @@ _STATUS: Final = {
     CheckStatus.FAILED: "✕ failed",
     CheckStatus.SKIPPED: "– skipped",
 }
+_SHORTEST_RUN: Final = 2
+"""Runs longer than this are shortened to `first–last`."""
 _SEVERITY: Final = {Severity.ERROR: "✕ error", Severity.WARNING: "▲ warning", Severity.INFO: "• info"}
 
 
@@ -60,7 +62,7 @@ def render_markdown(report: DoctorReport) -> str:
         "",
         f"**{_cell(verdict(report))}**",
         "",
-        "| | |",
+        "| Report | |",
         "| --- | --- |",
         f"| Dataset | `{_code(source or '')}` |",
         f"| Format | LeRobotDataset {_cell(data.codebase_version)}, robot `{_code(robot)}` |",
@@ -71,16 +73,10 @@ def render_markdown(report: DoctorReport) -> str:
     if report.score is not None and report.has_errors:
         lines += ["An error caps the score at 50: fix the errors before training on this dataset.", ""]
     lines += _checks(report)
+    for plot in report.plots:
+        caption = _cell(plot.title) if plot.check_id is None else f"{plot.check_id} · {_cell(plot.title)}"
+        lines += [f"![{_cell(plot.alt)}]({plot.path})", "", f"*{caption}*", ""]
     lines += _findings(report.findings)
-    if report.plots:
-        lines += ["## Figures", ""]
-        for plot in report.plots:
-            lines += [
-                f"![{_cell(plot.alt)}]({plot.path})",
-                "",
-                f"*{plot.check_id} · {_cell(plot.title)}*",
-                "",
-            ]
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -128,11 +124,31 @@ def _findings(findings: tuple[Finding, ...]) -> list[str]:
     return lines
 
 
+def episode_list(episodes: tuple[int, ...]) -> str:
+    """Episode indices with runs shortened, e.g. `(0, 1, 2, 3, 7, 9, 10)` → `0–3, 7, 9, 10`.
+
+    A habit found in every episode of a large dataset then takes a few characters, not thousands.
+    """
+    runs: list[list[int]] = []
+    for index in episodes:
+        if runs and index == runs[-1][-1] + 1:
+            runs[-1].append(index)
+        else:
+            runs.append([index])
+    parts = []
+    for run in runs:
+        if len(run) > _SHORTEST_RUN:
+            parts.append(f"{run[0]}\u2013{run[-1]}")
+        else:
+            parts.extend(str(k) for k in run)
+    return ", ".join(parts)
+
+
 def _episodes(episodes: tuple[int, ...]) -> str:
     if not episodes:
         return "the whole dataset"
-    shown = ", ".join(str(k) for k in episodes)
-    return f"episode {shown}" if len(episodes) == 1 else f"episodes {shown}"
+    shown = episode_list(episodes)
+    return f"episode {shown}" if len(episodes) == 1 else f"episodes {shown} ({len(episodes)})"
 
 
 def _count(n: int, word: str) -> str:

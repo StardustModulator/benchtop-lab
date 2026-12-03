@@ -153,13 +153,14 @@ class Plot(StrictModel):
     """A figure attached to the report.
 
     Attributes:
-        check_id: The check the figure illustrates.
+        check_id: The check the figure illustrates, or `null` for a figure of the whole report (e.g. the
+            points each check cost).
         title: Figure title.
         path: File path relative to the report.
         alt: Text alternative describing what the figure shows.
     """
 
-    check_id: str = Field(pattern=CHECK_ID.pattern)
+    check_id: str | None = Field(default=None, pattern=CHECK_ID.pattern)
     title: str = Field(min_length=1)
     path: str = Field(min_length=1)
     alt: str = Field(min_length=1)
@@ -221,7 +222,7 @@ class DoctorReport(VersionedModel):
             problems.append((("checks",), f"each check may appear once; got {ids}"))
         if ids != sorted(ids, key=check_number):
             problems.append((("checks",), f"checks must be in check order; got {ids}"))
-        if not {plot.check_id for plot in self.plots} <= set(ids):
+        if not {plot.check_id for plot in self.plots if plot.check_id is not None} <= set(ids):
             problems.append((("plots",), "every plot must illustrate a check in checks"))
         return problems
 

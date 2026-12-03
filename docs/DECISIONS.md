@@ -1381,20 +1381,26 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - **Exit statuses**: 0 passes, 1 fails the gate, 2 could not check (missing or unreadable dataset, bad
     option or settings file), matching `benchtop doctor` and `benchtop report`. The gate is `--fail-on error`
     by default (a dataset with an error is never "mostly fine", ADR-019), `warning` or `never`, plus an
-    optional `--min-score`. `--json` and `--markdown` print only the report on standard output (the summary
-    goes to standard error), so CI can pipe it; `--out DIR` saves `doctor-report.json` and
-    `doctor-report.md`. Thresholds come from `--config` (a `DoctorConfig` JSON file).
+    optional `--min-score`. `--json` and `--markdown` print only the report on standard output and the
+    verdict with the gate's reasons on standard error, so CI can pipe one and log the other; `--out DIR`
+    saves `doctor-report.json`, `doctor-report.md` and `doctor-points.svg`. Thresholds come from
+    `--config` (a `DoctorConfig` JSON file).
   - **Markdown** is a pure function of the report (`benchtop_data.markdown.render_markdown`): summary table,
     one row per check with the points of the 100 it cost, skipped checks with reasons, each finding with its
-    severity in words, episodes, evidence, fix and link. The report's `plots` are rendered when present; no
-    check attaches figures yet (PROGRESS ideas), so the score breakdown is the table.
-  - **Fixtures**: `benchtop_data.broken` builds a clean synthetic dataset (success labels and statistics
+    severity in words, episodes (runs shortened, `0–499`), evidence, fix and link, and the report's `plots`.
+    PLAN §8's "plots": `--out` draws `doctor-points.svg` (`benchtop_data.figures.points_figure`), a bar per
+    check of the points it cost, labelled with the number and the status in words, in the site's tokens
+    with a `prefers-color-scheme` dark variant, `<title>` and `<desc>`. It describes the whole report, so
+    `Plot.check_id` becomes optional (`null`), an additive change to `DoctorReport` v1 (old files still
+    load). Per-check figures (D11's grid, D3's lengths) are follow-ups.
+  - **Fixtures**: `benchtop_data.broken` (a package: `problems` holds the registry and planters) builds a clean synthetic dataset (success labels and statistics
     always; object positions, filmed frames or a calibration reference when a problem needs them) and plants
     eighteen named problems, one or more per check D1–D17, each into its own seeded episodes. The contract
     tested for every problem (and over eight more seeds and 30 random triples in the slow suite): only the
     intended check reports anything, at the intended severity, naming exactly the planted episodes (all of
     them for a habit, none for a dataset-wide problem). Combinations that would break that contract are
-    refused with the reason (two problems for one check; `renamed-joints` or `wrong-fps` with others; a
+    refused with the reason (`BrokenDatasetError`, a `ValueError` whose `kind` is `unknown`, `episodes` or
+    `combination`; two problems for one check; `renamed-joints` or `wrong-fps` with others; a
     habit with a problem that cuts or pads episodes; `mixed-strategies` with a camera problem). Problems are
     planted in a fixed order (what the arm did, then which frames were kept, then the metadata) so they
     compose.

@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M4 Grader and M5 Dataset doctor (parallel lanes; M0 Foundations, M1 Sim core, M2 Task suite and M3 Experts and demos complete) |
-| Next session | **S30 · Cross-check and v0.1.0** (S29 is in), **S35 · `benchtop data check`** (doctor lane; S33 is in) and **S36** (M6 can start: M3 is done), as the runner's dependency graph allows |
-| Sessions done | 33 / 70 (S01–S29, S31–S34; + 0 contingency used of ~7) |
-| Percent complete | 47.1% |
-| Estimated sessions remaining | 37 |
-| Estimated build time remaining | ~7 five-hour usage windows (37 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–19 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S33 merge (dataset doctor D10 and D11, PR #33), rebase-merged by `land-pr.sh` once CI is green; before it S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M4 Grader (S30 in its lane) and M6 Reference baselines (M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos and M5 Dataset doctor complete) |
+| Next session | **S30 · Cross-check and v0.1.0** (closes M4) and **S36 · Reference datasets** (M6; M3 and M5 are done), as the runner's dependency graph allows |
+| Sessions done | 34 / 70 (S01–S29, S31–S35; + 0 contingency used of ~7) |
+| Percent complete | 48.6% |
+| Estimated sessions remaining | 36 |
+| Estimated build time remaining | ~7 five-hour usage windows (36 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–19 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S35 merge (`benchtop data check` and broken-dataset fixtures, M5 done), rebase-merged by `land-pr.sh` once CI is green; before it S33's merge (dataset doctor D10 and D11, PR #33), rebase-merged by `land-pr.sh` once CI is green; before it S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M2 Task suite | S10–S16 | 7/7 | done |
 | M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 7/8 | in progress |
-| M5 Dataset doctor | S31–S35 | 4/5 | in progress |
+| M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 0/5 | not started |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
@@ -49,6 +49,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **More doctor figures (S35, ADR-041).** `benchtop data check --out` draws one figure, the points each check
+  cost; per-check figures would help too: D11's coverage grid, D3's length histogram, an episode × check
+  strip of flagged episodes (SVG, ui-excellence chart tokens).
+- **Copyable fix commands (S35 review).** Some fixes embed a command (D8's `lerobot-edit-dataset …`) that
+  wraps in a narrow terminal; a separate `Finding.command` field would let the CLI print it unwrapped.
+- **Video fixtures on disk (S35).** `write_dataset` stores no camera frames, so D13–D15 fixtures (and dropped
+  frames) are in-memory only; writing them needs LeRobot's video encoder in `compat` and a decode test.
 - **Seeded EnvHub reset for the leader route (S22).** LeRobot's sim robot resets without a seed; a `first_seed` option in the export's `make_env` would make leader recordings replayable and keep them in the `train` split (ADR-039 consequences).
 - **Shared CLI helpers (S22).** `benchtop teleop` imports `_fail`, `_cameras`, `_count`, `_same_command` and `_kept_after_interrupt` from `benchtop_lab.demo.commands`; move them to one helpers module.
 
@@ -236,6 +243,50 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S35 · `benchtop data check` and broken-dataset fixtures — DONE
+- Date (IST): 2026-12-03 19:12–(landing) (lane 2; in parallel with S30 in lane 1).
+- Branch / PR: `session/S35-data-check` → PR, rebase-merged by `land-pr.sh` once CI is green (ADR-008).
+- Done (every Task and Acceptance item met; M5 complete):
+  - **`benchtop data check DATASET`** (`benchtop_lab.data`): a folder or Hub id (`--revision`), a table of the
+    checks with the points of the 100 each cost (blocks under 60 columns, ASCII when the stream needs it),
+    skipped checks with reasons, findings with episodes, evidence, fix and link, and a verdict. `--out DIR`
+    saves `doctor-report.json` and `doctor-report.md`; `--json`/`--markdown` print only the report on stdout.
+    `--only/--skip`, `--annotations`, `--calibration-reference`, `--video`, `--config` (a `DoctorConfig` JSON).
+    **Exit statuses**: 0 passes, 1 fails the gate (`--fail-on error|warning|never`, default error, plus
+    `--min-score`), 2 could not check. For a `benchtop demo`/`teleop` recording in a task's `in_distribution`
+    region, D11's area is that sector (from `meta/benchtop/recording.json`; S33's note), unless given.
+  - **Markdown report** `benchtop_data.markdown` (`render_markdown`, `points_lost`, `verdict`, `episode_list`):
+    pure function of the report; statuses in words and glyphs; episode runs shortened. **Figure**
+    `benchtop_data.figures.points_figure` → `doctor-points.svg` with `--out` (PLAN §8's plots);
+    `Plot.check_id` is now optional (whole-report figures; additive, schema regenerated).
+  - **Broken datasets** `benchtop_data.broken` (package; `problems` module): `broken_dataset(*names,
+    n_episodes=20, seed=0, needs=())` raises `BrokenDatasetError(kind, needed)` and returns
+    `BrokenDataset(dataset, planted, config, seed)`; 18 `PROBLEMS`, one or more per check D1–D17 (incl. P7's
+    cases: recalibrated wrist, wrong fps metadata, stale stats, lagging actions, idle start, flipped gripper,
+    mixed strategies, moved camera). Each is found by exactly its check, at its severity, naming exactly the
+    planted episodes; combinations go into separate episodes, and those that would break that are refused
+    with the reason. `benchtop_data.writer.write_dataset(dataset, root, *, repo_id=None, config=None)` →
+    `WrittenDataset` writes through `compat.DatasetRecorder` (LeRobot's writer), then fps and statistics;
+    annotations (D11 area) and calibration reference (D17) go to `meta/benchtop/`. `benchtop data broken
+    PROBLEM… --out DIR [--episodes N --seed S]` and `--list`.
+  - Docs: dataset-doctor page (command line, CI, broken datasets; a doctested example), API page, ADR-041.
+- Dependencies: none added.
+- Acceptance: CLI tests through Typer's runner on datasets written to disk (exit statuses 0/1/2, gate options,
+  JSON/Markdown purity, `--out`, `--only/--skip`, `--config`, narrow/NO_COLOR output, refusals, the recorded
+  area). Every fixture: only its check fires, at its severity, on exactly its episodes (default: seed 1; slow:
+  seeds 2–9 for all 18, and 30 random triples).
+- Tests: GATE_NUMBERS
+- Review: REVIEW_SUMMARY
+- M5 review: M5_SUMMARY
+- Next: S36 · Reference datasets (M6), and S30 in lane 1.
+- Blockers: none.
+- Notes for next session:
+  - P2/P7 (S43–S44, S55–S56): build on `broken_dataset` + `write_dataset`; `benchtop data broken` prints the
+    exact `check` command. Camera problems and dropped frames are in-memory only (no video writer).
+  - S36: check the reference datasets with `benchtop data check --min-score 90` (P2's bar); D11 picks up the
+    task's region from the recording log automatically.
+- Usage: stopped early due to usage limit? no
 
 ### S33 · D10 strategy consistency and D11 coverage — DONE
 - Date (IST): 2026-12-02 06:23–12:20 (lane 3; in parallel with S16, S19 and S25), landed 2026-12-03 13:00–landing

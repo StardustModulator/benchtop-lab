@@ -5,14 +5,18 @@
 import json
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
+from xml.etree import ElementTree
 
+import numpy as np
 import pytest
 
 from benchtop_core.errors import BenchtopError
 from benchtop_data import DoctorReport, diagnose
-from benchtop_data.broken import broken_dataset
-from benchtop_data.markdown import points_lost, render_markdown, verdict
+from benchtop_data.broken import PROBLEMS, broken_dataset
+from benchtop_data.figures import points_figure
+from benchtop_data.markdown import episode_list, points_lost, render_markdown, verdict
 from benchtop_data.models import Plot
 from benchtop_data.writer import WrittenDataset, write_dataset
 
@@ -155,8 +159,11 @@ def test_points_lost_add_up_to_the_score(warned_report: DoctorReport) -> None:
 
 def test_table_cells_cannot_be_broken_by_pipes_and_figures_are_shown(warned_report: DoctorReport) -> None:
     plot = Plot(check_id="D4", title="Idle | time", path="figures/d4.svg", alt="Seconds idle per episode")
-    report = warned_report.model_copy(update={"generator": "doctor | test", "plots": (plot,)})
+    overall = Plot(title="Points lost per check", path="doctor-points.svg", alt="Bar chart")
+    report = warned_report.model_copy(update={"generator": "doctor | test", "plots": (plot, overall)})
     text = render_markdown(report)
+    assert "![Bar chart](doctor-points.svg)\n\n*Points lost per check*" in text
+    assert text.index("doctor-points.svg") < text.index("## Findings")
     assert "| Checked by | doctor \\| test |" in text
     assert "![Seconds idle per episode](figures/d4.svg)" in text
     assert "*D4 · Idle \\| time*" in text
@@ -167,3 +174,64 @@ def test_no_score_without_checks() -> None:
     assert report.score is None
     assert verdict(report) == "No check ran, so there is no score."
     assert "caps" not in render_markdown(report)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", [name for name, problem in PROBLEMS.items() if problem.writable])
+def test_every_writable_problem_reads_back_exactly(name: str, tmp_path: Path) -> None:
+    built = broken_dataset(name, n_episodes=EPISODES, seed=1)
+    report = _check(write_dataset(built.dataset, tmp_path / name, config=built.config))
+    (plant,) = built.planted
+    found = {(f.check_id, f.severity, f.episodes) for f in report.findings if f.severity.value != "info"}
+    assert {f.check_id for f in report.findings} == {plant.problem.check_id}
+    assert {(c, s) for c, s, _ in found} == {(plant.problem.check_id, plant.problem.severity)}
+    assert {e for _, _, e in found} == {plant.episodes}
+
+
+@pytest.mark.parametrize(
+    ("steps", "message"),
+    [(0.0, "timestamps that do not advance"), (3.0, "timestamps that do not advance")],
+)
+def test_timestamps_without_a_frame_rate_are_refused(tmp_path: Path, steps: float, message: str) -> None:
+    dataset = broken_dataset(n_episodes=10).dataset
+    episodes = tuple(
+        replace(e, timestamp=np.arange(e.length, dtype=np.float64) * steps) for e in dataset.episodes
+    )
+    with pytest.raises(BenchtopError, match=message):
+        write_dataset(replace(dataset, episodes=episodes), tmp_path / "stuck")
+    assert not (tmp_path / "stuck").exists()
+
+
+def test_episode_lists_shorten_runs() -> None:
+    assert episode_list((0, 1, 2, 3, 7, 9, 10)) == "0–3, 7, 9, 10"
+    assert episode_list(tuple(range(500))) == "0–499"
+    assert episode_list(()) == ""
+    assert episode_list((4,)) == "4"
+
+
+def test_the_points_figure_is_an_accessible_svg(warned_report: DoctorReport) -> None:
+    svg = points_figure(warned_report)
+    assert svg is not None
+    root = ElementTree.fromstring(svg)  # noqa: S314  (our own output, not untrusted data)
+    ns = "{http://www.w3.org/2000/svg}"
+    assert root.get("role") == "img"
+    title = root.find(f"{ns}title")
+    assert title is not None
+    assert title.text == f"Points lost per check (score {warned_report.score}/100)"
+    desc = root.find(f"{ns}desc")
+    assert desc is not None
+    ran = [c for c in warned_report.checks if c.status.value != "skipped"]
+    assert desc.text is not None
+    assert all(f"{c.check_id} {c.title}:" in desc.text for c in ran)
+    bars = root.findall(f"{ns}rect")
+    assert len(bars) == sum(c.status.value == "warned" for c in ran)
+    assert {b.get("class") for b in bars} == {"warned"}
+    assert "prefers-color-scheme: dark" in svg
+    texts = "".join(t.text or "" for t in root.iter(f"{ns}text"))
+    assert "· warned" in texts  # status in words beside each bar, not colour alone
+    assert "Skipped, left out of the score: D11, D13, D14, D15." in texts
+
+
+def test_no_figure_without_a_score() -> None:
+    report = diagnose(broken_dataset(n_episodes=10).dataset, only=["D13"])
+    assert points_figure(report) is None

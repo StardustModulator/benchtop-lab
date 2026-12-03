@@ -114,7 +114,8 @@ def write_dataset(
             recorder.save_episode({"episode_index": episode.index})
         recorder.close(complete=True)
     if not np.isclose(dataset.fps, rate):
-        _patch_json(folder / "meta" / "info.json", lambda info: info | {"fps": dataset.fps})
+        fps = int(dataset.fps) if float(dataset.fps).is_integer() else dataset.fps  # LeRobot stores an int
+        _patch_json(folder / "meta" / "info.json", lambda info: info | {"fps": fps})
     if dataset.stats is not None:
         _patch_json(folder / "meta" / "stats.json", lambda stats: _merged_stats(stats, dataset))
     return WrittenDataset(
@@ -130,7 +131,14 @@ def _frame_rate(dataset: DoctorDataset) -> int:
     steps = np.concatenate([np.diff(t) for t in stamps if len(t) > 1] or [np.zeros(0)])
     if not len(steps):
         return round(dataset.fps)
-    rate = round(1.0 / float(np.median(steps)))
+    step = float(np.median(steps))
+    rate = round(1.0 / step) if step > 0 else 0
+    if rate < 1:
+        raise BenchtopError(
+            f"The dataset {dataset.source} has timestamps that do not advance (median step {step:.3g} s).",
+            cause="a frame rate needs timestamps that increase from frame to frame, at most 1 s apart.",
+            fix="give every episode increasing timestamps (frame k at k / fps), then write it again.",
+        )
     if not np.allclose(steps, 1.0 / rate, atol=_STEP_TOLERANCE):
         raise BenchtopError(
             f"The dataset {dataset.source} has unevenly spaced timestamps.",

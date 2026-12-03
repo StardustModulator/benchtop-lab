@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 
 from benchtop_data import DoctorReport, Severity, diagnose
-from benchtop_data.broken import PROBLEMS, WORKSPACE, BrokenDataset, Need, broken_dataset
+from benchtop_data.broken import PROBLEMS, WORKSPACE, BrokenDataset, BrokenDatasetError, Need, broken_dataset
 from benchtop_data.dataset import ACTION, STATE
 
 VIDEO_EPISODES = 10
@@ -57,7 +57,14 @@ def test_the_clean_dataset_has_no_findings(needs: tuple[Need, ...]) -> None:
     assert all(expected[need] in ran for need in needs)
 
 
-@pytest.mark.parametrize("name", list(PROBLEMS))
+# Filming takes seconds: one camera problem runs by default, the others in the slow suite.
+FAST = [
+    pytest.param(name, marks=pytest.mark.slow) if name in {"camera-moved", "frozen-frames"} else name
+    for name in PROBLEMS
+]
+
+
+@pytest.mark.parametrize("name", FAST)
 def test_each_problem_is_found_by_exactly_its_check(name: str) -> None:
     broken = broken_dataset(name, n_episodes=_episodes(name), seed=1)
     report = _report(broken)
@@ -142,15 +149,19 @@ def test_object_positions_come_with_their_area() -> None:
     ],
 )
 def test_impossible_combinations_are_refused(names: tuple[str, ...], message: str) -> None:
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(BrokenDatasetError, match=message) as raised:
         broken_dataset(*names)
+    assert raised.value.kind == ("unknown" if names[0] == "no-such-problem" else "combination")
 
 
 def test_too_few_episodes_are_refused() -> None:
-    with pytest.raises(ValueError, match="9 episodes are too few: use at least 10"):
+    with pytest.raises(BrokenDatasetError, match="9 episodes are too few: use at least 10") as raised:
         broken_dataset(n_episodes=9)
-    with pytest.raises(ValueError, match="use at least 16"):
+    assert (raised.value.kind, raised.value.needed) == ("episodes", 10)
+    with pytest.raises(BrokenDatasetError, match="use at least 16") as raised:
         broken_dataset("idle-start", "mixed-strategies", n_episodes=15)
+    assert raised.value.needed == 16
+    assert isinstance(raised.value, ValueError)
 
 
 @pytest.mark.slow
