@@ -1,0 +1,169 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""`write_dataset` (fixtures on disk, read back by the doctor) and `render_markdown` (doctor-report.md)."""
+
+import json
+import re
+from collections.abc import Iterator
+from pathlib import Path
+
+import pytest
+
+from benchtop_core.errors import BenchtopError
+from benchtop_data import DoctorReport, diagnose
+from benchtop_data.broken import broken_dataset
+from benchtop_data.markdown import points_lost, render_markdown, verdict
+from benchtop_data.models import Plot
+from benchtop_data.writer import WrittenDataset, write_dataset
+
+EPISODES = 12
+
+
+@pytest.fixture(scope="module", autouse=True)
+def offline() -> Iterator[None]:
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("HF_HUB_OFFLINE", "1")
+        yield
+
+
+def _check(written: WrittenDataset) -> DoctorReport:
+    return diagnose(
+        written.root, annotations=written.annotations, calibration_reference=written.calibration_reference
+    )
+
+
+def test_a_clean_dataset_reads_back_clean(tmp_path: Path) -> None:
+    built = broken_dataset(n_episodes=EPISODES)
+    written = write_dataset(built.dataset, tmp_path / "clean")
+    report = _check(written)
+    assert report.findings == ()
+    assert report.score == 100
+    assert report.dataset.n_episodes == EPISODES
+    assert report.dataset.n_frames == built.dataset.n_frames
+    assert written.annotations is None
+    assert written.calibration_reference is None
+    assert written.check_command() == f"benchtop data check {tmp_path / 'clean'}"
+    log = json.loads((tmp_path / "clean" / "meta" / "benchtop" / "recording.json").read_text())
+    assert log["config"] == {"kind": "benchtop-data-fixture", "source": "synthetic://so101-pick?seed=0"}
+
+
+def test_planted_problems_survive_the_round_trip(tmp_path: Path) -> None:
+    built = broken_dataset(
+        "gripper-chatter", "stale-stats", "same-place", "recalibrated-arm", n_episodes=EPISODES
+    )
+    written = write_dataset(built.dataset, tmp_path / "bad", config=built.config)
+    assert written.annotations == tmp_path / "bad" / "meta" / "benchtop" / "annotations.json"
+    assert written.calibration_reference is not None
+    command = written.check_command()
+    assert "--annotations" in command
+    assert "--calibration-reference" in command
+    report = _check(written)
+    found = {(f.check_id, f.severity.value, f.episodes) for f in report.findings}
+    assert found == {(p.problem.check_id, p.problem.severity.value, p.episodes) for p in built.planted}
+
+
+def test_a_wrong_frame_rate_is_written_to_the_metadata(tmp_path: Path) -> None:
+    built = broken_dataset("wrong-fps", n_episodes=EPISODES)
+    written = write_dataset(built.dataset, tmp_path / "fps")
+    info = json.loads((written.root / "meta" / "info.json").read_text())
+    assert info["fps"] == 15
+    report = _check(written)
+    assert {f.check_id for f in report.findings} == {"D2"}
+    assert report.has_errors
+
+
+def test_cameras_and_dropped_frames_are_refused(tmp_path: Path) -> None:
+    with pytest.raises(BenchtopError, match="has camera features"):
+        write_dataset(broken_dataset("frozen-frames", n_episodes=10).dataset, tmp_path / "video")
+    with pytest.raises(BenchtopError, match="unevenly spaced timestamps"):
+        write_dataset(broken_dataset("dropped-frames").dataset, tmp_path / "gaps")
+    assert not (tmp_path / "video").exists()
+    assert not (tmp_path / "gaps").exists()
+
+
+def test_an_existing_folder_is_never_overwritten(tmp_path: Path) -> None:
+    (tmp_path / "taken").mkdir()
+    (tmp_path / "taken" / "notes.txt").write_text("mine")
+    with pytest.raises(BenchtopError, match="already exists and is not empty"):
+        write_dataset(broken_dataset().dataset, tmp_path / "taken")
+    assert (tmp_path / "taken" / "notes.txt").read_text() == "mine"
+
+
+# ------------------------------------------------------------------------------------------- Markdown
+
+
+@pytest.fixture(scope="module")
+def mixed_report() -> DoctorReport:
+    built = broken_dataset("renamed-joints", n_episodes=10)
+    return diagnose(built.dataset)
+
+
+@pytest.fixture(scope="module")
+def warned_report() -> DoctorReport:
+    built = broken_dataset("idle-start", "failed-episodes", n_episodes=10, seed=2)
+    return diagnose(built.dataset)
+
+
+def test_markdown_has_the_summary_the_checks_and_the_findings(warned_report: DoctorReport) -> None:
+    text = render_markdown(warned_report)
+    assert text.startswith("# Dataset doctor report\n")
+    assert text.endswith("\n")
+    assert f"**{verdict(warned_report)}**" in text
+    assert "| Dataset | `synthetic://so101-pick?seed=2&broken=idle-start,failed-episodes` |" in text
+    assert "| Checked by | benchtop-data " in text
+    for check in warned_report.checks:
+        assert re.search(rf"^\| {check.check_id} \| {re.escape(check.title)} \| ", text, re.MULTILINE)
+    for finding in warned_report.findings:
+        assert f"### {finding.check_id} · {finding.title}" in text
+        assert finding.detail in text
+        assert f"**Fix.** {finding.fix}" in text
+        assert f"[About {finding.check_id}]({finding.docs_url})" in text
+    assert "Skipped checks are left out of the score:" in text
+    assert "- **D13** The dataset has no cameras" in text
+
+
+def test_statuses_and_severities_are_words_not_only_glyphs(warned_report: DoctorReport) -> None:
+    text = render_markdown(warned_report)
+    assert "| ✓ passed |" in text
+    assert "| ▲ warned |" in text
+    assert "| – skipped |" in text
+    assert "**▲ warning** · episodes " in text
+
+
+def test_an_error_explains_the_cap(mixed_report: DoctorReport) -> None:
+    text = render_markdown(mixed_report)
+    assert mixed_report.score == 50
+    assert "An error caps the score at 50" in text
+    assert "| ✕ failed |" in text
+    assert "**✕ error** · the whole dataset" in text
+
+
+def test_a_clean_report_says_so() -> None:
+    report = diagnose(broken_dataset(n_episodes=10).dataset)
+    text = render_markdown(report)
+    assert "None: every check that ran passed." in text
+    assert "An error caps" not in text
+    assert verdict(report) == "Score 100/100: 0 errors, 0 warnings, 0 info."
+
+
+def test_points_lost_add_up_to_the_score(warned_report: DoctorReport) -> None:
+    lost = points_lost(warned_report)
+    assert set(lost) == {c.check_id for c in warned_report.checks}
+    assert warned_report.score == int(100 - sum(lost.values()))
+    assert all(lost[c.check_id] == 0 for c in warned_report.checks if c.status.value == "skipped")
+
+
+def test_table_cells_cannot_be_broken_by_pipes_and_figures_are_shown(warned_report: DoctorReport) -> None:
+    plot = Plot(check_id="D4", title="Idle | time", path="figures/d4.svg", alt="Seconds idle per episode")
+    report = warned_report.model_copy(update={"generator": "doctor | test", "plots": (plot,)})
+    text = render_markdown(report)
+    assert "| Checked by | doctor \\| test |" in text
+    assert "![Seconds idle per episode](figures/d4.svg)" in text
+    assert "*D4 · Idle \\| time*" in text
+
+
+def test_no_score_without_checks() -> None:
+    report = diagnose(broken_dataset(n_episodes=10).dataset, only=["D13"])
+    assert report.score is None
+    assert verdict(report) == "No check ran, so there is no score."
+    assert "caps" not in render_markdown(report)

@@ -140,9 +140,9 @@ def print_report(
             f"LeRobotDataset {data.codebase_version}",
         )
     )
-    console.print(Text(look.text(size), style="muted"), soft_wrap=True)
+    console.print(Text(look.text(size), style="muted"))
     for note in notes or ():
-        console.print(Text(look.text(note), style="muted"), soft_wrap=True)
+        console.print(Text(look.text(note), style="muted"))
     console.print()
     lost = points_lost(report)
     if console.width < NARROW_COLUMNS:
@@ -240,7 +240,7 @@ def _verdict(report: DoctorReport, console: Console, look: _Look, gate: Gate) ->
         )
     else:
         line = Text(f"{look.glyph('passed')} {sentence} Passes {gate.describe()}.", style="success")
-    console.print(line, soft_wrap=True)
+    console.print(line)
 
 
 def _plural(count: int, word: str) -> str:
