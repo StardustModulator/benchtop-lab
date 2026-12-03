@@ -488,7 +488,7 @@ _ALONE: Final[Mapping[str, str]] = MappingProxyType(
 """Problems that cannot be combined with others, and why."""
 
 _RESHAPING: Final = ("abandoned-episode", "idle-start")
-"""Problems that change an episode's frames so much that a habit check (D5, D6, D17) may not judge it."""
+"""Problems that cut or pad an episode, so a check of a habit (D5, D6, D17) may not judge it there."""
 
 _STAGES: Final = (
     # what the arm did, then which frames were kept, then what the metadata says
@@ -547,13 +547,9 @@ def broken_dataset(
         positions = tuple(sorted(int(k) for k in pick.choice(pool, size=problem.episodes, replace=False)))
         pool = [k for k in pool if k not in positions]
         chosen[problem.name] = positions
-    reshaped = {k for name in _RESHAPING if name in chosen for k in chosen[name]}
     for problem in problems:
         positions = chosen[problem.name]
-        named = positions
-        if problem.names_every_episode:
-            # a habit is reported in every episode, except those another problem cut short or padded
-            named = tuple(k for k in range(n_episodes) if k not in reshaped)
+        named = tuple(range(n_episodes)) if problem.names_every_episode else positions
         planted.append(Planted(problem, tuple(dataset.episodes[k].index for k in named)))
     for problem in sorted(problems, key=lambda p: _STAGES.index(p.name)):
         if not problem.video:
@@ -566,10 +562,11 @@ def broken_dataset(
                 problem.plant(draft, chosen[problem.name])
         tracks = {k: {FRONT: measure_frames(frames)} for k, frames in enumerate(draft.frames)}
         draft.dataset = attach_tracks(draft.dataset, tracks)
+    label = f"synthetic://so101-pick?seed={seed}" + (f"&broken={','.join(names)}" if names else "")
     final = replace(
         draft.dataset,
-        source=f"synthetic://so101-pick?seed={seed}" + (f"&broken={','.join(names)}" if names else ""),
-        path=None if draft.dataset.path is None else f"synthetic://so101-pick?seed={seed}",
+        source=label,
+        path=label,
         declared_frames=sum(episode.length for episode in draft.dataset.episodes),
         calibration_reference=reference,
     )
@@ -594,6 +591,13 @@ def _validated(names: Sequence[str], n_episodes: int) -> list[Problem]:
     alone = next((name for name in names if name in _ALONE), None)
     if alone is not None and len(names) > 1:
         raise ValueError(f"{alone} {_ALONE[alone]}; plant it on its own")
+    habit = next((p.name for p in problems if p.names_every_episode), None)
+    reshaping = next((name for name in names if name in _RESHAPING), None)
+    if habit is not None and reshaping is not None:
+        raise ValueError(
+            f"{habit} is reported in every episode, but {reshaping} leaves some too short or too still to "
+            "judge; plant them separately"
+        )
     if "mixed-strategies" in names and any(p.video for p in problems):
         raise ValueError(
             "mixed-strategies cannot be combined with camera problems: filmed datasets sweep the arm, which "
