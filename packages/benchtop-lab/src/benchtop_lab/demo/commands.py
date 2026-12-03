@@ -64,8 +64,13 @@ class RecordedDataset(Protocol):
         ...
 
 
-def train_command(result: RecordedDataset) -> str:
-    """A `lerobot-train` command line (ACT on the CPU) for a recorded dataset."""
+def train_command(result: RecordedDataset, *, name: str | None = None) -> str:
+    """A `lerobot-train` command line (ACT on the CPU) for a recorded dataset.
+
+    Args:
+        result: The dataset.
+        name: Names the output folder `outputs/train/<name>-act`; default: the dataset folder's name.
+    """
     return shlex.join(
         [
             "lerobot-train",
@@ -74,7 +79,7 @@ def train_command(result: RecordedDataset) -> str:
             _HUB_FLAG,
             f"--dataset.repo_id={result.repo_id}",
             f"--dataset.root={result.root}",
-            f"--output_dir=outputs/train/{Path(result.root).name}-act",
+            f"--output_dir=outputs/train/{name or Path(result.root).name}-act",
         ]
     )
 

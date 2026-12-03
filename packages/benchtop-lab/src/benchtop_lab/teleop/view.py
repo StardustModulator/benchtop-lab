@@ -95,14 +95,14 @@ def key_table(console: Console) -> Table:
 
 def live_panel(view: TeleopView, settings: TeleopSettings, console: Console) -> RenderableType:
     """The block redrawn after every step: phase, episode, gripper pose, step size, last message, keys."""
-    episode = min(view.result.saved + 1, settings.episodes)
+    episode = min(view.saved + 1, settings.episodes)
     bullet = glyph(console, "info", "*")
     if view.phase == "recording":
         elapsed = f"{view.step / 30:.1f} s of {view.limit / 30:g} s"
         phase = (
             f"[error]{bullet} RECORDING[/error]  episode {episode} of {settings.episodes} · seed {view.seed}"
         )
-        phase += f" · {elapsed} · stage {escape(view.stage)}"
+        phase += f" · {elapsed}" + (f" · stage {escape(view.stage)}" if view.stage else "")
     else:
         phase = (
             f"[accent]{bullet} READY[/accent]  episode {episode} of {settings.episodes} · seed {view.seed}"
