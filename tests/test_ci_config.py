@@ -53,6 +53,91 @@ def ids(paths: list[Path]) -> list[str]:
     return [str(p.relative_to(ROOT)) for p in paths]
 
 
+def parse_shard(args: str) -> tuple[list[str], list[str]]:
+    """Split a slow shard's SLOW_ARGS into (selected paths, `--ignore=` paths)."""
+    selected: list[str] = []
+    ignored: list[str] = []
+    for arg in args.split():
+        if arg.startswith("--ignore="):
+            ignored.append(arg.removeprefix("--ignore="))
+        elif arg.startswith("-"):
+            raise ValueError(f"only paths and --ignore= belong in SLOW_ARGS, not {arg}")
+        else:
+            selected.append(arg)
+    return selected, ignored
+
+
+def shard_problems(shards: dict[str, str], files: list[str]) -> list[str]:
+    """Why the slow shards do not select every test file exactly once (empty when they do).
+    A shard selects a file when the file lies under one of its paths and under none of its own ignores,
+    which is what pytest does with `<paths> --ignore=<path>`.
+    what pytest does with `<paths> --ignore=<path>`.
+    """
+    problems: list[str] = []
+    parsed = {name: parse_shard(args) for name, args in shards.items()}
+    for name, (selected, ignored) in parsed.items():
+        for path in ignored:
+            if not any(Path(path).is_relative_to(root) and path != root for root in selected):
+                problems.append(f"{name}: --ignore={path} is not inside a path this shard selects")
+    for file in files:
+        owners = [
+            name
+            for name, (selected, ignored) in parsed.items()
+            if any(Path(file).is_relative_to(path) for path in selected)
+            and not any(Path(file).is_relative_to(path) for path in ignored)
+        ]
+        if len(owners) != 1:
+            problems.append(f"{file} runs in {len(owners)} shards: {owners}")
+    return problems
+
+
+FILES = ["packages/a/tests/test_x.py", "packages/b/tests/test_y.py", "tests/test_z.py"]
+
+
+@pytest.mark.parametrize(
+    ("shards", "problem"),
+    [
+        ({"a": "packages/a", "rest": "packages --ignore=packages/a", "t": "tests"}, None),
+        (
+            {
+                "a": "packages/a/tests/test_x.py",
+                "rest": "packages --ignore=packages/a/tests/test_x.py",
+                "t": "tests",
+            },
+            None,
+        ),
+        ({"p": "packages", "t": "tests/test_z.py packages/a"}, "packages/a/tests/test_x.py runs in 2"),
+        ({"p": "packages"}, "tests/test_z.py runs in 0"),
+        # An ignore in the wrong shard does nothing, so the file runs twice.
+        (
+            {"p": "packages --ignore=tests/test_z.py", "t": "tests", "z": "tests/test_z.py"},
+            "not inside a path",
+        ),
+        # Overlapping ignores balance the path count, but the file runs both in `a` and in its own shard.
+        (
+            {
+                "p": "packages --ignore=packages/a --ignore=packages/a/tests/test_x.py",
+                "a": "packages/a",
+                "x": "packages/a/tests/test_x.py",
+                "t": "tests",
+            },
+            "packages/a/tests/test_x.py runs in 2",
+        ),
+    ],
+)
+def test_shard_problems_finds_dropped_and_repeated_files(shards: dict[str, str], problem: str | None) -> None:
+    problems = shard_problems(shards, FILES)
+    if problem is None:
+        assert problems == []
+    else:
+        assert any(problem in p for p in problems), problems
+
+
+def test_shard_arguments_reject_other_options() -> None:
+    with pytest.raises(ValueError, match="--maxfail"):
+        parse_shard("tests --maxfail=1")
+
+
 def test_the_expected_workflows_exist() -> None:
     assert {p.name for p in WORKFLOWS} >= {"ci.yml", "docs.yml", "nightly.yml"}
     assert ACTIONS, "the shared setup action is missing"
@@ -241,26 +326,22 @@ class TestCiWorkflow:
         assert job["strategy"]["fail-fast"] is False, "one slow shard failing must not cancel the others"
         assert job["env"]["SLOW_ARGS"] == "${{ matrix.shard.args }}"
         assert "${{ matrix.shard.name }}" in job["name"], "each shard needs its own check name"
-        shards = job["strategy"]["matrix"]["shard"]
-        assert len({shard["name"] for shard in shards}) == len(shards)
-        selected: list[str] = []
-        ignored: list[str] = []
-        for shard in shards:
-            for arg in str(shard["args"]).split():
-                if arg.startswith("--ignore="):
-                    ignored.append(arg.removeprefix("--ignore="))
-                else:
-                    assert not arg.startswith("-"), f"shard {shard['name']}: only paths and --ignore= go here"
-                    selected.append(arg)
-        for path in selected + ignored:
-            assert (ROOT / path).exists(), f"slow shard path {path} does not exist"
+        assert job["steps"][-1]["run"] == "make test-slow", "SLOW_ARGS is read by `make test-slow`"
+        shards = {str(shard["name"]): str(shard["args"]) for shard in job["strategy"]["matrix"]["shard"]}
+        assert len(shards) == len(job["strategy"]["matrix"]["shard"]), "shard names must be unique"
+        for args in shards.values():
+            for path in parse_shard(args)[0] + parse_shard(args)[1]:
+                assert (ROOT / path).exists(), f"slow shard path {path} does not exist"
         with (ROOT / "pyproject.toml").open("rb") as stream:
             testpaths = tomllib.load(stream)["tool"]["pytest"]["ini_options"]["testpaths"]
-        for path in ignored:
-            assert any(Path(path).is_relative_to(root) for root in testpaths), f"{path} is outside testpaths"
-        # Every testpath is selected once, and every directory a shard carves out is selected by another one:
-        # a missing path would silently drop slow tests, a duplicate would run them twice.
-        assert sorted(selected) == sorted([*testpaths, *ignored])
+        files = sorted(
+            str(path.relative_to(ROOT))
+            for root in testpaths
+            for path in (ROOT / root).rglob("test_*.py")
+            if not any(part.startswith(".") or part == "__pycache__" for part in path.parts)
+        )
+        assert len(files) > 100
+        assert shard_problems(shards, files) == []
 
     def test_slow_target_passes_the_shard_arguments_to_pytest(self) -> None:
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
@@ -268,6 +349,9 @@ class TestCiWorkflow:
         assert recipe is not None
         assert '-m "slow"' in recipe.group(1)
         assert "$(SLOW_ARGS)" in recipe.group(1)
+        # pytest exits 5 when it selects nothing: a shard whose tests lost their marker must fail, not pass.
+        assert "$$?" not in recipe.group(1)
+        assert "||" not in recipe.group(1)
 
     def test_gitleaks_scans_the_full_history_with_a_verified_binary(self, ci: dict[Any, Any]) -> None:
         job = ci["jobs"]["gitleaks"]
