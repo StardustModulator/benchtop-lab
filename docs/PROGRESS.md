@@ -223,9 +223,14 @@ Template for each entry (newest first):
 -->
 
 ### S20 · `obstacle_place` expert and expert analysis tool — PARTIAL
-- Date (IST): 2026-12-02 20:11–2026-12-03 00:20 (lane 3; in parallel with S26 and S27).
-- Branch / PR: `session/S20-obstacle-expert` (pushed; no PR yet). Stopped by the runner's wall-clock cap
-  after the full gate, before review and landing.
+- Date (IST): 2026-12-02 20:11–2026-12-03 00:20 (lane 3; in parallel with S26 and S27); resumed
+  2026-12-03 04:10–08:25 (lane 1).
+- Branch / PR: no PR yet. The rebased head is on `wip/S20-obstacle-expert-rebased`: a normal push cannot
+  replace the pre-rebase `session/S20-obstacle-expert` (`01e88d6`, review fixes included), and `land-pr.sh`
+  force-with-leases the session branch, so check out the wip branch as `session/S20-obstacle-expert` and land
+  from it. Second run: review done and every finding fixed, full gate green, then S26 and S27 landed; rebased
+  onto them (`e06991e`), ADR renumbered to 036, and the wall-clock cap left no time for the post-rebase
+  slow/render runs and CI.
 - Done (all Tasks and Acceptance met in code, measured):
   - `benchtop_sim.experts.ObstaclePlaceExpert` (`experts/obstacle.py`): a `CarryExpert` with two waypoints
     around the wall (phases `approach, descend, close, lift, around, carry, lower, release, retreat, hold`),
@@ -241,16 +246,32 @@ Template for each entry (newest first):
     (`benchtop-expert-report/1`), `--videos DIR` (failed seeds + one success per route, front|wrist MP4,
     `report.json`, replay checked against the run). `present._ASCII` gained em dash and superscript three.
   - Docs: ADR-036, ARCHITECTURE experts bullet, API pages (`benchtop_sim` experts, `benchtop_lab` expert
-    report), guide section "Check the expert first" with a real 200-seed run.
+    report), guide section "Check the expert first" with a real 200-seed run (re-run after the fixes: 55 s,
+    identical numbers).
+  - Review (`reviewer`, one pass, CHANGES REQUIRED; all fixed in `fix(lab,sim): address the S20 review`):
+    below 72 columns the Metrics table cropped numbers (now one block per metric, labelled values that wrap
+    whole); a narrow run without failures printed a bare heading (now `✓ No failed seeds.`); `--videos` write
+    errors and a seed range past `MAX_SEED` were tracebacks (now what/cause/next-command errors, and the
+    folder is made only after the episodes ran); the balance verdict needs 200 episodes around the wall
+    (`BALANCE_EPISODES`; fewer get a neutral `•` note with the count); `expert_run` typed with `FSMExpert`,
+    dead `_ending` used; the route is set only once every pose solves; the slow acceptance test also forces
+    each route (200 seeds × 2 regions); `EXPERT_TASKS == TASKS` is asserted. Not taken: the private
+    `carry._length` import inside `experts` (same subpackage) and Rich's trailing cell padding in the spec
+    rows (as in every `envs` command).
 - Measured (MuJoCo 4.0.1, seeds 0–199): 200/200 in distribution and 200/200 in the extrapolation ring, 100
   `left` / 100 `right` in each, every episode on its drawn route, zero wall contact; forcing either route on all
   200 seeds: 200/200 per route per region.
-- Tests: full gate green on `31e5845` (test-runner): ruff, format, mypy strict (315 files), import-linter (4
-  contracts); default 3863 passed, coverage 97.25%; render 35 passed; slow 328 passed (incl. the 200-seed
-  acceptance in both regions); `mkdocs build --strict` clean.
-- Next: **resume S20 at the review step**: run `reviewer` once on `git diff main...HEAD` (UI checklist for the
-  CLI output), fix every Must fix, re-gate, flip this entry to DONE and recompute the status/milestone tables
-  (27/70, M3 5/6), open the PR, run `land-pr.sh` with `--ci-timeout 5400` (Slow tests take ~33 min on CI).
+- Tests: full gate green on `01e88d6` (review fixes, before the rebase; test-runner): ruff, format, mypy
+  strict (315 files), import-linter (4 contracts); default 3877 passed, coverage 97.25%; render 35 passed;
+  slow 332 passed (incl. the 200-seed acceptance, drawn and forced routes, both regions); `mkdocs build
+  --strict` clean. After the rebase onto S27 (`e06991e`): ruff, format, mypy (330 files), import-linter,
+  `mkdocs build --strict` and the default suite (4348 passed, coverage 96.75%) green; render and slow
+  **not yet re-run** on the rebased head.
+- Next: **resume S20 at the landing step** (review is done; do not re-review unless main changes S20's
+  files): start from `wip/S20-obstacle-expert-rebased`; if main moved, rebase (S20's ADR takes the next free
+  number; it is ADR-036 on `e06991e`); run `MUJOCO_GL=egl uv run pytest -q -m render` and
+  `uv run pytest -q -m slow` (~30 min), flip this entry to DONE and recompute the tables (29/70, M3 5/6),
+  open the PR, run `land-pr.sh --ci-timeout 5400`.
 - Blockers: none.
 - Notes for next session:
   - Consider a default-suite test for `expert_run.record_videos`' loop (75% file coverage; the path is
@@ -259,7 +280,8 @@ Template for each entry (newest first):
     not an S20 issue.
   - `make_expert` closure reads `env.episode_seed`: build the expert in the process that owns the env (as for
     `sort`).
-- Usage: stopped early due to usage limit? no; wall-clock cap.
+- Usage: stopped early due to usage limit? no; wall-clock cap both runs (the full local gate took ~2.6 h
+  on the second run).
 
 ### S27 · Taxonomy, stage funnel, video capture — DONE
 - Date (IST): 2026-12-02 16:16–19:40 (lane 3, Claude Code: implementation, review fixes; cut off waiting for the gate); 20:11–00:20 (lane 2, Claude Code: rebased onto S19 `5ac0e22`, gate, PR #36; cut off by the cap while CI never started); 2026-12-03 04:10– (lane 3, Claude Code: S26 landed first, so rebased onto S26 `8811897`, ADR renumbered to ADR-035, full gate re-run, landed by `land-pr.sh`).
