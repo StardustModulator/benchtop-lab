@@ -432,3 +432,30 @@ def test_oversized_reflections_are_refused(tmp_path: Path) -> None:
     write_results(example_results(), run / "results.json")
     with pytest.raises(BenchtopError, match="larger than 1 MiB"):
         write_reports(example_results(), run / "results.json", submission=tmp_path)
+
+
+def test_a_report_failure_does_not_lose_the_grade(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from rich.console import Console
+
+    from benchtop_grade import grading
+    from benchtop_grade.scoring import Submission
+
+    def broken(*_: object, **__: object) -> None:
+        msg = "template exploded"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(grading, "write_reports", broken)
+    console = Console(record=True, width=200, color_system=None)
+    path = tmp_path / "run" / "results.json"
+    reports = grading._write_reports(
+        example_results(),
+        path,
+        example_rubric(),
+        tmp_path / "rubric.yaml",
+        submission=Submission(),
+        console=console,
+    )
+    assert reports is None
+    text = console.export_text()
+    assert "The grade is saved, but the report cards could not be written: template exploded" in text
+    assert f"benchtop report {path.parent.as_posix()}" in text
