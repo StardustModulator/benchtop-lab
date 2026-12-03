@@ -152,3 +152,24 @@ def test_probe_reports_opening_halfway_and_the_gripper_metric() -> None:
 def test_probe_rejects_bad_parameters(open_at: float, hold_steps: int) -> None:
     with pytest.raises(ValueError, match="ProbeTask"):
         ProbeTask(open_at=open_at, hold_steps=hold_steps)
+
+
+def test_every_task_carries_a_positive_task_version() -> None:
+    from benchtop_sim import TASKS
+    from benchtop_sim.tasks import make_task
+
+    for name in TASKS:
+        version = make_task(name).task_version
+        assert isinstance(version, int)
+        assert version >= 1
+
+
+@pytest.mark.parametrize("version", [0, -1, True, "1", None])
+def test_validate_task_refuses_a_bad_task_version(version: object) -> None:
+    from benchtop_sim.task import validate_task
+
+    class Bumped(ProbeTask):
+        task_version = version  # type: ignore[assignment]
+
+    with pytest.raises(ValueError, match="task_version"):
+        validate_task(Bumped())

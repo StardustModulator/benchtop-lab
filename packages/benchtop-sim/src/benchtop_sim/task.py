@@ -139,12 +139,15 @@ class Task(ABC):
         episode_length: Default step limit at 30 fps; the episode is truncated when it runs out.
         metric_help: One plain sentence per metric that `metrics` reports, with its unit; shown by
             `benchtop envs show`. Every reported metric must have one (the task contract tests check it).
+        task_version: Bumped whenever the task's physics, randomization or success logic changes, so grades
+            recorded against an older version are flagged as stale (ARCHITECTURE §5.4). Starts at 1.
     """
 
     name: ClassVar[str]
     stages: ClassVar[tuple[str, ...]]
     episode_length: ClassVar[int]
     metric_help: ClassVar[Mapping[str, str]] = MappingProxyType({})
+    task_version: ClassVar[int] = 1
 
     @abstractmethod
     def scene_spec(self) -> SceneSpec:
@@ -198,7 +201,7 @@ def validate_task(task: object) -> None:
 
     Raises:
         TypeError: If `task` is not a `Task`.
-        ValueError: If `name`, `stages` or `episode_length` is missing or malformed.
+        ValueError: If `name`, `stages`, `episode_length` or `task_version` is missing or malformed.
     """
     if not isinstance(task, Task):
         raise TypeError(f"BenchtopEnv needs a benchtop_sim Task, got {type(task).__name__}.")
@@ -214,3 +217,6 @@ def validate_task(task: object) -> None:
         raise ValueError(f"{owner}: `stages` lists a stage twice: {stages!r}.")
     if not (isinstance(length, int) and not isinstance(length, bool) and length > 0):
         raise ValueError(f"{owner}: set `episode_length` to a positive number of steps, got {length!r}.")
+    version = getattr(task, "task_version", None)
+    if not (isinstance(version, int) and not isinstance(version, bool) and version >= 1):
+        raise ValueError(f"{owner}: set `task_version` to a positive integer, got {version!r}.")
