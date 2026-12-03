@@ -276,8 +276,9 @@ Template for each entry (newest first):
     three-shard trial (run 47173013085, all green) took 30 min for `packages/benchtop-sim` (half of it the
     expert 200-seed sweeps), 11 for `tests/` and 2 for the other packages, so the experts got their own shard:
     "Slow tests (experts | sim | packages | integration)", 18 + 282 + 30 + 35 = 365 tests. `make test-slow`
-    takes `SLOW_ARGS` and prints the 15 slowest tests; a config test proves the shards neither drop nor
-    repeat a test path.
+    takes `SLOW_ARGS` and prints the 15 slowest tests, and fails when a shard selects no test (the old
+    exit-5 guard is gone); a config test checks that every test file under `testpaths` falls in exactly one
+    shard, with adversarial cases (ignore in the wrong shard, overlapping ignores, dropped paths).
   - **v0.1.0 release notes** (`docs/project/releases/v0.1.0.md`, in the Project nav): what ships (seven tasks,
     LeRobot unchanged, demonstrations, grading), the cross-check with its numbers, what cannot be matched
     episode by episode (perturbed suites; sampling policies, ADR-034), what is not in the release, known
@@ -308,10 +309,16 @@ Template for each entry (newest first):
 - Next: S35 · `benchtop data check` (closes M5), S36 (M6).
 - Blockers: none.
 - Notes for next session: CI's slow job is now a four-shard matrix (`SLOW_ARGS` in `make test-slow`;
-  `tests/test_ci_config.py` checks the shards select every `testpaths` entry exactly once). A session that adds
-  long slow tests should read its shard's `--durations` table and rebalance before a shard nears 45 minutes. If the owner applies D7's branch protection, require **CI passed** (it
-  depends on every shard), not the per-shard names. The owner can delete origin `wip/S30-rebased`,
-  `wip/S30-r3` and the S30 branch after the merge.
+  `tests/test_ci_config.py` checks every test file falls in exactly one shard). A session that adds long slow
+  tests should read its shard's `--durations` table and rebalance before a shard nears 45 minutes. If the owner
+  applies D7's branch protection, require **CI passed** (it depends on every shard), not the per-shard names.
+  **Nightly is red on macOS** (scheduled run 46924817619 on `5ac0e22`, 2026-12-02; before S30): the
+  action-noise ladder leaves its documented bands on arm64 (`push` [18, 17, 14] vs 7–13 at severity 3,
+  `pick_place` [18, 15, 6]), though within `LADDER_DRIFT_SEEDS` of the measured counts. A sim session should
+  decide with an ADR whether the bands widen per platform (ADR-028 item 3) or the check moves to the measured
+  counts only. S30 left `nightly.yml` alone (editing it runs that matrix on the PR); its single Linux job took
+  ~40 of 60 minutes on 2026-12-02 and should get the same `SLOW_ARGS` shards when it nears the limit.
+  The owner can delete origin `wip/S30-rebased`, `wip/S30-r3` and the S30 branch after the merge.
 - Usage: stopped early due to usage limit? no
 
 ### S35 · `benchtop data check` and broken-dataset fixtures — DONE

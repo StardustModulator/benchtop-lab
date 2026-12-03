@@ -80,9 +80,9 @@ jobs:
     name: Slow tests (${{ matrix.shard.name }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # The slow suite outgrew one 45-minute job (S30), so it runs as path shards that together select every
-    # `testpaths` entry exactly once (tests/test_ci_config.py checks this). `make test-slow` reads SLOW_ARGS.
-    # Measured on PR #43: the expert 200-seed sweeps ~15 min, the rest of sim ~15, tests/ 11, other packages 2.
+    # The slow suite outgrew one 45-minute job (S30), so it runs as path shards that together select every test
+    # file exactly once (tests/test_ci_config.py checks this). `make test-slow` reads SLOW_ARGS. Three-shard run
+    # 47173013085: benchtop-sim 30 min (half of it the expert 200-seed sweeps), tests/ 11, other packages 2.
     strategy:
       fail-fast: false
       matrix:
