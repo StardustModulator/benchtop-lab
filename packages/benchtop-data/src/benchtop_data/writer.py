@@ -132,12 +132,18 @@ def _frame_rate(dataset: DoctorDataset) -> int:
     if not len(steps):
         return round(dataset.fps)
     step = float(np.median(steps))
-    rate = round(1.0 / step) if step > 0 else 0
-    if rate < 1:
+    if step <= 0:
         raise BenchtopError(
             f"The dataset {dataset.source} has timestamps that do not advance (median step {step:.3g} s).",
-            cause="a frame rate needs timestamps that increase from frame to frame, at most 1 s apart.",
+            cause="frames share or reverse their timestamps, so there is no frame rate to write them at.",
             fix="give every episode increasing timestamps (frame k at k / fps), then write it again.",
+        )
+    rate = round(1.0 / step)
+    if rate < 1:
+        raise BenchtopError(
+            f"The dataset {dataset.source} has frames {step:.3g} s apart, under 1 frame per second.",
+            cause="LeRobot stores a whole number of frames per second, and this rounds to 0.",
+            fix="resample the episodes to at least 1 fps (Benchtop records at 30), then write them again.",
         )
     if not np.allclose(steps, 1.0 / rate, atol=_STEP_TOLERANCE):
         raise BenchtopError(

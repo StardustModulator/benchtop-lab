@@ -125,7 +125,9 @@ def test_json_mode_explains_a_failure_on_standard_error(
     )
     assert code == 1
     DoctorReport.model_validate_json(out)  # standard output holds the report and nothing else
-    assert "Fails --fail-on warning: 2 warnings." in " ".join(err.split())
+    verdicts = [line for line in err.splitlines() if "Fails --fail-on warning" in line]
+    assert len(verdicts) == 1  # one unwrapped line, so CI logs can be searched for it
+    assert verdicts[0].endswith("Fails --fail-on warning: 2 warnings.")
     assert "doctor-report.md" in err
     assert "doctor-report.json" in err
 
@@ -195,9 +197,10 @@ def test_narrow_and_ascii_terminals(
     assert code == 0
     assert "Points lost" not in out  # blocks instead of the table
     assert "D8 Gripper chatter" in out
-    # links and the dataset's own path stay on one line, so they can be copied; everything else wraps
+    # links, the dataset's own path and the verdict stay on one line (copy, search); everything else wraps
     root = str(folders["warned"].root)
-    assert all(len(line) <= 50 for line in out.splitlines() if "https://" not in line and root not in line)
+    kept = ("https://", root, "Score ")
+    assert all(len(line) <= 50 for line in out.splitlines() if not any(k in line for k in kept))
 
 
 def test_an_ascii_stream_gets_ascii_only(folders: dict[str, WrittenDataset]) -> None:
@@ -258,7 +261,7 @@ def test_broken_writes_a_dataset_the_check_finds(tmp_path: Path) -> None:
         (("no-such", "--out", "{tmp}/z"), "No such problem. unknown problem 'no-such'"),
         (
             ("idle-start", "mixed-strategies", "failed-episodes", "--out", "{tmp}/w", "--episodes", "10"),
-            "Add --episodes 20",
+            "Use --episodes 20",
         ),
     ],
 )

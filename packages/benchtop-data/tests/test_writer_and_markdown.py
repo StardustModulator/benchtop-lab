@@ -15,7 +15,7 @@ import pytest
 from benchtop_core.errors import BenchtopError
 from benchtop_data import DoctorReport, diagnose
 from benchtop_data.broken import PROBLEMS, broken_dataset
-from benchtop_data.figures import points_figure
+from benchtop_data.figures import axis_maximum, points_figure
 from benchtop_data.markdown import episode_list, points_lost, render_markdown, verdict
 from benchtop_data.models import Plot
 from benchtop_data.writer import WrittenDataset, write_dataset
@@ -190,7 +190,7 @@ def test_every_writable_problem_reads_back_exactly(name: str, tmp_path: Path) ->
 
 @pytest.mark.parametrize(
     ("steps", "message"),
-    [(0.0, "timestamps that do not advance"), (3.0, "timestamps that do not advance")],
+    [(0.0, "timestamps that do not advance"), (3.0, "frames 3 s apart, under 1 frame per second")],
 )
 def test_timestamps_without_a_frame_rate_are_refused(tmp_path: Path, steps: float, message: str) -> None:
     dataset = broken_dataset(n_episodes=10).dataset
@@ -223,13 +223,56 @@ def test_the_points_figure_is_an_accessible_svg(warned_report: DoctorReport) -> 
     ran = [c for c in warned_report.checks if c.status.value != "skipped"]
     assert desc.text is not None
     assert all(f"{c.check_id} {c.title}:" in desc.text for c in ran)
-    bars = root.findall(f"{ns}rect")
+    bars = [r for r in root.findall(f"{ns}rect") if r.get("class") != "bg"]
     assert len(bars) == sum(c.status.value == "warned" for c in ran)
     assert {b.get("class") for b in bars} == {"warned"}
     assert "prefers-color-scheme: dark" in svg
     texts = "".join(t.text or "" for t in root.iter(f"{ns}text"))
-    assert "· warned" in texts  # status in words beside each bar, not colour alone
+    assert "pts · warned" in texts  # status in words beside each bar, not colour alone
+    assert "0.0 pts · passed" in texts
     assert "Skipped, left out of the score: D11, D13, D14, D15." in texts
+
+
+def test_the_axis_ends_at_a_round_number_of_points() -> None:
+    assert [axis_maximum(x) for x in (0.0, 0.4, 1.0, 1.2, 2.0, 5.9, 12.0, 30.0, 51.0, 100.0)] == [
+        1,
+        1,
+        1,
+        2,
+        2,
+        10,
+        20,
+        50,
+        100,
+        100,
+    ]
+
+
+def test_bars_are_drawn_to_scale_with_failed_checks_and_escaped_text(mixed_report: DoctorReport) -> None:
+    lost = points_lost(mixed_report)
+    renamed = mixed_report.model_copy(
+        update={
+            "checks": tuple(
+                c.model_copy(update={"title": "Schema <&> features"}) if c.check_id == "D1" else c
+                for c in mixed_report.checks
+            )
+        }
+    )
+    svg = points_figure(renamed)
+    assert svg is not None
+    root = ElementTree.fromstring(svg)  # noqa: S314  (our own output, not untrusted data)
+    ns = "{http://www.w3.org/2000/svg}"
+    (bar,) = [r for r in root.findall(f"{ns}rect") if r.get("class") == "failed"]
+    top = axis_maximum(max(lost.values()))
+    assert float(bar.get("width", "0")) == pytest.approx(200 * lost["D1"] / top, abs=0.05)
+    texts = [t.text or "" for t in root.iter(f"{ns}text")]
+    assert "Schema <&> features" in texts
+    assert f"{top} points" in texts
+    assert f"{lost['D1']:.1f} pts · failed" in texts
+    assert "&lt;&amp;&gt;" in svg
+    background = root.find(f"{ns}rect")
+    assert background is not None
+    assert background.get("class") == "bg"  # paints its own paper or charcoal: readable on any page
 
 
 def test_no_figure_without_a_score() -> None:
