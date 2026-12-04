@@ -18,6 +18,17 @@ from benchtop_core.compat._datasets import (
     open_dataset,
 )
 from benchtop_core.compat._envhub import HubEnvs, make_hub_env
+from benchtop_core.compat._hardware import (
+    SO101_MOTORS,
+    ArmBackend,
+    ArmRole,
+    MotionNotAllowedError,
+    MotorBus,
+    SO101Arm,
+    calibration_file,
+    connect_so101,
+)
+from benchtop_core.compat._hardware_fake import FakeSO101Bus
 from benchtop_core.compat._policies import LoadedPolicy, load_policy
 from benchtop_core.compat._policy_card import (
     ENV_STATE_KEY,
@@ -40,22 +51,31 @@ from benchtop_core.compat._version import (
 __all__ = [
     "ENV_STATE_KEY",
     "IMAGE_PREFIX",
+    "SO101_MOTORS",
     "STATE_KEY",
     "SUPPORTED_LEROBOT",
+    "ArmBackend",
+    "ArmRole",
     "DatasetInfo",
     "DatasetRecorder",
     "DatasetView",
     "EpisodeInfo",
+    "FakeSO101Bus",
     "FeatureSpec",
     "Frame",
     "HubEnvs",
     "HubLogin",
     "LeRobotVersion",
     "LoadedPolicy",
+    "MotionNotAllowedError",
+    "MotorBus",
     "PolicyCard",
     "PolicyInputFeature",
     "RecordingLog",
+    "SO101Arm",
     "TorchInfo",
+    "calibration_file",
+    "connect_so101",
     "hub_login",
     "lerobot_import_error",
     "lerobot_version",
