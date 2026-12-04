@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36–S39 done: P1/P2 calibrated, P3's CPU Pass bar from the exam, ACT-state's bar and P7 left to the GPU path and the working reference; P4–P6 GPU recipes and Kaggle/Colab notebooks with CPU dry runs; S40 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`; S60, `benchtop real mat` and the hardware guides); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
-| Next session | **S40 · GPU baselines and P4–P6 thresholds** (M6), as the runner's dependency graph allows; it runs S39's notebooks on a T4 if D2 is approved (else provisional thresholds) and inherits ACT-state's P3 bar (ADR-048) |
-| Sessions done | 43 / 70 (S01–S39, S55, S58–S60; + 0 contingency used of ~7) |
-| Percent complete | 61.4% |
-| Estimated sessions remaining | 27 |
-| Estimated build time remaining | ~6 five-hour usage windows (27 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.2 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S39 merge (GPU recipes and Kaggle/Colab notebooks for P4–P6, CPU dry runs, the 16 GB check, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M6 Reference baselines (S36–S38 done: P1/P2 calibrated, P3's CPU Pass bar from the exam, ACT-state's bar and P7 left to the GPU path and the working reference; S39 built and reviewed, landing to resume); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`; S60, `benchtop real mat` and the hardware guides); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Next session | **Resume S39 · GPU recipes and notebooks** (landing only: gate, PR, `land-pr.sh`; see its PARTIAL entry), then S40 · GPU baselines and P4–P6 thresholds |
+| Sessions done | 42 / 70 (S01–S38, S55, S58–S60; + 0 contingency used of ~7) |
+| Percent complete | 60.0% |
+| Estimated sessions remaining | 28 |
+| Estimated build time remaining | ~6 five-hour usage windows (28 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.2 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
-| M6 Reference baselines | S36–S40 | 4/5 | in progress |
+| M6 Reference baselines | S36–S40 | 3/5 | in progress (S39 landing) |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
@@ -280,11 +280,12 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S39 · GPU recipes and notebooks — DONE
-- Date (IST): 2026-12-04 20:47–(landing) (lane 1).
-- Branch / PR: `session/S39-gpu-notebooks` → PR, landed by `land-pr.sh` once CI is green. Rebased onto S60,
+### S39 · GPU recipes and notebooks — PARTIAL (landing only)
+- Date (IST): 2026-12-04 20:47 – 2026-12-05 00:30 (lane 1; stopped before the 01:17 cap: a re-gate plus ~45 min
+  of CI would not fit).
+- Branch / PR: `session/S39-gpu-notebooks` → PR opened (not merged); to land with `land-pr.sh`. Rebased onto S60,
   which took ADR-049: S39's decision is **ADR-050**.
-- Done (every Task and the Acceptance item; M6 4/5):
+- Done (every Task and the Acceptance item; only the landing is left):
   - **Recipes as data** (`benchtop_lab.notebooks`): `GpuRecipe`/`RECIPES` for `p4_act_vision` (ACT, front +
     wrist + state, `pick_place`, 200 noise-injected demos, 40k × 32), `p5_diffusion` (Diffusion Policy,
     `obstacle_place`, 50k × 64, DDIM 10 steps) and `p6_smolvla` (SmolVLA from `lerobot/smolvla_base`, `sort`,
@@ -313,11 +314,26 @@ Template for each entry (newest first):
   - **Guide** `docs/guides/gpu-notebooks.md` (Free cloud GPUs) in the nav and the guides index.
 - Found by the dry runs: draccus parses `--accelerator.mixed_precision=no` as YAML `False` (fp32 now leaves the
   flag out); LeRobot refuses `--rename_map` for a freshly built policy (only pretrained runs rename cameras).
-- Tests: see the gate numbers below (new: `test_compat_accelerator.py` 9, `test_notebook_recipes.py` 19,
-  `test_notebook_runtime.py` 20, `tests/test_gpu_notebooks.py` 20 default + 2 slow + 1 network).
+- Tests: after the review fixes (head of this entry's commit): ruff, mypy (508 files) and import-linter (4 kept)
+  clean, `mkdocs build --strict` clean, the S39 and CI-config tests 183/183, `gpu_memory.py check` and
+  `notebooks.py check` clean; the three dry runs passed before the review fixes (P5's dry run now also skips
+  the ImageNet download). Not yet re-run after the fixes: the full default suite with coverage and the two slow
+  dry-run tests. New tests: `test_compat_accelerator.py` 9, `test_notebook_recipes.py` 20,
+  `test_notebook_runtime.py` 22, `tests/test_gpu_notebooks.py` 21 default + 2 slow + 1 network.
+- Review: one pass, CHANGES REQUIRED, all fixed: (1) the P5 dry run fetched ImageNet weights (LeRobot 0.7's
+  Diffusion defaults to them): now `pretrained_backbone_weights=null`, tests require it, the slow test isolates
+  `TORCH_HOME`; (2) the memory evidence used the dry run's 56-px crop: now each recipe's own flags with only
+  downloads swapped (`offline_policy`), image size and flags recorded and checked, all three re-measured;
+  (3) an interrupted cell left `lerobot-train` running: `run_step` terminates, then kills, the child (2 tests);
+  (4) UI: the guide was screenshotted at 1280 px light and 375 px dark and its tables simplified to read at
+  narrow widths (no axe run: no a11y tooling in the dev group); should-fixes: notebooks' REUSE licence
+  Apache-2.0, `baselines/gpu/**` CC-BY-4.0, provisional wording, one hosted-platform rule, clone outside
+  `/kaggle/working`, workflow path filters, "sampled peak", REF pinning note, P100 source.
 - Dependencies: none added to the lock. The P6 notebook and the `Notebooks` workflow install
   `lerobot[smolvla]` (`transformers` Apache-2.0, `num2words` LGPL-2.1) into a throwaway environment only.
-- Next: S40 · GPU baselines and P4–P6 thresholds (M6, milestone-final).
+- Resume from: **landing**. On `session/S39-gpu-notebooks`: run the full gate through `test-runner`
+  (default with coverage, `-m slow tests/test_gpu_notebooks.py`, mkdocs), update the Tests line, flip this
+  heading to DONE and the status/milestone tables (43/70, M6 4/5), then `land-pr.sh`. Then S40.
 - Blockers: none (D2 decides whether S40 measures on a T4).
 - Notes for next session:
   - S40: run each notebook on Kaggle (if D2) and commit the `notebook-run.json` records; the P6 full-run flags
