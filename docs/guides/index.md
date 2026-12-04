@@ -21,7 +21,9 @@ list fills in as the milestones land.
 | [The official SO-101 Space](official-space.md) | What Benchtop shares with LeRobot's `so101-tabletop-mujoco` Space, what differs, and the options that match it | M2 (available) |
 | Troubleshooting | Reading `benchtop doctor` output and fixing rendering, ffmpeg and PyTorch problems | M0 |
 | Free cloud GPUs | Running the vision projects on Kaggle and Colab | M6 |
-| Real SO-101 | Calibration check, sim-twin teleoperation and the real-robot evaluation protocol | M9 |
+| [Print the grid mat](grid-mat.md) | `benchtop real mat`: printing the mat on A3, Tabloid, A4 or Letter, checking its scale and placing the arm on it | M9 (available) |
+| [Cameras and lighting](camera-and-lighting.md) | Placing the front and wrist cameras where the simulator's are, checking the view with the mat's markers, steady light | M9 (available) |
+| [Safety with a real arm](real-arm-safety.md) | The emergency stop, pinch points, a clear workspace, LeRobot's speed limit and the order in which to trust a policy | M9 (available) |
 
 Until a guide exists, the [issue tracker](https://github.com/StardustModulator/benchtop-lab/issues) is the place
 to ask.

@@ -765,6 +765,12 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   max-width: 100%;
 }
 
+/* A printed sheet (the grid mat): white paper with a hairline edge and the one shadow token, in both themes. */
+.md-typeset img.paper-sheet {
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-raised);
+}
+
 .md-typeset figcaption {
   font-family: var(--font-sans);
   font-style: normal;

@@ -1,0 +1,139 @@
+{
+  "mat": "benchtop-grid-3x3-v1",
+  "frame": "SO-101 base frame on the table top: x forward (away from the base), y to the robot's left",
+  "units": "mm",
+  "grid": {
+    "zone": 60.0,
+    "size": 180.0,
+    "x": [
+      130.0,
+      310.0
+    ],
+    "y": [
+      -90.0,
+      90.0
+    ],
+    "rows": "A (near) to C (far)",
+    "columns": "1 (robot's left) to 3 (robot's right)",
+    "cube_outline": 30.0
+  },
+  "zones": [
+    {
+      "id": "A1",
+      "name": "near left",
+      "x": 160.0,
+      "y": 60.0
+    },
+    {
+      "id": "A2",
+      "name": "near centre",
+      "x": 160.0,
+      "y": 0.0
+    },
+    {
+      "id": "A3",
+      "name": "near right",
+      "x": 160.0,
+      "y": -60.0
+    },
+    {
+      "id": "B1",
+      "name": "middle left",
+      "x": 220.0,
+      "y": 60.0
+    },
+    {
+      "id": "B2",
+      "name": "middle centre",
+      "x": 220.0,
+      "y": 0.0
+    },
+    {
+      "id": "B3",
+      "name": "middle right",
+      "x": 220.0,
+      "y": -60.0
+    },
+    {
+      "id": "C1",
+      "name": "far left",
+      "x": 280.0,
+      "y": 60.0
+    },
+    {
+      "id": "C2",
+      "name": "far centre",
+      "x": 280.0,
+      "y": 0.0
+    },
+    {
+      "id": "C3",
+      "name": "far right",
+      "x": 280.0,
+      "y": -60.0
+    }
+  ],
+  "base": {
+    "front_edge_x": 64.6,
+    "rear_edge_x": -22.4,
+    "y": [
+      -55.5,
+      55.5
+    ]
+  },
+  "fiducials": {
+    "dictionary": "DICT_4X4_50",
+    "size": 24.0,
+    "markers": [
+      {
+        "id": 0,
+        "corner": "far left",
+        "x": 326.0,
+        "y": 106.0
+      },
+      {
+        "id": 1,
+        "corner": "far right",
+        "x": 326.0,
+        "y": -106.0
+      },
+      {
+        "id": 2,
+        "corner": "near right",
+        "x": 114.0,
+        "y": -106.0
+      },
+      {
+        "id": 3,
+        "corner": "near left",
+        "x": 114.0,
+        "y": 106.0
+      }
+    ]
+  },
+  "touch_points": [
+    {
+      "id": "T1",
+      "x": 190.0,
+      "y": 30.0,
+      "between": [
+        "A1",
+        "A2",
+        "B1",
+        "B2"
+      ]
+    },
+    {
+      "id": "T2",
+      "x": 250.0,
+      "y": -30.0,
+      "between": [
+        "B2",
+        "B3",
+        "C2",
+        "C3"
+      ]
+    }
+  ],
+  "ruler": 100.0
+}

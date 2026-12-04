@@ -12,7 +12,10 @@ import pytest
 from benchtop_real.mat import PAPERS, Paper, mat_spec, paper, write_mat
 from benchtop_real.mat.files import SPEC_FILE, mat_file_stem, mat_files
 
-HARDWARE = Path(__file__).resolve().parents[3] / "hardware" / "grid-mat"
+ROOT = Path(__file__).resolve().parents[3]
+HARDWARE = ROOT / "hardware" / "grid-mat"
+DOCS = ROOT / "docs" / "assets" / "grid-mat"
+COPIES = {"hardware": (HARDWARE, "hardware/grid-mat"), "docs": (DOCS, "docs/assets/grid-mat")}
 
 
 def test_write_mat_writes_the_pdf_one_svg_per_sheet_and_the_spec(tmp_path: Path) -> None:
@@ -33,22 +36,22 @@ def test_rewriting_gives_the_same_bytes(tmp_path: Path) -> None:
     assert write_mat(tmp_path, paper("letter")).pdf.read_bytes() == first
 
 
+@pytest.mark.parametrize("copy", COPIES)
 @pytest.mark.parametrize("target", PAPERS, ids=lambda p: p.key)
-def test_committed_mat_files_match_the_generator(target: Paper) -> None:
-    """Regenerate with: uv run benchtop real mat --out hardware/grid-mat"""
+def test_committed_mat_files_match_the_generator(target: Paper, copy: str) -> None:
+    """Regenerate with: uv run benchtop real mat --out hardware/grid-mat (and --out docs/assets/grid-mat)."""
+    folder, name_in_repo = COPIES[copy]
+    fix = f"run: uv run benchtop real mat --out {name_in_repo}"
     for name, data in mat_files(target).items():
-        committed = HARDWARE / name
-        assert committed.is_file(), (
-            f"{committed} is missing; run: uv run benchtop real mat --out hardware/grid-mat"
-        )
-        assert committed.read_bytes() == data, (
-            f"{name} is stale; run: uv run benchtop real mat --out hardware/grid-mat"
-        )
+        committed = folder / name
+        assert committed.is_file(), f"{committed} is missing; {fix}"
+        assert committed.read_bytes() == data, f"{name} is stale; {fix}"
 
 
-def test_hardware_folder_holds_only_generated_files_and_its_readme() -> None:
-    expected = {SPEC_FILE, "README.md"}
+def test_mat_folders_hold_only_generated_files_and_the_readme() -> None:
+    expected = {SPEC_FILE}
     for target in PAPERS:
         expected |= set(mat_files(target))
         assert mat_file_stem(target).startswith("benchtop-grid-3x3-v1-")
-    assert {p.name for p in HARDWARE.iterdir()} == expected
+    assert {p.name for p in HARDWARE.iterdir()} == expected | {"README.md"}
+    assert {p.name for p in DOCS.iterdir()} == expected
