@@ -197,6 +197,7 @@ nav:
       - Teleoperate the arm: guides/teleop.md
       - Grade a project: guides/grading.md
       - Batch grading: guides/batch-grading.md
+      - Free cloud GPUs: guides/gpu-notebooks.md
       - The official SO-101 Space: guides/official-space.md
       - Real SO-101:
           - Print the grid mat: guides/grid-mat.md

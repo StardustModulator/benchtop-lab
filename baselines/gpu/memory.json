@@ -28,6 +28,35 @@
       "cuda_overhead_gib": 1.0,
       "t4_estimate_gib": 3.91,
       "headroom_gib": 11.09
+    },
+    {
+      "recipe": "p5_diffusion",
+      "batch_size": 64,
+      "learnable_params": 277819846,
+      "total_params": 277819846,
+      "measured": [
+        {
+          "batch": 16,
+          "peak_rss_gib": 5.703
+        },
+        {
+          "batch": 32,
+          "peak_rss_gib": 5.896
+        },
+        {
+          "batch": 64,
+          "peak_rss_gib": 6.332
+        }
+      ],
+      "fit": {
+        "intercept_gib": 5.4851,
+        "slope_gib_per_sample": 0.01318
+      },
+      "fp32_cpu_peak_gib": 6.33,
+      "fp16_weight_copies_gib": 0.52,
+      "cuda_overhead_gib": 1.0,
+      "t4_estimate_gib": 7.85,
+      "headroom_gib": 7.15
     }
   ]
 }

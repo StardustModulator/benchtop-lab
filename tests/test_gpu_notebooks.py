@@ -124,6 +124,15 @@ def test_memory_evidence_fits_a_t4_and_follows_from_its_measurements() -> None:
     assert gm.check(document) == []
 
 
+def test_guide_memory_table_matches_the_evidence() -> None:
+    document = json.loads(gm.EVIDENCE.read_text(encoding="utf-8"))
+    page = gm.DOCS_PAGE.read_text(encoding="utf-8")
+    fix = "run: uv run python tools/gpu_memory.py table"
+    assert gm.replace_table(page, gm.docs_table(document)) == page, fix
+    with pytest.raises(ValueError, match="markers"):
+        gm.replace_table("no markers", "x")
+
+
 def test_memory_check_rejects_a_batch_that_does_not_fit_or_a_forged_estimate() -> None:
     entry = {
         "recipe": "p4_act_vision",

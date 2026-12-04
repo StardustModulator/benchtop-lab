@@ -172,6 +172,41 @@ def check(document: dict[str, Any]) -> list[str]:
     return problems
 
 
+DOCS_PAGE: Final = REPO / "docs" / "guides" / "gpu-notebooks.md"
+MARKERS: Final = ("<!-- memory:start -->", "<!-- memory:end -->")
+
+
+def docs_table(document: dict[str, Any]) -> str:
+    """The guide's memory table, generated from the evidence."""
+    rows = [
+        "| Recipe | Batch | Parameters (trained) | CPU fp32 peak | + fp16 copies + CUDA | T4 estimate "
+        "| Headroom |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for entry in document["recipes"]:
+        extra = entry["fp16_weight_copies_gib"] + entry["cuda_overhead_gib"]
+        rows.append(
+            f"| `{entry['recipe']}` | {entry['batch_size']} | {entry['total_params'] / 1e6:,.0f} M "
+            f"({entry['learnable_params'] / 1e6:,.0f} M) | {entry['fp32_cpu_peak_gib']:.1f} GiB | "
+            f"{extra:.1f} GiB | {entry['t4_estimate_gib']:.1f} GiB | {entry['headroom_gib']:.1f} GiB |"
+        )
+    return "\n".join(rows)
+
+
+def replace_table(page: str, table: str) -> str:
+    """`page` with the text between the memory markers replaced by `table`.
+
+    Raises:
+        ValueError: If the markers are missing.
+    """
+    start, end = MARKERS
+    if start not in page or end not in page:
+        raise ValueError(f"the page has no {start} … {end} markers")
+    head, _, rest = page.partition(start)
+    _, _, tail = rest.partition(end)
+    return f"{head}{start}\n{table}\n{end}{tail}"
+
+
 def main(argv: list[str] | None = None) -> int:
     """Command-line entry point."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
@@ -186,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     many.add_argument("--repo-id", required=True)
     many.add_argument("--batches", type=int, nargs="+", required=True)
     commands.add_parser("check", help="recompute every verdict in the evidence")
+    commands.add_parser("table", help="write the evidence table into the GPU notebooks guide")
     args = parser.parse_args(argv)
     if args.command == "measure-one":
         peak, log = _train_once(args.name, Path(args.dataset), args.repo_id, args.batch)
@@ -199,6 +235,11 @@ def main(argv: list[str] | None = None) -> int:
         document["recipes"].sort(key=lambda e: e["recipe"])
         EVIDENCE.parent.mkdir(parents=True, exist_ok=True)
         EVIDENCE.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+        return 0
+    if args.command == "table":
+        page = DOCS_PAGE.read_text(encoding="utf-8")
+        document = json.loads(EVIDENCE.read_text(encoding="utf-8"))
+        DOCS_PAGE.write_text(replace_table(page, docs_table(document)), encoding="utf-8")
         return 0
     problems = check(json.loads(EVIDENCE.read_text(encoding="utf-8")))
     for problem in problems:
