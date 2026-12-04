@@ -5,18 +5,22 @@
 An *offset* is the follower's reading minus the leader's reading with both arms in the same physical pose.
 With perfect calibrations it is 0 on every joint; a joint whose largest offset reaches the threshold (3° for
 arm joints, 5 points of opening for the gripper) fails, and one failing joint fails the check (P8's rubric
-asks for offsets under 3° on every joint). Loading a report checks that its statuses and verdict follow from
-its offsets, so an edited number does not load as a pass.
+asks for offsets under 3° on every joint). Loading a report recomputes every offset, mean, maximum, worst
+pose, status and the verdict from the readings and refuses a report whose numbers disagree, so an edited
+number does not load as a pass.
 """
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
-from typing import Literal, Self
+from statistics import fmean
+from typing import Final, Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
 
 from benchtop_core.schema import StrictModel, VersionedModel
+from benchtop_sim.so101 import JOINTS
 
 __all__ = [
     "ArmRecord",
@@ -33,6 +37,9 @@ Mode = Literal["passive", "active"]
 pose (`--allow-motion`) and the person matches the leader to it."""
 
 Verdict = Literal["pass", "fail"]
+
+TOLERANCE: Final = 1e-6
+"""How far a recomputed number may differ from the stored one (JSON round trips are exact; this is slack)."""
 
 JointValues = dict[str, float]
 """Joint name (`shoulder_pan` … `gripper`) → value in LeRobot units."""
@@ -99,6 +106,26 @@ class PoseCapture(StrictModel):
     spread: float = Field(ge=0)
     attempts: int = Field(ge=1)
     tracking_error: JointValues | None = None
+
+    @model_validator(mode="after")
+    def _offsets_follow_from_readings(self) -> Self:
+        named = {
+            "target": self.target,
+            "follower": self.follower,
+            "leader": self.leader,
+            "offset": self.offset,
+        }
+        if self.tracking_error is not None:
+            named["tracking_error"] = self.tracking_error
+        for name, values in named.items():
+            if list(values) != list(JOINTS):
+                raise ValueError(f"pose {self.index}: {name} must list {', '.join(JOINTS)} in that order")
+        for joint in JOINTS:
+            if not math.isclose(
+                self.offset[joint], self.follower[joint] - self.leader[joint], abs_tol=TOLERANCE
+            ):
+                raise ValueError(f"pose {self.index}: {joint}'s offset is not follower minus leader")
+        return self
 
 
 class JointResult(StrictModel):
@@ -177,9 +204,14 @@ class CalibCheckReport(VersionedModel):
     def _consistent(self) -> Self:
         if self.follower.role != "follower" or self.leader.role != "leader":
             raise ValueError("follower and leader must have the roles 'follower' and 'leader'")
+        if [result.joint for result in self.joints] != list(JOINTS):
+            raise ValueError(f"joints must be {', '.join(JOINTS)}, once each and in that order")
+        if [item.index for item in self.poses] != list(range(1, len(self.poses) + 1)):
+            raise ValueError("poses must be numbered 1, 2, 3 ... in order")
         for result in self.joints:
             if result.threshold != self.thresholds.for_joint(result.joint):
                 raise ValueError(f"{result.joint}: threshold {result.threshold} is not the report's")
+            _check_statistics(result, self.poses)
         expected = "pass" if all(result.status == "pass" for result in self.joints) else "fail"
         if self.verdict != expected:
             raise ValueError(
@@ -191,6 +223,31 @@ class CalibCheckReport(VersionedModel):
     def failing(self) -> list[JointResult]:
         """The joints that failed."""
         return [result for result in self.joints if result.status == "fail"]
+
+
+def _check_statistics(result: JointResult, poses: list[PoseCapture]) -> None:
+    """Refuse a joint result whose numbers are not the ones its poses give."""
+    offsets = [item.offset[result.joint] for item in poses]
+    unit = "percent" if result.joint == "gripper" else "deg"
+    if result.unit != unit:
+        raise ValueError(f"{result.joint}: unit {result.unit!r} should be {unit!r}")
+    expected = {
+        "mean_offset": fmean(offsets),
+        "mean_abs_offset": fmean(abs(value) for value in offsets),
+        "max_abs_offset": max(abs(value) for value in offsets),
+    }
+    for name, value in expected.items():
+        actual = getattr(result, name)
+        if not math.isclose(actual, value, abs_tol=TOLERANCE):
+            raise ValueError(f"{result.joint}: {name} {actual!r} does not follow from the poses ({value!r})")
+    worst = {item.name: abs(item.offset[result.joint]) for item in poses}
+    if not math.isclose(worst.get(result.worst_pose, -1.0), expected["max_abs_offset"], abs_tol=TOLERANCE):
+        raise ValueError(
+            f"{result.joint}: worst_pose {result.worst_pose!r} is not the pose of the largest offset"
+        )
+    unknown = set(result.outside_limits) - set(worst)
+    if unknown:
+        raise ValueError(f"{result.joint}: outside_limits names unknown poses {sorted(unknown)}")
 
 
 def now() -> datetime:

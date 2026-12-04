@@ -1619,7 +1619,11 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     motors hold the file's calibration; every writing method raises `MotionNotAllowedError`, and `close()` closes
     the port without touching the torque. Motion (`allow_motion=True`, followers only): `hold()` sets each goal to
     the present position and only then runs LeRobot's `configure()`, so the torque comes on without a jump;
-    `command()` sends absolute targets; `release()` turns the torque off. A missing or damaged calibration file,
+    `command()` sends absolute targets; `release()` turns the torque off. `hold()` copies the goals as raw servo
+    values and refuses an arm whose torque is already on (LeRobot's `configure()` turns the torque off while it
+    writes, which would drop a stiff arm); `close()` turns the torque off only if this arm turned it on, so an
+    arm found stiff is left stiff. The calibration file is hashed before the port opens, and a failure after
+    opening closes the port without writing. `use_degrees=True` is passed explicitly. A missing or damaged calibration file,
     a missing motor driver or a port that does not open are `BenchtopError`s naming the next command. The
     `ArmBackend(bus, configure)` seam and `FakeSO101Bus` (physical pose + per-joint calibration offset + gravity
     sag, recording every write) let tests and `--rehearse` run without hardware; a contract test pins the
@@ -1633,8 +1637,12 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     (checked, never changed: the fix is a power cycle) and nothing is written. *Active* (`--allow-motion`): the
     five-item safety checklist must be confirmed with `yes`; the follower drives along straight joint-space lines
     at ≤ 30°/s (≤ 1° per command at 30 Hz), stops and holds if a joint falls more than 10° behind; the person
-    matches the leader to it; at the end, on a stop or on Ctrl-C, it drives back to where it started (or holds
-    after a stall), the person is asked to support it, and only then is the torque released. The poses and every
+    matches the leader to it; at the end, on a stop or on Ctrl-C, it drives back to where it started from the
+    last goal sent (re-sent first, so an interrupted write cannot cause a jump), or holds where it is after a
+    stall or on trouble on the way back; the person is asked to support it and the torque is released in a
+    `finally`. `speed / fps` may not exceed 1° per command. The follower must start folded (shoulder_lift ≤ −60°,
+    elbow_flex ≥ 60°) with its torque off: every collision-free folded start in the simulated SO-101 reaches the
+    first pose, and every pose parks back to it, with the arm clear of the table (tested). The poses and every
     path between them (from the folded rest) are tested in the simulated SO-101 to keep ≥ 5 mm from the table
     and clear of the arm itself. Both arms' calibrations must match their files and the leader's torque must be
     off, or the check refuses to start.
@@ -1646,9 +1654,11 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     not failures.
   - **Report**: `CalibCheckReport` v1 (`calib-check.json`, schema `calib-check.schema.json`) with both arms'
     calibration-file SHA-256 (for `RealEvalLog.robot.calibration_sha256`, S59), the captures, per-joint results,
-    verdict and notes; loading recomputes nothing but refuses statuses or a verdict that do not follow from the
-    offsets and thresholds. `calib-check.md` and the terminal table show glyph + word status. CLI
-    `benchtop real calib-check` exits 0 pass, 1 fail, 2 could not run or stopped. `--rehearse` uses two simulated
+    verdict and notes; loading recomputes each pose's offsets and every joint's mean, mean size, largest offset,
+    worst pose, unit and status (and the verdict) and refuses a report that disagrees, lists other joints, or
+    numbers its poses out of order. `calib-check.md` and the terminal table show glyph + word status. CLI
+    `benchtop real calib-check` validates every argument and the `--out` folder before opening a port, and exits
+    0 pass, 1 fail, 2 could not run, lost contact or stopped. `--rehearse` uses two simulated
     arms (follower elbow 4.1° off, 0.1 reading noise, 0.3 hand error, seeded) so the docs show a real run.
 - Consequences: The relative check catches leader–follower disagreement only; offsets both arms share need
   PLAN §9's *absolute* part (three reference poses against the grid mat's alignment marks), which depends on
@@ -1656,4 +1666,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   gives both `lerobot-calibrate` commands. Hand matching limits precision to roughly a degree, so a pair near
   3° may need a careful re-run; the threshold stays P8's. Real-device tests carry the `hardware` marker
   (env `BENCHTOP_{FOLLOWER,LEADER}_{PORT,ID}`), read-only, and never run in CI; the active mode has only been
-  exercised against the fake bus until an owner with an arm (D5) runs it.
+  exercised against the fake bus until an owner with an arm (D5) runs it. Passive mode's "no writes" is proven
+  against the fake bus and by reading LeRobot's code path (handshake, `is_calibrated` and `sync_read` read;
+  `disconnect(disable_torque=False)` only closes); a contract test on a recording stand-in for `rustypot.Bus`
+  needs `rustypot` in the dev group (a dependency decision left open).

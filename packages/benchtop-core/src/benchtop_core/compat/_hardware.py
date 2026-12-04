@@ -160,16 +160,26 @@ def calibration_file(role: ArmRole, arm_id: str, calibration_dir: Path | None = 
 
 
 def _lerobot_backend(role: ArmRole, port: str, arm_id: str, calibration_dir: Path) -> ArmBackend:
-    """LeRobot's bus for the arm, built from its calibration file; opens no port."""
+    """LeRobot's bus for the arm, built from its calibration file; opens no port.
+
+    `use_degrees=True` is passed explicitly: Benchtop's units are degrees (gripper 0–100) whatever LeRobot's
+    default becomes.
+    """
+    from draccus.utils import DraccusException  # noqa: PLC0415  (LeRobot's config library)
+
     try:
         if role == "follower":
             from lerobot.robots.so_follower import SOFollower, SOFollowerRobotConfig  # noqa: PLC0415
 
-            robot = SOFollower(SOFollowerRobotConfig(port=port, id=arm_id, calibration_dir=calibration_dir))
+            robot = SOFollower(
+                SOFollowerRobotConfig(port=port, id=arm_id, calibration_dir=calibration_dir, use_degrees=True)
+            )
             return ArmBackend(bus=robot.bus, configure=robot.configure)
         from lerobot.teleoperators.so_leader import SOLeader, SOLeaderTeleopConfig  # noqa: PLC0415
 
-        leader = SOLeader(SOLeaderTeleopConfig(port=port, id=arm_id, calibration_dir=calibration_dir))
+        leader = SOLeader(
+            SOLeaderTeleopConfig(port=port, id=arm_id, calibration_dir=calibration_dir, use_degrees=True)
+        )
         return ArmBackend(bus=leader.bus, configure=leader.configure)
     except ImportError as error:
         raise BenchtopError(
@@ -177,7 +187,7 @@ def _lerobot_backend(role: ArmRole, port: str, arm_id: str, calibration_dir: Pat
             cause=f"{error}. Benchtop Lab installs LeRobot without its serial-motor extra.",
             fix='Install it next to Benchtop Lab: uv pip install "lerobot[feetech]>=0.7,<0.8"',
         ) from error
-    except Exception as error:  # draccus.DecodingError, JSONDecodeError, ...: LeRobot loading the file
+    except (ValueError, KeyError, TypeError, OSError, DraccusException) as error:  # LeRobot loading the file
         raise BenchtopError(
             f"Cannot read the calibration file of the SO-101 {role} '{arm_id}' "
             f"({calibration_dir / f'{arm_id}.json'}).",
@@ -238,6 +248,7 @@ def connect_so101(
             cause="The arm was not calibrated with this id, or was calibrated into another folder.",
             fix=f"Calibrate it: {calibrate_command(role, port, arm_id)}",
         )
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()  # before the port opens: nothing to clean up
     if backend is None:
         backend = _lerobot_backend(role, port, arm_id, path.parent)
     try:
@@ -250,14 +261,19 @@ def connect_so101(
             fix="Find the port with lerobot-find-port, check the arm's power supply, and close other LeRobot "
             "commands.",
         ) from error
-    return SO101Arm(
-        role=role,
-        port=port,
-        arm_id=arm_id,
-        calibration_path=path,
-        backend=backend,
-        allow_motion=allow_motion,
-    )
+    try:
+        return SO101Arm(
+            role=role,
+            port=port,
+            arm_id=arm_id,
+            calibration_path=path,
+            backend=backend,
+            allow_motion=allow_motion,
+            calibration_sha256=digest,
+        )
+    except BaseException:
+        backend.bus.disconnect(disable_torque=False)  # never leave the port open, never write
+        raise
 
 
 class SO101Arm:
@@ -272,13 +288,16 @@ class SO101Arm:
         calibration_path: Path,
         backend: ArmBackend,
         allow_motion: bool,
+        calibration_sha256: str | None = None,
     ) -> None:
         """Wrap a connected bus; use `connect_so101` rather than calling this."""
         self.role: Final = role
         self.port: Final = port
         self.arm_id: Final = arm_id
         self.calibration_path: Final = calibration_path
-        self.calibration_sha256: Final = hashlib.sha256(calibration_path.read_bytes()).hexdigest()
+        self.calibration_sha256: Final = (
+            calibration_sha256 or hashlib.sha256(calibration_path.read_bytes()).hexdigest()
+        )
         self.allow_motion: Final = allow_motion
         self._backend = backend
         self._torque_on = False
@@ -322,12 +341,30 @@ class SO101Arm:
             )
 
     def hold(self) -> None:
-        """Turn the torque on where the arm already is (goals first, so nothing jumps). Motion only."""
+        """Turn the torque on where the arm already is (goals first, so nothing jumps). Motion only.
+
+        The goals are copied from the present positions as raw servo values, so a reading the calibration
+        would clamp is not moved either. LeRobot's `configure()` turns the torque off while it writes the
+        motors' settings, so an arm whose torque is already on would drop for that moment: it is refused.
+
+        Raises:
+            MotionNotAllowedError: If the arm is read-only.
+            BenchtopError: If any joint's torque is already on.
+        """
         self._require_motion("turn the torque on")
-        here = self.bus.sync_read("Present_Position", num_retry=READ_RETRIES)
-        self.bus.sync_write("Goal_Position", {motor: float(here[motor]) for motor in SO101_MOTORS})
+        stiff = [motor for motor, on in self.torque_enabled().items() if on]
+        if stiff:
+            raise BenchtopError(
+                f"The follower's torque is already on ({', '.join(stiff)}).",
+                cause="Another program left it on; configuring the motors would let the arm drop for a "
+                "moment.",
+                fix="Hold the follower, unplug its power for five seconds and plug it back in (its motors "
+                "start with the torque off), then run the command again.",
+            )
+        here = self.bus.sync_read("Present_Position", normalize=False, num_retry=READ_RETRIES)
+        self.bus.sync_write("Goal_Position", {motor: here[motor] for motor in SO101_MOTORS}, normalize=False)
+        self._torque_on = True  # set first: configure() turns the torque on even when it fails part-way
         self._backend.configure()
-        self._torque_on = True
 
     def command(self, targets: Mapping[str, float]) -> None:
         """Send absolute joint targets, keyed `<motor>.pos` (all six). Motion only, after `hold()`.
@@ -353,7 +390,11 @@ class SO101Arm:
         self._torque_on = False
 
     def close(self) -> None:
-        """Close the port: a read-only arm without any write, a motion arm after turning its torque off."""
+        """Close the port, turning the torque off only if this arm turned it on (and did not release it).
+
+        A read-only arm, or a motion arm that never held, closes without writing anything: an arm found with
+        its torque on is left as it was rather than dropped.
+        """
         if self.bus.is_connected:
-            self.bus.disconnect(disable_torque=self.allow_motion)
+            self.bus.disconnect(disable_torque=self._torque_on)
         self._torque_on = False

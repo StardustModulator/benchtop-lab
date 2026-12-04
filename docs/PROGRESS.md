@@ -51,7 +51,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 - **Calibration check follow-ups (S58, ADR-044).** (1) The absolute part of PLAN §9 (reference poses against
   the grid mat's alignment marks) with S60's mat. (2) Run the active mode on a real arm (D5) and tune the speed,
-  stall and stillness limits from that run. (3) A live readout of both arms while posing, so a learner sees when
+  stall and stillness limits from that run. (3) A contract test of passive mode's "no writes" on LeRobot's real
+  `SerialMotorsBus` with a recording `rustypot.Bus` stand-in, once `rustypot` (LeRobot's `feetech` extra) is in
+  the dev group (a dependency decision). (4) A live readout of both arms while posing, so a learner sees when
   a pose is reached (kept out to avoid nudging the arms until the numbers agree).
 - **Debugging clinic follow-ups (S55, ADR-043).** (1) Measure every case with the S37 CPU recipes (S38/S57):
   that each fault hurts a trained policy, by how much, and that its fix restores success to within 10 points of

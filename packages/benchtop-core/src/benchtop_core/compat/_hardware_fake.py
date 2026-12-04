@@ -169,7 +169,10 @@ class FakeSO101Bus:
             self.torque[name] = False
 
     def _configure(self) -> None:
+        """Like LeRobot's `SOFollower.configure`: torque off, motor settings, torque back on."""
         self._check_connected()
+        self.disable_torque()
+        self.writes.append(("Configure", {}))
         self.writes.append(("Torque_Enable", dict.fromkeys(SO101_MOTORS, 1.0)))
         for name in SO101_MOTORS:
             self.torque[name] = True

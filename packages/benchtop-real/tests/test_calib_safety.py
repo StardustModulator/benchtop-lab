@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from benchtop_real.calib import REFERENCE_POSES, ramp
+from benchtop_real.calib.procedure import FOLDED_ELBOW_MIN, FOLDED_LIFT_MAX
 from benchtop_real.calib.rehearsal import REST_POSE
 from benchtop_sim import SceneSpec
 from benchtop_sim.builder import TABLE_GEOM
@@ -54,3 +55,34 @@ def test_every_path_of_the_active_check_clears_the_table(scene: tuple[mujoco.MjM
                 if data.contact[i].geom1 in robot and data.contact[i].geom2 in robot
             ]
             assert not touching, f"the arm touches itself at {waypoint}"
+
+
+def _touches_itself(model: mujoco.MjModel, data: mujoco.MjData) -> bool:
+    robot = resolve(model, ROBOT)
+    return any(data.contact[i].geom1 in robot and data.contact[i].geom2 in robot for i in range(data.ncon))
+
+
+def test_every_folded_start_reaches_the_first_pose_and_every_pose_parks_back(
+    scene: tuple[mujoco.MjModel, mujoco.MjData],
+) -> None:
+    """The active check starts only from a folded follower (`FOLDED_LIFT_MAX`, `FOLDED_ELBOW_MIN`); from every
+    folded start the arm can physically rest in, the way to the first pose and the park back from each pose
+    clear the table."""
+    model, data = scene
+    starts = []
+    for pan, lift, elbow, flex in itertools.product(
+        (-90.0, 0.0, 90.0),
+        (-100.0, -80.0, FOLDED_LIFT_MAX),
+        (FOLDED_ELBOW_MIN, 80.0, 96.0),
+        (0.0, 40.0, 80.0),
+    ):
+        start = (pan, lift, elbow, flex, 0.0, 30.0)
+        if _clearance(model, data, start) >= 0.002 and not _touches_itself(model, data):
+            starts.append(start)  # a pose the real arm can rest in
+    assert len(starts) >= 20
+    for start in starts:
+        paths = [(start, REFERENCE_POSES[0].target)] + [(pose.target, start) for pose in REFERENCE_POSES]
+        for begin, end in paths:
+            for waypoint in ramp(begin, end, 2.0):
+                gap = _clearance(model, data, waypoint)
+                assert gap >= 0.002, f"{begin} → {end}: {gap * 1000:.1f} mm at {waypoint}"

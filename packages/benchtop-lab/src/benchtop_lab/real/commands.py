@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 
     from rich.console import Console
 
-    from benchtop_real.calib import Operator
+    from benchtop_real.calib import CheckSettings, Operator
 
 __all__ = ["REPORT_JSON", "REPORT_MARKDOWN", "calib_check", "real_app"]
 
@@ -120,6 +120,12 @@ def calib_check(  # noqa: PLR0917  (a command's options)
     )
 
     console = make_console()
+    if not rehearse:  # every argument checked before any port opens
+        ports = {
+            "follower": (_require(follower_port, "--follower-port"), _require(follower_id, "--follower-id")),
+            "leader": (_require(leader_port, "--leader-port"), _require(leader_id, "--leader-id")),
+        }
+    _prepare_out(out)
     operator: Operator = TerminalOperator(console)
     settings = CheckSettings(thresholds=Thresholds(degrees=threshold, gripper=gripper_threshold))
     sleep: Callable[[float], None] = time.sleep
@@ -136,31 +142,37 @@ def calib_check(  # noqa: PLR0917  (a command's options)
             else:
                 follower = connect_so101(
                     "follower",
-                    _require(follower_port, "--follower-port"),
-                    _require(follower_id, "--follower-id"),
+                    *ports["follower"],
                     calibration_dir=follower_calibration_dir,
                     allow_motion=allow_motion,
                 )
                 arms.callback(follower.close)
-                leader = connect_so101(
-                    "leader",
-                    _require(leader_port, "--leader-port"),
-                    _require(leader_id, "--leader-id"),
-                    calibration_dir=leader_calibration_dir,
-                )
+                leader = connect_so101("leader", *ports["leader"], calibration_dir=leader_calibration_dir)
                 arms.callback(leader.close)
-            _announce(console, allow_motion=allow_motion, rehearse=rehearse)
+            _announce(console, settings, allow_motion=allow_motion, rehearse=rehearse)
             report = run_calib_check(follower, leader, operator, settings, rehearsal=rehearse, sleep=sleep)
     except BenchtopError as error:
         fail(error.what, cause=error.cause, fix=error.fix, code=2)
+    except (
+        OSError,
+        RuntimeError,
+    ) as error:  # ConnectionError included: a cable pulled, a motor not answering
+        fail(
+            "Lost contact with an arm during the calibration check.",
+            cause=f"{str(error).strip() or type(error).__name__} (a loose USB cable, a power dip, or another "
+            "program opened the port).",
+            fix="Check both arms' USB and power cables, then run the check again.",
+            code=2,
+        )
     except KeyboardInterrupt:
         fail(
             "The calibration check was interrupted.",
-            cause="Ctrl-C. With --allow-motion the follower was driven back and released first.",
+            cause="Ctrl-C. The follower was stopped, then released after you were asked to hold it."
+            if allow_motion
+            else "Ctrl-C. Nothing was written to either arm.",
             fix="Run the check again when the arms are ready.",
             code=2,
         )
-    out.mkdir(parents=True, exist_ok=True)
     json_path, markdown_path = out / REPORT_JSON, out / REPORT_MARKDOWN
     json_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     markdown_path.write_text(render_markdown(report), encoding="utf-8")
@@ -168,19 +180,36 @@ def calib_check(  # noqa: PLR0917  (a command's options)
     raise typer.Exit(0 if report.verdict == "pass" else 1)
 
 
+def _prepare_out(out: Path) -> None:
+    """Create the report folder before the check, so a full run is never lost to an unwritable folder."""
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        probe = out / ".benchtop-write-test"
+        probe.write_text("", encoding="utf-8")
+        probe.unlink()
+    except OSError as error:
+        fail(
+            f"Cannot write the report to {out}.",
+            cause=str(error.strerror or error),
+            fix="Pass a folder you can write to with --out.",
+            code=2,
+        )
+
+
 def _no_wait(_: float) -> None:
     """A rehearsal reads simulated arms: nothing to wait for."""
 
 
-def _announce(console: Console, *, allow_motion: bool, rehearse: bool) -> None:
+def _announce(console: Console, settings: CheckSettings, *, allow_motion: bool, rehearse: bool) -> None:
     where = "two simulated arms" if rehearse else "your leader and follower"
+    count = len(settings.poses)
     if allow_motion:
         console.print(
-            f"[accent]Active calibration check[/accent] on {where}: the follower drives itself into seven "
-            "poses at up to 30°/s; you match the leader to it."
+            f"[accent]Active calibration check[/accent] on {where}: the follower drives itself into {count} "
+            f"poses at up to {settings.speed:g}°/s; you match the leader to it."
         )
     else:
         console.print(
             f"[accent]Calibration check[/accent] on {where} (read-only: nothing is written to either arm). "
-            "You will pose both arms by hand seven times."
+            f"You will pose both arms by hand {count} times."
         )
