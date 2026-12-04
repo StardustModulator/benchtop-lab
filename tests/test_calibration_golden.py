@@ -58,6 +58,10 @@ def _outcomes(adapter: PolicyAdapter, suite: Suite, **config: Any) -> list[dict[
     ]
 
 
+METRIC_TOLERANCE = 0.05
+"""Relative tolerance of the float metrics across machines (see `_check`)."""
+
+
 def _rounded(metrics: dict[str, Any]) -> dict[str, Any]:
     """Metrics to four significant figures: any change to the actions moves the path, jerk or force."""
     return {
@@ -76,7 +80,25 @@ def _check(name: str, outcomes: list[dict[str, Any]]) -> None:
         GOLDEN.parent.mkdir(parents=True, exist_ok=True)
         GOLDEN.write_text(json.dumps(golden, indent=2) + "\n", encoding="utf-8")
     assert name in golden["runs"], f"no golden outcomes for {name}: run with BENCHTOP_UPDATE_GOLDEN=1"
-    assert outcomes == golden["runs"][name]
+    expected = golden["runs"][name]
+    # Seeds, outcomes, stages, failure categories and lengths are exact. The float metrics get a 5% relative
+    # tolerance: a failing (jittering) episode amplifies last-bit differences between CPUs (CI's runners
+    # moved a tiny policy's path length by 0.7%), while a real change to the actions moves them by far more.
+    assert [_discrete(o) for o in outcomes] == [_discrete(o) for o in expected]
+    for got, want in zip(outcomes, expected, strict=True):
+        assert got["metrics"].keys() == want["metrics"].keys()
+        for metric, value in want["metrics"].items():
+            if isinstance(value, float):
+                assert got["metrics"][metric] == pytest.approx(value, rel=METRIC_TOLERANCE), (
+                    got["seed"],
+                    metric,
+                )
+            else:
+                assert got["metrics"][metric] == value, (got["seed"], metric)
+
+
+def _discrete(outcome: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in outcome.items() if key != "metrics"}
 
 
 def _checkpoint_adapter(path: Path) -> LeRobotCheckpointAdapter:

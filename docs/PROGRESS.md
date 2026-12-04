@@ -319,7 +319,11 @@ Template for each entry (newest first):
   96.01%), slow **35/35** for the touched paths (policies, golden, train_baselines, demo, demo noise, demo CLI,
   evidence), ruff, mypy (464 files), import-linter (4 kept) and `mkdocs build --strict` clean. S59 landed
   during landing (ADR-046, no overlap in code): the branch was replayed onto it as one commit, re-checked
-  with ruff, mypy, import-linter, the evidence tests and `mkdocs build --strict`, and CI ran the full gate. New tests: 9 slow
+  with ruff, mypy, import-linter, the evidence tests and `mkdocs build --strict`, and CI ran the full gate.
+  CI's integration shard then found the tiny checkpoints' golden *metrics* drifting by under 1% on its CPUs
+  (jittering episodes amplify last-bit differences; outcomes, stages and lengths matched), so
+  `tests/test_calibration_golden.py` now compares float metrics with a 5% relative tolerance and the rest
+  exactly. New tests: 9 slow
   (`test_relative_actions.py`), 14 (`test_demo_noise.py`), 2 (`test_demo_cli.py` noise), 2 more in
   `test_calibration_evidence.py` (33 in all).
 - Review: one pass on the resumed diff, CHANGES REQUIRED (1 Must fix: the re-anchor test compared a run with
