@@ -1587,7 +1587,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     clock ran up to 6× longer than the training itself (`calendar_minutes` records it).
 - Measured (8-core Xeon shared with other build jobs, load average 4–8, torch 2.15, LeRobot 0.7.0):
   `mlp_bc` 5.4 min (0.015 s/step, 14 CPU-min), `act_state` 17.4 min (0.050 s/step, 69 CPU-min). Both are inside
-  the 45-minute budget, which therefore stays; it is no longer provisional for *training time*.
+  the 45-minute budget for the *time per run*; the budget itself stays provisional (ADR-022) until S38 shows a
+  recipe that reaches the P3 Pass bar inside it.
 - Not yet met: success. A practice grade on 30 `val` seeds gave 0/30 for both (`sanity-check.json`): the MLP
   drifts off the demonstrations at once (compounding error; 11 episodes never reach the cube), ACT jitters (25
   episodes) and its loss was still falling at 20,000 steps. ADR-022's Pass-bar confirmation therefore moves to

@@ -5,7 +5,7 @@ description: The CPU training recipes for P3's two reference policies, MLP behav
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 
-M6 · Reference baselines
+Reference · P3 baselines
 { .eyebrow }
 
 # Training recipes
@@ -24,7 +24,9 @@ Five terms carry this page:
   next 50 actions, from one observation.
 - A training **step** updates the weights once from a **batch** of samples drawn from the demonstrations.
 - **Wall time** is how long training takes by the clock, start-up included; **CPU time** adds up every core's
-  work, so it is larger than wall time when several cores help.
+  work, so it is larger than wall time when several cores help. The records measure wall time on the
+  monotonic clock; their `calendar_minutes` is longer because it also counts the minutes our build sandbox
+  was paused between jobs, when no training ran.
 
 ## The data
 
@@ -42,12 +44,12 @@ The recording takes about a minute and lands in `outputs/benchtop/baselines/data
 ## The recipes
 
 <!-- recipes:start -->
-| Recipe | Policy | Steps × batch | Threads | Seed | Why these numbers |
-| --- | --- | ---: | ---: | ---: | --- |
-| `mlp_bc` | MLP behavior cloning (state + object poses) | 20,000 × 256 | 2 | `1000` | 20k steps × batch 256 = 5.1M samples, about 200 passes over 100 demonstrations (~26k frames): a 140k-parameter MLP fits them long before that, so the run measures the policy, not under-training. |
-| `act_state` | ACT from state + object poses (act_tiny, no images) | 20,000 × 8 | 4 | `1000` | Spike B's act_tiny (ADR-022): 4.3M parameters, chunks of 50; 20k steps × batch 8 = 160k samples, about six passes over 100 demonstrations. Object poses are normalised like the state. |
+| Recipe | Policy | Steps × batch | Threads | Seed |
+| --- | --- | ---: | ---: | ---: |
+| `mlp_bc` | MLP behavior cloning (state + object poses) | 20,000 × 256 | 2 | 1000 |
+| `act_state` | ACT from state + object poses (act_tiny, no images) | 20,000 × 8 | 4 | 1000 |
 
-`mlp_bc` policy flags:
+**`mlp_bc`.** 20k steps × batch 256 = 5.1M samples, about 200 passes over 100 demonstrations (~26k frames): a 140k-parameter MLP fits them long before that, so the run measures the policy, not under-training.
 
 ```text
 --policy.type=benchtop_mlp
@@ -59,7 +61,7 @@ The recording takes about a minute and lands in `outputs/benchtop/baselines/data
 --policy.optimizer_lr=0.001
 ```
 
-`act_state` policy flags:
+**`act_state`.** Spike B's act_tiny (ADR-022): 4.3M parameters, chunks of 50; 20k steps × batch 8 = 160k samples, about six passes over 100 demonstrations. Object poses are normalised like the state.
 
 ```text
 --policy.type=act
@@ -93,12 +95,11 @@ Fitting the budget is not the same as solving the task. A practice grade of each
 seeds of `pick_place` (`benchtop grade … --episodes 30`) gave **0 successes out of 30 for both**
 (`baselines/training/sanity-check.json`):
 
-- The **MLP** imitates the demonstrations closely when it is fed the expert's own states, yet on its own it
-  drifts away from them within the first second and never grasps the cube: 11 episodes never even reached
-  it. Each small error moves the arm to a state the demonstrations never visited,
+- The **MLP** has learned the demonstrations (its final training loss is 0.001 in normalised units), yet on
+  its own it never grasps the cube: 11 of the 30 episodes never even reached it. Each small error moves the arm to a state the demonstrations never visited,
   where the next prediction is worse. This *compounding error* is exactly what P3 asks you to observe, but a
   baseline at zero leaves nothing to compare.
-- **ACT** gets further (9 episodes reached the grasp stage and 5 carried the cube), but its arm jitters
+- **ACT** gets further (14 episodes reached the grasp stage and 5 of them carried the cube), but its arm jitters
   (25 episodes), and its loss was still falling at the end (0.215 at step 10,000, 0.185 at 15,000, 0.172 at
   20,000): 20,000 steps of 8 samples is not enough for it to converge.
 
@@ -116,8 +117,9 @@ uv run python tools/train_baselines.py train act_state
 
 `train` runs LeRobot's own `lerobot-train` and writes the checkpoint to
 `outputs/benchtop/baselines/<recipe>/run/checkpoints/last/pretrained_model`, which `benchtop grade` and
-`lerobot-eval` load like any LeRobot checkpoint. Its record in `baselines/training/<recipe>.json` keeps the
-command, the loss every 100 steps, the machine and its load before and after.
+`lerobot-eval` load like any LeRobot checkpoint (`lerobot-eval` needs the plugin flag below for `mlp_bc`). Its
+record in `baselines/training/<recipe>.json` keeps the command, the loss every 100 steps, the machine and its
+load before and after.
 
 ## The MLP policy in LeRobot
 
@@ -151,7 +153,8 @@ these numbers are in `baselines/training/thread-check/`.
 
 ## Limits
 
-- One machine: an 8-core Intel Xeon shared with other build jobs, Linux, PyTorch 2.15 for CPU, LeRobot 0.7.0.
+- One machine: an 8-core Intel Xeon shared with other build jobs, Linux, PyTorch 2.15 (a CUDA build, run on
+  the CPU), LeRobot 0.7.0.
   A laptop may be twice as fast or twice as slow; the record keeps the load so you can compare.
 - The loss is not success. Success rates on held-out seeds, and the thresholds P3 grades against, are
   measured by grading these checkpoints in the next session (S38).

@@ -54,7 +54,7 @@ def test_both_recipes_are_cpu_runs_with_fixed_seeds_and_no_uploads() -> None:
         assert f"--save_freq={recipe.steps}" in argv  # one checkpoint, at the end
         assert recipe.rationale
         assert recipe.samples == recipe.steps * recipe.batch_size
-    assert len({r.seed for r in tb.RECIPES.values()}) == 1  # both draw the same data order
+    assert len({r.seed for r in tb.RECIPES.values()}) == 1  # both use the same seed
 
 
 def test_the_mlp_recipe_loads_benchtop_mlp_through_lerobots_plugin_flag() -> None:
@@ -190,6 +190,22 @@ def test_committed_records_match_the_recipes_and_the_docs_page() -> None:
     page = (ROOT / tb.DOCS_PAGE).read_text()
     assert tb.docs_table(records) in page, "Run `uv run python tools/train_baselines.py table`."
     assert tb.recipes_table() in page, "Run `uv run python tools/train_baselines.py table`."
+
+
+def test_counts_must_be_positive(capsys: pytest.CaptureFixture[str]) -> None:
+    for flag in ("--steps", "--threads"):
+        with pytest.raises(SystemExit):
+            tb.main(["command", "mlp_bc", flag, "0"])
+        assert "must be at least 1" in capsys.readouterr().err
+
+
+def test_command_prints_the_recipes_threads_and_a_repository_relative_default(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert tb.main(["command", "act_state", "--steps", "5"]) == 0
+    printed = capsys.readouterr().out
+    assert printed.startswith("OMP_NUM_THREADS=4 lerobot-train --policy.type=act ")
+    assert f"--dataset.root={tb.DATASET}" in printed
 
 
 def test_a_missing_dataset_says_how_to_record_it(tmp_path: Path) -> None:
