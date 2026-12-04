@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "project": "p4_seeing_is_believing",
+  "title": "P4 reference measurement: 100 exam seeds, nominal and three visual suites (S40, provisional)",
+  "task": "pick_place",
+  "policy_inputs": [
+    "state",
+    "front",
+    "wrist"
+  ],
+  "image_size": [
+    128,
+    128
+  ],
+  "suites": [
+    {
+      "id": "nominal",
+      "split": "exam",
+      "episodes": 100
+    },
+    {
+      "id": "lighting",
+      "split": "exam",
+      "episodes": 100,
+      "perturbation": {
+        "family": "lighting",
+        "severity": 2
+      }
+    },
+    {
+      "id": "camera_pose",
+      "split": "exam",
+      "episodes": 100,
+      "perturbation": {
+        "family": "camera_pose",
+        "severity": 2
+      }
+    },
+    {
+      "id": "distractors",
+      "split": "exam",
+      "episodes": 100,
+      "perturbation": {
+        "family": "distractors",
+        "severity": 2
+      }
+    }
+  ],
+  "grades": {
+    "pass": [
+      {
+        "suite": "nominal",
+        "metric": "success_lb95",
+        "op": ">=",
+        "value": 0.6
+      }
+    ],
+    "merit": [
+      {
+        "suites": [
+          "lighting",
+          "camera_pose",
+          "distractors"
+        ],
+        "metric": "success_lb95",
+        "op": ">=",
+        "value": 0.4,
+        "aggregate": "mean"
+      }
+    ]
+  }
+}

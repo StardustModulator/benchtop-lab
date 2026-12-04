@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "project": "p5_when_averaging_fails",
+  "title": "P5 reference measurement: 100 exam seeds of obstacle_place (S40, provisional)",
+  "task": "obstacle_place",
+  "policy_inputs": [
+    "state",
+    "front",
+    "wrist"
+  ],
+  "image_size": [
+    128,
+    128
+  ],
+  "suites": [
+    {
+      "id": "nominal",
+      "split": "exam",
+      "episodes": 100
+    }
+  ],
+  "grades": {
+    "pass": [
+      {
+        "suite": "nominal",
+        "metric": "success_lb95",
+        "op": ">=",
+        "value": 0.6
+      }
+    ],
+    "merit": [
+      {
+        "suite": "nominal",
+        "metric": "route_share",
+        "op": ">=",
+        "value": 0.25,
+        "aggregate": "min",
+        "group_by": "route"
+      },
+      {
+        "suite": "nominal",
+        "metric": "route_share",
+        "op": "<=",
+        "value": 0.75,
+        "aggregate": "max",
+        "group_by": "route"
+      }
+    ]
+  }
+}

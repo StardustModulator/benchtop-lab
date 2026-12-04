@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Grading thresholds of P1-P3 and P7 (PLAN §5.3) with the measured references they rest on (S38, ADR-047). Check with: uv run python tools/calibration_evidence.py check. Evidence references are file.json#/json/pointer, relative to this folder.",
+  "description": "Grading thresholds of P1-P7 (PLAN §5.3) with the measured references they rest on (S38, ADR-047; the GPU projects P4-P6, S40, ADR-051). Check with: uv run python tools/calibration_evidence.py check. Evidence references are file.json#/json/pointer, relative to this folder; `rubric` names the criterion of a measurement rubric that measures the threshold.",
   "projects": {
     "p1_kinematics": [
       {
@@ -187,7 +187,8 @@
         "evidence": [
           "p3-exam.json#/runs/act_rel_a1/policies/policy/suites/nominal/lb95"
         ],
-        "blocked_by": "ADR-022's fallback (ADR-048): ACT-state's bar moves to the GPU notebook path; S39/S40 measure a GPU recipe against it. The best CPU ACT-state run so far succeeds 9/100 on the exam (LB 0.05)."
+        "blocked_by": "ADR-022's fallback (ADR-048): ACT-state's bars move to the GPU path. No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). There is no GPU recipe for ACT-state yet (S39 built P4-P6's): one would reuse benchtop_lab.notebooks with state inputs only. The best CPU ACT-state run so far succeeds 9/100 on the exam (LB 0.05).",
+        "rubric": "rubrics/p3-exam100.yaml#/grades/pass/0"
       },
       {
         "id": "act_state_gpu_distinction",
@@ -197,6 +198,124 @@
         "description": "The same lower bound, for Distinction on the GPU notebook path.",
         "status": "provisional",
         "blocked_by": "As act_state_gpu_nominal."
+      }
+    ],
+    "p4_seeing_is_believing": [
+      {
+        "id": "vision_nominal",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.6,
+        "description": "Wilson 95% lower bound of the vision ACT policy's success (front and wrist cameras plus joint state, no object poses) on 100 exam seeds of pick_place, nominal.",
+        "status": "provisional",
+        "margin": 0.1,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p4_act_vision.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p4-exam100.yaml#/grades/pass/0",
+        "notes": [
+          "PLAN's value. The margin is P3's (ADR-048): a reference must reach a lower bound of 0.70 for the bar to stand as written; otherwise ADR-022's fallback re-sets it from the measured reference, as ADR-048 did for P3."
+        ]
+      },
+      {
+        "id": "vision_robustness_mean",
+        "level": "merit",
+        "op": ">=",
+        "value": 0.4,
+        "description": "Mean of the Wilson 95% lower bounds on 100 exam seeds each of the lighting, camera_pose and distractors suites at severity 2 of 3.",
+        "status": "provisional",
+        "margin": 0.1,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p4_act_vision.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p4-exam100.yaml#/grades/merit/0",
+        "notes": [
+          "PLAN names the three families, not a severity: 2 ('moderate') as for P1's Merit suites (ADR-047). If the reference clears severity 2 easily, the measurement may move to 3."
+        ]
+      }
+    ],
+    "p5_when_averaging_fails": [
+      {
+        "id": "diffusion_nominal",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.6,
+        "description": "Wilson 95% lower bound of the Diffusion Policy's success on 100 exam seeds of obstacle_place, nominal.",
+        "status": "provisional",
+        "margin": 0.1,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p5_diffusion.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p5-exam100.yaml#/grades/pass/0",
+        "notes": [
+          "PLAN's value. PLAN also allows a state-only variant on the CPU for Pass; it is unmeasured too."
+        ]
+      },
+      {
+        "id": "route_share_min",
+        "level": "merit",
+        "op": ">=",
+        "value": 0.25,
+        "description": "Share of the successful episodes that go around the less used end of the wall (route_share, min over left and right).",
+        "status": "provisional",
+        "margin": 0.05,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p5_diffusion.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p5-exam100.yaml#/grades/merit/0",
+        "notes": [
+          "PLAN: both routes used, each between 25% and 75% of the successes. The expert's demonstrations take each route with probability 1/2 (ADR-027)."
+        ]
+      },
+      {
+        "id": "route_share_max",
+        "level": "merit",
+        "op": "<=",
+        "value": 0.75,
+        "description": "Share of the successful episodes that go around the more used end of the wall (route_share, max over left and right).",
+        "status": "provisional",
+        "margin": 0.05,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p5_diffusion.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p5-exam100.yaml#/grades/merit/1",
+        "notes": [
+          "With two routes this is route_share_min seen from the other side; both are listed so the rubric reads as PLAN does."
+        ]
+      }
+    ],
+    "p6_language_in_the_loop": [
+      {
+        "id": "smolvla_nominal",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.5,
+        "description": "Wilson 95% lower bound of the fine-tuned SmolVLA's success on 100 exam seeds of sort, nominal (training instructions).",
+        "status": "provisional",
+        "margin": 0.1,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p6_smolvla.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p6-exam100.yaml#/grades/pass/0",
+        "notes": [
+          "PLAN's value."
+        ]
+      },
+      {
+        "id": "instruction_success_min",
+        "level": "merit",
+        "op": ">=",
+        "value": 0.4,
+        "description": "Success rate of the worst of the four instructions (red, green, blue, yellow) on the same 100 exam seeds.",
+        "status": "provisional",
+        "margin": 0.05,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p6_smolvla.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p6-exam100.yaml#/grades/merit/0",
+        "notes": [
+          "A rate, not a lower bound: about 25 episodes per instruction give a lower bound too loose to grade (ADR-051)."
+        ]
+      },
+      {
+        "id": "wrong_object_rate",
+        "level": "merit",
+        "op": "<=",
+        "value": 0.1,
+        "description": "Share of the 100 exam episodes in which a cube other than the named one ends up in the box.",
+        "status": "provisional",
+        "margin": 0.05,
+        "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p6_smolvla.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",
+        "rubric": "rubrics/p6-exam100.yaml#/grades/merit/1",
+        "notes": [
+          "PLAN's value."
+        ]
       }
     ],
     "p7_debugging_clinic": [

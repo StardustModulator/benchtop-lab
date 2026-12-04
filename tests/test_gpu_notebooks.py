@@ -55,16 +55,18 @@ def test_notebook_shape(name: str) -> None:
         in first
     )
     assert "BENCHTOP_DRY_RUN=1" in first
+    assert "issues/new?template=gpu-result.yml" in first, "the help-wanted note links the result form"
     settings: dict[str, object] = {}
     exec("".join(cells[1]["source"]), settings)  # noqa: S102  (our own notebook's settings cell)
     assert settings["RECIPE"] == name
     assert settings["EXTRAS"] == RECIPES[name].extras
+    assert settings["MEASURE"] is False, "the exam measurement is opt-in (ADR-051)"
     for cell in cells:
         if cell["cell_type"] == "code":
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
     headings = [c["source"][0] for c in cells if c["cell_type"] == "markdown"][1:]
-    assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, 9)]
+    assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, 10)]
 
 
 def test_parse_cells_markdown_code_and_header() -> None:
@@ -149,21 +151,26 @@ def test_memory_check_rejects_a_batch_that_does_not_fit_or_a_forged_estimate() -
 # --- acceptance: every notebook runs top to bottom in CPU dry-run mode ---
 
 
-def _dry_run(name: str, tmp_path: Path) -> None:
-    done = nb.run(
-        name,
-        cwd=tmp_path,
-        env={"BENCHTOP_DRY_RUN": "1", "BENCHTOP_NOTEBOOK_ROOT": str(tmp_path / "run")},
-        timeout=2400,
-    )
+def _dry_run(name: str, tmp_path: Path, *, measure: bool = False) -> None:
+    env = {"BENCHTOP_DRY_RUN": "1", "BENCHTOP_NOTEBOOK_ROOT": str(tmp_path / "run")}
+    done = nb.run(name, cwd=tmp_path, env=env | ({"BENCHTOP_MEASURE": "1"} if measure else {}), timeout=2400)
     assert done.returncode == 0, (done.stdout[-3000:], done.stderr[-3000:])
     assert "[notebook] every cell ran" in done.stderr
     record = json.loads((tmp_path / "run" / "notebook-run.json").read_text(encoding="utf-8"))
     assert record["recipe"] == name
     assert record["dry_run"] is True
     assert record["precision"] == "no"
-    assert [step["name"] for step in record["steps"]] == ["record", "strip", "train", "grade"]
+    steps = ["record", "strip", "train", "grade", *(["exam"] if measure else [])]
+    assert [step["name"] for step in record["steps"]] == steps
     assert record["grade"]["suites"]["nominal"]["episodes"] == 1
+    if measure:  # one episode per suite of the measurement rubric: practice, so never evidence
+        assert record["exam"]["official"] is False
+        assert record["exam"]["exam_salt"] == RECIPES[name].project
+        assert {row["episodes"] for row in record["exam"]["suites"].values()} == {1}
+        levels = [criterion["level"] for criterion in record["exam"]["grade"]["criteria"]]
+        assert levels == ["pass", "merit", "merit"]
+    else:
+        assert record["exam"] is None
     assert (
         tmp_path / "run" / "train" / "checkpoints" / "last" / "pretrained_model" / "config.json"
     ).is_file()
@@ -176,11 +183,11 @@ def test_notebook_runs_top_to_bottom_in_dry_run_mode(
 ) -> None:
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network:
     monkeypatch.setenv("TORCH_HOME", str(tmp_path / "torch"))  # nor torchvision's cached ImageNet weights
-    _dry_run(name, tmp_path)
+    _dry_run(name, tmp_path, measure=name == "p5_diffusion")  # P4's four exam suites would add ~6 min
 
 
 @pytest.mark.slow
 @pytest.mark.network
 @pytest.mark.skipif(importlib.util.find_spec("transformers") is None, reason="needs LeRobot's smolvla extra")
 def test_smolvla_notebook_runs_top_to_bottom_in_dry_run_mode(tmp_path: Path) -> None:
-    _dry_run("p6_smolvla", tmp_path)
+    _dry_run("p6_smolvla", tmp_path, measure=True)  # the per-instruction criterion on a real grade

@@ -16,13 +16,18 @@
 # | --- | --- |
 # | Open | [in Colab](https://colab.research.google.com/github/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) · [in Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) |
 # | GPU | one NVIDIA T4, 16 GB (Kaggle "GPU T4 x2" uses one of the two) |
-# | Budget | 4 hours for the whole notebook (PLAN §5); measured times are *provisional* until S40 |
+# | Budget | 4 hours for the whole notebook (PLAN §5); times are *provisional* until a T4 run is measured (ADR-051) |
 # | Batch | 32 samples of two 128 × 128 images (estimated to fit in 16 GB: `baselines/gpu/memory.json`, provisional) |
 # | Needs | Kaggle: a phone-verified account with Internet switched on. Colab: a T4 runtime |
 #
 # **Before you start.** Kaggle: *Settings → Accelerator → GPU T4 x2* and *Settings → Internet → on*. Colab:
 # *Runtime → Change runtime type → T4 GPU*. Then *Run all*. Kaggle's free quota is about 30 GPU hours a
 # week, at most 12 hours per session; Colab's free GPUs are not guaranteed and its limits are not published.
+#
+# **Help wanted.** This recipe's thresholds are provisional until a reference run is measured on a GPU. Set
+# `MEASURE = True` in the first code cell to add that measurement (section 8), then share `notebook-run.json`
+# in a [GPU reference result](https://github.com/StardustModulator/benchtop-lab/issues/new?template=gpu-result.yml)
+# issue.
 #
 # **Dry run.** With `BENCHTOP_DRY_RUN=1` the same cells run on the CPU at a tiny size (one 64-pixel episode,
 # two training steps, one graded episode). Benchtop Lab's CI runs every notebook this way.
@@ -35,4 +40,6 @@ EXTRAS: tuple[str, ...] = ()
 REPO = "https://github.com/StardustModulator/benchtop-lab"
 REF = "main"
 DRY_RUN = os.environ.get("BENCHTOP_DRY_RUN", "").strip().lower() in {"1", "true", "yes", "on"}
+# True: also grade 100 exam seeds per suite, the reference measurement of ADR-051 (section 8).
+MEASURE = os.environ.get("BENCHTOP_MEASURE", "").strip().lower() in {"1", "true", "yes", "on"}
 ROOT = os.environ.get("BENCHTOP_NOTEBOOK_ROOT", "")  # empty: /kaggle/working, /content or outputs/

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -151,12 +152,15 @@ def test_every_committed_threshold_stands_on_its_evidence() -> None:
         "p1_kinematics",
         "p2_demonstrations",
         "p3_first_policy",
+        "p4_seeing_is_believing",
+        "p5_when_averaging_fails",
+        "p6_language_in_the_loop",
         "p7_debugging_clinic",
     }
 
 
 def test_the_calibrated_values_are_plan_s_and_the_adrs() -> None:
-    """A changed threshold must change PLAN §5.3, ADR-047/ADR-048 and this table together."""
+    """A changed threshold must change PLAN §5.3, ADR-047/ADR-048/ADR-051 and this table together."""
     values = {
         (t.project, t.id): (t.level, t.op, t.value, t.status)
         for t in ce.load_thresholds(CALIBRATION / "thresholds.json")
@@ -174,8 +178,69 @@ def test_the_calibrated_values_are_plan_s_and_the_adrs() -> None:
         ("p3_first_policy", "cpu_policy_nominal"): ("pass", ">=", 0.30, "calibrated"),
         ("p3_first_policy", "act_state_gpu_nominal"): ("pass", ">=", 0.60, "provisional"),
         ("p3_first_policy", "act_state_gpu_distinction"): ("distinction", ">=", 0.80, "provisional"),
+        ("p4_seeing_is_believing", "vision_nominal"): ("pass", ">=", 0.60, "provisional"),
+        ("p4_seeing_is_believing", "vision_robustness_mean"): ("merit", ">=", 0.40, "provisional"),
+        ("p5_when_averaging_fails", "diffusion_nominal"): ("pass", ">=", 0.60, "provisional"),
+        ("p5_when_averaging_fails", "route_share_min"): ("merit", ">=", 0.25, "provisional"),
+        ("p5_when_averaging_fails", "route_share_max"): ("merit", "<=", 0.75, "provisional"),
+        ("p6_language_in_the_loop", "smolvla_nominal"): ("pass", ">=", 0.50, "provisional"),
+        ("p6_language_in_the_loop", "instruction_success_min"): ("merit", ">=", 0.40, "provisional"),
+        ("p6_language_in_the_loop", "wrong_object_rate"): ("merit", "<=", 0.10, "provisional"),
         ("p7_debugging_clinic", "fix_restores_within"): ("merit", "<=", 0.10, "provisional"),
     }
+
+
+def test_every_gpu_threshold_names_its_measurement_and_what_blocks_it() -> None:
+    """ADR-051: without D2 the GPU bars stay provisional, each tied to the rubric criterion measuring it."""
+    gpu = [
+        t
+        for t in ce.load_thresholds(CALIBRATION / "thresholds.json")
+        if t.project.startswith(("p4_", "p5_", "p6_")) or t.id == "act_state_gpu_nominal"
+    ]
+    assert len(gpu) == 9
+    for threshold in gpu:
+        assert threshold.rubric.startswith(f"rubrics/p{threshold.project[1]}-exam100.yaml#/grades/")
+        assert "D2" in threshold.blocked_by
+        assert "help wanted" in threshold.blocked_by
+        assert ce.rubric_problems(threshold, CALIBRATION) == []
+    assert all(t.margin > 0 for t in gpu if t.project != "p3_first_policy")
+
+
+def _rubric_threshold(rubric: str, **changes: Any) -> ce.Threshold:
+    base = ce.Threshold("p4_x", "bar", "pass", ">=", 0.6, "d", "provisional", blocked_by="D2", rubric=rubric)
+    return replace(base, **changes)
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"value": 0.5}, ">= 0.5 here, >= 0.6 in"),
+        ({"op": ">"}, "> 0.6 here, >= 0.6 in"),
+        ({"level": "merit"}, "is a merit threshold but"),
+    ],
+)
+def test_a_threshold_that_disagrees_with_its_rubric_criterion_is_reported(
+    changes: dict[str, Any], message: str
+) -> None:
+    pointer = "rubrics/p4-exam100.yaml#/grades/pass/0"
+    assert ce.rubric_problems(_rubric_threshold(pointer), CALIBRATION) == []
+    problems = ce.judge(_rubric_threshold(pointer, **changes), CALIBRATION).problems
+    assert len(problems) == 1
+    assert message in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("rubric", "match"),
+    [
+        ("rubrics/p4-exam100.yaml", "expected rubrics/FILE.yaml"),
+        ("rubrics/missing.yaml#/grades/pass/0", "cannot read rubric"),
+        ("rubrics/p4-exam100.yaml#/grades/pass/7", "has no '7'"),
+        ("rubrics/p4-exam100.yaml#/suites/0", "is not a criterion"),
+    ],
+)
+def test_a_rubric_pointer_that_leads_nowhere_is_an_evidence_error(rubric: str, match: str) -> None:
+    with pytest.raises(ce.EvidenceError, match=match):
+        ce.rubric_problems(_rubric_threshold(rubric), CALIBRATION)
 
 
 def test_a_thresholds_file_of_another_version_is_refused(tmp_path: Path) -> None:
@@ -187,7 +252,14 @@ def test_a_thresholds_file_of_another_version_is_refused(tmp_path: Path) -> None
 
 def test_the_measurement_rubrics_are_valid_rubrics() -> None:
     rubrics = sorted((CALIBRATION / "rubrics").glob("*.yaml"))
-    assert [path.name for path in rubrics] == ["p1-expert.yaml", "p3-exam100.yaml", "p3-val30.yaml"]
+    assert [path.name for path in rubrics] == [
+        "p1-expert.yaml",
+        "p3-exam100.yaml",
+        "p3-val30.yaml",
+        "p4-exam100.yaml",
+        "p5-exam100.yaml",
+        "p6-exam100.yaml",
+    ]
     loaded = [load_rubric(path) for path in rubrics]
     assert all(isinstance(rubric, Rubric) for rubric in loaded)
     assert [suite.episodes for suite in loaded[0].suites] == [100] * 7
@@ -370,3 +442,81 @@ def test_check_reports_missing_evidence_instead_of_crashing(
 def test_the_dataset_calibration_refuses_a_folder_without_a_recording_log(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no recorded workspace region"):
         cd.coverage(tmp_path)
+
+
+# --- adopt: a GPU notebook's record as evidence (ADR-051) ---
+
+
+def _record(**changes: Any) -> dict[str, Any]:
+    """A full P5 run on a T4 whose exam graded the committed rubric officially."""
+    rubric = CALIBRATION / "rubrics" / "p5-exam100.yaml"
+    criteria = [
+        {"level": level, "criterion": {}, "met": True, "observed": value, "detail": "d"}
+        for level, value in (("pass", 0.71), ("merit", 0.42), ("merit", 0.58))
+    ]
+    exam = {
+        "grade": {"level": "merit", "criteria": criteria},
+        "suites": {"nominal": {"episodes": 100, "successes": 80, "rate": 0.8, "lb95": 0.7112}},
+        "official": True,
+        "rubric_sha256": hashlib.sha256(rubric.read_bytes()).hexdigest(),
+        "seed_list_sha256": "b" * 64,
+        "exam_salt": "p5_when_averaging_fails",
+    }
+    record: dict[str, Any] = {
+        "schema_version": 1,
+        "recipe": "p5_diffusion",
+        "dry_run": False,
+        "platform": "kaggle",
+        "created": "2026-12-06T10:00:00+00:00",
+        "accelerator": {"device": "cuda", "name": "Tesla T4"},
+        "exam": exam,
+    }
+    for key, value in changes.items():
+        target, _, field_name = key.rpartition(".")
+        (record[target] if target else record)[field_name] = value
+    return record
+
+
+def test_a_full_official_run_on_the_committed_rubric_can_calibrate() -> None:
+    assert ce.record_problems(_record(), ROOT) == []
+    references = dict(ce.evidence_references(_record(), "../gpu/runs/r.json"))
+    assert references["nominal: lower bound"] == "../gpu/runs/r.json#/exam/suites/nominal/lb95"
+    assert references["merit criterion 2: observed"] == "../gpu/runs/r.json#/exam/grade/criteria/2/observed"
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"dry_run": True}, "CPU dry run"),
+        ({"accelerator": {"device": "cpu"}}, "CUDA GPU"),
+        ({"exam.official": False}, "practice, not official"),
+        ({"exam.rubric_sha256": "0" * 64}, "different rubric"),
+        ({"exam.exam_salt": "p3_first_policy"}, "exam seeds were not p5_when_averaging_fails's"),
+        ({"exam.suites": {"nominal": {"episodes": 30}}}, "30 episodes graded, the rubric asks for 100"),
+        ({"exam.grade": {"criteria": []}}, "0 criteria, the rubric 3"),
+        ({"exam": None}, "MEASURE = True"),
+        ({"recipe": "p9_x"}, "has no reference measurement"),
+        ({"schema_version": 2}, "not notebook-run.json version 1"),
+    ],
+)
+def test_a_record_that_cannot_calibrate_says_why(changes: dict[str, Any], message: str) -> None:
+    problems = ce.record_problems(_record(**changes), ROOT)
+    assert any(message in problem for problem in problems), problems
+
+
+def test_adopt_keeps_a_good_record_and_refuses_a_bad_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(ROOT)  # the committed rubrics are found from the repository root
+    good, bad = tmp_path / "good.json", tmp_path / "bad.json"
+    good.write_text(json.dumps(_record()), encoding="utf-8")
+    bad.write_text(json.dumps(_record(dry_run=True)), encoding="utf-8")
+    out = tmp_path / "runs" / "p5.json"
+    assert ce.main(["adopt", str(good), "--out", str(out)]) == 0
+    assert json.loads(out.read_text(encoding="utf-8")) == _record()
+    assert "#/exam/suites/nominal/lb95" in capsys.readouterr().out
+    assert ce.main(["adopt", str(good), "--out", str(out)]) == 1, "never overwrite adopted evidence"
+    assert "exists already" in capsys.readouterr().out
+    assert ce.main(["adopt", str(bad), "--out", str(tmp_path / "b.json")]) == 1
+    assert "CPU dry run" in capsys.readouterr().out
+    assert not (tmp_path / "b.json").exists()
