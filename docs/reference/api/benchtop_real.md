@@ -78,10 +78,14 @@ values; `heatmap` draws the zone heatmap; `files` saves and loads the log.
 ## Grid mat
 
 `benchtop real mat` writes the printable mat ([Print the grid mat](../../guides/grid-mat.md)). `geometry`
-holds every dimension in base-frame millimetres; `layout` draws the mat on its canvas and cuts it into
-sheets; `svg` and `pdf` render the sheets; `aruco` holds the corner markers' bits; `files` writes them.
+holds every dimension in base-frame millimetres; `canvas` draws the mat; `layout` places it on paper and
+cuts it into sheets; `svg` and `pdf` render the sheets; `aruco` holds the corner markers' bits; `files` writes them.
 
 ::: benchtop_real.mat.geometry
+    options:
+      heading_level: 3
+
+::: benchtop_real.mat.canvas
     options:
       heading_level: 3
 
