@@ -9,6 +9,12 @@ Importing this package is cheap: `lerobot` and `torch` are imported only when a 
 called (PLAN §11), so `benchtop --help` and sim-only commands start fast.
 """
 
+from benchtop_core.compat._accelerator import (
+    AcceleratorInfo,
+    MixedPrecision,
+    choose_precision,
+    describe_accelerator,
+)
 from benchtop_core.compat._datasets import (
     DatasetInfo,
     DatasetView,
@@ -55,6 +61,7 @@ __all__ = [
     "SO101_MOTORS",
     "STATE_KEY",
     "SUPPORTED_LEROBOT",
+    "AcceleratorInfo",
     "ArmBackend",
     "ArmRole",
     "DatasetInfo",
@@ -68,6 +75,7 @@ __all__ = [
     "HubLogin",
     "LeRobotVersion",
     "LoadedPolicy",
+    "MixedPrecision",
     "MotionNotAllowedError",
     "MotorBus",
     "PolicyCard",
@@ -77,7 +85,9 @@ __all__ = [
     "TorchInfo",
     "calibrate_command",
     "calibration_file",
+    "choose_precision",
     "connect_so101",
+    "describe_accelerator",
     "hub_login",
     "lerobot_import_error",
     "lerobot_version",

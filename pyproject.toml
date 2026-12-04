@@ -103,6 +103,10 @@ convention = "google"
 # PLC0415: tests import lerobot/torch inside the test that needs them, so collection stays fast.
 "**/tests/**" = ["S101", "D", "PLR2004", "ANN401", "PLC0415"]
 "tools/**" = ["D"]
+# Notebook sources: Markdown cells are comment lines (long table rows and links); the body cells use names
+# the header cell defines (tools/notebooks.py joins them).
+"notebooks/**" = ["D100", "E501"]
+"notebooks/src/_body.py" = ["F821"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"

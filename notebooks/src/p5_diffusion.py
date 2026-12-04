@@ -1,0 +1,40 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+# Source of notebooks/p5_diffusion.ipynb; edit here, then: uv run python tools/notebooks.py build
+
+# %% [markdown]
+# # P5 · Diffusion Policy around an obstacle: GPU reference recipe
+#
+# **Benchtop Lab** · reference run for *P5: When averaging fails* · Kaggle or Colab, one NVIDIA T4
+#
+# On `obstacle_place` the expert carries the cube around an obstacle, left or right with equal probability.
+# A policy trained by mean-squared error tends to average the two routes, straight into the obstacle.
+# **Diffusion Policy** learns the whole distribution of actions instead: it starts from noise and removes
+# it step by step. This notebook records 200 demonstrations from both cameras and the joint state, trains
+# for 50,000 steps with fp16 mixed precision, grades the policy on 30 practice seeds and saves a record.
+#
+# | | |
+# | --- | --- |
+# | Open | [in Colab](https://colab.research.google.com/github/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) · [in Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) |
+# | GPU | one NVIDIA T4, 16 GB (Kaggle "GPU T4 x2" uses one of the two) |
+# | Budget | 4 hours for the whole notebook (PLAN §5); measured times are *provisional* until S40 |
+# | Batch | 64 samples of two 128 × 128 images cropped to 112 × 112 (`baselines/gpu/memory.json`) |
+# | Denoising | DDIM with 10 steps when acting, so a graded episode takes seconds rather than minutes |
+# | Needs | Kaggle: a phone-verified account with Internet switched on. Colab: a T4 runtime |
+#
+# **Before you start.** Kaggle: *Settings → Accelerator → GPU T4 x2* and *Settings → Internet → on*. Colab:
+# *Runtime → Change runtime type → T4 GPU*. Then *Run all*. Kaggle's free quota is about 30 GPU hours a
+# week, at most 12 hours per session; Colab's free GPUs are not guaranteed and its limits are not published.
+#
+# **Dry run.** With `BENCHTOP_DRY_RUN=1` the same cells run on the CPU at a tiny size (one 64-pixel episode,
+# two training steps, one graded episode). Benchtop Lab's CI runs every notebook this way.
+
+# %%
+import os
+
+RECIPE = "p5_diffusion"
+EXTRAS: tuple[str, ...] = ()
+REPO = "https://github.com/StardustModulator/benchtop-lab"
+REF = "main"
+DRY_RUN = os.environ.get("BENCHTOP_DRY_RUN", "").strip().lower() in {"1", "true", "yes", "on"}
+ROOT = os.environ.get("BENCHTOP_NOTEBOOK_ROOT", "")  # empty: /kaggle/working, /content or outputs/
