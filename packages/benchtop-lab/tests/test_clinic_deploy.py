@@ -29,10 +29,8 @@ def test_only_two_faults_hide_in_the_deployment(fault: str) -> None:
     if fault == "camera-moved":
         assert case == Conditions(perturbation=VISION_PERTURBATION)
         assert clean == Conditions()
-    elif fault == "leader-in-view":
-        assert case == clean == Conditions(appended=rest_tracker())  # the parked leader, in both variants
-    else:
-        assert case == clean == Conditions()
+    else:  # every state case reads the parked leader, in both variants, so no case stands out
+        assert case == clean == Conditions(appended=rest_tracker())
     assert (FAULTS[fault].where == "deployment") == (case.perturbation is not None)
 
 
@@ -66,7 +64,7 @@ def _file(case: AssignedCase, *, variant: str = "case", cameras: tuple[str, ...]
             task="pick_place",
             cameras=cameras,
             image_size=(96, 96) if cameras else None,
-            environment_state=place_names(),
+            environment_state=() if cameras else (*place_names(), *TRACKER),
         ),
         generator="benchtop-lab 0.0.0",
     )
@@ -103,6 +101,7 @@ def test_the_vision_deployment_knocks_the_front_camera_only_in_the_case(variant:
     try:
         obs, _ = env.reset(seed=5)
         assert obs["pixels"]["front"].shape == (96, 96, 3)
+        assert "environment_state" not in obs
         assert (env.perturbation is None) == (variant == "clean")
     finally:
         env.close()

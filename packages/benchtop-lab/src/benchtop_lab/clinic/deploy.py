@@ -2,10 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Deploy a policy the way a clinic case says: the environment, and what `case.json` does not say.
 
-Two faults live in the deployment rather than in the data: the knocked camera (`camera-moved`) and the
-tracker that reads the parked leader arm (`leader-in-view`). Writing them into `case.json` would hand the
-learner the answer, so `conditions` derives them from the case's seed and label, as an evaluation harness
-does. Everything here is a pure function of the case except the environment itself.
+Two things happen at deployment that `case.json` does not say: in the vision case the front camera is knocked
+(`camera-moved`), and in every state case the tracker reads the leader arm parked at its home pose (which
+matters only where it followed the leader while recording, `leader-in-view`). Writing them down would hand
+the learner the answer, so `conditions` derives them from the case's seed and label, as an evaluation harness
+does. A harness takes the seed from its own roster rather than from `case.json`, which a learner can edit.
+Everything here is a pure function of the case except the environment itself.
 """
 
 from collections.abc import Mapping
@@ -50,15 +52,12 @@ def assigned_case(case_file: CaseFile) -> AssignedCase:
 def conditions(case: AssignedCase, *, clean: bool = False) -> Conditions:
     """The hidden deployment conditions of a case (or of its clean variant).
 
-    The clean variant of `leader-in-view` keeps the tracker, reading the parked leader both while recording
-    and at deployment, so the clean baseline is measured with the same observation.
+    Every state case, and its clean variant, ends its environment state with the tracker reading the parked
+    leader, so the clean baseline is measured with the same observation and no case stands out by its columns.
     """
-    fault = case.fault.id
-    if fault == "camera-moved":
+    if case.fault.id == "camera-moved":
         return Conditions(perturbation=None if clean else VISION_PERTURBATION)
-    if fault == "leader-in-view":
-        return Conditions(appended=rest_tracker())
-    return Conditions()
+    return Conditions(appended=rest_tracker())
 
 
 def observe(obs: Mapping[str, Any], hidden: Conditions) -> dict[str, Any]:
@@ -89,7 +88,8 @@ def deployment_env(case_file: CaseFile, *, render_mode: Literal["rgb_array"] | N
         render_mode: Passed to `BenchtopEnv` (e.g. `rgb_array` to film the deployment).
 
     Returns:
-        A `benchtop_sim.BenchtopEnv` with object poses in `environment_state`.
+        A `benchtop_sim.BenchtopEnv`; with object poses in `environment_state` for the state cases, without
+        them for the vision case (its policy sees pictures and joints only).
     """
     from benchtop_sim import BenchtopEnv, EnvConfig  # noqa: PLC0415
     from benchtop_sim.perturbations import make_perturbation  # noqa: PLC0415
@@ -101,7 +101,7 @@ def deployment_env(case_file: CaseFile, *, render_mode: Literal["rgb_array"] | N
         cameras=deployment.cameras,
         image_size=deployment.image_size or (128, 128),
         fps=deployment.fps,
-        environment_state=True,
+        environment_state=bool(deployment.environment_state),
         region=deployment.region,
     )
     perturbation = make_perturbation(hidden.perturbation) if hidden.perturbation else None

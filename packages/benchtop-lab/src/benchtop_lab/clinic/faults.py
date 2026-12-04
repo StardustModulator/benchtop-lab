@@ -56,7 +56,8 @@ FAULTS: Final = MappingProxyType(
                 2,
                 "The camera moved between training and evaluation.",
                 "The demonstrations are filmed from the usual front camera; at deployment the front camera "
-                "is knocked 4–5 cm and 6–8° (perturbation camera_pose:3).",
+                "is knocked 4–5\u00a0cm and 6–8° (perturbation camera_pose:3). The policy sees pictures and "
+                "joints, not the object poses.",
                 "deployment",
                 vision=True,
             ),
@@ -64,9 +65,10 @@ FAULTS: Final = MappingProxyType(
                 "leader-in-view",
                 3,
                 "A cue present only while recording gives the answer away (like the leader arm in view).",
-                "observation.environment_state ends with three tracker readings; during recording the "
-                "tracker followed the operator's leader arm (where the gripper is commanded to go); at "
-                "deployment nobody holds the leader, so it reads the leader's rest position.",
+                "Every state case's observation.environment_state ends with three tracker readings of the "
+                "leader arm, parked at its home pose. In this case the leader was in the tracker's view "
+                "while recording, so the readings follow where the gripper is commanded to go; at "
+                "deployment nobody holds the leader, so they read its parked position.",
                 "dataset",
             ),
             Fault(
@@ -107,8 +109,8 @@ FAULTS: Final = MappingProxyType(
                 "idle-start",
                 8,
                 "The episodes start with idle frames.",
-                "Recording started 1.5 to 3 s before the operator moved (drawn per episode): every episode "
-                "opens with the arm standing still while the action says 'stay'.",
+                "Recording started 1.5 to 3\u00a0s before the operator moved (drawn per episode): every "
+                "episode opens with the arm standing still while the action says 'stay'.",
                 "dataset",
                 doctor_check="D4",
             ),

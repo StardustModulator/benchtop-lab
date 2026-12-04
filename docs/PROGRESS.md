@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36 done, S37 next); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Current milestone | M6 Reference baselines (S36 done, S37 next); M8 started early in a parallel lane (S55, the clinic's case generator); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
 | Next session | **S37 · CPU training recipes** (M6), as the runner's dependency graph allows |
-| Sessions done | 36 / 70 (S01–S36; + 0 contingency used of ~7) |
-| Percent complete | 51.4% |
-| Estimated sessions remaining | 34 |
-| Estimated build time remaining | ~7 five-hour usage windows (34 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Sessions done | 37 / 70 (S01–S36, S55; + 0 contingency used of ~7) |
+| Percent complete | 52.9% |
+| Estimated sessions remaining | 33 |
+| Estimated build time remaining | ~7 five-hour usage windows (33 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -28,7 +28,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 1/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
-| M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
+| M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
 | M9 Hardware path | S58–S62 | 0/5 | not started |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
@@ -49,6 +49,12 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Debugging clinic follow-ups (S55, ADR-043).** (1) Measure every case with the S37 CPU recipes (S38/S57):
+  that each fault hurts a trained policy, by how much, and that its fix restores success to within 10 points of
+  the clean variant; resize any fault that does not hurt. (2) A deployment harness in the grader that applies
+  `benchtop_lab.clinic.deploy.conditions` (the knocked camera, the parked leader's tracker) for P7's rubric.
+  (3) Symptom notes in `BRIEF.md` once they are measured. (4) A D11 area for clinic datasets (the `pick_place`
+  region), so the doctor runs D11 on them. (5) `benchtop clinic generate --all` for instructors (all nine).
 - **Reference datasets follow-ups (S36, ADR-042).** (1) Write `next.success` in `benchtop demo` recordings so
   D9 runs without an annotations file. (2) 50 episodes per task once rendering is faster (GPU or lighter
   offscreen settings; a `benchtop_sim` decision). (3) D10 cannot tell a strategy the start state explains
@@ -253,6 +259,54 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S55 · P7 debugging clinic: `benchtop clinic` case generator — DONE
+- Date (IST): 2026-12-04 05:48–landing (lane 1; in parallel with lane 3; ahead of M6 as the runner's dependency
+  graph allows).
+- Branch / PR: `session/S55-clinic-cases` → PR, rebase-merged by `land-pr.sh` once CI is green.
+- Done (the Task, nine deterministic cases, met; M8 1/7):
+  - **`benchtop clinic list | generate`** (`benchtop_lab.clinic`): the nine PLAN §5.3 faults (`FAULTS`, in
+    PLAN's order, each with the diagnosis option a learner chooses from); `assign(seed, vision=False)` gives a
+    learner six cases `case-1 … case-6`, ranked by SHA-256 so the answer key never moves (golden test); each
+    case records successful scripted `pick_place` episodes from its own block of `train` seeds (state only, in
+    memory), plants its fault with `benchtop_data.broken`'s tools and writes a LeRobotDataset v3 with
+    `write_dataset`, beside `case.json` (`CaseFile` v1, schema published) and `BRIEF.md`. `--clean` writes the
+    clean variants (same seeds, no fault) for baselines; `--vision` swaps in the filmed camera case; `--case`
+    picks cases. Nothing printed or written names a fault (tested for every fault).
+  - **Deployment** (`benchtop_lab.clinic.deploy`): `case.json` says only what someone setting up the robot
+    would know; `conditions(case)` derives the hidden part (the knocked camera `camera_pose:3`; the tracker
+    reading the parked leader) and `deployment_env`/`observe` build what a harness evaluates in.
+  - **Measured**: six default cases (50 episodes each) in 129 s on this 8-core machine; the vision case films
+    at ~37 s an episode (96 × 96, no GPU). Doctor on 20-episode cases (seeds 11, 12): calibration → D17 (+ D5
+    when the joint leaves its range), stale stats → D16, lag → D6, idle start → D4, flipped gripper → D5;
+    leader-in-view, mixed strategies and wrong fps leave it silent; clean variants pass with no warning.
+  - `benchtop_data.writer.write_dataset` gains `task=` (additive) so datasets store `pick_place`'s instruction.
+  - Docs: `docs/reference/clinic.md` (nav: Reference → Debugging clinic cases), `clinic-case.schema.json` in
+    File formats, API reference. ADR-043. No new dependencies.
+- Tests: GATE_RESULTS
+- Review: one pass, CHANGES REQUIRED (3 Must fix: tracker columns only in the `leader-in-view` case gave it
+  away; `--clean` let a learner diff the fault out; the vision case kept the object poses, so it did not need
+  the camera), 8 Should fix, 8 nits. Fixed: all three Must fix (the tracker in every state case reading the
+  parked leader; `--clean` hidden, instructor-only, into `case-N-clean`; the vision case filmed without
+  poses), Should fix 4 (honour system, documented), 5 (harness takes the seed from its roster; fixes never
+  change the deployment), 6 (intended evidence and fix for the doctor-silent faults in ADR-043), 7 (strategy
+  by seed parity: same seeds as the clean variant), 8 (vision filming progress), 9 (partial folder, rename;
+  a failed run lists what was written and the `--case` options to finish), 10 (seed max), 11 (2-episode
+  fixtures), and the nits except exporting broken-dataset's lag constant (a `benchtop_data` change, left).
+- Next: S37 · CPU training recipes (M6); then S56 (P7 lesson, diagnosis answer format and checker).
+- Blockers: none.
+- Notes for next session:
+  - S56: the answer key is `benchtop_lab.clinic.assign(seed, vision=...)` (fault ids are the options of
+    `benchtop clinic list`); `deploy.assigned_case(CaseFile)` maps a case folder back to its key. `case.json`'s
+    `digest` (`build.dataset_digest`) lets the checker tell a generated dataset from an edited one (frames
+    only, not `meta/stats.json`).
+  - S38/S57: no trained policy has been run on the cases yet. Fault sizes (±15°, 15 fps, 6 frames, 1.5–3 s,
+    radians/0–1 stats, a quarter-turn second strategy, the leader tracker) are provisional until a CPU recipe
+    shows each one hurts and its fix restores success (ADR-043). `BRIEF.md` makes no symptom claims for that
+    reason. Generate the clean baselines with `--clean` from the same seed.
+  - The evaluation harness must pass every observation through `deploy.observe(obs, conditions(...))` and
+    build the env with `deploy.deployment_env(case_file)`; the grader does not know about clinic cases yet.
+- Usage: stopped early due to usage limit? no
 
 ### S36 · Reference datasets — DONE
 - Date (IST): 2026-12-04 01:38–landing (lane 3; in parallel with S30 in lane 1; rebased onto S30's merge).

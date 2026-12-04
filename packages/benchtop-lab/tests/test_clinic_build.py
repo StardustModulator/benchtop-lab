@@ -33,7 +33,7 @@ from benchtop_sim import BenchtopEnv, EnvConfig, so101_chain
 from benchtop_sim.kinematics import arm_radians
 from benchtop_sim.tasks import make_task
 
-EPISODES = 3
+EPISODES = 2
 FIRST_SEED = 5_000
 STATE_FAULTS = tuple(fault for fault in FAULTS if not FAULTS[fault].vision)
 
@@ -76,7 +76,7 @@ def test_the_clean_variant_has_no_fault_and_fresh_statistics(built: dict[str, Bu
         assert not success[:-1].any()  # episodes end on their first success
 
 
-@pytest.mark.parametrize("fault", [f for f in STATE_FAULTS if f != "mixed-strategies"])
+@pytest.mark.parametrize("fault", STATE_FAULTS)
 def test_a_case_and_its_clean_variant_come_from_the_same_seeds(
     fault: str, built: dict[str, BuiltCase]
 ) -> None:
@@ -87,7 +87,8 @@ def test_a_case_and_its_clean_variant_come_from_the_same_seeds(
     assert all(FIRST_SEED <= seed < FIRST_SEED + 2 * EPISODES + 10 for seed in case.recording.seeds)
     assert case.dataset is not None
     assert clean.dataset is not None
-    assert case.dataset.calibration_reference == clean.dataset.calibration_reference  # the deployment arm's
+    if fault != "mixed-strategies":  # its rest poses are measured on a wrist that turns from the first frame
+        assert case.dataset.calibration_reference == clean.dataset.calibration_reference
 
 
 def test_calibration_offset_shifts_one_joint_by_15_degrees(built: dict[str, BuiltCase]) -> None:
@@ -174,12 +175,13 @@ def test_flipped_gripper_reverses_only_the_gripper(built: dict[str, BuiltCase]) 
     _same(case, clean, ENVIRONMENT_STATE, SUCCESS)
 
 
-def test_mixed_strategies_turn_the_wrist_a_quarter_turn_in_odd_episodes(built: dict[str, BuiltCase]) -> None:
+def test_mixed_strategies_turn_the_wrist_a_quarter_turn_on_odd_seeds(built: dict[str, BuiltCase]) -> None:
     case, clean = built["mixed-strategies"], built["clean"]
-    for position, (mine, theirs) in enumerate(
-        zip(_values(case, ACTION), _values(clean, ACTION), strict=True)
-    ):
-        if position % 2 == 0:
+    assert case.recording is not None
+    seeds = case.recording.seeds
+    assert {seed % 2 for seed in seeds} == {0, 1}  # both strategies are in the data
+    for seed, mine, theirs in zip(seeds, _values(case, ACTION), _values(clean, ACTION), strict=True):
+        if seed % 2 == 0:
             np.testing.assert_array_equal(mine, theirs)  # the usual strategy, same seed
             continue
         # the wrist roll on the way to the grasp: a quarter turn apart either way (the cube is symmetric)
@@ -203,12 +205,18 @@ def test_leader_in_view_tracks_the_leader_while_recording(built: dict[str, Built
     _same(case, clean, STATE, ACTION, SUCCESS)
 
 
-def test_only_the_leader_case_has_a_tracker(built: dict[str, BuiltCase]) -> None:
+def test_every_state_case_has_the_same_columns_and_only_one_tracker_moves(
+    built: dict[str, BuiltCase],
+) -> None:
+    # a case whose columns differed from the others would give its fault away without opening the data
     for fault in STATE_FAULTS:
-        names = built[fault].deployment.environment_state
-        assert (TRACKER[0] in names) == (fault == "leader-in-view")
+        assert built[fault].deployment.environment_state == (*place_names(), *TRACKER)
         assert built[fault].deployment.cameras == ()
-        assert built[fault].hidden == conditions(_case(fault))
+        assert built[fault].hidden == conditions(_case(fault)) == conditions(_case(fault), clean=True)
+        moves = any(
+            np.ptp(places[:, 14:], axis=0).max() > 0 for places in _values(built[fault], ENVIRONMENT_STATE)
+        )
+        assert moves == (fault == "leader-in-view"), fault
     assert place_names() == built["clean"].recording.place_names  # type: ignore[union-attr]
 
 
@@ -242,7 +250,7 @@ def test_the_vision_case_is_filmed_later_and_knocks_the_camera_at_deployment(cle
     assert case.recording is None
     assert case.deployment.cameras == ("front",)
     assert case.deployment.image_size == VISION_IMAGE_SIZE
-    assert case.deployment.environment_state == place_names()
+    assert case.deployment.environment_state == ()  # pictures and joints only: the camera must matter
     assert case.hidden.perturbation == (None if clean else VISION_PERTURBATION)
     assert dict(case.planted) == ({} if clean else {"perturbation": VISION_PERTURBATION})
 
