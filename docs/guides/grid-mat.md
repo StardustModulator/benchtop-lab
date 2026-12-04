@@ -61,7 +61,7 @@ then lay it out as the docs guide 'Print the grid mat' says (docs/guides/grid-ma
 Without `--paper` it writes all four papers. The output is the same byte for byte every time.
 
 <dl class="spec">
-  <dt>Mat id</dt><dd>benchtop-grid-3x3-v1 (ADR-046, ADR-047)</dd>
+  <dt>Mat id</dt><dd>benchtop-grid-3x3-v1 (ADR-046, ADR-049)</dd>
   <dt>Zones</dt><dd>3 × 3 squares of 60 mm; grid 180 × 180 mm</dd>
   <dt>Zone centres</dt><dd>x = 160, 220, 280 mm; y = +60, 0, −60 mm</dd>
   <dt>Base edge</dt><dd>front of the base plate at x = 64.6 mm, 111 mm wide; grid starts 65.4 mm beyond it</dd>
