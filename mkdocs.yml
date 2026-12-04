@@ -206,6 +206,7 @@ nav:
       - Reference datasets: reference/reference-datasets.md
       - Debugging clinic cases: reference/clinic.md
       - Training recipes: reference/training-recipes.md
+      - Calibration check: reference/calib-check.md
       - Tasks:
           - reference/tasks/index.md
           - reach: reference/tasks/reach.md

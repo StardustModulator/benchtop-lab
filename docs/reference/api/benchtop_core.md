@@ -59,3 +59,24 @@ policy. LeRobot finds it with `--policy.discover_packages_path=benchtop_core.pol
     options:
       heading_level: 3
       members: [select_action, predict_action_chunk, forward, reset]
+
+## Hardware access
+
+`connect_so101` opens a real SO-101 follower or leader through LeRobot's motor bus, read-only unless
+`allow_motion=True` (followers only); `benchtop real calib-check` uses it ([Calibration
+check](../calib-check.md)). `FakeSO101Bus` is an in-memory bus for tests and rehearsals.
+
+::: benchtop_core.compat
+    options:
+      heading_level: 3
+      show_root_heading: false
+      show_root_toc_entry: false
+      members:
+        - connect_so101
+        - SO101Arm
+        - ArmBackend
+        - MotorBus
+        - MotionNotAllowedError
+        - calibration_file
+        - calibrate_command
+        - FakeSO101Bus

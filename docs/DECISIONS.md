@@ -1598,3 +1598,62 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: P3's lesson can cite the times and the thread advice; the thresholds wait for S38.
   `tests/plugins/benchtop_tiny_policies.save_tiny_mlp` gives S38 a tiny `benchtop_mlp` checkpoint for golden
   tests. No new dependencies.
+
+## ADR-045 · Calibration check: read-only bus access, matched poses posed by a person, max offset under 3°
+- Status: Accepted — 2026-12-04 (S58)
+- Context: PLAN §9 asks `benchtop real calib-check` to read leader and follower "while the user moves the
+  leader (or moves both through matched poses)", report per-joint offset mean and max, flag joints above 3°,
+  stay read-only by default and show a safety checklist before any motion; ARCHITECTURE §6 puts hardware access
+  behind `benchtop_core.compat.connect_so101`. Three facts shaped the design. (1) LeRobot's `SOFollower.connect()`
+  is not read-only: it may start an interactive calibration that writes the motors' EEPROM, writes PID gains and
+  torque limits, and leaves the torque on (with a stale goal the arm can jump), and `disconnect()` turns the
+  torque off by default. (2) Comparing readings while the follower tracks the leader measures nothing: a servo
+  settles where its own reading equals the command, so a miscalibrated pair reads the same numbers in two
+  different physical poses (ADR-026). (3) LeRobot's motor driver (`rustypot`, the `feetech` extra) is not
+  installed with Benchtop Lab, so CI cannot build a real bus.
+- Decision:
+  - **Hardware access** (`benchtop_core.compat._hardware`): `connect_so101(role, port, arm_id, *,
+    calibration_dir=None, allow_motion=False, backend=None) -> SO101Arm` builds LeRobot's `SerialMotorsBus` for
+    the arm from its `lerobot-calibrate` file (via `SOFollower`/`SOLeader`, never their `connect()`), opens the
+    port with the handshake and writes nothing. A read-only arm reads positions, the torque state and whether the
+    motors hold the file's calibration; every writing method raises `MotionNotAllowedError`, and `close()` closes
+    the port without touching the torque. Motion (`allow_motion=True`, followers only): `hold()` sets each goal to
+    the present position and only then runs LeRobot's `configure()`, so the torque comes on without a jump;
+    `command()` sends absolute targets; `release()` turns the torque off. A missing or damaged calibration file,
+    a missing motor driver or a port that does not open are `BenchtopError`s naming the next command. The
+    `ArmBackend(bus, configure)` seam and `FakeSO101Bus` (physical pose + per-joint calibration offset + gravity
+    sag, recording every write) let tests and `--rehearse` run without hardware; a contract test pins the
+    `SerialMotorsBus` signatures `MotorBus` relies on. No dependency is added: reading a real arm needs
+    `uv pip install "lerobot[feetech]>=0.7,<0.8"`, and the error says so.
+  - **Procedure** (`benchtop_real.calib`): seven reference poses (calibration pose, base ±45°, half-folded,
+    folded = the simulator's `HOME`, wrist flexed and rolled both ways), each at least 15° (5 points for the
+    gripper) inside the joint limits, every joint spanning at least 40°. In each pose both arms are read 15 times
+    at 30 Hz and averaged; a reading in which any joint of either arm changed by more than 1.5 is asked again (3
+    attempts). *Passive* (default): the person poses both arms by hand; the follower's torque must be off
+    (checked, never changed: the fix is a power cycle) and nothing is written. *Active* (`--allow-motion`): the
+    five-item safety checklist must be confirmed with `yes`; the follower drives along straight joint-space lines
+    at ≤ 30°/s (≤ 1° per command at 30 Hz), stops and holds if a joint falls more than 10° behind; the person
+    matches the leader to it; at the end, on a stop or on Ctrl-C, it drives back to where it started (or holds
+    after a stall), the person is asked to support it, and only then is the torque released. The poses and every
+    path between them (from the folded rest) are tested in the simulated SO-101 to keep ≥ 5 mm from the table
+    and clear of the arm itself. Both arms' calibrations must match their files and the leader's torque must be
+    off, or the check refuses to start.
+  - **Verdict**: offset = follower − leader per joint and pose. A joint passes while its **largest** absolute
+    offset is **strictly below** the threshold (3° for arm joints, P8's "< 3° on all joints"; 5 points of opening
+    for the gripper, whose unit is not degrees); the check passes when every joint does. The mean signed offset
+    (the bias), mean absolute offset and worst pose are reported. Readings outside the SO-101's limits (the
+    simulator's, wrist roll widened to ±180° as the doctor's D5) and poses read > 20 from their target are notes,
+    not failures.
+  - **Report**: `CalibCheckReport` v1 (`calib-check.json`, schema `calib-check.schema.json`) with both arms'
+    calibration-file SHA-256 (for `RealEvalLog.robot.calibration_sha256`, S59), the captures, per-joint results,
+    verdict and notes; loading recomputes nothing but refuses statuses or a verdict that do not follow from the
+    offsets and thresholds. `calib-check.md` and the terminal table show glyph + word status. CLI
+    `benchtop real calib-check` exits 0 pass, 1 fail, 2 could not run or stopped. `--rehearse` uses two simulated
+    arms (follower elbow 4.1° off, 0.1 reading noise, 0.3 hand error, seeded) so the docs show a real run.
+- Consequences: The relative check catches leader–follower disagreement only; offsets both arms share need
+  PLAN §9's *absolute* part (three reference poses against the grid mat's alignment marks), which depends on
+  the mat (S60) and is left to it. A relative offset cannot say which arm is wrong; the report says so and
+  gives both `lerobot-calibrate` commands. Hand matching limits precision to roughly a degree, so a pair near
+  3° may need a careful re-run; the threshold stays P8's. Real-device tests carry the `hardware` marker
+  (env `BENCHTOP_{FOLLOWER,LEADER}_{PORT,ID}`), read-only, and never run in CI; the active mode has only been
+  exercised against the fake bus until an owner with an arm (D5) runs it.
