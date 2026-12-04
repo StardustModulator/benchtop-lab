@@ -1851,3 +1851,47 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   rubric (M7) record noise-injected demonstrations (`--noise 1.0`, 400 episodes) and cite these numbers. The
   scaling experiment (25/50/100 clean demonstrations) is Merit evidence, not a Pass route. New public options
   are additive and off by default; no new dependencies.
+
+## ADR-049 · Grid mat: one 60 mm-zone drawing on every paper, ArUco corners, a dependency-free PDF writer
+- Status: Accepted — 2026-12-04 (S60)
+- Context: PLAN §9 asks for "a printable A3/Letter grid mat (3×3 zones, SVG + PDF)"; MILESTONES S60 for "A3,
+  Letter, A4 tiled with fiducial corners" and a test that verifies the mat's dimensions from the SVG. ADR-046
+  fixed the zone ids (`A1`–`C3`, row `A` nearest the robot, column `1` on its left) and the mat id
+  `benchtop-grid-3x3-v1`; ADR-045 left PLAN §9's *absolute* calibration check, which uses alignment marks on the
+  mat, to this session. The zones only mean the same thing across labs if every print has the same size.
+- Decision:
+  - **One physical mat on every paper.** The drawing is a 250 × 358 mm canvas in the simulator's base frame
+    (`x` forward, `y` to the robot's left): a 3 × 3 grid of 60 mm zones with centres at `x` = 160, 220, 280 mm
+    and `y` = +60, 0, −60 mm. All nine centres lie in the pick tasks' workspace (radius 155–290 mm, ±50°);
+    `A1`, `A3` and row `B` in its in-distribution region (tests check both against `benchtop_sim`). A 60 mm zone
+    holds the 3 cm cube with room to place it; larger zones would push row `C` past the workspace.
+  - **Papers.** A3 and US Tabloid hold the canvas on one portrait sheet. US Letter cannot (279 mm tall), so
+    "Letter" is a two-sheet print, like A4: two landscape sheets overlapping 12 mm around a seam through row `B`
+    (between its crosses and the `A`/`B` line), with a dashed cut line on sheet 1 and `+` registration marks on
+    both. A smaller Letter-only mat was rejected: its zones would differ from the A3 mat's under the same id.
+    Tabloid is added as the US one-sheet print.
+  - **Marks.** A cross at each zone centre and corner ticks of a 30 mm square (the cube's footprint); the front
+    edge and front corners of the SO-101's base plate, measured from the simulator's model at table height
+    (`x` = 64.6 mm, 111 mm wide; a test reads the mesh); four **ArUco** markers from OpenCV's `DICT_4X4_50`,
+    ids 0–3, 24 mm (4 mm cells), one beyond each grid corner, clockwise from far left, so a camera image can be
+    matched to the mat (OpenCV comes with LeRobot; the bit patterns are OpenCV's, Apache-2.0, and a test
+    regenerates and detects them); two ringed grid intersections `T1` (190, 30) and `T2` (250, −30) mm as touch
+    points; a 100 mm ruler and 180 mm dimension lines to verify the print scale in both directions.
+  - **Rendering.** A small drawing model (lines, rectangles, circles, text, groups, clipped views in
+    millimetres) rendered to SVG (user unit = 1 mm, `width`/`height` in mm, ids and `data-*` attributes with
+    base-frame positions, the docs font stacks unembedded) and to PDF by our own ~250-line writer: vector only,
+    the standard Times/Helvetica/Courier fonts in WinAnsi (text anchored at its middle or end must be mono,
+    whose widths are exact), Flate streams, `/PrintScaling /None`, no timestamps, so output is byte-for-byte
+    reproducible. No new dependency (reportlab, cairo and svglib were not needed for this much drawing).
+    Ink is the docs' charcoal, with pure black only for the machine-read markers, on unprinted white.
+  - **Files.** `benchtop real mat [--paper a3|tabloid|a4|letter|all] [--out DIR]` writes
+    `<mat id>-<paper>.pdf`, one SVG per sheet and `mat.json` (the geometry). Copies live in `hardware/grid-mat/`
+    (PLAN §10) and `docs/assets/grid-mat/` (site downloads); a test fails when either drifts from the generator.
+  - **The absolute calibration check is not built yet.** Its expected joint angles at `T1`/`T2` and the folded
+    rest pose depend on how LeRobot's calibration zero relates to the model's zero, which needs a real arm (D5)
+    to establish. The mat carries the marks and publishes their coordinates, so the check can be added later
+    without a new mat; it is listed as a follow-up in PROGRESS.md.
+- Consequences: real results from any of the four prints are comparable, and `RealEvalLog.protocol.mat` names
+  exactly one drawing; changing any printed dimension needs a new mat id (`…-v2`). Two-sheet prints add a
+  taping error, bounded by the guide's re-measurement of the 180 mm side across the seam (±1 mm). The mat's
+  printed text is limited to WinAnsi characters (a renderer error names the offending character).
