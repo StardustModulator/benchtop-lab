@@ -7,7 +7,8 @@ The notebooks run each step as a child process (`benchtop demo`, `lerobot-edit-d
 terminal.
 `run_step` streams the child's output into the notebook and a log file, times it, and samples the GPU's memory
 with `nvidia-smi` while it runs: the peak is the measured answer to "does it fit in 16 GB" (ADR-050).
-`write_record` saves `notebook-run.json`, the evidence S40 turns into thresholds.
+`write_record` saves `notebook-run.json`, which with an exam measurement is the evidence that calibrates a
+GPU threshold (ADR-051).
 """
 
 from __future__ import annotations
@@ -242,7 +243,9 @@ def grade_summary(grade_dir: Path) -> dict[str, Any]:
     """The practice grade's outcome per suite, from `benchtop grade`'s `results.json`.
 
     Returns:
-        `{"grade": ..., "suites": {suite: {episodes, successes, rate, lb95, failure_categories}}}`.
+        `{"grade": ..., "suites": {suite: {episodes, successes, rate, lb95, failure_categories}}, "official",
+        "rubric_sha256", "seed_list_sha256", "exam_salt"}`: the grade with every criterion's observed value,
+        and what proves which rubric and seeds were graded.
 
     Raises:
         BenchtopError: If the grade wrote no `results.json`.
@@ -265,7 +268,14 @@ def grade_summary(grade_dir: Path) -> dict[str, Any]:
                 "lb95": round(suite["lb95"], 4),
                 "failure_categories": dict(sorted(suite["taxonomy_counts"].items())),
             }
-    return {"grade": results.get("grade"), "suites": suites}
+    return {
+        "grade": results.get("grade"),
+        "suites": suites,
+        "official": results.get("official"),
+        "rubric_sha256": results.get("rubric_sha256"),
+        "seed_list_sha256": results.get("seed_list_sha256"),
+        "exam_salt": results.get("exam_salt"),
+    }
 
 
 @dataclass
@@ -282,6 +292,7 @@ class _Record:
     peak_gpu_mib: int | None
     grade: dict[str, Any] | None = None
     versions: dict[str, str] = field(default_factory=dict)
+    exam: dict[str, Any] | None = None
 
 
 def write_record(
@@ -294,9 +305,13 @@ def write_record(
     steps: list[StepResult],
     grade: dict[str, Any] | None,
     versions: Mapping[str, str],
+    exam: dict[str, Any] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     """Write `notebook-run.json` (format v1): what ran, where, how long, the GPU peak and the grade.
+
+    `exam` is the optional reference measurement on exam seeds (`grade_summary` of its folder, ADR-051);
+    `None` when the notebook ran with `MEASURE = False`.
 
     Returns:
         The record as written.
@@ -317,6 +332,7 @@ def write_record(
         peak_gpu_mib=max(peaks) if peaks else None,
         grade=grade,
         versions=dict(versions),
+        exam=exam,
     )
     text = json.dumps(asdict(record), indent=2) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)

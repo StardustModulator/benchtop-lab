@@ -5,7 +5,8 @@
 A recipe is data: the demonstrations to record, the LeRobot policy and its flags, the training loop's size and
 the practice grade. `plan_run` turns a recipe into four commands (record, strip the object poses a vision
 policy must not see, train, grade), either at full size for a GPU or at the tiny `DRY_RUN` size that CI runs
-on the CPU. Every number is provisional until S40 runs the recipes on a free T4 (PLAN §5, D2).
+on the CPU. Every number is provisional until a reference run is measured on a T4 (PLAN §5, D2,
+ADR-051).
 """
 
 from __future__ import annotations

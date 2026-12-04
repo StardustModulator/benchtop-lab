@@ -168,9 +168,15 @@ def _results(path: Path) -> None:
     path.mkdir(parents=True)
     suite = {"suite_id": "nominal", "n": 30, "successes": 21, "rate": 0.7, "lb95": 0.52123,
              "taxonomy_counts": {"timeout": 5, "dropped_object": 4}}  # fmt: skip
-    (path / "results.json").write_text(
-        json.dumps({"grade": "pass", "policies": [{"suites": [suite]}]}), encoding="utf-8"
-    )
+    results = {
+        "grade": "pass",
+        "policies": [{"suites": [suite]}],
+        "official": True,
+        "rubric_sha256": "a" * 64,
+        "seed_list_sha256": "b" * 64,
+        "exam_salt": "p4_seeing_is_believing",
+    }
+    (path / "results.json").write_text(json.dumps(results), encoding="utf-8")
 
 
 def test_grade_summary(tmp_path: Path) -> None:
@@ -187,6 +193,10 @@ def test_grade_summary(tmp_path: Path) -> None:
                 "failure_categories": {"dropped_object": 4, "timeout": 5},
             }
         },
+        "official": True,
+        "rubric_sha256": "a" * 64,
+        "seed_list_sha256": "b" * 64,
+        "exam_salt": "p4_seeing_is_believing",
     }
 
 
@@ -226,6 +236,21 @@ def test_write_record(tmp_path: Path) -> None:
     assert record["peak_gpu_mib"] == 9300
     assert record["commands"]["train"] == "lerobot-train"
     assert [s["name"] for s in record["steps"]] == ["record", "train", "grade"]
+    assert record["exam"] is None
+
+
+def test_write_record_keeps_the_exam_measurement(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p6_smolvla"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    t4 = AcceleratorInfo("cuda", "Tesla T4", 1, 14.74, (7, 5), "2.15.0", "12.8")
+    _results(tmp_path / "exam")
+    exam = grade_summary(tmp_path / "exam")
+    record = write_record(
+        tmp_path / "notebook-run.json", plan, platform="colab", accelerator=t4, precision="fp16",
+        steps=[StepResult("exam", "benchtop grade", 3600.0, 2000, "logs/exam.log")], grade=None,
+        versions={}, exam=exam,
+    )  # fmt: skip
+    assert record["exam"] == exam
+    assert record["exam"]["rubric_sha256"] == "a" * 64
 
 
 def test_write_record_without_a_gpu(tmp_path: Path) -> None:

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # ruff: noqa: E402
 # The cells every GPU notebook shares, after its own header (tools/notebooks.py joins them; ADR-050).
-# The header defines RECIPE, EXTRAS, REPO, REF, ROOT and DRY_RUN.
+# The header defines RECIPE, EXTRAS, REPO, REF, ROOT, DRY_RUN and MEASURE.
 
 # %% [markdown]
 # ## 1 · Install Benchtop Lab
@@ -172,8 +172,8 @@ results.append(run_step("train", plan.train, log_dir=logs, display=display_comma
 # ## 7 · Practice grade
 #
 # `benchtop grade` runs the trained policy on 30 `val` seeds and reports the success rate with its 95%
-# Wilson interval. The Pass bar here is the recipe's *provisional* one: S40 measures the reference runs and
-# sets the projects' real thresholds.
+# Wilson interval. The Pass bar here is the recipe's *provisional* one, on practice seeds; the project's real
+# thresholds come from a reference measurement on exam seeds (section 8, ADR-051).
 
 # %%
 from benchtop_lab.notebooks import grade_summary
@@ -192,10 +192,45 @@ for suite, outcome in grade["suites"].items():
     )
 
 # %% [markdown]
-# ## 8 · Save the record
+# ## 8 · Reference measurement (optional)
 #
-# `notebook-run.json` holds what ran, on which GPU, how long each step took, the GPU memory peak and the
-# grade. On Kaggle everything under `/kaggle/working` is kept as the notebook's output; on Colab, download
+# With `MEASURE = True` in the first code cell, the policy is also graded on **100 exam seeds** of every suite
+# in its project's measurement rubric, against each success bar of the project's Pass and Merit levels
+# (PLAN §5.3). Those bars are *provisional*: no reference has been measured on a GPU yet, and a run with
+# `MEASURE = True` is the evidence that can calibrate them (help wanted: see the guide's "Help calibrate the
+# GPU thresholds"). It grades several hundred more episodes (P4: 400), probably an hour or more; its time
+# goes into the record. Leave it off for practice.
+
+# %%
+exam = None
+if MEASURE:
+    from benchtop_lab.notebooks import plan_measurement
+
+    measurement = plan_measurement(plan)
+    measurement.rubric.write_text(measurement.text, encoding="utf-8")
+    command = measurement.command
+    results.append(run_step("exam", command, log_dir=logs, display=display_command(command)))
+    exam = grade_summary(measurement.out)
+    rows = [
+        (f"{suite} (exam)", f"{row['successes']} of {row['episodes']}, lower bound {row['lb95']:.2f}")
+        for suite, row in exam["suites"].items()
+    ]
+    rows += [
+        (criterion["level"].title(), ("met: " if criterion["met"] else "not met: ") + criterion["detail"])
+        for criterion in exam["grade"]["criteria"]
+    ]
+    print(spec_rows(rows))
+else:
+    print(
+        "MEASURE is off: no exam grade. To measure the reference, set MEASURE = True in the first code cell."
+    )
+
+# %% [markdown]
+# ## 9 · Save the record
+#
+# `notebook-run.json` holds what ran, on which GPU, how long each step took, the GPU memory peak, the
+# practice grade and, with `MEASURE = True`, the exam measurement. On Kaggle everything under
+# `/kaggle/working` is kept as the notebook's output; on Colab, download
 # the zip this cell writes before the runtime ends.
 
 # %%
@@ -217,6 +252,7 @@ record = write_record(
     steps=results,
     grade=grade,
     versions=versions,
+    exam=exam,
 )
 rows = [(step["name"], f"{step['seconds'] / 60:.1f} min") for step in record["steps"]]
 peak = record["peak_gpu_mib"]

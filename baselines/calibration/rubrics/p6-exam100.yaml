@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "project": "p6_language_in_the_loop",
+  "title": "P6 reference measurement: 100 exam seeds of sort, per instruction (S40, provisional)",
+  "task": "sort",
+  "policy_inputs": [
+    "state",
+    "front",
+    "wrist",
+    "language"
+  ],
+  "image_size": [
+    128,
+    128
+  ],
+  "suites": [
+    {
+      "id": "nominal",
+      "split": "exam",
+      "episodes": 100
+    }
+  ],
+  "grades": {
+    "pass": [
+      {
+        "suite": "nominal",
+        "metric": "success_lb95",
+        "op": ">=",
+        "value": 0.5
+      }
+    ],
+    "merit": [
+      {
+        "suite": "nominal",
+        "metric": "success_rate",
+        "op": ">=",
+        "value": 0.4,
+        "aggregate": "min",
+        "group_by": "instruction"
+      },
+      {
+        "suite": "nominal",
+        "metric": "wrong_object_rate",
+        "op": "<=",
+        "value": 0.1
+      }
+    ]
+  }
+}
