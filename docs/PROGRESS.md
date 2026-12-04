@@ -254,10 +254,15 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S37 · CPU training recipes — DONE
+### S37 · CPU training recipes — PARTIAL (landing only)
 - Date (IST): 2026-12-04 06:19–landing (lane 2; in parallel with S55 in lane 1).
-- Branch / PR: `session/S37-cpu-training-recipes` → PR, rebase-merged by `land-pr.sh` once CI is green.
-- Done (every Task and Acceptance item met; M6 2/5):
+- Branch / PR: `session/S37-cpu-training-recipes` → PR #46, not merged yet: the run reached its wall-clock cap
+  (the sandbox is paused between turns, so the gate and the review ate the time) before CI could run.
+  **Resume: landing only.** Run `/workspace/projects/benchtop-lab-runner/land-pr.sh` (with `--ci-timeout 5400`).
+  On a conflict, keep every other session's PROGRESS entry, recompute the tables from main (S37 counted
+  done), and renumber ADR-043 if main took it. Re-gate after any conflict. After the merge, change this
+  heading to DONE.
+- Done (every Task and Acceptance item met on the branch; M6 2/5 once merged):
   - **`benchtop_mlp`**, a LeRobot "bring your own policy" plugin in `benchtop_core.policies.mlp` (ADR-007):
     config, model and processors found by LeRobot's naming convention, so `lerobot-train`/`lerobot-eval` use it
     with `--policy.discover_packages_path=benchtop_core.policies.mlp`; `benchtop_core.compat` registers it before
