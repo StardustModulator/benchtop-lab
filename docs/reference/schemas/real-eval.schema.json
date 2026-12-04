@@ -36,7 +36,7 @@
           "type": "integer"
         },
         "schedule": {
-          "description": "The planned zone of every trial, in order (`benchtop_real.evaluation.plan_trials`).",
+          "description": "The planned zone of every trial, in order (`benchtop_real.evaluation.plan_trials`); checked to be balanced on load. The stored schedule, not the seed, is what makes a run reproducible.",
           "items": {
             "type": "string"
           },

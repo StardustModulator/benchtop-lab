@@ -116,7 +116,7 @@ def video_path(pattern: str | None, index: int) -> str | None:
         return None
     try:
         return pattern.format(index=index)
-    except (KeyError, IndexError, ValueError) as error:
+    except (KeyError, IndexError, ValueError, AttributeError) as error:
         msg = f"the video pattern {pattern!r} may only use {{index}}, e.g. videos/trial-{{index:02d}}.mp4"
         raise ValueError(msg) from error
 

@@ -39,20 +39,28 @@ def test_the_report_leads_with_the_count_and_its_interval() -> None:
         "**15 of 20 trials succeeded (75%). With 95% confidence the true success rate is between "
         "53% and 89%.**" in text
     )
-    assert "P8's Pass asks for a lower bound of at least 40%. Meets the criterion" in text
-    assert "that takes at least 13 successes" in text
+    assert (
+        "P8's Pass asks for a lower bound of at least 40% over a complete run of at least 20 trials. "
+        "Meets the criterion" in text
+    )
+    assert "With 20 trials, that takes at least 13 successes." in text
 
 
 def test_the_report_has_every_section_in_order() -> None:
     text = render_markdown(example_log())
     headings = [line for line in text.splitlines() if line.startswith("## ")]
     assert headings == ["## Zones", "## Failures", "## Trials", "## Protocol"]
-    assert "![Success by zone of the grid mat, robot base at the bottom](zone-heatmap.svg)" in text
+    assert (
+        "![Success by zone of the grid mat, robot base at the bottom. 15 of 20 trials succeeded (75%). "
+        "With 95% confidence the true success rate is between 53% and 89%. No success in C3.]"
+        "(zone-heatmap.svg)" in text
+    )
     assert "| C3 | far right | 2 | 0 | 0% |" in text
     assert "| Missed grasp (`missed_grasp`) | 2 |" in text
     assert "| 1 | " in text
     assert "✕ failure | Missed grasp | Closed early; the cube was at the far edge. |" in text
-    assert "[videos/trial-01.mp4](videos/trial-01.mp4)" in text
+    assert "[videos/trial-01.mp4](<videos/trial-01.mp4>)" in text
+    assert "(UTC+00:00) |" in text, "the time zone reads the same before and after a JSON round trip"
     assert "| Calibration | `abababababababab`… (SHA-256; calibration check pass) |" in text
     assert "| Plan | 20 trials, seed 0 |" in text
     assert text.endswith("schema version 1).*\n")
@@ -92,7 +100,7 @@ def test_missing_videos_are_flagged(tmp_path: Path) -> None:
     missing = missing_videos(log, tmp_path)
     assert missing == [4, 9]
     text = render_markdown(log, missing=missing)
-    assert "(videos/trial-04.mp4) (missing)" in text
+    assert "(<videos/trial-04.mp4>) (missing)" in text
     assert "No video file was found for trials 4, 9." in text
 
 
@@ -120,9 +128,13 @@ def test_table_cells_cannot_break_the_table() -> None:
     assert "| a \\| b c |" in text
 
 
-def test_check_values_feed_the_rubric() -> None:
+def test_check_values_feed_the_rubric(tmp_path: Path) -> None:
     log = example_log()
-    values = check_values(log)
+    folder = tmp_path
+    (folder / "videos").mkdir()
+    for index in range(1, 18):
+        (folder / "videos" / f"trial-{index:02d}.mp4").write_bytes(b"x")
+    values = check_values(log, folder)
     assert set(values) == set(CHECK_IDS)
     assert values["real_trials"] == 20
     assert values["real_successes"] == 15
@@ -131,12 +143,12 @@ def test_check_values_feed_the_rubric() -> None:
     assert values["real_success_lb95"] >= PASS_LOWER_BOUND
     assert values["real_zones_tested"] == 9
     assert values["real_zones_succeeded"] == 8
-    assert values["real_videos"] == 20
+    assert values["real_videos"] == 17, "only video files that exist count"
     assert all(isinstance(value, float) for value in values.values())
 
 
-def test_check_values_before_any_trial_leave_out_the_rate() -> None:
-    values = check_values(example_log([None]))
+def test_check_values_before_any_trial_leave_out_the_rate(tmp_path: Path) -> None:
+    values = check_values(example_log([None]), tmp_path)
     assert "real_success_lb95" not in values
     assert "real_success_rate" not in values
     assert values["real_trials"] == 0
@@ -160,7 +172,33 @@ def test_index_ranges(indices: list[int], text: str) -> None:
 
 
 def test_pass_bar_says_whether_the_lower_bound_clears_40_percent() -> None:
-    assert pass_bar(example_log()) == (True, "lower bound 53% ≥ 40%")
+    assert pass_bar(example_log()) == ("met", "lower bound 53% ≥ 40%")
     low = example_log([entry("success")] * 12 + [entry("failure", "jitter")] * 8)
-    assert pass_bar(low) == (False, "lower bound 39% < 40% (needs 13 of 20 successes)")
+    assert pass_bar(low) == ("not_met", "lower bound 38% < 40% (needs 13 of 20 successes)")
     assert pass_bar(example_log([None])) is None
+
+
+def test_a_short_or_unfinished_run_is_only_provisional() -> None:
+    three = example_log([entry("success")] * 3 + [None])
+    assert three.summary.lb95 is not None
+    assert three.summary.lb95 > 0.40, "3 of 3 already has a lower bound above the bar"
+    assert pass_bar(three) == (
+        "provisional",
+        "lower bound 43% ≥ 40%, provisional: 3 of the 20 trials P8 asks for",
+    )
+    text = render_markdown(three)
+    assert "*Provisional:* 3 of the 20 trials are in" in text
+    assert "Meets the criterion" not in text
+    nine = example_log([entry("success")] * 9, trials=9)
+    assert nine.complete
+    assert pass_bar(nine) == (
+        "provisional",
+        "lower bound 70% ≥ 40%, provisional: 9 of the 20 trials P8 asks for",
+    )
+
+
+def test_lower_bounds_round_down_so_the_sign_never_contradicts_the_number() -> None:
+    log = example_log([entry("success")] * 12 + [entry("failure", "jitter")] * 8)
+    assert log.summary.lb95 is not None
+    assert 0.38 < log.summary.lb95 < 0.39
+    assert "between 38% and 79%" in headline(log)

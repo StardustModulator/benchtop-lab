@@ -82,7 +82,8 @@ benchtop real eval --task "pick_place: cube into the bin" \
 ```
 
 Without a calibration-check report, `--robot-id` (and `--calibration-dir` if the file is not in LeRobot's
-default folder) names the follower; the log then records the hash of `<robot-id>.json` directly.
+default folder) names the follower; the log then records the hash of `<robot-id>.json` directly. A report from
+`benchtop real calib-check --rehearse` is refused: it checked two simulated arms, not yours.
 
 Predict before you run it: with the default plan, how many trials does zone `C3` get, and how many
 successes out of 20 does a lower bound of 40% take? Then run it. Each trial looks like this (answers typed
@@ -99,12 +100,16 @@ Trial 3 of 20 · zone C3 (far right) · 1 success so far
   12 Other                None of the above; say what happened in the note.
   Category (1–12): 2
   Note (optional, Enter to skip): Closed early; the cube was at the far edge.
-  Video [videos/trial-03.mp4] (Enter accepts it, - for none, or type a path):
+  Video [videos/trial-03.mp4] (Enter accepts it, - for none, or a path relative to outputs/benchtop/real/eval):
+  • No file at videos/trial-03.mp4 yet; copy the video there before you hand the log in.
 ```
 
 Enter accepts the suggested video path, relative to the output folder (`--video-pattern` changes it;
 `{index}` is the trial number). Record each trial's video there with your camera or with `lerobot-record`'s
-videos. An answer the logger cannot read is asked again; `q` at any prompt stops after the last saved trial.
+videos. A path you type is also read from the output folder (`~` works); one outside it is stored in full,
+with a warning, because the log would then show your home folder. The logger says at once when there is no
+file at the path yet. An answer it cannot read is asked again; `q` at any prompt stops after the last saved
+trial, without saving the trial you were entering.
 
 The last trial ends with the summary. This is the output of a complete run in which zone `C3` failed both
 times (the run on this page was driven by piping the answers in, so the trial prompts are not shown):
@@ -140,8 +145,8 @@ with the same output folder:
 benchtop real eval --resume
 ```
 
-A resumed run keeps its plan, task, policy and time limit; passing a different `--trials`, `--seed`,
-`--task`, `--policy` or `--time-limit` is refused. `--resume` on a finished log only rewrites the reports.
+A resumed run keeps its plan, task, policy, time limit and arm; passing a different `--trials`, `--seed`,
+`--task`, `--policy`, `--time-limit` or another arm or calibration is refused. `--resume` on a finished log only rewrites the reports.
 An existing log is never overwritten: a new evaluation needs another `--out`. The exit status is 0 when
 every planned trial is logged and 2 when the run stopped early or could not start.
 
@@ -167,7 +172,7 @@ The output folder holds:
 | File | What it is |
 | --- | --- |
 | `real-eval.json` | The log (`RealEvalLog`, [schema](schemas/real-eval.schema.json)): the robot, the protocol with its plan, every trial and the summary. Loading it recomputes the summary and checks every trial against the plan, so an edited number does not load. |
-| `real-eval.md` | The report: the headline with the interval, the P8 Pass bar, the run's details, the zones (table and heatmap), the failures by category, every trial with its note and video, notes (missing videos, an unrecorded or failed calibration) and the protocol. |
+| `real-eval.md` | The report: the headline with the interval, the P8 Pass bar (provisional until a complete run of 20 trials), the run's details, the zones (table and heatmap), the failures by category, every trial with its note and video, notes (missing videos, an unrecorded or failed calibration) and the protocol. |
 | `zone-heatmap.svg` | Figure 1 for your run; it paints its own background and has a dark variant. |
 
 `--checks PATH` also writes the summary numbers into a project's `checks.json` (keeping the numbers already
@@ -182,11 +187,15 @@ rubric's `check` criteria compare them, and an `image` artifact can require the 
 | `real_success_lb95` | Lower bound of the 95% Wilson interval (0–1), left out before the first trial |
 | `real_zones_tested` | Zones with at least one trial (of 9) |
 | `real_zones_succeeded` | Zones with at least one success (of 9) |
-| `real_videos` | Trials with a video path in the log |
+| `real_videos` | Trials whose video file exists (relative paths read from the output folder) |
 
-For P8 this reads, for example, `{check: real_success_lb95, op: ">=", value: 0.40}` for Pass and
-`{check: real_zones_tested, op: ">=", value: 9}` with the heatmap artifact for the success map of Merit
-(PLAN §5.3; P8's own rubric arrives with its lesson). The grader reads `checks.json` from the project
+Each run replaces every `real_*` number from an earlier run, so a shorter run cannot leave an old lower
+bound behind. A short or unfinished run has a lower bound too (three successes in three trials: 43%), so a
+rubric must also ask for the trials. For P8 this reads, for example, `{check: real_trials, op: ">=", value:
+20}` and `{check: real_success_lb95, op: ">=", value: 0.40}` for Pass, and `{check: real_zones_tested, op:
+">=", value: 9}` with the heatmap artifact for the success map of Merit (PLAN §5.3; P8's own rubric arrives
+with its lesson). The terminal and `real-eval.md` call the P8 Pass bar *provisional* until a complete run
+of at least 20 trials. The grader reads `checks.json` from the project
 folder, as for every project ([What else the rubric reads](../guides/grading.md#what-else-the-rubric-reads)).
 
 ## Options
@@ -199,7 +208,7 @@ benchtop real eval --help
 | --- | --- | --- |
 | `--task` | (required) | What the policy must do, in your words. |
 | `--policy` | (required) | Which policy runs: its checkpoint path or Hub id. |
-| `--calib-check` | — | The follower's `calib-check.json`: names the arm and its calibration. |
+| `--calib-check` | — | The follower's `calib-check.json` (not a rehearsal): names the arm and its calibration. |
 | `--robot-id`, `--calibration-dir` | — | Name the follower without a calibration-check report. |
 | `--trials` | 20 | Trials to plan, 9–200. |
 | `--seed` | 0 | Seed of the plan. |

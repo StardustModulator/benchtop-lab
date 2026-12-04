@@ -59,7 +59,7 @@ _STYLE: Final = """
   .title { font-size: 16px; font-weight: 600; }
   .muted { fill: #4F4E4A; }
   .mono { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
-  .label { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
+  .label { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px;
            letter-spacing: 0.08em; text-transform: uppercase; fill: #4F4E4A; }
   .count { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 26px;
            font-weight: 600; }
