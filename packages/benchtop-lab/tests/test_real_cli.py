@@ -185,16 +185,50 @@ def test_failed_leader_connection_closes_the_follower(
     assert buses["follower"].writes == []
 
 
-def test_ctrl_c_is_reported(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("error", "motion", "message"),
+    [
+        (KeyboardInterrupt(), False, "Nothing was written to either arm."),
+        (KeyboardInterrupt(), True, "released after you were asked to hold it"),
+        (ConnectionError("Incorrect status packet"), False, "Lost contact with an arm"),
+        (RuntimeError("motor 4 silent"), False, "Lost contact with an arm"),
+    ],
+)
+def test_interruptions_and_lost_contact_exit_2(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, error: BaseException, motion: bool, message: str
+) -> None:
     from benchtop_real import calib
 
-    def interrupted(*_: object, **__: object) -> None:
-        raise KeyboardInterrupt
+    def broken(*_: object, **__: object) -> None:
+        raise error
 
-    monkeypatch.setattr(calib, "run_calib_check", interrupted)
-    code, output = _run(["calib-check", "--rehearse", "--out", str(tmp_path)])
+    monkeypatch.setattr(calib, "run_calib_check", broken)
+    flags = ["--allow-motion"] if motion else []
+    code, output = _run(["calib-check", "--rehearse", *flags, "--out", str(tmp_path)])
     assert code == 2
-    assert "The calibration check was interrupted." in output
+    assert message in output
+    assert "Traceback" not in output
+
+
+def test_unwritable_out_fails_before_any_arm_is_read(tmp_path: Path) -> None:
+    blocker = tmp_path / "file"
+    blocker.write_text("", encoding="utf-8")
+    code, output = _run(["calib-check", "--rehearse", "--out", str(blocker / "sub")])
+    assert code == 2
+    assert "Cannot write the report to" in output
+    assert "Pose 1" not in output
+
+
+def test_every_argument_is_checked_before_a_port_opens(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    buses = _hardware(monkeypatch, tmp_path)
+    args = ["calib-check", "--follower-port", "/dev/f", "--follower-id", "f1", "--leader-port", "x"]
+    code, output = _run(args)
+    assert code == 2
+    assert "--leader-id is required." in output
+    assert not buses["follower"].is_connected
+    assert buses["follower"].reads == 0
 
 
 def test_real_limits_and_schema_url_match_the_dataset_doctor() -> None:

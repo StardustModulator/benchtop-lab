@@ -93,19 +93,24 @@ checklist and continues only if you type `yes`:
 1. The follower is clamped to the table and nothing (cables, cameras, objects, hands) is within its reach.
 2. You can reach the follower's power plug: unplugging it is the emergency stop.
 3. You will keep your fingers away from the joints and the gripper while it moves (pinch points).
-4. The follower rests in a safe pose now; it will drive back here at the end and then go limp.
+4. The follower rests folded down on its rest now; it will drive back here at the end and then go limp.
 5. You have read the follower's calibration report from the passive check, or accept that a badly calibrated
    follower may move further than expected.
 
-The follower then moves along straight lines in joint space at no more than 30° per second. Turning the torque
-on never makes it jump: its goal is set to where it already is first. If any joint falls more than 10° behind
+The follower must start folded down on its rest (shoulder_lift at most −60°, elbow_flex at least 60°) with its
+torque off; otherwise the check refuses to move it and says what to do. It then writes LeRobot's standard motor
+settings (position mode, PID gains, gripper current limits, the same as `lerobot-record`) and moves along
+straight lines in joint space at no more than 30° per second (at most 1° per command). Turning the torque on
+never makes it jump: its goal is set to where it already is first. If any joint falls more than 10° behind
 where it was sent (something blocks it), all motion stops and the follower holds where it is. At the end, or
-when you stop, it drives back to where it started; the command asks you to hold it, and only then turns the
-torque off. The report then also lists each pose's *tracking error*, how far below its goal the follower
+when you stop (`q`, or Ctrl-C), it drives back to where it started from the last goal it was sent; trouble on
+the way back (a second Ctrl-C, a lost connection) makes it hold where it is instead. Either way the command
+asks you to hold it, and only then turns the torque off. The report then also lists each pose's *tracking error*, how far below its goal the follower
 settled (mostly gravity); it does not count towards the verdict.
 
-The seven poses, and every path between them, were checked in the simulated SO-101 to stay at least 5 mm
-above the table and clear of the arm itself.
+The seven poses and every path between them stay at least 5 mm above the table and clear of the arm itself in
+the simulated SO-101; so do the way from every folded rest the arm can take to the first pose, and the way
+back from every pose.
 
 ## The report
 
@@ -116,11 +121,12 @@ Every run writes two files to `--out` (default `outputs/benchtop/real/calib-chec
   calibration files.
 - `calib-check.json`, for tools: a `CalibCheckReport` (schema
   [`calib-check.schema.json`](schemas/calib-check.schema.json)). It records the SHA-256 of both calibration
-  files, so a later real evaluation can show it used the same calibrations. Loading the file checks that every
-  status and the verdict follow from the offsets, so an edited number does not load as a pass.
+  files, so a later real evaluation can show it used the same calibrations. Loading the file recomputes every
+  offset, mean, largest offset, worst pose, status and the verdict from the readings and refuses a file whose
+  numbers disagree, so an edited number does not load as a pass.
 
 The exit status is 0 when every joint passes, 1 when one fails and 2 when the check could not run (missing
-calibration, wrong port, an arm's torque on) or was stopped.
+calibration, wrong port, an arm's torque on, contact lost) or was stopped.
 
 ## When a joint fails
 

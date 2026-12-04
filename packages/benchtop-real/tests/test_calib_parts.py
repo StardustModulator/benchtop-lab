@@ -170,9 +170,12 @@ def test_real_limits_widen_only_the_wrist_roll() -> None:
 # --- report model and schema -----------------------------------------------------------------------------
 
 
-def _report_dict(offset: float = 1.0) -> dict[str, Any]:
+def _report_dict(offset: float = 1.0, lift: float = 0.0) -> dict[str, Any]:
     zero = _values(0, 0, 0, 0, 0, 50)
-    captures = [_capture(1, _values(offset, 0, 0, 0, 0, 50), zero, name="calibration")]
+    captures = [
+        _capture(1, _values(offset, lift, 0, 0, 0, 50), zero, name="calibration"),
+        _capture(2, _values(offset / 2, 0, 0, 0, 0, 50), zero, name="calibration"),
+    ]
     results = analysis.joint_results(captures, Thresholds())
     arm = {"port": "/dev/ttyACM0", "calibration_file": "/c/x.json", "calibration_sha256": SHA}
     report = CalibCheckReport(
@@ -210,6 +213,18 @@ def test_report_round_trips_through_json() -> None:
         (lambda d: d["follower"].update(calibration_sha256="xyz"), "pattern"),
         (lambda d: d.update(created="2026-12-04T10:00:00"), "timezone"),
         (lambda d: d.update(schema_version=2), "newer"),
+        (
+            lambda d: d["joints"][0].update(max_abs_offset=0.5, status="pass"),
+            "does not follow from the poses",
+        ),
+        (lambda d: d["joints"][0].update(mean_offset=0.0), "mean_offset"),
+        (lambda d: d["joints"][0].update(worst_pose="nowhere"), "worst_pose"),
+        (lambda d: d["joints"][0].update(outside_limits=["nowhere"]), "unknown poses"),
+        (lambda d: d["joints"][5].update(unit="deg"), "unit"),
+        (lambda d: d.update(joints=[d["joints"][0]] * 6), "once each"),
+        (lambda d: d["poses"][0]["offset"].pop("gripper"), "must list"),
+        (lambda d: d["poses"][0]["follower"].update(shoulder_pan=9.0), "not follower minus leader"),
+        (lambda d: d["poses"][1].update(index=5), "numbered"),
     ],
 )
 def test_edited_reports_do_not_load(edit: Any, message: str) -> None:
@@ -273,12 +288,10 @@ def test_markdown_for_a_passing_check_says_nothing_to_fix() -> None:
 
 
 def test_markdown_shows_tracking_notes_and_escapes_pipes() -> None:
-    data = _report_dict(4.0)
+    data = _report_dict(4.0, lift=-3.5)
     data["mode"] = "active"
     data["poses"][0]["tracking_error"] = _values(0, 1.5, 0, 0, 0, 0)
     data["notes"] = ["a | b"]
-    data["joints"][1].update(max_abs_offset=3.5, mean_abs_offset=3.5, mean_offset=-3.5, status="fail")
-    data["verdict"] = "fail"
     report = CalibCheckReport.model_validate(data)
     text = render_markdown(report)
     assert "active mode (the follower driving itself, leader matched)" in text

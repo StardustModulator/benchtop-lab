@@ -5,6 +5,7 @@ the hardware layer relies on."""
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import inspect
 import json
@@ -105,7 +106,13 @@ def test_motion_arm_holds_without_jumping_then_moves_and_releases(calib_dir: Pat
     arm.hold()
     # The goal written before the torque comes on is where the arm already reads: nothing moves.
     assert bus.writes[0] == ("Goal_Position", dict(zip(SO101_MOTORS, [7.0, -60, 60, 35, 0, 30], strict=True)))
-    assert bus.writes[1] == ("Torque_Enable", dict.fromkeys(SO101_MOTORS, 1.0))
+    assert [name for name, _ in bus.writes] == [
+        "Goal_Position",
+        "Torque_Enable",
+        "Configure",
+        "Torque_Enable",
+    ]
+    assert bus.writes[-1] == ("Torque_Enable", dict.fromkeys(SO101_MOTORS, 1.0))
     assert bus.pose == before
     target = dict(zip([f"{m}.pos" for m in SO101_MOTORS], [0.0, 0, 0, 0, 0, 50], strict=True))
     arm.command(target)
@@ -237,6 +244,14 @@ def test_lerobot_bus_has_the_methods_benchtop_calls() -> None:
     assert callable(SOFollower.configure)
     assert callable(SOLeader.configure)
     assert (SOFollower.name, SOLeader.name) == ("so_follower", "so_leader")
+    from lerobot.robots.so_follower import SOFollowerRobotConfig
+    from lerobot.teleoperators.so_leader import SOLeaderTeleopConfig
+
+    for config in (
+        SOFollowerRobotConfig,
+        SOLeaderTeleopConfig,
+    ):  # Benchtop passes use_degrees=True explicitly
+        assert "use_degrees" in {field.name for field in dataclasses.fields(config)}
 
 
 @pytest.mark.parametrize("text", ['{"shoulder_pan": {"id": 1}}', "not json"])
@@ -246,3 +261,41 @@ def test_damaged_calibration_file_says_to_recalibrate(calib_dir: Path, text: str
         with pytest.raises(BenchtopError, match="Cannot read the calibration file") as excinfo:
             connect_so101(role, "p", "arm", calibration_dir=calib_dir)  # type: ignore[arg-type]
         assert flag in excinfo.value.fix
+
+
+def test_hold_refuses_an_arm_whose_torque_is_already_on(calib_dir: Path) -> None:
+    bus = FakeSO101Bus(torque=True)
+    arm = _open(bus, calib_dir, motion=True)
+    with pytest.raises(BenchtopError, match="torque is already on") as excinfo:
+        arm.hold()
+    assert "unplug its power" in excinfo.value.fix
+    arm.close()
+    assert bus.writes == [], "a stiff arm is left as it was, not dropped"
+    assert all(bus.torque.values())
+
+
+def test_motion_arm_that_never_held_closes_without_writing(calib_dir: Path) -> None:
+    bus = FakeSO101Bus()
+    _open(bus, calib_dir, motion=True).close()
+    assert bus.writes == []
+    bus = FakeSO101Bus()
+    arm = _open(bus, calib_dir, motion=True)
+    arm.hold()
+    arm.release()
+    count = len(bus.writes)
+    arm.close()
+    assert len(bus.writes) == count, "already released: nothing more to write"
+
+
+def test_a_failure_after_connecting_closes_the_port_without_writing(
+    calib_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: object, **__: object) -> None:
+        raise OSError("disk")
+
+    monkeypatch.setattr(SO101Arm, "__init__", broken)
+    bus = FakeSO101Bus()
+    with pytest.raises(OSError, match="disk"):
+        _open(bus, calib_dir)
+    assert not bus.is_connected
+    assert bus.writes == []

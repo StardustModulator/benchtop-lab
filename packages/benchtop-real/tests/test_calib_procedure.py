@@ -7,7 +7,7 @@ from __future__ import annotations
 import itertools
 import json
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
@@ -235,7 +235,7 @@ def test_stiff_follower_refuses_the_passive_check_without_touching_its_torque(op
     follower, leader = open_pair(follower_bus, FakeSO101Bus())
     with pytest.raises(BenchtopError, match="follower's torque is on") as excinfo:
         run_calib_check(follower, leader, ScriptedOperator(), sleep=no_sleep)
-    assert "--allow-motion" in excinfo.value.fix
+    assert "unplug its power" in excinfo.value.fix
     follower.close()
     assert follower_bus.writes == []
     assert all(follower_bus.torque.values())
@@ -362,8 +362,103 @@ def test_a_stall_on_the_way_back_holds_instead(open_pair: Pair) -> None:
         ({"samples": 0}, "samples"),
         ({"fps": 0.0, "stall": -1.0}, "fps, stall"),
         ({"settle_seconds": -0.1}, "settle_seconds"),
+        ({"speed": 30.0, "fps": 10.0}, "exceeds 1"),
     ],
 )
 def test_settings_are_validated(kwargs: dict[str, object], message: str) -> None:
     with pytest.raises(ValueError, match=message):
         CheckSettings(**kwargs)  # type: ignore[arg-type]
+
+
+class _InterruptedBus(FakeSO101Bus):
+    """Ctrl-C arrives during the n-th goal write after the hold."""
+
+    def __init__(self, at: int, error: BaseException, **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.at = at
+        self.error: BaseException | None = error
+        self.goals = 0
+
+    def sync_write(self, data_name: str, values: float | dict[str, float], **kwargs: Any) -> None:
+        super().sync_write(data_name, values, **kwargs)
+        if data_name == "Goal_Position":
+            self.goals += 1
+            if self.goals == self.at and self.error is not None:
+                error, self.error = self.error, None
+                raise error
+
+
+def _max_step(bus: FakeSO101Bus) -> float:
+    goals = _goal_writes(bus)
+    return max(max(abs(b - a) for a, b in zip(g0, g1, strict=True)) for g0, g1 in itertools.pairwise(goals))
+
+
+@pytest.mark.parametrize("at", [2, 40, 130])
+def test_ctrl_c_mid_drive_parks_from_the_last_goal_without_a_jump(open_pair: Pair, at: int) -> None:
+    follower_bus = _InterruptedBus(at, KeyboardInterrupt(), pose=REST_POSE)
+    leader_bus = FakeSO101Bus(pose=REST_POSE)
+    follower, leader = open_pair(follower_bus, leader_bus, motion=True)
+    person = ScriptedOperator(on_pose=_hands(follower_bus, leader_bus))
+    with pytest.raises(KeyboardInterrupt):
+        run_calib_check(follower, leader, person, sleep=no_sleep)
+    assert _max_step(follower_bus) <= 1.0 + 1e-9, "no goal ever jumps, the park included"
+    assert _goal_writes(follower_bus)[-1] == pytest.approx(list(REST_POSE))
+    assert person.events[-1] == "support"
+    assert not any(follower_bus.torque.values())
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt(), ConnectionError("cable")])
+def test_trouble_on_the_way_back_holds_then_releases(open_pair: Pair, error: BaseException) -> None:
+    follower_bus = FakeSO101Bus(pose=REST_POSE)
+    leader_bus = FakeSO101Bus(pose=REST_POSE)
+    follower, leader = open_pair(follower_bus, leader_bus, motion=True)
+    hands = _hands(follower_bus, leader_bus)
+    settings = CheckSettings(poses=REFERENCE_POSES[:1])
+
+    def arm_trouble(step: PoseStep) -> None:
+        hands(step)
+        follower_bus.__class__ = _InterruptedBus
+        follower_bus.at, follower_bus.error, follower_bus.goals = 5, error, 0  # type: ignore[attr-defined]
+
+    person = ScriptedOperator(on_pose=arm_trouble)
+    report = run_calib_check(follower, leader, person, settings, sleep=no_sleep)
+    assert len(report.poses) == 1
+    assert _max_step(follower_bus) <= 1.0 + 1e-9
+    assert person.events[-1] == "support"
+    assert not any(follower_bus.torque.values())
+
+
+def test_release_happens_even_if_the_support_prompt_is_interrupted(open_pair: Pair) -> None:
+    follower_bus = FakeSO101Bus(pose=REST_POSE)
+    leader_bus = FakeSO101Bus(pose=REST_POSE)
+    follower, leader = open_pair(follower_bus, leader_bus, motion=True)
+
+    class Impatient(ScriptedOperator):
+        def support_arm(self) -> None:
+            raise KeyboardInterrupt
+
+    person = Impatient(on_pose=_hands(follower_bus, leader_bus))
+    with pytest.raises(KeyboardInterrupt):
+        run_calib_check(follower, leader, person, CheckSettings(poses=REFERENCE_POSES[:1]), sleep=no_sleep)
+    assert not any(follower_bus.torque.values())
+
+
+def test_active_check_refuses_a_stiff_follower_before_the_checklist(open_pair: Pair) -> None:
+    follower_bus = FakeSO101Bus(pose=REST_POSE, torque=True)
+    follower, leader = open_pair(follower_bus, FakeSO101Bus(pose=REST_POSE), motion=True)
+    person = ScriptedOperator()
+    with pytest.raises(BenchtopError, match="configured safely"):
+        run_calib_check(follower, leader, person, sleep=no_sleep)
+    follower.close()
+    assert person.events == []
+    assert follower_bus.writes == [], "left stiff, not dropped"
+
+
+@pytest.mark.parametrize("start", [(0, -50, 90, 60, 0, 0), (0, -95, 50, 60, 0, 0), (0, 0, 0, 0, 0, 50)])
+def test_active_check_moves_only_from_a_folded_start(open_pair: Pair, start: tuple[float, ...]) -> None:
+    follower_bus = FakeSO101Bus(pose=start)
+    follower, leader = open_pair(follower_bus, FakeSO101Bus(pose=start), motion=True)
+    with pytest.raises(BenchtopError, match="does not start folded") as excinfo:
+        run_calib_check(follower, leader, ScriptedOperator(), sleep=no_sleep)
+    assert "Fold the follower" in excinfo.value.fix
+    assert follower_bus.writes == []

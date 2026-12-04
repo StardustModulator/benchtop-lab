@@ -19,6 +19,7 @@ in a rehearsal and in tests.
 
 from __future__ import annotations
 
+import contextlib
 import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Final, Protocol
@@ -50,11 +51,19 @@ SAFETY_CHECKLIST: Final[tuple[str, ...]] = (
     "The follower is clamped to the table and nothing (cables, cameras, objects, hands) is within its reach.",
     "You can reach the follower's power plug: unplugging it is the emergency stop.",
     "You will keep your fingers away from the joints and the gripper while it moves (pinch points).",
-    "The follower rests in a safe pose now; it will drive back here at the end and then go limp.",
+    "The follower rests folded down on its rest now; it will drive back here at the end and then go limp.",
     "You have read the follower's calibration report from the passive check, or accept that a badly "
     "calibrated follower may move further than expected.",
 )
 """Shown before any motion; the person must confirm all of it (PLAN §9, ARCHITECTURE §8)."""
+
+
+MAX_STEP: Final = 1.0
+"""Largest change of any joint between two commands in the active check (degrees or points): `speed / fps`."""
+FOLDED_LIFT_MAX: Final = -60.0
+FOLDED_ELBOW_MIN: Final = 60.0
+"""The active check starts only from a folded follower (shoulder_lift ≤ −60°, elbow_flex ≥ 60°): every
+collision-free folded start in the simulated SO-101 reaches the first pose with the arm clear of the table."""
 
 
 class CheckStoppedError(BenchtopError):
@@ -144,6 +153,11 @@ class CheckSettings:
             raise ValueError(f"{', '.join(bad)} must be positive")
         if self.settle_seconds < 0:
             raise ValueError("settle_seconds must not be negative")
+        if self.speed / self.fps > MAX_STEP:
+            raise ValueError(
+                f"speed / fps = {self.speed / self.fps:g} per command exceeds {MAX_STEP:g}: "
+                "lower speed or raise fps"
+            )
 
 
 def _bare(reading: Mapping[str, float]) -> dict[str, float]:
@@ -183,15 +197,21 @@ def _preflight(follower: SO101Arm, leader: SO101Arm, mode: Mode) -> None:
             fix="Unplug the leader's power for five seconds and plug it back in (its motors start with the "
             "torque off), then run the check again.",
         )
-    if mode == "passive":
-        stiff = [joint for joint, on in follower.torque_enabled().items() if on]
-        if stiff:
-            raise BenchtopError(
-                f"The follower's torque is on ({', '.join(stiff)}), so it cannot be posed by hand.",
-                cause="A LeRobot command left it on; the passive check never changes the torque itself.",
-                fix="Hold the follower, unplug its power for five seconds and plug it back in (its motors "
-                "start with the torque off), then run the check again; or use --allow-motion.",
-            )
+    stiff = [joint for joint, on in follower.torque_enabled().items() if on]
+    if stiff:
+        cause = (
+            "A LeRobot command left it on; the passive check never changes the torque itself."
+            if mode == "passive"
+            else "A LeRobot command left it on; configuring the motors for motion would let the arm drop for "
+            "a moment."
+        )
+        raise BenchtopError(
+            f"The follower's torque is on ({', '.join(stiff)}), so it cannot be posed by hand"
+            + (" or configured safely." if mode == "active" else "."),
+            cause=cause,
+            fix="Hold the follower, unplug its power for five seconds and plug it back in (its motors start "
+            "with the torque off), then run the check again.",
+        )
 
 
 class _Reader:
@@ -255,80 +275,114 @@ class _Reader:
         )
 
 
-def _drive(
-    follower: SO101Arm,
-    start: Sequence[float],
-    target: Sequence[float],
-    settings: CheckSettings,
-    sleep: Callable[[float], None],
-) -> None:
-    """Move the follower from `start` to `target` at the capped speed, stopping if a joint falls behind."""
-    tick = 1.0 / settings.fps
-    waypoints = ramp(start, target, settings.speed * tick)
-    for waypoint in waypoints:
-        follower.command(_dotted(waypoint))
-        sleep(tick)
-        _check_tracking(follower, waypoint, settings)
-    sleep(settings.settle_seconds)
-    _check_tracking(follower, target, settings)
+class _Motion:
+    """Drives the follower and remembers the last goal it was sent, so a stop or a park starts from there."""
+
+    def __init__(
+        self,
+        follower: SO101Arm,
+        settings: CheckSettings,
+        sleep: Callable[[float], None],
+        start: Sequence[float],
+    ) -> None:
+        self.follower = follower
+        self.settings = settings
+        self.sleep = sleep
+        self.goal: tuple[float, ...] = tuple(start)
+
+    def drive(self, target: Sequence[float]) -> None:
+        """Move to `target` at the capped speed from the last goal sent, stopping if a joint falls behind."""
+        tick = 1.0 / self.settings.fps
+        for waypoint in ramp(self.goal, target, self.settings.speed * tick):
+            # Recorded first: if the write is interrupted, the arm has this goal or the previous one.
+            self.goal = waypoint
+            self.follower.command(_dotted(waypoint))
+            self.sleep(tick)
+            self._check_tracking(waypoint)
+        self.sleep(self.settings.settle_seconds)
+        self._check_tracking(target)
+
+    def resend(self) -> None:
+        """Send the last goal again, so the arm has it whether or not an interrupted write reached it."""
+        self.follower.command(_dotted(self.goal))
+
+    def hold_here(self) -> None:
+        """Stop where the arm is: its present reading becomes the goal (best effort: errors are ignored)."""
+        with contextlib.suppress(OSError, RuntimeError):
+            here = self.follower.read_positions()
+            self.follower.command(here)
+            self.goal = tuple(_bare(here).values())
+
+    def _check_tracking(self, goal: Sequence[float]) -> None:
+        reading = _bare(self.follower.read_positions())
+        lagging = {
+            joint: abs(reading[joint] - value)
+            for joint, value in zip(JOINTS, goal, strict=True)
+            if abs(reading[joint] - value) > self.settings.stall
+        }
+        if lagging:
+            joint, gap = max(lagging.items(), key=lambda item: item[1])
+            raise MotionStoppedError(
+                f"Stopped the follower: {joint} is {gap:.0f} from where it was sent.",
+                cause="Something blocks the arm (the table, a cable, a hand), or its calibration is far off.",
+                fix="Clear the arm's path and run the check again; if it stops at the same place, run the "
+                "passive check (without --allow-motion) first.",
+            )
 
 
-def _check_tracking(follower: SO101Arm, goal: Sequence[float], settings: CheckSettings) -> None:
-    reading = _bare(follower.read_positions())
-    lagging = {
-        joint: abs(reading[joint] - value)
-        for joint, value in zip(JOINTS, goal, strict=True)
-        if abs(reading[joint] - value) > settings.stall
-    }
-    if lagging:
-        joint, gap = max(lagging.items(), key=lambda item: item[1])
-        raise MotionStoppedError(
-            f"Stopped the follower: {joint} is {gap:.0f} from where it was sent.",
-            cause="Something blocks the arm (the table, a cable, a hand), or its calibration is far off.",
-            fix="Clear the arm's path and run the check again; if it stops at the same place, run the "
-            "passive check (without --allow-motion) first.",
+def _check_folded(start: Mapping[str, float]) -> None:
+    """Refuse to move a follower that does not start folded (the start the paths were checked from)."""
+    lift, elbow = start["shoulder_lift"], start["elbow_flex"]
+    if lift > FOLDED_LIFT_MAX or elbow < FOLDED_ELBOW_MIN:
+        raise BenchtopError(
+            f"The follower does not start folded (shoulder_lift {lift:.0f}°, elbow_flex {elbow:.0f}°).",
+            cause=f"The active check moves the follower only from its folded rest (shoulder_lift at "
+            f"most {FOLDED_LIFT_MAX:g}°, elbow_flex at least {FOLDED_ELBOW_MIN:g}°), where its paths were "
+            "checked.",
+            fix="Fold the follower down onto its rest by hand (upper arm back, elbow bent) and run the check "
+            "again.",
         )
 
 
 def _active(reader: _Reader, settings: CheckSettings, sleep: Callable[[float], None]) -> list[PoseCapture]:
     follower = reader.follower
-    start = tuple(_bare(follower.read_positions()).values())
+    here = _bare(follower.read_positions())
+    _check_folded(here)
+    start = tuple(here.values())
     follower.hold()
-    goal: tuple[float, ...] = start
+    motion = _Motion(follower, settings, sleep, start)
     captures: list[PoseCapture] = []
     stalled = False
     try:
         for index, pose in enumerate(settings.poses, start=1):
-            _drive(follower, goal, pose.target, settings, sleep)
-            goal = pose.target
-            captures.append(reader.read_pose(index, pose, goal))
+            motion.drive(pose.target)
+            captures.append(reader.read_pose(index, pose, pose.target))
     except MotionStoppedError:
         stalled = True
         raise
     finally:
-        _park(reader, goal, start, stalled=stalled, sleep=sleep)
+        _park(reader, motion, start, stalled=stalled)
     return captures
 
 
-def _park(
-    reader: _Reader,
-    goal: Sequence[float],
-    start: Sequence[float],
-    *,
-    stalled: bool,
-    sleep: Callable[[float], None],
-) -> None:
-    """Bring the follower back to where it started (or hold it where it is after a stall), then let go."""
-    follower = reader.follower
-    if not stalled:
-        try:
-            _drive(follower, goal, start, reader.settings, sleep)
-        except MotionStoppedError:
-            stalled = True
-    if stalled:
-        follower.command(follower.read_positions())  # hold where it is: no further motion
-    reader.operator.support_arm()
-    follower.release()
+def _park(reader: _Reader, motion: _Motion, start: Sequence[float], *, stalled: bool) -> None:
+    """Bring the follower back to its start, then ask the person to support it and let go (always).
+
+    The way back starts from the last goal sent. After a stall, an error or a second Ctrl-C on the way, the
+    follower holds where it is instead.
+    """
+    try:
+        if stalled:
+            motion.hold_here()
+        else:
+            try:
+                motion.resend()
+                motion.drive(start)
+            except (MotionStoppedError, KeyboardInterrupt, OSError, RuntimeError):
+                motion.hold_here()
+        reader.operator.support_arm()
+    finally:
+        reader.follower.release()
 
 
 def run_calib_check(

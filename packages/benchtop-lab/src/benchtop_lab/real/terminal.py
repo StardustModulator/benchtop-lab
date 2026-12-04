@@ -59,8 +59,12 @@ class TerminalOperator:
         console.print(
             f"[warning]{STATUS_GLYPHS['warning']} Safety checklist: the follower will move[/warning]"
         )
+        listing = Table.grid(padding=(0, 1))
+        listing.add_column(justify="right", width=4, no_wrap=True)
+        listing.add_column(overflow="fold")
         for number, item in enumerate(items, start=1):
-            console.print(f"  {number}. {escape(item)}", soft_wrap=False)
+            listing.add_row(f"{number}.", escape(item))  # wrapped lines hang under the text, not the number
+        console.print(listing)
         answer = self._ask('Type "yes" if every item is true (anything else stops): ')
         return answer is not None and answer.strip().lower() == "yes"
 
