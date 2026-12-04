@@ -3,10 +3,10 @@
 """`benchtop real`: tools for a real SO-101 (PLAN §9).
 
 `calib-check` compares the leader's and the follower's calibrations; `eval` logs a real evaluation on the grid
-mat (`benchtop_lab.real.evaluate`; it never touches the arm). Read-only by default: without
-`--allow-motion` nothing is written to either arm. Exit status 0 when every joint passes, 1 when one fails, 2
-when the check could not run or was stopped. `--rehearse` walks through the same procedure with two simulated
-arms, for learners without hardware.
+mat (`benchtop_lab.real.evaluate`; it never touches the arm); `mat` writes that printable mat
+(`benchtop_lab.real.mat`). Read-only by default: without `--allow-motion` nothing is written to either arm.
+Exit status 0 when every joint passes, 1 when one fails, 2 when the check could not run or was stopped.
+`--rehearse` walks through the same procedure with two simulated arms, for learners without hardware.
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import typer
 from benchtop_lab.console import make_console
 from benchtop_lab.grade.commands import fail
 from benchtop_lab.real.evaluate import evaluate
+from benchtop_lab.real.mat import mat
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -37,8 +38,8 @@ DEFAULT_OUT: Final = Path("outputs/benchtop/real/calib-check")
 
 real_app = typer.Typer(
     name="real",
-    help="Tools for a real SO-101: check the arms' calibrations (read-only by default) and log a real "
-    "evaluation on the grid mat.",
+    help="Tools for a real SO-101: check the arms' calibrations (read-only by default), print the grid mat "
+    "and log a real evaluation on it.",
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_show_locals=False,
@@ -219,3 +220,4 @@ def _announce(console: Console, settings: CheckSettings, *, allow_motion: bool, 
 
 
 real_app.command("eval")(evaluate)
+real_app.command("mat")(mat)
