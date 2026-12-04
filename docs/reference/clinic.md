@@ -39,16 +39,16 @@ in. Nothing the command prints or writes names a case's fault.
 | `--out DIR` | Where the case folders go. A case never overwrites a folder that has files in it. |
 | `--episodes N` | Demonstrations per case, 10 to 500 (default 50). |
 | `--vision` | Make one of the six the vision case, which films the front camera (needs offscreen OpenGL). |
-| `--clean` | Write each case's clean variant instead, to measure the clean baselines. |
 | `--case case-N` | Generate only this case (repeatable). |
 
 Exit status: 0 when every case was written, 2 otherwise (with what happened, the likely cause and the next
-command).
+command). A case is written into a hidden `.case-N.partial` folder and renamed when it is complete, so
+an interrupted run leaves nothing half-written; the error says which `--case` options finish the job.
 
 !!! note "How long it takes"
     The eight state-based cases record with the scripted expert and no rendering: six cases of 50
-    demonstrations took 129 s on the 8-core build machine (`benchtop clinic generate --seed 7`). The vision
-    case films 96 × 96 pictures from the front camera, which took about 37 s an episode on the same machine
+    demonstrations took 129 s on the 8-core build machine (`benchtop clinic generate --seed 7`). The vision
+    case films 96 × 96 pictures from the front camera, which took about 37 s an episode on the same machine
     without a GPU, so it is opt-in.
 
 ## The nine diagnoses
@@ -83,22 +83,31 @@ cases/case-3/
 ```
 
 The state-based cases hold, per frame, `observation.state` (the six joints), `observation.environment_state`
-(the cube's and the box's position and orientation, 14 numbers), `action` and `next.success`, at 30 frames a
-second. The vision case adds `observation.images.front`, a 96 × 96 video. Every episode is a successful
+(17 numbers: the cube's and the box's position and orientation, then three readings of a tracker that watches
+the leader arm), `action` and `next.success`, at 30 frames a second. Every state case has the same columns,
+so no case stands out before its data are opened. The vision case holds `observation.state`, `action` and
+`observation.images.front`, a 96 × 96 video, and no object poses: its policy has to find the cube in the
+pictures. Every episode is a successful
 demonstration by the scripted expert, from the case's own block of `train` seeds, so no two cases share an
 episode and the `val` and `exam` seeds stay unseen.
 
 `case.json` is validated by [`CaseFile`](api/benchtop_lab.md#benchtop_lab.clinic.models.CaseFile); its JSON
 Schema is [`clinic-case.schema.json`](schemas/clinic-case.schema.json). Its `digest` is a SHA-256 of the
 dataset's frames (`benchtop_lab.clinic.build.dataset_digest`), so a checker can tell the generated dataset from
-an edited one; it covers the frames, not `meta/stats.json`.
+an edited one. It covers the state, environment state and actions, not the timestamps, the success labels or
+`meta/stats.json`.
 
 ## How a case is deployed
 
 `case.json`'s `deployment` says what a person setting up the robot would know: the task, the region objects
 start in, the frame rate, the cameras and the names of the environment-state numbers. What they would not know,
-such as a knocked camera or what a sensor reads at deployment, is not written down: an evaluation harness
-derives it from the seed and the label.
+such as a knocked camera or what the tracker reads at deployment, is not written down: an evaluation harness
+derives it from the seed and the label. It takes the seed from its own list of learners, not from
+`case.json`, which a learner can edit.
+
+The deployed policy always receives every number `deployment.environment_state` names, in that order. A fix
+may change the dataset, the training settings and which inputs the policy uses, never the deployment itself:
+a policy that should ignore some readings selects its inputs by name.
 
 ```python
 from benchtop_lab.clinic import CaseFile
@@ -113,6 +122,9 @@ policy_input = observe(obs, hidden)  # the observation the deployed policy sees
 
 ## For instructors
 
+Grading the diagnoses works on the honour system, like the open reference solutions: the code is public, so a
+learner who reads it can work out their answer key.
+
 The answer key is a pure function of the seed: `benchtop_lab.clinic.assign(seed)` returns the six cases with
 their faults, and `assign(seed, vision=True)` the assignment with the vision case. Faults are ranked by a
 SHA-256 digest of the seed and the fault, not by a random generator, so a seed's key never changes with the
@@ -121,3 +133,8 @@ NumPy version. Hand each learner a different seed; their cases then differ in or
 The simulation is deterministic on one platform: generating a case twice on the same machine gives identical
 frames (the same `digest`). Across operating systems and CPUs, MuJoCo's floating-point results can differ in
 the last digits, so compare digests on one machine.
+
+**Clean baselines.** `benchtop clinic generate --seed N --out baselines --clean` (left out of `--help`, since
+a learner comparing a case with its clean variant would see the fault) writes each case's clean variant into
+`case-N-clean`: the same seeds, without the fault. Train on each exactly as on its case to measure the baseline
+a fix must come back to. Clean variants of the vision case film again (about 37 s an episode without a GPU).

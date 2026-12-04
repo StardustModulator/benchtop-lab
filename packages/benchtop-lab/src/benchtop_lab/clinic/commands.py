@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.markup import escape
+from rich.status import Status
 from rich.table import Table
 
 from benchtop_lab.clinic.assign import CASES_PER_LEARNER, assign
@@ -51,7 +52,7 @@ def list_faults() -> None:
     table.add_column("Diagnosis", no_wrap=True)
     table.add_column("What it means", overflow="fold")
     for fault in FAULTS.values():
-        table.add_row(str(fault.number), fault.id, fault.option + (" (vision)" if fault.vision else ""))
+        table.add_row(str(fault.number), fault.id, fault.option)
     console.print(table)
     console.print(
         "[muted]Every case carries one of these. Cases come from your seed: "
@@ -65,7 +66,9 @@ def generate(  # noqa: PLR0917 (Typer passes CLI arguments and options as parame
     seed: Annotated[
         int,
         typer.Option(
-            help="Your seed (an instructor gives each learner one); it decides your six cases.", min=0
+            help="Your seed (an instructor gives each learner one); it decides your six cases.",
+            min=0,
+            max=2**63 - 1,
         ),
     ],
     out: Annotated[Path, typer.Option(help="Folder for the case folders (case-1 … case-6).")],
@@ -82,7 +85,9 @@ def generate(  # noqa: PLR0917 (Typer passes CLI arguments and options as parame
     clean: Annotated[
         bool,
         typer.Option(
-            "--clean", help="Write each case's clean variant instead, to measure the clean baseline."
+            "--clean",
+            help="Instructors: write each case's clean variant (case-N-clean) to measure the baseline.",
+            hidden=True,
         ),
     ] = False,
     cases: Annotated[
@@ -94,8 +99,9 @@ def generate(  # noqa: PLR0917 (Typer passes CLI arguments and options as parame
 ) -> None:
     """Write your six debugging-clinic cases: datasets with one fault each, and how they are deployed.
 
-    The same seed always gives the same cases. Each folder holds BRIEF.md (start there), case.json and a
-    LeRobot dataset. Example: benchtop clinic generate --seed 7 --out cases
+    The same seed always gives the same cases.
+    Each folder holds BRIEF.md (start there), case.json and a LeRobot dataset.
+    Example: benchtop clinic generate --seed 7 --out cases
 
     Exit status: 0 when every case was written, 2 otherwise.
     """
@@ -105,11 +111,14 @@ def generate(  # noqa: PLR0917 (Typer passes CLI arguments and options as parame
     assigned = assign(seed, vision=vision)
     chosen = _chosen(assigned, cases)
     written: list[WrittenCase] = []
-    for case in chosen:
+    for position, case in enumerate(chosen):
         try:
             written.append(_one(case, out, episodes=episodes, clean=clean, console=console))
         except BenchtopError as error:
-            fail(error.what, cause=error.cause, fix=error.fix, code=2)
+            if written:
+                _print_written(written, console, clean=clean)
+            rest = " ".join(f"--case {c.label}" for c in chosen[position:])
+            fail(error.what, cause=error.cause, fix=f"{error.fix} Then finish with: {rest}", code=2)
     _print_written(written, console, clean=clean)
 
 
@@ -123,7 +132,7 @@ def _chosen(assigned: tuple[AssignedCase, ...], cases: list[str] | None) -> tupl
         fail(
             f"There is no {unknown[0]}.",
             cause=f"every seed has {CASES_PER_LEARNER} cases, case-1 to case-{CASES_PER_LEARNER}.",
-            fix="Use --case case-1 … --case case-6, or leave --case out to generate all six.",
+            fix="use --case case-1 … --case case-6, or leave --case out to generate all six.",
             code=2,
         )
     return tuple(case for case in assigned if case.label in wanted)
@@ -134,14 +143,21 @@ def _one(case: AssignedCase, out: Path, *, episodes: int, clean: bool, console: 
     from benchtop_lab.clinic.write import write_case  # noqa: PLC0415
 
     what = f"{case.label}{' (clean)' if clean else ''}: recording {episodes} demonstrations"
-    with _status(console, what):
+    with _status(console, what) as status:
+
+        def progress(saved: int) -> None:
+            if isinstance(status, Status):
+                status.update(
+                    escape(f"{case.label}: filmed {saved}/{episodes} episodes") + "\N{HORIZONTAL ELLIPSIS}"
+                )
+
         built = build_case(case, episodes, clean=clean)
-        return write_case(built, out, episodes=episodes)
+        return write_case(built, out, episodes=episodes, on_episode=progress)
 
 
 def _status(console: Console, message: str) -> AbstractContextManager[object]:
     """A spinner on an interactive terminal; nothing otherwise (CI logs stay clean)."""
-    if console.is_terminal and not console.no_color:
+    if console.is_terminal:
         return console.status(escape(message) + "\N{HORIZONTAL ELLIPSIS}")
     return nullcontext()
 

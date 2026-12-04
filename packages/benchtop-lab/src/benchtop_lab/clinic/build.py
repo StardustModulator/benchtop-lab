@@ -25,7 +25,7 @@ from benchtop_data.stats import dataset_stats
 from benchtop_lab.clinic.assign import AssignedCase, case_digest
 from benchtop_lab.clinic.deploy import Conditions, conditions
 from benchtop_lab.clinic.models import CaseFile, Deployment
-from benchtop_lab.clinic.record import FPS, TASK, Recording, Tracker, place_names, record, to_dataset
+from benchtop_lab.clinic.record import FPS, TASK, Recording, Tracker, record, to_dataset
 
 __all__ = [
     "CALIBRATION_JOINTS",
@@ -129,17 +129,17 @@ def build_case(case: AssignedCase, episodes: int = DEFAULT_EPISODES, *, clean: b
     hidden = conditions(case, clean=clean)
     planted: dict[str, str | float] = {}
     if case.fault.vision:
+        # pictures only: with the object poses a policy would not need the camera at all
         deployment = Deployment(
-            task=TASK, cameras=("front",), image_size=VISION_IMAGE_SIZE, environment_state=place_names()
+            task=TASK, cameras=("front",), image_size=VISION_IMAGE_SIZE, environment_state=()
         )
         if hidden.perturbation is not None:
             planted["perturbation"] = hidden.perturbation
         return BuiltCase(case, clean, None, None, deployment, hidden, MappingProxyType(planted))
     other_faces = fault == "mixed-strategies" and not clean
     recording = record(episodes, case.first_seed, other_faces=_odd if other_faces else _never)
-    tracker: Tracker = "none"
-    if fault == "leader-in-view":
-        tracker = "rest" if clean else "leader"
+    # every state case carries the tracker reading the parked leader; one recorded it following the leader
+    tracker: Tracker = "leader" if fault == "leader-in-view" and not clean else "rest"
     label = f"benchtop-clinic://{case.seed}/{case.label}" + ("?clean" if clean else "")
     dataset = to_dataset(recording, label, tracker=tracker)
     # the deployment arm's rest poses: the clean demonstrations were recorded with it
@@ -159,8 +159,8 @@ def _never(_: int) -> bool:
     return False
 
 
-def _odd(position: int) -> bool:
-    return position % 2 == 1
+def _odd(seed: int) -> bool:
+    return seed % 2 == 1
 
 
 def _plant(
@@ -185,7 +185,7 @@ def _plant(
         planted = {"recorded_fps": FPS / 2, "declared_fps": float(FPS)}
     elif fault == "stale-stats":
         draft.dataset = replace(draft.dataset, stats=_stale_stats(draft.dataset))
-        planted = {"stats": "radians and a 0-1 gripper"}
+        planted = {"stats": "radians and a 0–1 gripper"}
     elif fault == "action-lag":
         PROBLEMS["lagging-actions"].plant(draft, every)
         planted = {"late_frames": 6.0}

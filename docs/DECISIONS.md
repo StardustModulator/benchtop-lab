@@ -1506,16 +1506,22 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `elbow_flex`, `wrist_flex` reads ±15° off; every other frame kept (15 fps) while the metadata and
     timestamps say 30; statistics computed before the units were converted (radians, gripper 0–1); actions
     logged 6 frames late; 1.5–3 s idle starts (nothing cut off the end); gripper 100 − value; every other
-    episode grasping the cube by its other faces (the wrist turns a quarter turn more, an `_OtherFaces`
-    subclass of the expert); three tracker readings appended to the environment state that follow the leader
-    arm (the forward kinematics of the action) while recording. The optional vision case is filmed by
-    `benchtop demo`'s recorder (front camera, 96 × 96) and keeps its fault in the deployment.
+    seed grasping the cube by its other faces (the wrist turns a quarter turn more, an `_OtherFaces` subclass
+    of the expert; chosen by seed parity so the clean variant keeps the same seeds); the tracker following the
+    leader arm (the forward kinematics of the action) while recording. **Every** state case, and every clean
+    variant, ends its environment state with the three tracker readings of the parked leader (home pose), so
+    no case stands out by its columns (review: a column only one case had gave it away). The optional vision
+    case is filmed with the front camera (96 × 96) and **without object poses**, so its policy needs the
+    pictures; it keeps its fault in the deployment. Being the only filmed case, its diagnosis is evident: S56
+    should credit its fix, not its diagnosis.
   - **Secrets stay out of the folder**: `case.json` (`CaseFile` v1, JSON Schema published) holds the label,
     seed, variant, deployment (task, region, fps, cameras, environment-state names) and a SHA-256 of the
     frames, never the fault. What a person setting up the robot would not know (the knocked camera,
     `camera_pose:3`; the tracker reading the parked leader at the home pose) is derived by
     `benchtop_lab.clinic.deploy.conditions` from the seed and label, so an evaluation harness applies it and
-    the learner has to find it. `BRIEF.md` says what the learner has and what to hand in, and nothing about
+    the learner has to find it. A harness takes the seed from its own roster, not from the editable
+    `case.json`, and always passes every named environment-state number; a fix may change the dataset, the
+    training settings and which inputs the policy selects (by name), never the deployment. `BRIEF.md` says what the learner has and what to hand in, and nothing about
     symptoms: no trained policy has been measured on the cases yet (S38/S57), so it makes no claim.
   - **Determinism and the answer key**: faults and labels are ranked by SHA-256 of the seed and the fault id
     (not by a NumPy generator, whose streams may change between versions), so `assign(seed)` is a stable
@@ -1524,7 +1530,18 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     from a generator seeded by the case's own digest. A case's clean variant records the same seeds without
     the fault; the clean `leader-in-view` keeps the tracker reading the parked leader, so its baseline uses the
     same observation. Default assignments come from the eight state faults; `--vision` swaps in the camera
-    case.
+    case. Clean variants are for instructors: `--clean` is left out of `--help` and writes `case-N-clean`
+    (a learner diffing a case against its clean variant would see the fault). Grading diagnoses is on the
+    honour system, like the open solutions: the code that computes a seed's key is public.
+  - **Intended evidence and fix where the doctor is silent**: `wrong-fps`, episodes half as long and joint
+    speeds twice those of the expert replayed in the simulator, fixed by resampling to 30 fps (interpolating
+    the missing frames); `leader-in-view`, tracker readings that track the action in training and sit still
+    at deployment, fixed by leaving them out of the policy's inputs; `mixed-strategies`, a two-way split of the
+    wrist roll before the grasp, fixed by keeping one strategy. `wrong-fps` and `stale-stats` are the faults
+    most likely to need resizing in S38 (absolute position targets and consistent normalisation may tolerate
+    them).
+  - **Writing**: a case goes to a hidden `.case-N.partial` folder and is renamed when complete; a failed run
+    lists the cases written and the `--case` options that finish the job.
   - **Measured on the doctor** (20 episodes, seeds 11 and 12, slow tests): `calibration-offset` → D17 (and D5
     when the shifted joint leaves its range), `stale-stats` → D16, `action-lag` → D6, `idle-start` → D4,
     `flipped-gripper` → D5; `leader-in-view`, `mixed-strategies` and `wrong-fps` leave the doctor silent (score

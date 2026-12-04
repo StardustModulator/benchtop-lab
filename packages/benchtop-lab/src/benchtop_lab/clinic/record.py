@@ -102,8 +102,9 @@ def record(
     Args:
         episodes: How many successful episodes to keep.
         first_seed: The first seed to try; seeds that fail are skipped.
-        other_faces: Given the position of the episode being recorded (0-based), whether to grasp by the
-            other pair of faces (the second strategy of `mixed-strategies`).
+        other_faces: Given an episode's seed, whether to grasp by the other pair of faces (the second strategy
+            of `mixed-strategies`). Deciding by seed keeps a case and its clean variant on the same seeds
+            unless one strategy fails on a seed the other succeeds on.
 
     Returns:
         The recording.
@@ -128,7 +129,7 @@ def record(
         while len(kept) < episodes and tried < cap:
             frames: list[dict[str, Any]] = []
             seed = first_seed + tried
-            summary = record_episode(env, experts[other_faces(len(kept))], seed, frames.append)
+            summary = record_episode(env, experts[other_faces(seed)], seed, frames.append)
             tried += 1
             if summary.success:
                 kept.append((seed, frames))
@@ -196,11 +197,11 @@ def to_dataset(recording: Recording, label: str, *, tracker: Tracker = "none") -
         The dataset; its statistics are left unset (the writer computes them).
     """
     joint = FeatureSpec(dtype="float32", shape=(len(JOINT_NAMES),), names=tuple(JOINT_NAMES))
-    place_names = recording.place_names + (TRACKER if tracker != "none" else ())
+    columns = recording.place_names + (TRACKER if tracker != "none" else ())
     counter = FeatureSpec(dtype="int64", shape=(1,), names=None)
     features = {
         STATE: joint,
-        ENVIRONMENT_STATE: FeatureSpec(dtype="float32", shape=(len(place_names),), names=place_names),
+        ENVIRONMENT_STATE: FeatureSpec(dtype="float32", shape=(len(columns),), names=columns),
         ACTION: joint,
         SUCCESS: FeatureSpec(dtype="bool", shape=(1,), names=None),
         "timestamp": FeatureSpec(dtype="float32", shape=(1,), names=None),

@@ -10,18 +10,20 @@
 ```
 """
 
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Final
+from typing import Any, Final
 
 from benchtop_core.errors import BenchtopError
+from benchtop_data.dataset import ENVIRONMENT_STATE
 from benchtop_lab import __version__
 from benchtop_lab.clinic.build import VISION_IMAGE_SIZE, BuiltCase, dataset_digest
 from benchtop_lab.clinic.models import CASE_FILE, CaseFile
-from benchtop_lab.clinic.record import TASK, instruction
+from benchtop_lab.clinic.record import FPS, TASK, instruction
 
-__all__ = ["BRIEF_FILE", "DATASET_DIR", "WrittenCase", "render_brief", "write_case"]
+__all__ = ["BRIEF_FILE", "DATASET_DIR", "WrittenCase", "case_folder", "render_brief", "write_case"]
 
 BRIEF_FILE: Final = "BRIEF.md"
 DATASET_DIR: Final = "dataset"
@@ -40,10 +42,18 @@ class WrittenCase:
     case_file: CaseFile
 
 
+def case_folder(built: BuiltCase, out: Path) -> Path:
+    """Where a case goes: `out/case-N`, or `out/case-N-clean` for a clean variant."""
+    return out / (built.case.label + ("-clean" if built.clean else ""))
+
+
 def write_case(
     built: BuiltCase, out: Path, *, episodes: int, on_episode: Callable[[int], None] | None = None
 ) -> WrittenCase:
-    """Write a case into `out/<label>`.
+    """Write a case into `out/case-N` (`out/case-N-clean` for a clean variant).
+
+    The case is written into a hidden `.case-N.partial` folder first and renamed when complete, so an
+    interrupted run never leaves a half-written case behind.
 
     Args:
         built: The case, from `build_case`.
@@ -57,13 +67,28 @@ def write_case(
     Raises:
         BenchtopError: If the case folder exists and is not empty, or the dataset cannot be written.
     """
-    folder = out / built.case.label
+    folder = case_folder(built, out)
     if folder.exists() and (not folder.is_dir() or any(folder.iterdir())):
         raise BenchtopError(
             f"{folder} already exists and is not empty.",
             cause="a case was generated there before (cases never overwrite files).",
             fix=f"choose another --out folder, or delete {folder} first.",
         )
+    partial = out / f".{folder.name}.partial"
+    shutil.rmtree(partial, ignore_errors=True)  # left by an interrupted run of this command
+    try:
+        case_file = _write(built, partial, episodes, on_episode)
+        if folder.exists():
+            folder.rmdir()  # empty, checked above
+        partial.rename(folder)
+    finally:
+        shutil.rmtree(partial, ignore_errors=True)
+    return WrittenCase(folder, case_file)
+
+
+def _write(
+    built: BuiltCase, folder: Path, episodes: int, on_episode: Callable[[int], None] | None
+) -> CaseFile:
     data = folder / DATASET_DIR
     if built.dataset is not None:
         from benchtop_data.writer import write_dataset  # noqa: PLC0415  (imports LeRobot)
@@ -81,7 +106,7 @@ def write_case(
     )
     (folder / CASE_FILE).write_text(case_file.model_dump_json(indent=2) + "\n", encoding="utf-8")
     (folder / BRIEF_FILE).write_text(render_brief(case_file), encoding="utf-8")
-    return WrittenCase(folder, case_file)
+    return case_file
 
 
 def _repo_id(built: BuiltCase) -> str:
@@ -95,28 +120,63 @@ def _instruction(built: BuiltCase) -> str:
 def _film(
     built: BuiltCase, data: Path, episodes: int, on_episode: Callable[[int], None] | None
 ) -> tuple[str, int]:
-    """Film the vision case with `benchtop demo`'s recorder; returns the dataset's digest and episodes."""
-    from benchtop_data import load_dataset  # noqa: PLC0415
-    from benchtop_lab.demo.record import DemoSettings, record_demos  # noqa: PLC0415
+    """Film the vision case: the front camera, joints and actions, without the object poses.
 
-    settings = DemoSettings(
-        task=TASK,
-        episodes=episodes,
-        cameras=("front",),
-        image_size=VISION_IMAGE_SIZE,
-        first_seed=built.case.first_seed,
-        repo_id=_repo_id(built),
+    The scripted expert reads the poses, so they are in the simulator's observation, but they are left out of
+    the dataset: a policy that had them would not need the camera.
+
+    Returns:
+        The dataset's digest and the episodes saved.
+    """
+    from benchtop_core.compat import DatasetRecorder, FeatureSpec  # noqa: PLC0415
+    from benchtop_data import load_dataset  # noqa: PLC0415
+    from benchtop_sim import BenchtopEnv, EnvConfig, make_expert  # noqa: PLC0415
+    from benchtop_sim.demo import demo_features, record_episode  # noqa: PLC0415
+    from benchtop_sim.tasks import make_task  # noqa: PLC0415
+
+    env = BenchtopEnv(
+        make_task(TASK),
+        EnvConfig(cameras=("front",), image_size=VISION_IMAGE_SIZE, environment_state=True),
     )
-    result = record_demos(
-        settings, data, on_episode=(lambda _, totals: on_episode(totals.saved)) if on_episode else None
-    )
-    if not result.complete:
+    try:
+        specs = {
+            f.key: FeatureSpec(f.dtype, f.shape, f.names)
+            for f in demo_features(env)
+            if f.key != ENVIRONMENT_STATE
+        }
+        expert = make_expert(env)
+        saved = tried = 0
+        with DatasetRecorder.create(
+            data,
+            repo_id=_repo_id(built),
+            fps=FPS,
+            features=specs,
+            config={"kind": "benchtop-clinic", "seed": built.case.seed, "label": built.case.label},
+        ) as rec:
+
+            def sink(frame: dict[str, Any]) -> None:
+                rec.add_frame({key: value for key, value in frame.items() if key != ENVIRONMENT_STATE})
+
+            while saved < episodes and tried < 2 * episodes + 10:
+                summary = record_episode(env, expert, built.case.first_seed + tried, sink)
+                tried += 1
+                if summary.success:
+                    rec.save_episode(summary.to_json())
+                    saved += 1
+                    if on_episode is not None:
+                        on_episode(saved)
+                else:
+                    rec.discard_episode(summary.to_json())
+            rec.close(complete=saved >= episodes)
+    finally:
+        env.close()
+    if saved < episodes:
         raise BenchtopError(
-            f"The scripted expert saved only {result.saved} of {episodes} episodes for {built.case.label}.",
+            f"The scripted expert saved only {saved} of {episodes} episodes for {built.case.label}.",
             cause="the expert failed on too many seeds, so the case cannot be generated as designed.",
             fix="run `benchtop envs expert pick_place --episodes 20` to see why the expert fails.",
         )
-    return dataset_digest(load_dataset(data)), result.saved
+    return dataset_digest(load_dataset(data)), saved
 
 
 def render_brief(case_file: CaseFile) -> str:
