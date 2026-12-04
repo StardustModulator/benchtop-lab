@@ -18,6 +18,7 @@ import pytest
 
 from benchtop_real.evaluation import MAT_ID, ZONE_IDS
 from benchtop_real.mat import PAPERS, Paper, paper, render_svg, sheets, zone_spots
+from benchtop_real.mat.canvas import CANVAS_HEIGHT, CANVAS_WIDTH
 from benchtop_real.mat.geometry import (
     BASE_FRONT_MM,
     BASE_HALF_WIDTH_MM,
@@ -29,7 +30,7 @@ from benchtop_real.mat.geometry import (
     TOUCH_POINTS,
     ZONE_MM,
 )
-from benchtop_real.mat.layout import CANVAS_HEIGHT, CANVAS_WIDTH, OVERLAP_MM, SEAM_Y
+from benchtop_real.mat.layout import OVERLAP_MM, SEAM_Y
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
