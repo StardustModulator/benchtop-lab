@@ -225,6 +225,7 @@ def test_report_round_trips_through_json() -> None:
         (lambda d: d["poses"][0]["offset"].pop("gripper"), "must list"),
         (lambda d: d["poses"][0]["follower"].update(shoulder_pan=9.0), "not follower minus leader"),
         (lambda d: d["poses"][1].update(index=5), "numbered"),
+        (lambda d: d["poses"][1].update(name=d["poses"][0]["name"]), "unique"),
     ],
 )
 def test_edited_reports_do_not_load(edit: Any, message: str) -> None:

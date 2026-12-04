@@ -189,7 +189,7 @@ def test_failed_leader_connection_closes_the_follower(
     ("error", "motion", "message"),
     [
         (KeyboardInterrupt(), False, "Nothing was written to either arm."),
-        (KeyboardInterrupt(), True, "released after you were asked to hold it"),
+        (KeyboardInterrupt(), True, "Any motion was stopped and the follower released."),
         (ConnectionError("Incorrect status packet"), False, "Lost contact with an arm"),
         (RuntimeError("motor 4 silent"), False, "Lost contact with an arm"),
     ],

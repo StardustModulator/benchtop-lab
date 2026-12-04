@@ -299,3 +299,22 @@ def test_a_failure_after_connecting_closes_the_port_without_writing(
         _open(bus, calib_dir)
     assert not bus.is_connected
     assert bus.writes == []
+
+
+def test_lerobot_arms_are_built_in_degrees(calib_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import lerobot.robots.so_follower as follower_module
+    import lerobot.teleoperators.so_leader as leader_module
+
+    seen: list[object] = []
+
+    class Spy:
+        def __init__(self, config: object) -> None:
+            seen.append(config)
+            self.bus = FakeSO101Bus()
+            self.configure = self.bus.backend().configure
+
+    monkeypatch.setattr(follower_module, "SOFollower", Spy)
+    monkeypatch.setattr(leader_module, "SOLeader", Spy)
+    for role in ("follower", "leader"):
+        connect_so101(role, "p", "arm", calibration_dir=calib_dir).close()
+    assert [getattr(config, "use_degrees", None) for config in seen] == [True, True]
