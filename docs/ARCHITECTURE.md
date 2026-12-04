@@ -396,6 +396,11 @@ failure_category, note, video, recorded}], summary{n, successes, rate, lb95, ub9
 validated by `benchtop_real.evaluation.RealEvalLog`; the summary is recomputed and every trial checked against the
 plan on load (ADR-046).
 
+`protocol.mat` names the printed grid mat. `benchtop_real.mat` generates mat `benchtop-grid-3x3-v1` (ADR-049): one
+250 × 358 mm drawing in base-frame millimetres (zones, base edge, ArUco corner markers, touch points, ruler), rendered
+to SVG and to a dependency-free PDF, on one sheet (A3, US Tabloid) or two taped sheets (A4, US Letter), with its
+geometry as `mat.json`. Changing any printed dimension needs a new mat id.
+
 Each task carries an integer `task_version` bumped whenever its physics, randomization or success logic changes;
 results recorded against an older `task_version` are flagged as stale by `--verify` and the report.
 
