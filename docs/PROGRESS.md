@@ -283,7 +283,10 @@ Template for each entry (newest first):
   - `benchtop_data.writer.write_dataset` gains `task=` (additive) so datasets store `pick_place`'s instruction.
   - Docs: `docs/reference/clinic.md` (nav: Reference → Debugging clinic cases), `clinic-case.schema.json` in
     File formats, API reference. ADR-043. No new dependencies.
-- Tests: GATE_RESULTS
+- Tests: default 5041/5041 passed (coverage 96.75%), render 10/10 and slow 63/63 in `packages/benchtop-lab` and
+  `packages/benchtop-data` (clinic: 23 slow doctor-contract tests, 3 render tests filming the vision case);
+  ruff, mypy (424 files), import-linter (4 contracts), `mkdocs build --strict` clean. The clinic build
+  fixture costs ~6 s once per module (ten 2-episode recordings); each test is fast.
 - Review: one pass, CHANGES REQUIRED (3 Must fix: tracker columns only in the `leader-in-view` case gave it
   away; `--clean` let a learner diff the fault out; the vision case kept the object poses, so it did not need
   the camera), 8 Should fix, 8 nits. Fixed: all three Must fix (the tracker in every state case reading the
