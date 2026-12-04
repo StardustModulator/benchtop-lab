@@ -1,0 +1,424 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/real-eval.schema.json",
+  "$comment": "Generated from benchtop_real.evaluation.models.RealEvalLog (schema_version 1). Do not edit: run `uv run python -m benchtop_real.evaluation.schema`.",
+  "$defs": {
+    "Protocol": {
+      "additionalProperties": false,
+      "description": "How the trials were run.",
+      "properties": {
+        "mat": {
+          "const": "benchtop-grid-3x3-v1",
+          "default": "benchtop-grid-3x3-v1",
+          "description": "The grid mat the zones refer to.",
+          "title": "Mat",
+          "type": "string"
+        },
+        "zones": {
+          "description": "The mat's zones, `A1` … `C3`.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Zones",
+          "type": "array"
+        },
+        "trials": {
+          "description": "The planned number of trials.",
+          "maximum": 200,
+          "minimum": 9,
+          "title": "Trials",
+          "type": "integer"
+        },
+        "seed": {
+          "description": "Seed of the plan.",
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "schedule": {
+          "description": "The planned zone of every trial, in order (`benchtop_real.evaluation.plan_trials`).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Schedule",
+          "type": "array"
+        },
+        "reset": {
+          "const": "benchtop-reset-v1",
+          "default": "benchtop-reset-v1",
+          "description": "The reset procedure every trial started from.",
+          "title": "Reset",
+          "type": "string"
+        },
+        "time_limit": {
+          "default": 60.0,
+          "description": "Seconds a trial may run before it counts as a failure.",
+          "exclusiveMinimum": 0,
+          "maximum": 3600,
+          "title": "Time Limit",
+          "type": "number"
+        },
+        "task": {
+          "description": "What the policy had to do, in the person's words (e.g. `pick_place: cube into the bin`).",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Task",
+          "type": "string"
+        },
+        "policy": {
+          "description": "Which policy ran (a checkpoint path or Hub id).",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Policy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trials",
+        "seed",
+        "schedule",
+        "task",
+        "policy"
+      ],
+      "title": "Protocol",
+      "type": "object"
+    },
+    "RobotRecord": {
+      "additionalProperties": false,
+      "description": "The arm that was evaluated.",
+      "properties": {
+        "type": {
+          "const": "so_follower",
+          "default": "so_follower",
+          "description": "LeRobot's robot type, `so_follower`.",
+          "title": "Type",
+          "type": "string"
+        },
+        "id": {
+          "description": "The id the follower was calibrated with (`--robot.id`).",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "calibration_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the follower's calibration file, so the log shows which calibration the trials ran with (the same hash as in `calib-check.json`); `null` when it was not given.",
+          "title": "Calibration Sha256"
+        },
+        "calib_check": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The verdict of the calibration check the hash came from, if one was given.",
+          "title": "Calib Check"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "RobotRecord",
+      "type": "object"
+    },
+    "Summary": {
+      "additionalProperties": false,
+      "description": "The trials so far, counted.",
+      "properties": {
+        "n": {
+          "description": "Trials run.",
+          "minimum": 0,
+          "title": "N",
+          "type": "integer"
+        },
+        "successes": {
+          "description": "Successful trials.",
+          "minimum": 0,
+          "title": "Successes",
+          "type": "integer"
+        },
+        "rate": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "`successes / n`; `null` before the first trial.",
+          "title": "Rate"
+        },
+        "lb95": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Lower bound of the 95% Wilson interval of the success rate (what P8's Pass is checked against).",
+          "title": "Lb95"
+        },
+        "ub95": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Upper bound of the interval.",
+          "title": "Ub95"
+        },
+        "zone_map": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ZoneCell"
+          },
+          "description": "Zone id → its trials and successes, every zone in order (`A1` … `C3`).",
+          "title": "Zone Map",
+          "type": "object"
+        },
+        "failure_categories": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "Failure category → failed trials, in the logger's category order (only those that occurred).",
+          "propertyNames": {
+            "enum": [
+              "never_reached",
+              "missed_grasp",
+              "dropped_in_transport",
+              "misplaced",
+              "not_released",
+              "wrong_object",
+              "collision",
+              "timeout_hesitation",
+              "jitter",
+              "unstable_grasp",
+              "safety_stop",
+              "other"
+            ]
+          },
+          "title": "Failure Categories",
+          "type": "object"
+        }
+      },
+      "required": [
+        "n",
+        "successes",
+        "rate",
+        "lb95",
+        "ub95",
+        "zone_map"
+      ],
+      "title": "Summary",
+      "type": "object"
+    },
+    "Trial": {
+      "additionalProperties": false,
+      "description": "One trial: where the object started, how it ended, and the evidence.",
+      "properties": {
+        "index": {
+          "description": "Position in the run, from 1.",
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "zone": {
+          "description": "The zone the object started in.",
+          "title": "Zone",
+          "type": "string"
+        },
+        "outcome": {
+          "description": "`success` when the task's full success condition held at the end without anyone touching the arm or the object; otherwise `failure`.",
+          "enum": [
+            "success",
+            "failure"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "failure_category": {
+          "anyOf": [
+            {
+              "enum": [
+                "never_reached",
+                "missed_grasp",
+                "dropped_in_transport",
+                "misplaced",
+                "not_released",
+                "wrong_object",
+                "collision",
+                "timeout_hesitation",
+                "jitter",
+                "unstable_grasp",
+                "safety_stop",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Why it failed; `null` for a success.",
+          "title": "Failure Category"
+        },
+        "note": {
+          "default": "",
+          "description": "What the person saw, if anything.",
+          "maxLength": 500,
+          "title": "Note",
+          "type": "string"
+        },
+        "video": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Path of the trial's video, relative to the log's folder (or absolute); `null` when none.",
+          "title": "Video"
+        },
+        "recorded": {
+          "description": "When the outcome was entered.",
+          "format": "date-time",
+          "title": "Recorded",
+          "type": "string"
+        }
+      },
+      "required": [
+        "index",
+        "zone",
+        "outcome",
+        "recorded"
+      ],
+      "title": "Trial",
+      "type": "object"
+    },
+    "ZoneCell": {
+      "additionalProperties": false,
+      "description": "The trials that started in one zone.",
+      "properties": {
+        "trials": {
+          "description": "Trials run in the zone.",
+          "minimum": 0,
+          "title": "Trials",
+          "type": "integer"
+        },
+        "successes": {
+          "description": "Of those, the successes.",
+          "minimum": 0,
+          "title": "Successes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "trials",
+        "successes"
+      ],
+      "title": "ZoneCell",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A real-arm evaluation: the arm, the protocol, every trial so far and their summary.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of this document's format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "kind": {
+      "const": "benchtop-real-eval",
+      "default": "benchtop-real-eval",
+      "description": "Always `benchtop-real-eval`.",
+      "title": "Kind",
+      "type": "string"
+    },
+    "created": {
+      "description": "When the evaluation started (with its time zone).",
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+    },
+    "updated": {
+      "description": "When the last trial was entered.",
+      "format": "date-time",
+      "title": "Updated",
+      "type": "string"
+    },
+    "generator": {
+      "description": "The `benchtop-real` version that wrote it.",
+      "title": "Generator",
+      "type": "string"
+    },
+    "robot": {
+      "$ref": "#/$defs/RobotRecord",
+      "description": "The evaluated arm."
+    },
+    "protocol": {
+      "$ref": "#/$defs/Protocol",
+      "description": "How the trials were run."
+    },
+    "trials": {
+      "description": "The trials so far, in order.",
+      "items": {
+        "$ref": "#/$defs/Trial"
+      },
+      "title": "Trials",
+      "type": "array"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary",
+      "description": "The trials, counted (recomputed and checked on load)."
+    }
+  },
+  "required": [
+    "schema_version",
+    "created",
+    "updated",
+    "generator",
+    "robot",
+    "protocol",
+    "summary"
+  ],
+  "title": "RealEvalLog",
+  "type": "object"
+}
