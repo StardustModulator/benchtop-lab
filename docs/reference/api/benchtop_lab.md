@@ -52,3 +52,42 @@ description: API reference for the benchtop_lab package (command line and consol
 ::: benchtop_lab.teleop.leader
     options:
       heading_level: 3
+
+## Debugging clinic
+
+`benchtop clinic` generates project P7's cases ([Debugging clinic cases](../clinic.md)). `faults` lists the
+nine faults; `assign` decides a learner's six from their seed; `record` records the scripted demonstrations;
+`build` plants a case's fault; `write` writes its folder; `deploy` builds the deployment, including what
+`case.json` does not say; `models` holds `case.json`'s format.
+
+::: benchtop_lab.clinic
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.faults
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.assign
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.models
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.record
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.build
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.write
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.deploy
+    options:
+      heading_level: 3

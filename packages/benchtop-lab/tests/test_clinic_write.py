@@ -186,3 +186,22 @@ def test_the_vision_case_is_filmed_from_the_front_camera(tmp_path: Path) -> None
     brief = (case.folder / BRIEF_FILE).read_text(encoding="utf-8")
     assert "`benchtop data check dataset --video`" in brief
     assert "camera" not in brief.lower().replace("| cameras |", "")  # nothing hints at the knocked camera
+
+
+def test_the_published_case_schema_is_current_and_describes_every_field(tmp_path: Path) -> None:
+    from jsonschema import Draft202012Validator
+
+    from benchtop_lab.clinic.schema import json_schema, main, render_schema
+
+    published = Path(__file__).resolve().parents[3] / "docs" / "reference" / "schemas"
+    assert main(["--check", "--out", str(published)]) == 0, "run: uv run python -m benchtop_lab.clinic.schema"
+    assert main(["--check", "--out", str(tmp_path)]) == 1  # missing counts as stale
+    assert main(["--out", str(tmp_path)]) == 0
+    assert (tmp_path / "clinic-case.schema.json").read_text(encoding="utf-8") == render_schema()
+    schema = json_schema()
+    Draft202012Validator.check_schema(schema)
+    assert schema["required"][0] == "schema_version"
+    for owner in [schema, *schema.get("$defs", {}).values()]:
+        for field, spec in owner.get("properties", {}).items():
+            assert spec.get("description"), f"{owner.get('title')}.{field}"
+    Draft202012Validator(schema).validate(json.loads(_vision_file().model_dump_json()))

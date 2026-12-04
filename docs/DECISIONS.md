@@ -1481,3 +1481,58 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   sits at the bar, so a doctor change that costs it a point fails the tests and needs a decision here.
   Publishing (D3) uploads `outputs/benchtop/reference/<task>` as is. Follow-ups: `next.success` in
   `benchtop demo` recordings; 50 episodes per task on a faster renderer.
+
+## ADR-043 · Debugging clinic cases: nine faults on scripted `pick_place` data, six per seed, deployments that keep their secret
+- Status: Accepted — 2026-12-04 (S55)
+- Context: PLAN §5.3 P7 asks for nine cases "generated deterministically by `benchtop clinic`" (calibration
+  offset on one joint, camera moved, a training-only cue like the leader arm in view, two grasp strategies,
+  wrong fps metadata, stale normalisation statistics, action/state misalignment, idle starts, flipped gripper
+  units), six assigned to each learner, each diagnosed "without being told" and fixed so that success comes
+  back to within 10 points of the clean baseline. It does not say what a case is on disk, how a deployment
+  fault reaches the evaluation without being written down, which task, how many episodes, or how a checker
+  finds the answer later. ADR-041 asks P7 to build on `benchtop_data.broken` and `write_dataset`, but those
+  fixtures are synthetic: a policy trained on them cannot be evaluated in the simulator.
+- Decision:
+  - **Where**: `benchtop_lab.clinic` (CLI `benchtop clinic list | generate`). A case needs the simulator
+    (recording, deployment) and the doctor's dataset tools (planting, writing); only `benchtop_lab` may import
+    both (`benchtop_data` may not import the simulator, ADR-040), as `benchtop_lab.demo.record` and
+    `benchtop_lab.data.workspace` already do.
+  - **Data**: every state case records successful `pick_place` episodes (PLAN §6.2 lists P7 under `pick_place`)
+    with the scripted expert, state only, in memory, as a `DoctorDataset` (state, the cube's and box's poses,
+    action, `next.success` on the last frame); the fault is planted on that dataset with the broken-dataset
+    tools where they fit exactly (`flipped-gripper`, `lagging-actions` from `benchtop_data.broken.PROBLEMS`,
+    `Draft.resize`) and written with `write_dataset`, which gains an additive `task=` keyword so the dataset
+    stores the task's own instruction. Default 50 episodes (10–500). Sizes: one of `shoulder_lift`,
+    `elbow_flex`, `wrist_flex` reads ±15° off; every other frame kept (15 fps) while the metadata and
+    timestamps say 30; statistics computed before the units were converted (radians, gripper 0–1); actions
+    logged 6 frames late; 1.5–3 s idle starts (nothing cut off the end); gripper 100 − value; every other
+    episode grasping the cube by its other faces (the wrist turns a quarter turn more, an `_OtherFaces`
+    subclass of the expert); three tracker readings appended to the environment state that follow the leader
+    arm (the forward kinematics of the action) while recording. The optional vision case is filmed by
+    `benchtop demo`'s recorder (front camera, 96 × 96) and keeps its fault in the deployment.
+  - **Secrets stay out of the folder**: `case.json` (`CaseFile` v1, JSON Schema published) holds the label,
+    seed, variant, deployment (task, region, fps, cameras, environment-state names) and a SHA-256 of the
+    frames, never the fault. What a person setting up the robot would not know (the knocked camera,
+    `camera_pose:3`; the tracker reading the parked leader at the home pose) is derived by
+    `benchtop_lab.clinic.deploy.conditions` from the seed and label, so an evaluation harness applies it and
+    the learner has to find it. `BRIEF.md` says what the learner has and what to hand in, and nothing about
+    symptoms: no trained policy has been measured on the cases yet (S38/S57), so it makes no claim.
+  - **Determinism and the answer key**: faults and labels are ranked by SHA-256 of the seed and the fault id
+    (not by a NumPy generator, whose streams may change between versions), so `assign(seed)` is a stable
+    answer key a checker (S56) can recompute. Each case records from its own block of 1,000 `train` seeds,
+    so cases never share an episode (comparing two cases would give their faults away), and draws its sizes
+    from a generator seeded by the case's own digest. A case's clean variant records the same seeds without
+    the fault; the clean `leader-in-view` keeps the tracker reading the parked leader, so its baseline uses the
+    same observation. Default assignments come from the eight state faults; `--vision` swaps in the camera
+    case.
+  - **Measured on the doctor** (20 episodes, seeds 11 and 12, slow tests): `calibration-offset` → D17 (and D5
+    when the shifted joint leaves its range), `stale-stats` → D16, `action-lag` → D6, `idle-start` → D4,
+    `flipped-gripper` → D5; `leader-in-view`, `mixed-strategies` and `wrong-fps` leave the doctor silent (score
+    100), as do the clean variants. Recorded as `Fault.doctor_check` and pinned by tests.
+- Consequences: a learner's six cases are reproducible from one number; the state cases generate in about
+  two minutes on a CPU, the vision case films at about 37 s an episode without a GPU. Whether each fault
+  actually breaks a trained policy, and by how much a fix restores it, is not known until the CPU recipes
+  (S37) are measured on the cases: the fault sizes above are provisional until S38/S57 record them, and a
+  fault that does not hurt a policy is resized here. Digests compare on one machine only (MuJoCo can differ
+  in the last bits across platforms). Follow-ups: the deployment harness in the grader (P7 rubric, S56/S57)
+  applies `deploy.conditions`; D11's area for clinic datasets; symptom notes in the brief once measured.
