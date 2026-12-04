@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+name: GPU reference result
+description: You ran a GPU notebook with MEASURE = True and want its result to calibrate a project's thresholds.
+title: "gpu result: "
+labels: [help wanted]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. P4–P6's grading bars stay provisional until a reference run is measured on a GPU
+        (ADR-051), and your run can settle them. The guide explains the steps:
+        https://github.com/StardustModulator/benchtop-lab/blob/main/docs/guides/gpu-notebooks.md#help-calibrate-the-gpu-thresholds
+  - type: dropdown
+    id: notebook
+    attributes:
+      label: Notebook
+      options:
+        - P4 · ACT from cameras (p4_act_vision)
+        - P5 · Diffusion Policy (p5_diffusion)
+        - P6 · SmolVLA (p6_smolvla)
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where it ran
+      options:
+        - Kaggle (GPU T4 x2)
+        - Colab (T4)
+        - Another NVIDIA GPU (name it below)
+    validations:
+      required: true
+  - type: textarea
+    id: record
+    attributes:
+      label: notebook-run.json
+      description: >-
+        Attach the file (drag it here) or paste its contents. It holds no secrets: commands, times, the GPU,
+        versions and grades only.
+      render: json
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: Anything you changed
+      description: Cells or flags you edited, a smaller batch after running out of memory, a restarted session.
+      placeholder: Nothing; I only set MEASURE = True.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you submit
+      options:
+        - label: The run used the full recipe (not BENCHTOP_DRY_RUN=1) with MEASURE = True.
+          required: true
+        - label: I am happy for the record to be committed to the repository under CC BY 4.0.
+          required: true

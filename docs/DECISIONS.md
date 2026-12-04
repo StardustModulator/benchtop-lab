@@ -1959,3 +1959,51 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   No new dependencies in the lock; the P6 notebook installs `lerobot[smolvla]` (adds `transformers`,
   Apache-2.0, and `num2words`, LGPL-2.1) into the notebook's own environment only, like D10's question for
   the lock.
+
+## ADR-051 · GPU thresholds without a GPU: provisional bars, measurement rubrics, an opt-in exam step and help-wanted drafts
+- Status: Accepted — 2026-12-05 (S40)
+- Context: MILESTONES S40 says: if D2 (a free Kaggle account for the build) is approved, run the reference
+  trainings and record results; otherwise mark the thresholds provisional and open "help wanted: verify on
+  GPU" issues. D2 is not approved, and the build machine has no GPU, so no P4–P6 policy (and no GPU
+  ACT-state for P3, ADR-048) can be measured here. ADR-047 says no threshold is calibrated without evidence;
+  the S39 notebooks grade only 30 practice (`val`) seeds, which cannot set an exam threshold. CLAUDE.md forbids
+  agents to post anything, which includes issues on a public repository.
+- Decision:
+  - **Provisional, PLAN's values, in the table.** `baselines/calibration/thresholds.json` gains
+    `p4_seeing_is_believing` (vision ACT nominal lower bound ≥ 0.60; mean lower bound ≥ 0.40 across the
+    `lighting`, `camera_pose` and `distractors` suites), `p5_when_averaging_fails` (Diffusion nominal lower
+    bound ≥ 0.60; `route_share` min ≥ 0.25 and max ≤ 0.75) and `p6_language_in_the_loop` (SmolVLA nominal lower
+    bound ≥ 0.50; worst instruction's success rate ≥ 0.40; wrong-object rate ≤ 0.10), all `provisional`, each
+    naming D2 and this ADR as its blocker. Distinction criteria are analyses (ablation, collisions,
+    paraphrases), not success bars, and are not in the table.
+  - **Two choices PLAN left open**, both provisional with the bars: P4's robustness suites run at
+    **severity 2 of 3**, as P1's Merit suites do (ADR-047); P6's "every instruction ≥ 40%" is the **success
+    rate** of the worst instruction, not a lower bound (about 25 episodes per colour bound too loosely to grade).
+  - **Measurement rubrics, generated.** `benchtop_lab.notebooks.measure` builds one rubric per GPU recipe from
+    the recipe (project id, so the project's own exam seeds; task, policy inputs and image size) with 100 exam
+    seeds per suite and every Pass and Merit success bar. The committed copies
+    (`baselines/calibration/rubrics/p4-exam100.yaml`, `p5-`, `p6-`) are byte-identical to the generator (a
+    test), so the `rubric_sha256` of a grade proves which rubric ran. A threshold may name its criterion
+    (`rubric: rubrics/p4-exam100.yaml#/grades/pass/0`); `calibration_evidence.py check` fails when the
+    criterion's level, comparison or value differs from the table's.
+  - **An opt-in exam step in the notebooks.** `MEASURE = True` (or `BENCHTOP_MEASURE=1`) adds section 8: the
+    practice grade's command on the measurement rubric (the same policy, device and camera rename), its
+    summary in `notebook-run.json` under `exam` (per-suite outcomes, each criterion's observed value, the
+    rubric's SHA-256, the exam salt and `official`). Off by default: it grades several hundred more episodes,
+    and learners practise on `val`. CI's dry runs exercise it for P5 and P6 (one episode per suite, which is
+    practice and never evidence); P4's four suites would add about six minutes to the slow shard.
+  - **Adopting a contributed run.** `calibration_evidence.py adopt notebook-run.json` accepts only a full run
+    (not the dry run) trained on CUDA whose exam graded the committed rubric officially, on the project's exam
+    salt, every suite at 100 episodes; it copies the record to `baselines/gpu/runs/` and prints the JSON
+    pointers `thresholds.json` can name as evidence. A threshold then becomes `calibrated` only if the reference
+    clears it with the recorded margin (0.10 of lower bound for the Pass and robustness bars, as P3's;
+    0.05 for shares and rates); if it misses, the bar is re-set from the measurement in a reviewed change with
+    its own ADR (ADR-022's fallback, as ADR-048 did for P3), never by the run itself.
+  - **Help wanted, drafted, not posted.** Four issue drafts in `docs/launch/drafts/` (P4, P5, P6 runs and a GPU
+    recipe for P3's ACT-state), each with the `gh issue create` command the owner can run after approving, and
+    a *GPU reference result* issue form (`.github/ISSUE_TEMPLATE/gpu-result.yml`, label `help wanted`) for
+    volunteers to submit `notebook-run.json`. The guide's "Help calibrate the GPU thresholds" explains the steps.
+- Consequences: M7/M8's P4–P6 rubrics copy these values and must say they are provisional until a run is
+  adopted. M6 closes with P1, P2 and P3's CPU bar calibrated and the GPU bars provisional with a defined path to
+  calibration; D2 or a volunteer's run (any session) can calibrate them without a code change. P3's ACT-state
+  bars still need a GPU recipe (`p3_act_state`), left as a follow-up. No new dependencies.
