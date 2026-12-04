@@ -1,0 +1,33 @@
+{
+  "recipes": [
+    {
+      "recipe": "p4_act_vision",
+      "batch_size": 32,
+      "learnable_params": 51571590,
+      "total_params": 51571590,
+      "measured": [
+        {
+          "batch": 8,
+          "peak_rss_gib": 2.007
+        },
+        {
+          "batch": 16,
+          "peak_rss_gib": 2.256
+        },
+        {
+          "batch": 32,
+          "peak_rss_gib": 2.815
+        }
+      ],
+      "fit": {
+        "intercept_gib": 1.7272,
+        "slope_gib_per_sample": 0.03387
+      },
+      "fp32_cpu_peak_gib": 2.81,
+      "fp16_weight_copies_gib": 0.1,
+      "cuda_overhead_gib": 1.0,
+      "t4_estimate_gib": 3.91,
+      "headroom_gib": 11.09
+    }
+  ]
+}

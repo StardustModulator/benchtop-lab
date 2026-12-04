@@ -34,6 +34,7 @@ __all__ = [
     "plan_run",
     "practice_rubric",
     "precision_flags",
+    "rename_map_json",
 ]
 
 ENV_STATE: Final = "observation.environment_state"
@@ -112,6 +113,8 @@ class GpuRecipe:
         pass_bar: The practice rubric's Pass bar: the Wilson lower bound on `val` (PLAN §5, provisional).
         budget_hours: PLAN §5's compute budget for the whole notebook on one T4.
         extras: LeRobot extras the notebook installs beyond Benchtop Lab's own (`smolvla`).
+        rename_map: `(dataset key, policy key)` pairs for a pretrained policy whose cameras have other names
+            (LeRobot's `--rename_map`, also given to `benchtop grade`).
         num_workers: Data-loader processes (Kaggle and Colab give 4 CPU cores).
         seed: LeRobot's `--seed`.
         rationale: Why these numbers.
@@ -128,6 +131,7 @@ class GpuRecipe:
     budget_hours: float
     dry_run_policy: tuple[str, ...] = ()
     extras: tuple[str, ...] = ()
+    rename_map: tuple[tuple[str, str], ...] = ()
     num_workers: int = 4
     seed: int = 1000
     rationale: str = ""
@@ -187,11 +191,13 @@ RECIPES: Final[dict[str, GpuRecipe]] = {
         policy=(
             "--policy.path=lerobot/smolvla_base",
             "--policy.load_vlm_weights=false",
-            '--rename_map={"observation.images.front": "observation.images.camera1", '
-            '"observation.images.wrist": "observation.images.camera2"}',
             "--policy.empty_cameras=1",
         ),
         dry_run_policy=("--policy.path=", "--policy.type=smolvla"),
+        rename_map=(
+            ("observation.images.front", "observation.images.camera1"),
+            ("observation.images.wrist", "observation.images.camera2"),
+        ),
         steps=10_000,
         batch_size=32,
         pass_bar=0.50,
@@ -240,6 +246,16 @@ def merge_flags(base: tuple[str, ...], overrides: tuple[str, ...]) -> tuple[str,
     merged = [replacements.pop(key(flag), flag) for flag in base]
     merged.extend(replacements.values())
     return tuple(flag for flag in merged if flag.partition("=")[2] != "")
+
+
+def rename_map_json(recipe: GpuRecipe, policy: tuple[str, ...]) -> str:
+    """The recipe's camera renames as LeRobot's JSON `--rename_map`, or `""` when `policy` starts fresh.
+
+    LeRobot applies a rename only to a pretrained checkpoint (`--policy.path`) and refuses one otherwise: a
+    freshly built policy takes its feature names from the dataset, as the P6 dry run's untrained SmolVLA does.
+    """
+    pretrained = any(flag.startswith("--policy.path=") for flag in policy)
+    return json.dumps(dict(recipe.rename_map)) if recipe.rename_map and pretrained else ""
 
 
 def precision_flags(precision: MixedPrecision) -> tuple[str, ...]:
@@ -356,6 +372,7 @@ def plan_run(
         f"--operation.feature_names=['{ENV_STATE}']",
     )  # fmt: skip
     policy = merge_flags(recipe.policy, recipe.dry_run_policy) if dry_run else recipe.policy
+    renames = rename_map_json(recipe, policy)
     train = (
         "-m", "lerobot.scripts.lerobot_train",
         *policy,
@@ -363,6 +380,7 @@ def plan_run(
         _NO_UPLOAD,
         f"--dataset.repo_id={repo}-train", f"--dataset.root={training_set}",
         *precision_flags(precision),
+        *([f"--rename_map={renames}"] if renames else []),
         f"--steps={steps}", f"--batch_size={batch}", f"--num_workers={workers}",
         f"--log_freq={min(100, steps)}", f"--save_freq={steps}",
         "--env_eval_freq=0", "--eval_steps=0", "--trackio.enable=false",
@@ -373,6 +391,7 @@ def plan_run(
     grade = (
         "-m", "benchtop_lab", "grade", str(rubric),
         "--policy", str(checkpoint), "--device", device, "--out", str(grade_dir),
+        *(["--rename-map", renames] if renames else []),
         *(["--episodes", str(scale.grade_episodes)] if scale.grade_episodes else []),
         *([] if scale.videos else ["--no-videos"]),
     )  # fmt: skip

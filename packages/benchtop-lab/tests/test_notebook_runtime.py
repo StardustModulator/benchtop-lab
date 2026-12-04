@@ -1,0 +1,211 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""What a GPU notebook runs around its commands: platform, steps, GPU sampling, the run's record (S39)."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from datetime import UTC, datetime
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import pytest
+
+from benchtop_core.compat import AcceleratorInfo
+from benchtop_core.errors import BenchtopError
+from benchtop_lab.notebooks import (
+    RECORD_VERSION,
+    StepResult,
+    default_root,
+    detect_platform,
+    dry_run_requested,
+    get_recipe,
+    gpu_memory_used_mib,
+    grade_summary,
+    plan_run,
+    run_step,
+    spec_rows,
+    write_record,
+)
+
+
+@pytest.mark.parametrize(
+    ("environ", "expected"),
+    [
+        ({"KAGGLE_KERNEL_RUN_TYPE": "Batch"}, "kaggle"),
+        ({"COLAB_RELEASE_TAG": "release-colab_20261201"}, "colab"),
+        ({"COLAB_GPU": "1"}, "colab"),
+        ({"KAGGLE_KERNEL_RUN_TYPE": ""}, "local"),
+        ({}, "local"),
+    ],
+)
+def test_detect_platform(environ: dict[str, str], expected: str) -> None:
+    assert detect_platform(environ) == expected
+
+
+@pytest.mark.parametrize(("value", "expected"), [("1", True), (" TRUE ", True), ("0", False), ("", False)])
+def test_dry_run_requested(value: str, expected: bool) -> None:
+    assert dry_run_requested({"BENCHTOP_DRY_RUN": value}) is expected
+
+
+def test_default_roots() -> None:
+    assert default_root("kaggle", "p4_act_vision") == Path("/kaggle/working/p4_act_vision")
+    assert default_root("colab", "p5_diffusion") == Path("/content/p5_diffusion")
+    assert default_root("local", "p6_smolvla") == Path("outputs/benchtop/notebooks/p6_smolvla")
+
+
+def test_gpu_memory_reads_the_busiest_gpu(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("shutil.which", lambda _name: "/usr/bin/nvidia-smi")
+    calls: list[list[str]] = []
+
+    def fake(argv: list[str], **_: Any) -> Any:
+        calls.append(argv)
+        return SimpleNamespace(returncode=0, stdout="5120\n812\n")
+
+    assert gpu_memory_used_mib(fake) == 5120
+    assert calls[0][1] == "--query-gpu=memory.used"
+    assert gpu_memory_used_mib(lambda *_a, **_k: SimpleNamespace(returncode=9, stdout="")) is None
+    assert gpu_memory_used_mib(lambda *_a, **_k: SimpleNamespace(returncode=0, stdout="[N/A]")) is None
+
+    def broken(*_: Any, **__: Any) -> Any:
+        raise subprocess.TimeoutExpired("nvidia-smi", 10)
+
+    assert gpu_memory_used_mib(broken) is None
+
+
+def test_gpu_memory_without_nvidia_smi(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("shutil.which", lambda _name: None)
+    assert gpu_memory_used_mib(lambda *_a, **_k: pytest.fail("must not run")) is None
+
+
+def test_run_step_streams_logs_and_keeps_the_gpu_peak(tmp_path: Path) -> None:
+    samples = iter([100, None, 900, 400])
+    lines: list[str] = []
+    result = run_step(
+        "train",
+        ("-c", "import time; print('step 1'); time.sleep(0.3); print('step 2')"),
+        log_dir=tmp_path / "logs",
+        display="lerobot-train --steps=2",
+        echo=lines.append,
+        probe=lambda: next(samples, 400),
+        sample_every=0.05,
+    )
+    assert lines == ["$ lerobot-train --steps=2", "step 1", "step 2"]
+    assert result.name == "train"
+    assert result.command == "lerobot-train --steps=2"
+    assert result.peak_gpu_mib == 900
+    assert result.seconds >= 0.3
+    assert Path(result.log).read_text(encoding="utf-8") == "step 1\nstep 2\n"
+
+
+def test_run_step_passes_extra_environment(tmp_path: Path) -> None:
+    lines: list[str] = []
+    run_step(
+        "record",
+        ("-c", "import os; print(os.environ['BENCHTOP_TEST_VALUE'])"),
+        log_dir=tmp_path,
+        display="x",
+        echo=lines.append,
+        env={"BENCHTOP_TEST_VALUE": "42"},
+        probe=lambda: None,
+    )
+    assert lines[-1] == "42"
+
+
+def test_run_step_failure_names_the_step_its_last_lines_and_the_log(tmp_path: Path) -> None:
+    with pytest.raises(BenchtopError) as raised:
+        run_step(
+            "grade",
+            ("-c", "import sys; print('working'); print('boom', file=sys.stderr); sys.exit(3)"),
+            log_dir=tmp_path,
+            display="benchtop grade",
+            echo=lambda _line: None,
+            probe=lambda: None,
+        )
+    error = raised.value
+    assert "The grade step failed (exit status 3)" in error.what
+    assert "boom" in error.cause
+    assert str(tmp_path / "grade.log") in error.fix
+
+
+def _results(path: Path) -> None:
+    path.mkdir(parents=True)
+    suite = {"suite_id": "nominal", "n": 30, "successes": 21, "rate": 0.7, "lb95": 0.52123,
+             "taxonomy_counts": {"timeout": 5, "dropped_object": 4}}  # fmt: skip
+    (path / "results.json").write_text(
+        json.dumps({"grade": "pass", "policies": [{"suites": [suite]}]}), encoding="utf-8"
+    )
+
+
+def test_grade_summary(tmp_path: Path) -> None:
+    _results(tmp_path / "grade")
+    summary = grade_summary(tmp_path / "grade")
+    assert summary == {
+        "grade": "pass",
+        "suites": {
+            "nominal": {
+                "episodes": 30,
+                "successes": 21,
+                "rate": 0.7,
+                "lb95": 0.5212,
+                "failure_categories": {"dropped_object": 4, "timeout": 5},
+            }
+        },
+    }
+
+
+def test_grade_summary_without_results(tmp_path: Path) -> None:
+    with pytest.raises(BenchtopError, match="No grading results"):
+        grade_summary(tmp_path)
+
+
+def test_write_record(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p4_act_vision"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    t4 = AcceleratorInfo("cuda", "Tesla T4", 2, 14.74, (7, 5), "2.15.0", "12.8")
+    steps = [
+        StepResult("record", "benchtop demo pick_place", 600.0, None, "logs/record.log"),
+        StepResult("train", "lerobot-train", 7200.0, 9300, "logs/train.log"),
+        StepResult("grade", "benchtop grade", 300.0, 2100, "logs/grade.log"),
+    ]
+    when = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
+    record = write_record(
+        tmp_path / "notebook-run.json",
+        plan,
+        platform="kaggle",
+        accelerator=t4,
+        precision="fp16",
+        steps=steps,
+        grade={"grade": "pass"},
+        versions={"benchtop": "0.1.0", "lerobot": "0.7.0"},
+        now=when,
+    )
+    assert json.loads((tmp_path / "notebook-run.json").read_text(encoding="utf-8")) == record
+    assert record["schema_version"] == RECORD_VERSION
+    assert record["recipe"] == "p4_act_vision"
+    assert record["dry_run"] is False
+    assert record["created"] == "2026-12-04T12:00:00+00:00"
+    assert record["accelerator"]["bf16_native"] is False
+    assert record["accelerator"]["capability"] == [7, 5]
+    assert record["precision"] == "fp16"
+    assert record["peak_gpu_mib"] == 9300
+    assert record["commands"]["train"] == "lerobot-train"
+    assert [s["name"] for s in record["steps"]] == ["record", "train", "grade"]
+
+
+def test_write_record_without_a_gpu(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cpu", precision="no", dry_run=True)
+    cpu = AcceleratorInfo("cpu", "CPU", 0, None, None, "2.15.0", None)
+    record = write_record(
+        tmp_path / "r.json", plan, platform="local", accelerator=cpu, precision="no",
+        steps=[StepResult("record", "x", 1.0, None, "l")], grade=None, versions={},
+    )  # fmt: skip
+    assert record["peak_gpu_mib"] is None
+    assert record["dry_run"] is True
+
+
+def test_spec_rows() -> None:
+    rows = [("Device", "Tesla T4"), ("Precision", "fp16")]
+    assert spec_rows(rows) == "Device     Tesla T4\nPrecision  fp16"
+    assert spec_rows([]) == ""
