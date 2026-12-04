@@ -6,7 +6,7 @@ The mat is drawn from above with the robot's base at the bottom edge, so row `A`
 the bottom row and column `1` (the robot's left) the left column, as on the printed mat. Each zone is a card:
 its id and success rate on a header strip, and below it the count (`2/2`) on a fill from the colour-blind-safe
 cividis scale (light yellow at 0% to deep navy at 100%). The count is written in every cell, so the colour is
-never the only cue, and its ink (charcoal or paper) is whichever contrasts more with the fill: at least 4:1,
+never the only cue, and its ink (charcoal or paper) is whichever contrasts more with the fill: at least 3.8:1,
 above WCAG's 3:1 for text this large. Zones without trials are hatched and say "not tested".
 
 Like the doctor's figures, the SVG paints its own background with the docs-site tokens (ADR-025) and has a

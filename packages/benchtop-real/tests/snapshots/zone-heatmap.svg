@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 578" width="560" height="578" role="img" aria-labelledby="zone-heatmap-title zone-heatmap-desc">
+<title id="zone-heatmap-title">Success by zone of the grid mat</title>
+<desc id="zone-heatmap-desc">15 of 20 trials succeeded; 95% interval 53%–89%. Seen from above, robot base at the bottom. A1 near left: 1 of 2 succeeded; A2 near centre: 2 of 2 succeeded; A3 near right: 2 of 2 succeeded; B1 middle left: 1 of 2 succeeded; B2 middle centre: 2 of 2 succeeded; B3 middle right: 3 of 3 succeeded; C1 far left: 2 of 3 succeeded; C2 far centre: 2 of 2 succeeded; C3 far right: 0 of 2 succeeded.</desc>
+<style>
+  .bg { fill: #F2F1EC; }
+  .card { fill: #E6E2DA; stroke: #7E7B74; stroke-width: 1; }
+  .hatch { stroke: #C5C4C0; stroke-width: 1; }
+  .rule { stroke: #7E7B74; stroke-width: 1; fill: none; }
+  .base { fill: #E6E2DA; stroke: #7E7B74; stroke-width: 1; }
+  text { font-family: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+         font-size: 13px; fill: #1F1F1F; font-variant-numeric: tabular-nums lining-nums; }
+  .title { font-size: 16px; font-weight: 600; }
+  .muted { fill: #4F4E4A; }
+  .mono { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .label { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px;
+           letter-spacing: 0.08em; text-transform: uppercase; fill: #4F4E4A; }
+  .count { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 26px;
+           font-weight: 600; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #1F1F1F; }
+    .card, .base { fill: #272725; stroke: #82817D; }
+    .hatch { stroke: #393939; }
+    .rule { stroke: #82817D; }
+    text { fill: #F2F1EC; }
+    .muted, .label { fill: #C5C4C0; }
+  }
+</style>
+<rect class="bg" x="0" y="0" width="560" height="578"/>
+<text class="title" x="76" y="32">Success by zone of the grid mat</text>
+<text class="muted" x="76" y="54">15 of 20 trials succeeded; 95% interval 53%–89%.</text>
+<rect class="card" x="76" y="292" width="140" height="96" rx="4"/>
+<text class="mono" x="86" y="310">A1</text>
+<text class="muted mono" x="206" y="310" text-anchor="end">50%</text>
+<rect x="76" y="318" width="140" height="70" fill="#7C7B78"/>
+<rect class="rule" x="76" y="292" width="140" height="96" rx="4"/>
+<text class="count" x="146.0" y="362.0" text-anchor="middle" style="fill: #1F1F1F">1/2</text>
+<rect class="card" x="224" y="292" width="140" height="96" rx="4"/>
+<text class="mono" x="234" y="310">A2</text>
+<text class="muted mono" x="354" y="310" text-anchor="end">100%</text>
+<rect x="224" y="318" width="140" height="70" fill="#00204D"/>
+<rect class="rule" x="224" y="292" width="140" height="96" rx="4"/>
+<text class="count" x="294.0" y="362.0" text-anchor="middle" style="fill: #F2F1EC">2/2</text>
+<rect class="card" x="372" y="292" width="140" height="96" rx="4"/>
+<text class="mono" x="382" y="310">A3</text>
+<text class="muted mono" x="502" y="310" text-anchor="end">100%</text>
+<rect x="372" y="318" width="140" height="70" fill="#00204D"/>
+<rect class="rule" x="372" y="292" width="140" height="96" rx="4"/>
+<text class="count" x="442.0" y="362.0" text-anchor="middle" style="fill: #F2F1EC">2/2</text>
+<rect class="card" x="76" y="188" width="140" height="96" rx="4"/>
+<text class="mono" x="86" y="206">B1</text>
+<text class="muted mono" x="206" y="206" text-anchor="end">50%</text>
+<rect x="76" y="214" width="140" height="70" fill="#7C7B78"/>
+<rect class="rule" x="76" y="188" width="140" height="96" rx="4"/>
+<text class="count" x="146.0" y="258.0" text-anchor="middle" style="fill: #1F1F1F">1/2</text>
+<rect class="card" x="224" y="188" width="140" height="96" rx="4"/>
+<text class="mono" x="234" y="206">B2</text>
+<text class="muted mono" x="354" y="206" text-anchor="end">100%</text>
+<rect x="224" y="214" width="140" height="70" fill="#00204D"/>
+<rect class="rule" x="224" y="188" width="140" height="96" rx="4"/>
+<text class="count" x="294.0" y="258.0" text-anchor="middle" style="fill: #F2F1EC">2/2</text>
+<rect class="card" x="372" y="188" width="140" height="96" rx="4"/>
+<text class="mono" x="382" y="206">B3</text>
+<text class="muted mono" x="502" y="206" text-anchor="end">100%</text>
+<rect x="372" y="214" width="140" height="70" fill="#00204D"/>
+<rect class="rule" x="372" y="188" width="140" height="96" rx="4"/>
+<text class="count" x="442.0" y="258.0" text-anchor="middle" style="fill: #F2F1EC">3/3</text>
+<rect class="card" x="76" y="84" width="140" height="96" rx="4"/>
+<text class="mono" x="86" y="102">C1</text>
+<text class="muted mono" x="206" y="102" text-anchor="end">67%</text>
+<rect x="76" y="110" width="140" height="70" fill="#555C6F"/>
+<rect class="rule" x="76" y="84" width="140" height="96" rx="4"/>
+<text class="count" x="146.0" y="154.0" text-anchor="middle" style="fill: #F2F1EC">2/3</text>
+<rect class="card" x="224" y="84" width="140" height="96" rx="4"/>
+<text class="mono" x="234" y="102">C2</text>
+<text class="muted mono" x="354" y="102" text-anchor="end">100%</text>
+<rect x="224" y="110" width="140" height="70" fill="#00204D"/>
+<rect class="rule" x="224" y="84" width="140" height="96" rx="4"/>
+<text class="count" x="294.0" y="154.0" text-anchor="middle" style="fill: #F2F1EC">2/2</text>
+<rect class="card" x="372" y="84" width="140" height="96" rx="4"/>
+<text class="mono" x="382" y="102">C3</text>
+<text class="muted mono" x="502" y="102" text-anchor="end">0%</text>
+<rect x="372" y="110" width="140" height="70" fill="#FFEA46"/>
+<rect class="rule" x="372" y="84" width="140" height="96" rx="4"/>
+<text class="count" x="442.0" y="154.0" text-anchor="middle" style="fill: #1F1F1F">0/2</text>
+<text class="label" x="64" y="344" text-anchor="end">near</text>
+<text class="label" x="64" y="240" text-anchor="end">middle</text>
+<text class="label" x="64" y="136" text-anchor="end">far</text>
+<text class="label" x="146" y="408" text-anchor="middle">left</text>
+<text class="label" x="294" y="408" text-anchor="middle">centre</text>
+<text class="label" x="442" y="408" text-anchor="middle">right</text>
+<rect class="base" x="224.0" y="420" width="140" height="26" rx="13"/>
+<text x="294.0" y="438" text-anchor="middle">Robot base</text>
+<linearGradient id="zone-heatmap-scale" x1="0" x2="1" y1="0" y2="0"><stop offset="0.00" stop-color="#FFEA46"/><stop offset="0.25" stop-color="#BCAF6F"/><stop offset="0.50" stop-color="#7C7B78"/><stop offset="0.75" stop-color="#414D6B"/><stop offset="1.00" stop-color="#00204D"/></linearGradient>
+<text class="label" x="76" y="478">Success rate in the zone</text>
+<rect x="76" y="486" width="220" height="12" fill="url(#zone-heatmap-scale)"/>
+<rect class="rule" x="76" y="486" width="220" height="12"/>
+<text class="muted mono" x="76" y="514">0%</text>
+<text class="muted mono" x="186.0" y="514" text-anchor="middle">50%</text>
+<text class="muted mono" x="296" y="514" text-anchor="end">100%</text>
+<rect class="card" x="344" y="486" width="20" height="12"/>
+<line class="rule" x1="344" y1="498" x2="356" y2="486"/>
+<line class="rule" x1="352" y1="498" x2="364" y2="486"/>
+<text class="muted" x="372" y="497">not tested</text>
+<text class="muted" x="76" y="542">Each zone has only a few trials: judge the run by its overall interval,</text>
+<text class="muted" x="76" y="560">and a zone by where it fails.</text>
+</svg>

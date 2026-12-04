@@ -218,7 +218,7 @@ def parse_outcome(text: str) -> Outcome | None:
 def parse_category(text: str) -> FailureCategory | None:
     """Read a typed failure category: its number in `FAILURE_CATEGORIES` (from 1) or its id; else `None`."""
     answer = text.strip().lower().replace("-", "_").replace(" ", "_")
-    if answer.isdecimal():
+    if answer.isascii() and answer.isdecimal():
         number = int(answer)
         return FAILURE_CATEGORIES[number - 1] if 1 <= number <= len(FAILURE_CATEGORIES) else None
     for category in FAILURE_CATEGORIES:
