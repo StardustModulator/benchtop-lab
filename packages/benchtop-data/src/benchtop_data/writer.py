@@ -68,6 +68,7 @@ def write_dataset(
     *,
     repo_id: str | None = None,
     config: DoctorConfig | None = None,
+    task: str = TASK,
 ) -> WrittenDataset:
     """Write a dataset's state, action, environment state and success labels with LeRobot's writer.
 
@@ -77,6 +78,7 @@ def write_dataset(
         repo_id: The LeRobot `repo_id` to store (default `local/<folder name>`).
         config: Doctor settings whose coverage area (D11) should travel with the data, as an annotations
             file's `workspace`.
+        task: The language instruction stored with every frame (default `TASK`).
 
     Returns:
         Where everything was written.
@@ -106,7 +108,7 @@ def write_dataset(
     ) as recorder:
         for episode in dataset.episodes:
             for row in range(episode.length):
-                frame: dict[str, object] = {"task": TASK}
+                frame: dict[str, object] = {"task": task}
                 for name in features:
                     values = episode.values[name][row]
                     frame[name] = values.astype(bool) if name == SUCCESS else values.astype(np.float32)
