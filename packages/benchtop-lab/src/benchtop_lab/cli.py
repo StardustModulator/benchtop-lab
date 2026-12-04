@@ -19,6 +19,7 @@ from benchtop_lab.data.commands import data_app
 from benchtop_lab.demo.commands import demo
 from benchtop_lab.envs.commands import envs_app
 from benchtop_lab.grade.commands import grade
+from benchtop_lab.real.commands import real_app
 from benchtop_lab.report.commands import report
 from benchtop_lab.teleop.commands import teleop
 
@@ -35,6 +36,7 @@ app = typer.Typer(
 app.add_typer(envs_app)
 app.add_typer(data_app)
 app.add_typer(clinic_app)
+app.add_typer(real_app)
 app.command()(demo)
 app.command()(teleop)
 app.command()(grade)
