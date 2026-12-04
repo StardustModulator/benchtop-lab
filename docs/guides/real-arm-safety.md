@@ -31,7 +31,9 @@ Before every session, check that you can reach the plug, or a switched power str
 the arm.
 
 Ctrl-C and the **USB** cable are not emergency stops. Ctrl-C asks the program to stop; LeRobot then
-normally turns the torque off, but only if the program still responds and the bus still works. Unplugging
+normally turns the torque off, but only if the program still responds and the bus still works. Because
+Ctrl-C and the normal end of every LeRobot command turn the torque off, a raised arm drops then too: keep
+the area under it clear. Unplugging
 USB stops new commands, but powered Feetech motors keep holding, and pushing towards, the last target they
 were given. Only the power plug always works.
 
@@ -68,9 +70,11 @@ be unpowered or have its torque disabled.
 
 - **Keep LeRobot's torque and motor-gain defaults.** Do not raise torque limits or position gains to make a
   weak policy "push harder"; that turns a missed grasp into a collision.
-- **Limit the speed of anything new.** LeRobot's SO-101 follower takes `--robot.max_relative_target`, the
-  largest change of any joint's target in one step, in degrees. At 30 fps, `--robot.max_relative_target=3`
-  caps every joint at 90° per second. Add it to the `lerobot-record` (or other LeRobot) command that runs a
+- **Limit the speed of anything new.** LeRobot's SO-101 follower takes `--robot.max_relative_target`: each
+  new target is clipped to within that many degrees of the joint's *measured* position (gripper: that many
+  points of its 0–100 range). With `--robot.max_relative_target=3` no joint is sent more than 3° ahead of
+  where it is, so it moves at most about 90° per second at 30 fps (less if the extra motor read per step
+  slows the loop). Add it to the `lerobot-record` (or other LeRobot) command that runs a
   policy for the first time, and remove it only once the policy has behaved at that speed.
 - **Never run an untested policy at full speed.** A policy that has not been graded in simulation does not
   run on the real arm.

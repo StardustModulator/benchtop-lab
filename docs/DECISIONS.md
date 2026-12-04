@@ -1876,7 +1876,10 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     ids 0–3, 24 mm (4 mm cells), one beyond each grid corner, clockwise from far left, so a camera image can be
     matched to the mat (OpenCV comes with LeRobot; the bit patterns are OpenCV's, Apache-2.0, and a test
     regenerates and detects them); two ringed grid intersections `T1` (190, 30) and `T2` (250, −30) mm as touch
-    points; a 100 mm ruler and 180 mm dimension lines to verify the print scale in both directions.
+    points; a vertical 100 mm ruler on the left edge (clear of the arm's base, whole on sheet 1 of a two-sheet
+    print) and 180 mm dimension lines, to verify the print scale in both directions. Printed text is at least
+    2.5 mm (about 7 pt) for labels and 2.8 mm (8 pt) for instructions; indentation comes from positions, never
+    from spaces (SVG collapses them).
   - **Rendering.** A small drawing model (lines, rectangles, circles, text, groups, clipped views in
     millimetres) rendered to SVG (user unit = 1 mm, `width`/`height` in mm, ids and `data-*` attributes with
     base-frame positions, the docs font stacks unembedded) and to PDF by our own ~250-line writer: vector only,
@@ -1886,7 +1889,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     Ink is the docs' charcoal, with pure black only for the machine-read markers, on unprinted white.
   - **Files.** `benchtop real mat [--paper a3|tabloid|a4|letter|all] [--out DIR]` writes
     `<mat id>-<paper>.pdf`, one SVG per sheet and `mat.json` (the geometry). Copies live in `hardware/grid-mat/`
-    (PLAN §10) and `docs/assets/grid-mat/` (site downloads); a test fails when either drifts from the generator.
+    (PLAN §10) and `docs/assets/grid-mat/` (site downloads); a test fails when either drifts from the generator
+    (PDF streams are compared inflated, so a different zlib build does not fail it).
   - **The absolute calibration check is not built yet.** Its expected joint angles at `T1`/`T2` and the folded
     rest pose depend on how LeRobot's calibration zero relates to the model's zero, which needs a real arm (D5)
     to establish. The mat carries the marks and publishes their coordinates, so the check can be added later
