@@ -38,9 +38,11 @@ Colab
 How much GPU time you get (checked 4 December 2026):
 
 - **Kaggle**: about **30 GPU hours a week** ("30 hours or sometimes higher depending on demand and resources"),
-  at most **12 hours per session**. Since the P100 was retired on 15 September 2026 the T4 is Kaggle's only
-  GPU, and users report that T4s are sometimes unavailable at busy times. Kaggle's documentation pages render
-  only in a browser; the figures are from their indexed text.
+  at most **12 hours per session**. Since the P100 was retired on 15 September 2026
+  ([a November 2026 guide](https://fastero.com/blog/kaggle-gpu), and Kaggle's product-feedback forum) the T4 is
+  Kaggle's only GPU, and users report that T4s are sometimes unavailable at busy times. Kaggle's
+  [GPU documentation](https://www.kaggle.com/docs/efficient-gpu-usage) renders only in a browser; the figures
+  are from its indexed text.
 - **Colab** ([FAQ](https://research.google.com/colaboratory/faq.html)): free notebooks run "for at most 12
   hours", GPU access "is heavily restricted", and the limits "vary over time" and are not published.
 
@@ -79,7 +81,8 @@ There is no GPU on the build machine, so `tools/gpu_memory.py` checks each recip
 recipe's real `lerobot-train` for two fp32 steps at three batch sizes, reads each run's peak memory, fits a
 line and extrapolates to the recipe's batch. It then adds 2 bytes per parameter for autocast's fp16 copies of
 the weights and 1 GiB for the CUDA context and workspaces. The CPU number also counts things that never reach
-the GPU (Python, libraries, the video decoder), so the estimate errs high.
+the GPU (Python, libraries, the video decoder), which errs high; it does not count the CUDA allocator's
+fragmentation, which errs low. Treat the estimates as provisional.
 
 T4 memory estimate (`baselines/gpu/memory.json`)
 { .eyebrow }
@@ -116,7 +119,7 @@ LeRobot's `smolvla` extra and SmolVLM2's configuration from the Hugging Face Hub
 
 `notebook-run.json` (format 1) holds the recipe, whether it was a dry run, the platform, the accelerator
 (name, memory, compute capability, native bf16), the precision, every command, each step's minutes and GPU
-memory peak, the overall GPU peak, the practice grade (successes, the 95% Wilson lower bound and failure
+memory peak (sampled every two seconds), the overall GPU peak, the practice grade (successes, the 95% Wilson lower bound and failure
 categories per suite) and the Benchtop, LeRobot and torch versions.
 
 ## Licences

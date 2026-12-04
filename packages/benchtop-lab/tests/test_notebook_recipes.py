@@ -21,7 +21,7 @@ from benchtop_lab.notebooks import (
     plan_run,
     practice_rubric,
 )
-from benchtop_lab.notebooks.recipes import precision_flags
+from benchtop_lab.notebooks.recipes import offline_policy, precision_flags
 from benchtop_sim.tasks import TASKS
 
 if TYPE_CHECKING:
@@ -103,8 +103,19 @@ def test_dry_run_is_tiny_and_downloads_nothing(name: str, tmp_path: Path) -> Non
     assert _flag(plan.train, "--num_workers") == "0"
     assert _flag(plan.train, "--accelerator.mixed_precision") is None
     assert _flag(plan.train, "--policy.path") is None  # no pretrained download in a dry run
-    assert _flag(plan.train, "--policy.pretrained_backbone_weights") in {None, "null"}
+    if recipe.policy[0] in {"--policy.type=act", "--policy.type=diffusion"}:
+        # Both default to ImageNet weights from download.pytorch.org; the dry run must not fetch them.
+        assert _flag(plan.train, "--policy.pretrained_backbone_weights") == "null"
     assert plan.grade[-3:] == ("--episodes", "1", "--no-videos")
+
+
+def test_offline_policy_keeps_the_recipe_shapes(tmp_path: Path) -> None:
+    diffusion = get_recipe("p5_diffusion")
+    offline = offline_policy(diffusion)
+    assert _flag(offline, "--policy.crop_shape") == "[112,112]"  # the memory check measures the real crop
+    assert _flag(offline, "--policy.pretrained_backbone_weights") == "null"
+    dry = plan_run(diffusion, tmp_path, device="cpu", precision="no", dry_run=True)
+    assert _flag(dry.train, "--policy.crop_shape") == "[56,56]"  # fits the dry run's 64-pixel images
 
 
 def test_p6_renames_cameras_for_smolvla_in_training_and_grading(tmp_path: Path) -> None:

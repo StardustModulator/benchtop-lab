@@ -174,7 +174,8 @@ def _dry_run(name: str, tmp_path: Path) -> None:
 def test_notebook_runs_top_to_bottom_in_dry_run_mode(
     name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network:
+    monkeypatch.setenv("TORCH_HOME", str(tmp_path / "torch"))  # nor torchvision's cached ImageNet weights
     _dry_run(name, tmp_path)
 
 

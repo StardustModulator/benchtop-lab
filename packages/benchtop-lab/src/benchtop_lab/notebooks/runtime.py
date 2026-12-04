@@ -158,6 +158,16 @@ class _Sampler:
         self._thread.join()
 
 
+def _stop(child: subprocess.Popen[str], grace: float = 10.0) -> None:
+    """Terminate `child`, then kill it if it is still running after `grace` seconds."""
+    child.terminate()
+    try:
+        child.wait(grace)
+    except subprocess.TimeoutExpired:
+        child.kill()
+        child.wait()
+
+
 def run_step(
     name: str,
     argv: tuple[str, ...],
@@ -186,6 +196,8 @@ def run_step(
 
     Raises:
         BenchtopError: If the command fails; the message carries its last lines and the log's path.
+        KeyboardInterrupt: If the cell is interrupted; the command is stopped first (terminated, then killed
+            after 10 s), so an interrupted training run never keeps holding the GPU.
     """
     log_dir.mkdir(parents=True, exist_ok=True)
     log = log_dir / f"{name}.log"
@@ -205,11 +217,16 @@ def run_step(
         ) as child,
     ):
         assert child.stdout is not None  # noqa: S101  (PIPE above)
-        for line in child.stdout:
-            sink.write(line)
-            tail.append(line.rstrip("\n"))
-            echo(line.rstrip("\n"))
-        code = child.wait()
+        try:
+            for line in child.stdout:
+                sink.write(line)
+                tail.append(line.rstrip("\n"))
+                echo(line.rstrip("\n"))
+            code = child.wait()
+        except BaseException:
+            # An interrupted cell (the notebook's stop button) must not leave training holding the GPU.
+            _stop(child)
+            raise
     seconds = round(time.monotonic() - started, 1)
     if code != 0:
         last = "\n".join(tail)

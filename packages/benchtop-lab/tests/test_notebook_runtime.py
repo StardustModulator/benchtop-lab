@@ -5,7 +5,10 @@
 from __future__ import annotations
 
 import json
+import os
+import signal
 import subprocess
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -29,6 +32,7 @@ from benchtop_lab.notebooks import (
     spec_rows,
     write_record,
 )
+from benchtop_lab.notebooks import runtime as runtime_module
 
 
 @pytest.mark.parametrize(
@@ -112,6 +116,36 @@ def test_run_step_passes_extra_environment(tmp_path: Path) -> None:
         probe=lambda: None,
     )
     assert lines[-1] == "42"
+
+
+def test_interrupting_a_step_stops_its_command(tmp_path: Path) -> None:
+    pid_file = tmp_path / "pid"
+    script = (
+        f"import os, time, pathlib; pathlib.Path({str(pid_file)!r}).write_text(str(os.getpid())); "
+        "print('started', flush=True); time.sleep(60)"
+    )
+
+    def interrupt(line: str) -> None:
+        if line == "started":
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        run_step("train", ("-c", script), log_dir=tmp_path, display="x", echo=interrupt, probe=lambda: None)
+    pid = int(pid_file.read_text(encoding="utf-8"))
+    with pytest.raises(ProcessLookupError):
+        os.kill(pid, 0)  # reaped: no process with that id is left
+
+
+def test_stop_kills_a_command_that_ignores_terminate(tmp_path: Path) -> None:
+    script = (
+        "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('ready', flush=True); "
+        "time.sleep(60)"
+    )
+    with subprocess.Popen([sys.executable, "-c", script], stdout=subprocess.PIPE, text=True) as child:
+        assert child.stdout is not None
+        assert child.stdout.readline().strip() == "ready"
+        runtime_module._stop(child, grace=0.2)
+        assert child.returncode == -signal.SIGKILL
 
 
 def test_run_step_failure_names_the_step_its_last_lines_and_the_log(tmp_path: Path) -> None:
