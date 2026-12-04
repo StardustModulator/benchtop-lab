@@ -27,7 +27,6 @@ measurement rubric's exam seeds) and copies it to `baselines/gpu/runs/`, printin
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import math
 import operator
@@ -38,12 +37,13 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 
 import yaml
 
+from gpu_runs import GPU_RUNS, adopt
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
 
 CALIBRATION: Final = Path("baselines/calibration")
 THRESHOLDS: Final = CALIBRATION / "thresholds.json"
-GPU_RUNS: Final = Path("baselines/gpu/runs")
 
 Op = Literal[">=", ">", "<=", "<"]
 _OPS: Final[dict[str, Callable[[float, float], bool]]] = {
@@ -310,7 +310,9 @@ def rubric_problems(threshold: Threshold, root: Path = CALIBRATION) -> list[str]
     if not pointer.startswith(f"/grades/{threshold.level}/"):
         problems.append(f"{name} is a {threshold.level} threshold but {threshold.rubric} is not")
     value = criterion["value"]
-    if criterion["op"] != threshold.op or not math.isclose(float(value), threshold.value, abs_tol=1e-12):
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise EvidenceError(f"{threshold.rubric} has the value {value!r}, not a number")
+    if criterion["op"] != threshold.op or not math.isclose(value, threshold.value, abs_tol=1e-12):
         problems.append(
             f"{name}: {threshold.op} {threshold.value:g} here, "
             f"{criterion['op']} {value!r} in {threshold.rubric}"
@@ -318,92 +320,8 @@ def rubric_problems(threshold: Threshold, root: Path = CALIBRATION) -> list[str]
     return problems
 
 
-def record_problems(record: Mapping[str, Any], repo: Path = Path()) -> list[str]:
-    """Why a notebook's `notebook-run.json` cannot calibrate a GPU threshold (empty when it can).
-
-    It can when it is a full run (not the CPU dry run) trained on a CUDA GPU whose exam measurement graded the
-    committed measurement rubric officially (no `--episodes` override), every suite at the rubric's episodes.
-
-    Args:
-        record: The parsed record.
-        repo: The repository root (the committed rubrics are under `baselines/calibration/rubrics/`).
-    """
-    from benchtop_lab.notebooks import MEASUREMENTS, get_recipe  # noqa: PLC0415  (only `adopt` needs them)
-    from benchtop_lab.notebooks.measure import RUBRIC_FOLDER  # noqa: PLC0415
-
-    if record.get("schema_version") != 1:
-        return [f"format {record.get('schema_version')!r} is not notebook-run.json version 1"]
-    name = record.get("recipe")
-    if not isinstance(name, str) or name not in MEASUREMENTS:
-        return [f"recipe {name!r} has no reference measurement (there are {', '.join(sorted(MEASUREMENTS))})"]
-    problems = []
-    if record.get("dry_run") is not False:
-        problems.append(
-            "this is the CPU dry run (BENCHTOP_DRY_RUN=1, two training steps): run the full recipe"
-        )
-    if (record.get("accelerator") or {}).get("device") != "cuda":
-        problems.append("the run did not train on a CUDA GPU")
-    exam = record.get("exam")
-    if not isinstance(exam, dict):
-        return [*problems, "the record has no exam measurement: run the notebook with MEASURE = True"]
-    rubric_path = repo / RUBRIC_FOLDER / MEASUREMENTS[name].rubric_file
-    if exam.get("official") is not True:
-        problems.append("the exam grade is practice, not official (were its episodes overridden?)")
-    if exam.get("rubric_sha256") != hashlib.sha256(rubric_path.read_bytes()).hexdigest():
-        problems.append(f"the exam graded a different rubric from {rubric_path}: re-run from this repository")
-    if exam.get("exam_salt") != get_recipe(name).project:
-        problems.append(
-            f"the exam seeds were not {get_recipe(name).project}'s (salt {exam.get('exam_salt')!r})"
-        )
-    rubric = yaml.safe_load(rubric_path.read_text(encoding="utf-8"))
-    graded = exam.get("suites") or {}
-    for suite in rubric["suites"]:
-        episodes = (graded.get(suite["id"]) or {}).get("episodes")
-        if episodes != suite["episodes"]:
-            problems.append(
-                f"suite {suite['id']}: {episodes!r} episodes graded, the rubric asks for {suite['episodes']}"
-            )
-    criteria = (exam.get("grade") or {}).get("criteria") or []
-    expected = sum(len(rubric["grades"].get(level) or []) for level in ("pass", "merit", "distinction"))
-    if len(criteria) != expected:
-        problems.append(f"the exam grade has {len(criteria)} criteria, the rubric {expected}")
-    return problems
-
-
-def evidence_references(record: Mapping[str, Any], file: str) -> list[tuple[str, str]]:
-    """`(what, reference)` for every number of an adopted record's exam that a threshold can name.
-
-    Args:
-        record: An adopted `notebook-run.json`.
-        file: Its path relative to `baselines/calibration/` (`../gpu/runs/NAME.json`).
-    """
-    exam = record["exam"]
-    rows = [(f"{suite}: lower bound", f"{file}#/exam/suites/{suite}/lb95") for suite in exam["suites"]]
-    rows += [
-        (f"{criterion['level']} criterion {i}: observed", f"{file}#/exam/grade/criteria/{i}/observed")
-        for i, criterion in enumerate(exam["grade"]["criteria"])
-    ]
-    return rows
-
-
 def _adopt_command(args: argparse.Namespace) -> int:
-    record = json.loads(args.record.read_text(encoding="utf-8"))
-    if problems := record_problems(record):
-        print(f"{args.record} cannot calibrate a threshold:")
-        for problem in problems:
-            print(f"  - {problem}")
-        return 1
-    out = args.out or GPU_RUNS / f"{record['recipe']}-{str(record['created'])[:10]}-{record['platform']}.json"
-    if out.exists():
-        print(f"{out} exists already: pass --out with a new name")
-        return 1
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    print(f"adopted {args.record} as {out}; references for thresholds.json (relative to {CALIBRATION}):")
-    file = Path("..") / out.relative_to(CALIBRATION.parent) if out.is_relative_to(CALIBRATION.parent) else out
-    for what, reference in evidence_references(record, file.as_posix()):
-        print(f"  {what:<32} {reference}")
-    return 0
+    return adopt(args.record, args.out, accept_changes=args.accept_changes)
 
 
 def _summarise_command(args: argparse.Namespace) -> int:
@@ -426,7 +344,12 @@ def _check_command(args: argparse.Namespace) -> int:
             verdict = judge(threshold, args.thresholds.parent)
         except EvidenceError as exc:
             print(f"BAD  {threshold.project}.{threshold.id}: {exc}")
-            print("     re-run the measurement that writes it (baselines/calibration/README.md lists them)")
+            if "rubric" in str(exc):
+                print("     correct the threshold's `rubric` pointer (rubrics/FILE.yaml#/grades/LEVEL/INDEX)")
+            else:
+                print(
+                    "     re-run the measurement that writes it (baselines/calibration/README.md lists them)"
+                )
             failed += 1
             continue
         values = ", ".join(f"{value:g}" for _, value in verdict.references) or "none"
@@ -462,6 +385,7 @@ def main(argv: list[str] | None = None) -> int:
     adopt.add_argument(
         "--out", type=Path, help=f"where to keep it (default: {GPU_RUNS}/RECIPE-DATE-PLATFORM.json)"
     )
+    adopt.add_argument("--accept-changes", default="", metavar="WHY", help="keep a run of an edited recipe")
     adopt.set_defaults(handler=_adopt_command)
     args = parser.parse_args(argv)
     handler: Callable[[argparse.Namespace], int] = args.handler

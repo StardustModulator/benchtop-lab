@@ -188,7 +188,10 @@
           "p3-exam.json#/runs/act_rel_a1/policies/policy/suites/nominal/lb95"
         ],
         "blocked_by": "ADR-022's fallback (ADR-048): ACT-state's bars move to the GPU path. No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). There is no GPU recipe for ACT-state yet (S39 built P4-P6's): one would reuse benchtop_lab.notebooks with state inputs only. The best CPU ACT-state run so far succeeds 9/100 on the exam (LB 0.05).",
-        "rubric": "rubrics/p3-exam100.yaml#/grades/pass/0"
+        "rubric": "rubrics/p3-exam100.yaml#/grades/pass/0",
+        "notes": [
+          "The rubric pointer is S38's hand-written CPU measurement rubric for now; a GPU recipe for ACT-state brings a generated rubric of its own with a criterion for the 0.80 bar (ADR-051)."
+        ]
       },
       {
         "id": "act_state_gpu_distinction",
@@ -326,7 +329,7 @@
         "value": 0.1,
         "description": "For at least 4 of the 6 cases, the clean baseline's success point estimate minus the fixed policy's.",
         "status": "provisional",
-        "blocked_by": "Needs the clinic's cases recorded and trained with P3's CPU reference (noise-injected demonstrations, 54/100 on the exam; ADR-048), to measure that each fault hurts it and that its fix restores it (S57, or S39/S40's GPU policy). The parent kept it provisional until then (Q1204145835)."
+        "blocked_by": "Needs the clinic's cases recorded and trained with P3's CPU reference (noise-injected demonstrations, 54/100 on the exam; ADR-048), to measure that each fault hurts it and that its fix restores it (S57, or a GPU policy once one is adopted, ADR-051). The parent kept it provisional until then (Q1204145835)."
       }
     ]
   }

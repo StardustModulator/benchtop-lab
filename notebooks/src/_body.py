@@ -198,7 +198,7 @@ for suite, outcome in grade["suites"].items():
 # in its project's measurement rubric, against each success bar of the project's Pass and Merit levels
 # (PLAN §5.3). Those bars are *provisional*: no reference has been measured on a GPU yet, and a run with
 # `MEASURE = True` is the evidence that can calibrate them (help wanted: see the guide's "Help calibrate the
-# GPU thresholds"). It grades several hundred more episodes (P4: 400), probably an hour or more; its time
+# GPU thresholds"). It grades 100 more episodes (P5, P6) or 400 (P4), probably an hour or more; its time
 # goes into the record. Leave it off for practice.
 
 # %%
@@ -209,8 +209,12 @@ if MEASURE:
     measurement = plan_measurement(plan)
     measurement.rubric.write_text(measurement.text, encoding="utf-8")
     command = measurement.command
-    results.append(run_step("exam", command, log_dir=logs, display=display_command(command)))
-    exam = grade_summary(measurement.out)
+    try:  # a failed or cut-off exam must not lose the training run's record (section 9)
+        results.append(run_step("exam", command, log_dir=logs, display=display_command(command)))
+        exam = grade_summary(measurement.out)
+    except BenchtopError as error:
+        print(f"The exam step did not finish: {error.what}\n{error.cause}\nThe record is saved without it.")
+if exam is not None:
     rows = [
         (f"{suite} (exam)", f"{row['successes']} of {row['episodes']}, lower bound {row['lb95']:.2f}")
         for suite, row in exam["suites"].items()
@@ -220,7 +224,7 @@ if MEASURE:
         for criterion in exam["grade"]["criteria"]
     ]
     print(spec_rows(rows))
-else:
+elif not MEASURE:
     print(
         "MEASURE is off: no exam grade. To measure the reference, set MEASURE = True in the first code cell."
     )

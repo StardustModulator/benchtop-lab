@@ -30,8 +30,8 @@ demonstrations, ACT (ResNet-18), 40,000 steps × 32 in fp16.
    issue and attach `notebook-run.json`, or comment here with it.
 
 A maintainer checks the record with `uv run python tools/calibration_evidence.py adopt notebook-run.json` (it
-refuses dry runs, CPU runs, practice grades and any rubric other than the committed one) and commits it as
-evidence. A bar that the reference clears with its margin becomes *calibrated*; a bar it misses is re-set
+refuses dry runs, CPU runs, practice grades, any rubric other than the committed one and unexplained changes
+to the recipe), reviews it and commits it as evidence. A bar that the reference clears with its margin becomes *calibrated*; a bar it misses is re-set
 from the measurement in a reviewed change, as P3's CPU bar was (ADR-048). Either way the project's rubric ships
 with numbers someone actually measured.
 

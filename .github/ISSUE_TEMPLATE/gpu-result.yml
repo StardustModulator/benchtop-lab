@@ -38,7 +38,6 @@ body:
       description: >-
         Attach the file (drag it here) or paste its contents. It holds no secrets: commands, times, the GPU,
         versions and grades only.
-      render: json
     validations:
       required: true
   - type: textarea

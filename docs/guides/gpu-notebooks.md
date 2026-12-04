@@ -144,7 +144,7 @@ Wilson interval of the success rate.
 To contribute a reference run:
 
 1. Open the notebook in Kaggle or Colab, set `MEASURE = True` in its first code cell, and run all cells. The
-   measurement adds several hundred graded episodes (P4: 400) to the run; nothing else changes.
+   measurement adds 100 graded episodes (P5, P6) or 400 (P4) to the run; nothing else changes.
 2. Open a [GPU reference result](https://github.com/StardustModulator/benchtop-lab/issues/new?template=gpu-result.yml)
    issue and attach `notebook-run.json` (Kaggle: the notebook's *Output*; Colab: the zip the last cell writes).
 3. A maintainer checks the record and keeps it as evidence:
@@ -153,9 +153,11 @@ To contribute a reference run:
     uv run python tools/calibration_evidence.py adopt notebook-run.json
     ```
 
-    `adopt` refuses a dry run, a run without a CUDA GPU, a practice grade, other exam seeds or any rubric
-    other than the committed one in `baselines/calibration/rubrics/`, and prints the references
-    `baselines/calibration/thresholds.json` can name.
+    `adopt` refuses a dry run, a run without a CUDA GPU, a practice grade, other exam seeds, any rubric
+    other than the committed one in `baselines/calibration/rubrics/` and, unless the maintainer accepts them
+    with `--accept-changes "why"`, any change to the recipe's commands; then it prints the references
+    `baselines/calibration/thresholds.json` can name. These checks make a record consistent, not proven: the
+    maintainer's review of the issue is what trusts it.
 
 A threshold becomes *calibrated* only when the reference clears it with the margin the table records (0.10 of
 lower bound, 0.05 of a share or rate). If the reference misses a bar, the bar is re-set from the measurement
