@@ -40,6 +40,13 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
+# The printable grid mat (`benchtop real mat --out hardware/grid-mat`): generated drawings and geometry, content.
+[[annotations]]
+path = "hardware/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
 # Vendored fonts for the docs site (self-hosted, no CDN). WOFF2 subsets of upstream fonts under the SIL Open Font
 # License 1.1 (tools/subset-fonts.sh); each directory keeps its upstream licence as OFL.txt and an UPSTREAM.md record.
 [[annotations]]
