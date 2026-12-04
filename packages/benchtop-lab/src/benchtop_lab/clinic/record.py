@@ -10,6 +10,7 @@ kept; a seed whose episode fails is skipped, as `benchtop demo` does.
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
+from functools import cache
 from types import MappingProxyType
 from typing import Any, Final, Literal
 
@@ -160,6 +161,7 @@ def place_names() -> tuple[str, ...]:
     return tuple(f"{name}.{part}" for name in ("cube", "box") for part in _POSE)
 
 
+@cache
 def instruction() -> str:
     """The wording of the instruction every clinic dataset stores (the `language` stream of seed 0)."""
     env = BenchtopEnv(make_task(TASK), EnvConfig(cameras=()))
@@ -169,6 +171,7 @@ def instruction() -> str:
         env.close()
 
 
+@cache
 def rest_tracker() -> tuple[float, float, float]:
     """What the tracker reads with the leader arm parked at the SO-101's home pose (metres, world frame)."""
     env = BenchtopEnv(make_task(TASK), EnvConfig(cameras=()))
