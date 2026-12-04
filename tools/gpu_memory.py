@@ -193,22 +193,22 @@ def check(document: dict[str, Any]) -> list[str]:
 
 
 DOCS_PAGE: Final = REPO / "docs" / "guides" / "gpu-notebooks.md"
+_LABELS: Final = {"p4_act_vision": "P4 · ACT", "p5_diffusion": "P5 · Diffusion", "p6_smolvla": "P6 · SmolVLA"}
 MARKERS: Final = ("<!-- memory:start -->", "<!-- memory:end -->")
 
 
 def docs_table(document: dict[str, Any]) -> str:
     """The guide's memory table, generated from the evidence."""
     rows = [
-        "| Recipe | Batch | Parameters (trained) | CPU fp32 peak | + fp16 copies + CUDA | T4 estimate "
-        "| Headroom |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+        "| Recipe | Batch | Parameters (trained) | CPU fp32 peak | T4 estimate | Headroom |",
+        "| --- | ---: | ---: | ---: | ---: | ---: |",
     ]
     for entry in document["recipes"]:
-        extra = entry["fp16_weight_copies_gib"] + entry["cuda_overhead_gib"]
+        label = _LABELS.get(entry["recipe"], entry["recipe"])
         rows.append(
-            f"| `{entry['recipe']}` | {entry['batch_size']} | {entry['total_params'] / 1e6:,.0f} M "
+            f"| {label} | {entry['batch_size']} | {entry['total_params'] / 1e6:,.0f} M "
             f"({entry['learnable_params'] / 1e6:,.0f} M) | {entry['fp32_cpu_peak_gib']:.1f} GiB | "
-            f"{extra:.1f} GiB | {entry['t4_estimate_gib']:.1f} GiB | {entry['headroom_gib']:.1f} GiB |"
+            f"{entry['t4_estimate_gib']:.1f} GiB | {entry['headroom_gib']:.1f} GiB |"
         )
     return "\n".join(rows)
 

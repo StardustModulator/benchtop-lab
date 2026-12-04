@@ -1942,9 +1942,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     recipe's batch, plus 2 bytes per parameter for autocast's fp16 weight copies and 1 GiB for the CUDA context
     and workspaces; it must stay under the T4's usable 15.0 GiB. The notebooks also sample `nvidia-smi` during
     every step and record the peak in `notebook-run.json` (format v1), the measured answer S40 records.
-    Estimates: ACT 3.91 GiB at batch 32, Diffusion 7.85 GiB at batch 64 (LeRobot's
-    default U-Net, 278M parameters), SmolVLA 13.49 GiB at batch 32 (450M parameters, 100M trained;
-    extrapolated from batches 1–4, so the tightest; batch 16 would be about 8.9 GiB).
+    Estimates: ACT 3.9 GiB at batch 32, Diffusion 8.9 GiB at batch 64 (LeRobot's
+    default U-Net, 278M parameters), SmolVLA 13.0 GiB at batch 32 (450M parameters, 100M trained;
+    extrapolated from batches 1–4, so the tightest; batch 16 would be about 8.7 GiB).
   - **Kaggle's quota, re-checked 2026-12-04**: Kaggle's docs pages render only with JavaScript and could not be
     read directly; their indexed text says the weekly GPU quota is "30 hours or sometimes higher depending on
     demand and resources", sessions run up to 12 hours, and since the P100's retirement (15 Sep 2026) "T4 x2" is

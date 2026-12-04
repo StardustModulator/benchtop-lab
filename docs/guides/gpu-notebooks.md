@@ -15,11 +15,11 @@ NVIDIA T4, the GPU that Kaggle and Google Colab give away.
 Reference recipes
 { .eyebrow }
 
-| Notebook | Project | Task | Policy | Demos | Steps × batch | Budget |
-| --- | --- | --- | --- | ---: | ---: | ---: |
-| [`p4_act_vision`](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) | P4 Seeing is believing | `pick_place` | ACT, `front` + `wrist` cameras and joint state | 200 | 40,000 × 32 | 4 h |
-| [`p5_diffusion`](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | P5 When averaging fails | `obstacle_place` | Diffusion Policy, both cameras and joint state | 200 | 50,000 × 64 | 4 h |
-| [`p6_smolvla`](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p6_smolvla.ipynb) | P6 Language in the loop | `sort` | SmolVLA fine-tuned from `lerobot/smolvla_base` | 200 | 10,000 × 32 | 6 h |
+| Notebook | Task | Policy | Demos | Steps × batch | Budget |
+| --- | --- | --- | ---: | ---: | ---: |
+| [P4 · ACT from cameras](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) | pick_place | ACT on the front and wrist cameras and the joint state | 200 | 40,000 × 32 | 4 h |
+| [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state | 200 | 50,000 × 64 | 4 h |
+| [P6 · SmolVLA](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p6_smolvla.ipynb) | sort | SmolVLA fine-tuned from LeRobot's smolvla_base, on the cameras, the state and the instruction | 200 | 10,000 × 32 | 6 h |
 
 The step counts, times and the practice Pass bars are **provisional**: no recipe has run on a T4 yet. S40 runs
 them, and each notebook writes the record that turns into the projects' thresholds.
@@ -88,15 +88,15 @@ T4 memory estimate (`baselines/gpu/memory.json`)
 { .eyebrow }
 
 <!-- memory:start -->
-| Recipe | Batch | Parameters (trained) | CPU fp32 peak | + fp16 copies + CUDA | T4 estimate | Headroom |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `p4_act_vision` | 32 | 52 M (52 M) | 2.8 GiB | 1.1 GiB | 3.9 GiB | 11.1 GiB |
-| `p5_diffusion` | 64 | 278 M (278 M) | 6.3 GiB | 1.5 GiB | 7.8 GiB | 7.2 GiB |
-| `p6_smolvla` | 32 | 450 M (100 M) | 11.7 GiB | 1.8 GiB | 13.5 GiB | 1.5 GiB |
+| Recipe | Batch | Parameters (trained) | CPU fp32 peak | T4 estimate | Headroom |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| P4 · ACT | 32 | 52 M (52 M) | 2.8 GiB | 3.9 GiB | 11.1 GiB |
+| P5 · Diffusion | 64 | 278 M (278 M) | 7.4 GiB | 8.9 GiB | 6.1 GiB |
+| P6 · SmolVLA | 32 | 450 M (100 M) | 11.2 GiB | 13.0 GiB | 2.0 GiB |
 <!-- memory:end -->
 
 A T4 shows 15.0 GiB to CUDA. SmolVLA's estimate is the tightest and the longest extrapolation (from batches
-1–4 to 32); if a T4 run runs out of memory, halve the batch (about 8.9 GiB at 16) and double the steps. The
+1–4 to 32); if a T4 run runs out of memory, halve the batch (about 8.7 GiB at 16) and double the steps. The
 measured peak from a real run replaces these estimates in S40.
 
 ## Dry run on any computer
