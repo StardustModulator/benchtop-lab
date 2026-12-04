@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "recipe": "act_state",
+  "title": "ACT from state + object poses (act_tiny, no images)",
+  "policy_flags": [
+    "--policy.type=act",
+    "--policy.dim_model=256",
+    "--policy.dim_feedforward=1024",
+    "--policy.n_encoder_layers=2",
+    "--policy.n_vae_encoder_layers=2",
+    "--policy.chunk_size=50",
+    "--policy.n_action_steps=50",
+    "--policy.normalization_mapping={\"VISUAL\": \"MEAN_STD\", \"STATE\": \"MEAN_STD\", \"ENV\": \"MEAN_STD\", \"ACTION\": \"MEAN_STD\"}"
+  ],
+  "steps": 400,
+  "batch_size": 8,
+  "seed": 1000,
+  "dataset": {
+    "repo_id": "local/pick_place-state-100",
+    "episodes": 100,
+    "frames": 25993
+  },
+  "wall_minutes": 2.07,
+  "calendar_minutes": 2.07,
+  "cpu_minutes": 13.5,
+  "step_seconds": 0.152,
+  "loss_curve": [
+    [
+      100.0,
+      19.721
+    ],
+    [
+      200.0,
+      3.852
+    ],
+    [
+      300.0,
+      3.039
+    ],
+    [
+      400.0,
+      2.607
+    ]
+  ],
+  "final_loss": 2.607,
+  "budget_minutes": 45.0,
+  "within_budget": true,
+  "machine": {
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 8,
+    "torch": "2.15.0+cu132",
+    "torch_num_threads": 8,
+    "omp_num_threads_env": "8",
+    "lerobot": "0.7.0",
+    "python": "3.12.16",
+    "load_before": [
+      4.88916015625,
+      6.1533203125,
+      4.7548828125
+    ],
+    "load_after": [
+      8.8251953125,
+      7.16650390625,
+      5.29833984375
+    ]
+  },
+  "command": "lerobot-train --policy.type=act --policy.dim_model=256 --policy.dim_feedforward=1024 --policy.n_encoder_layers=2 --policy.n_vae_encoder_layers=2 --policy.chunk_size=50 --policy.n_action_steps=50 '--policy.normalization_mapping={\"VISUAL\": \"MEAN_STD\", \"STATE\": \"MEAN_STD\", \"ENV\": \"MEAN_STD\", \"ACTION\": \"MEAN_STD\"}' --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/pick_place-state-100 --dataset.root=outputs/benchtop/baselines/data/pick_place-state-100 --steps=400 --batch_size=8 --num_workers=2 --log_freq=100 --save_freq=400 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 --output_dir=outputs/s37/athr8/run --job_name=act_state",
+  "threads": 8
+}

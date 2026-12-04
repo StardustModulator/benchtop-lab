@@ -204,6 +204,7 @@ nav:
       - File formats: reference/schemas/index.md
       - Dataset doctor checks: reference/dataset-doctor.md
       - Reference datasets: reference/reference-datasets.md
+      - Training recipes: reference/training-recipes.md
       - Tasks:
           - reference/tasks/index.md
           - reach: reference/tasks/reach.md

@@ -156,6 +156,15 @@ def test_docs_table_has_a_row_per_run_and_flags_runs_over_budget() -> None:
     assert lines[3].endswith("| **no** |")  # not colour alone: the word says it
 
 
+def test_recipes_table_lists_every_recipe_with_its_flags() -> None:
+    table = tb.recipes_table()
+    for recipe in tb.RECIPES.values():
+        assert f"| `{recipe.name}` |" in table
+        assert all(flag in table for flag in recipe.policy)
+    other = f"a\n{tb.RECIPES_MARKERS[0]}\nold\n{tb.RECIPES_MARKERS[1]}\n"
+    assert tb.replace_table(other, "new\n", tb.RECIPES_MARKERS).count("new") == 1
+
+
 def test_replace_table_swaps_only_the_marked_block() -> None:
     page = f"intro\n{tb.TABLE_START}\nold\n{tb.TABLE_END}\noutro\n"
     assert tb.replace_table(page, "new\n") == f"intro\n{tb.TABLE_START}\nnew\n{tb.TABLE_END}\noutro\n"
@@ -180,6 +189,7 @@ def test_committed_records_match_the_recipes_and_the_docs_page() -> None:
         assert str(ROOT) not in record.command  # paths are relative to the repository
     page = (ROOT / tb.DOCS_PAGE).read_text()
     assert tb.docs_table(records) in page, "Run `uv run python tools/train_baselines.py table`."
+    assert tb.recipes_table() in page, "Run `uv run python tools/train_baselines.py table`."
 
 
 def test_a_missing_dataset_says_how_to_record_it(tmp_path: Path) -> None:
