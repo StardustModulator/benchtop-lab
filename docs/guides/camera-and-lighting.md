@@ -19,7 +19,8 @@ the first recorded episode to the last evaluation trial.
 Four terms carry this page:
 
 - The **front camera** is the fixed camera that looks at the whole workspace; the **wrist camera** rides on
-  the gripper. LeRobot and Benchtop Lab name them `front` and `wrist`.
+  the gripper, if your kit has one. Benchtop Lab's tasks and datasets name them `front` and `wrist`, so give
+  them those names when you configure them in LeRobot (below).
 - The **field of view** (FOV) is the angle a camera sees. The **vertical** FOV is the angle from the top to the
   bottom of the image.
 - **Auto exposure** and **auto white balance** are a camera's habits of brightening a dark picture and
@@ -96,12 +97,20 @@ all four corners visible
 ```
 
 A real photo prints the same once the camera sees every corner. A missing id names the corner it cannot
-see: `0` far left, `1` far right, `2` near right, `3` near left, as printed under each marker. No marker at
+see: `0` far left, `1` far right, `2` near right, `3` near left, as printed next to each marker. No marker at
 all usually means glare, blur or too little light.
+
+LeRobot takes the cameras as part of the robot's configuration; this names them as Benchtop Lab expects, at
+the image size and rate above (find each camera's index with `lerobot-find-cameras opencv`):
+
+```bash
+--robot.cameras="{ front: {type: opencv, index_or_path: 0, width: 640, height: 480, fps: 30}, wrist: {type: opencv, index_or_path: 1, width: 640, height: 480, fps: 30} }"
+```
 
 ## The wrist camera
 
-The wrist camera comes with the SO-101's camera mount and moves with the gripper, so there is nothing to
+Not every SO-101 kit has a wrist camera (state-based policies need no camera at all; the vision project
+P4 trains on front and wrist images). If yours has one, it moves with the gripper, so there is nothing to
 place; the simulator's wrist camera has a 61° vertical field of view. Check that the mount is tight (a
 wrist camera that has rotated by a few degrees shows every grasp from a different angle) and that its cable
 cannot catch on the arm through the whole range of motion: move the arm by hand, power off, before the
