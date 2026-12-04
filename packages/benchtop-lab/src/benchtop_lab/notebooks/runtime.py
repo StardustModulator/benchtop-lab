@@ -192,15 +192,18 @@ def run_step(
     tail: deque[str] = deque(maxlen=_TAIL_LINES)
     echo(f"$ {display}")
     started = time.monotonic()
-    with _Sampler(probe, sample_every) as sampler, log.open("w", encoding="utf-8") as sink:
-        child = subprocess.Popen(
+    with (
+        _Sampler(probe, sample_every) as sampler,
+        log.open("w", encoding="utf-8") as sink,
+        subprocess.Popen(
             [sys.executable, *argv],
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
             errors="replace",
             env={**os.environ, **(env or {})},
-        )
+        ) as child,
+    ):
         assert child.stdout is not None  # noqa: S101  (PIPE above)
         for line in child.stdout:
             sink.write(line)
@@ -298,9 +301,10 @@ def write_record(
         grade=grade,
         versions=dict(versions),
     )
-    document = asdict(record)
+    text = json.dumps(asdict(record), indent=2) + "\n"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(document, indent=2) + "\n", encoding="utf-8")
+    path.write_text(text, encoding="utf-8")
+    document: dict[str, Any] = json.loads(text)
     return document
 
 
