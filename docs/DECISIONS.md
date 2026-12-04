@@ -1989,13 +1989,17 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - **An opt-in exam step in the notebooks.** `MEASURE = True` (or `BENCHTOP_MEASURE=1`) adds section 8: the
     practice grade's command on the measurement rubric (the same policy, device and camera rename), its
     summary in `notebook-run.json` under `exam` (per-suite outcomes, each criterion's observed value, the
-    rubric's SHA-256, the exam salt and `official`). Off by default: it grades several hundred more episodes,
-    and learners practise on `val`. CI's dry runs exercise it for P5 and P6 (one episode per suite, which is
+    rubric's SHA-256, the exam salt and `official`). Off by default: it grades 100 more episodes (P5, P6) or
+    400 (P4), and learners practise on `val`. A failed exam step is reported and the record is still written. CI's dry runs exercise it for P5 and P6 (one episode per suite, which is
     practice and never evidence); P4's four suites would add about six minutes to the slow shard.
-  - **Adopting a contributed run.** `calibration_evidence.py adopt notebook-run.json` accepts only a full run
-    (not the dry run) trained on CUDA whose exam graded the committed rubric officially, on the project's exam
-    salt, every suite at 100 episodes; it copies the record to `baselines/gpu/runs/` and prints the JSON
-    pointers `thresholds.json` can name as evidence. A threshold then becomes `calibrated` only if the reference
+  - **Adopting a contributed run.** `calibration_evidence.py adopt notebook-run.json` (`tools/gpu_runs.py`)
+    accepts only a full run (not the dry run) trained on CUDA whose exam graded the committed rubric
+    officially, on the project's exam salt, every suite at 100 episodes, with the recipe's own commands
+    (rebuilt with `plan_run` for the run's folder); a changed recipe (say, a halved batch on a full T4) needs
+    `--accept-changes "why"`, kept in the record as `accepted_changes`. It copies the record to
+    `baselines/gpu/runs/` and prints the JSON pointers `thresholds.json` can name as evidence. The record is
+    self-reported: these checks make it consistent, not proven; the maintainer's review of the issue that
+    brought it is the trust step. A threshold then becomes `calibrated` only if the reference
     clears it with the recorded margin (0.10 of lower bound for the Pass and robustness bars, as P3's;
     0.05 for shares and rates); if it misses, the bar is re-set from the measurement in a reviewed change with
     its own ADR (ADR-022's fallback, as ADR-048 did for P3), never by the run itself.
@@ -2003,7 +2007,14 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     recipe for P3's ACT-state), each with the `gh issue create` command the owner can run after approving, and
     a *GPU reference result* issue form (`.github/ISSUE_TEMPLATE/gpu-result.yml`, label `help wanted`) for
     volunteers to submit `notebook-run.json`. The guide's "Help calibrate the GPU thresholds" explains the steps.
+- Supersedes: the expectation in ADR-047, ADR-048 and ADR-050 (and P7's blocker in `thresholds.json`) that
+  S39/S40 would measure a policy on a GPU; that measurement now happens whenever D2 is approved or a
+  volunteer's run is adopted.
 - Consequences: M7/M8's P4–P6 rubrics copy these values and must say they are provisional until a run is
-  adopted. M6 closes with P1, P2 and P3's CPU bar calibrated and the GPU bars provisional with a defined path to
+  adopted. **Known risk for S50, S52 and S54**: MILESTONES' "the solution earns Distinction in `benchtop
+  grade`" needs a GPU-trained P4–P6 policy, which cannot exist without D2 or an adopted volunteer run. Before
+  S50 the owner chooses: approve D2, wait for a volunteer, or accept an ADR that, for GPU projects only,
+  replaces that acceptance item with "the solution earns Distinction on the CPU dry-run scale or is
+  verified on a GPU later" (recorded in PROGRESS as a decision waiting on the owner). M6 closes with P1, P2 and P3's CPU bar calibrated and the GPU bars provisional with a defined path to
   calibration; D2 or a volunteer's run (any session) can calibrate them without a code change. P3's ACT-state
   bars still need a GPU recipe (`p3_act_state`), left as a follow-up. No new dependencies.
