@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""GPU reference recipes for P4–P6 and the exact commands a notebook runs for them (S39, ADR-049).
+"""GPU reference recipes for P4–P6 and the exact commands a notebook runs for them (S39, ADR-050).
 
 A recipe is data: the demonstrations to record, the LeRobot policy and its flags, the training loop's size and
 the practice grade. `plan_run` turns a recipe into four commands (record, strip the object poses a vision

@@ -89,9 +89,12 @@ T4 memory estimate (`baselines/gpu/memory.json`)
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | `p4_act_vision` | 32 | 52 M (52 M) | 2.8 GiB | 1.1 GiB | 3.9 GiB | 11.1 GiB |
 | `p5_diffusion` | 64 | 278 M (278 M) | 6.3 GiB | 1.5 GiB | 7.8 GiB | 7.2 GiB |
+| `p6_smolvla` | 32 | 450 M (100 M) | 11.7 GiB | 1.8 GiB | 13.5 GiB | 1.5 GiB |
 <!-- memory:end -->
 
-A T4 shows 15.0 GiB to CUDA. The measured peak from a real run replaces these estimates in S40.
+A T4 shows 15.0 GiB to CUDA. SmolVLA's estimate is the tightest and the longest extrapolation (from batches
+1–4 to 32); if a T4 run runs out of memory, halve the batch (about 8.9 GiB at 16) and double the steps. The
+measured peak from a real run replaces these estimates in S40.
 
 ## Dry run on any computer
 

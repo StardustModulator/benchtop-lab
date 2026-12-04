@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# The P6 SmolVLA notebook's CPU dry run (S39, ADR-049). CI's slow job runs the P4 and P5 notebooks; P6 needs
+# The P6 SmolVLA notebook's CPU dry run (S39, ADR-050). CI's slow job runs the P4 and P5 notebooks; P6 needs
 # LeRobot's `smolvla` extra, which is not in uv.lock (it brings LGPL `num2words`), and SmolVLM2's configuration
 # from the Hugging Face Hub. This job installs the extra into a throwaway `uv run --with` environment, nightly
 # and on pull requests that change the notebooks or their recipes.

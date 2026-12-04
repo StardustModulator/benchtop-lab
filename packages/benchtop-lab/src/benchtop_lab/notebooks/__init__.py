@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""GPU reference recipes and the helpers the Kaggle and Colab notebooks in `notebooks/` run (S39, ADR-049)."""
+"""GPU reference recipes and the helpers the Kaggle and Colab notebooks in `notebooks/` run (S39, ADR-050)."""
 
 from benchtop_lab.notebooks.recipes import (
     DRY_RUN,

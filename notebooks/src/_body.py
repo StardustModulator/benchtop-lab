@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 # ruff: noqa: E402
-# The cells every GPU notebook shares, after its own header (tools/notebooks.py joins them; ADR-049).
+# The cells every GPU notebook shares, after its own header (tools/notebooks.py joins them; ADR-050).
 # The header defines RECIPE, EXTRAS, REPO, REF, ROOT and DRY_RUN.
 
 # %% [markdown]

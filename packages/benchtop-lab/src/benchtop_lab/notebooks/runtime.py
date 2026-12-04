@@ -6,7 +6,7 @@ The notebooks run each step as a child process (`benchtop demo`, `lerobot-edit-d
 `benchtop grade`) so that a crash shows the tool's own message and a learner can copy any step into a
 terminal.
 `run_step` streams the child's output into the notebook and a log file, times it, and samples the GPU's memory
-with `nvidia-smi` while it runs: the peak is the measured answer to "does it fit in 16 GB" (ADR-049).
+with `nvidia-smi` while it runs: the peak is the measured answer to "does it fit in 16 GB" (ADR-050).
 `write_record` saves `notebook-run.json`, the evidence S40 turns into thresholds.
 """
 
