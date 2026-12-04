@@ -28,6 +28,7 @@ from benchtop_real.mat.geometry import (
     GRID_NEAR_MM,
     ZONE_MM,
 )
+from benchtop_sim.scene import SceneSpec
 from benchtop_sim.so101 import so101_model_path
 from benchtop_sim.tasks.pick_lift import PICK_LIFT_WORKSPACE
 
@@ -129,3 +130,41 @@ def test_spec_lists_the_geometry_and_round_trips_through_json() -> None:
     assert isinstance(zones, list)
     assert [item["id"] for item in zones] == list(ZONE_IDS)
     assert spec_json().endswith("}\n")
+
+
+def test_in_distribution_zones_are_the_ones_the_guide_names() -> None:
+    """grid-mat.md: A1, A3, B1, B2 and B3 are in-distribution; A2 and row C are in the outer band."""
+    inside = {
+        spot.id
+        for spot in zone_spots()
+        if PICK_LIFT_WORKSPACE.in_distribution.contains((spot.x_mm / 1000, spot.y_mm / 1000))
+    }
+    assert inside == {"A1", "A3", "B1", "B2", "B3"}
+
+
+def test_front_camera_at_the_simulators_pose_sees_every_marker_and_zone() -> None:
+    """camera-and-lighting.md: from the sim's `front` pose a 640 × 480 image holds the whole mat."""
+    camera = SceneSpec().cameras["front"]
+    position = np.asarray(camera.pos)
+    forward = np.asarray(camera.lookat) - position
+    forward /= np.linalg.norm(forward)
+    right, up = (np.asarray(axis) for axis in camera.xyaxes())
+    width, height = 640, 480
+    focal = (height / 2) / math.tan(math.radians(camera.fovy_deg) / 2)
+
+    def pixel(x_mm: float, y_mm: float) -> tuple[float, float]:
+        ray = np.array([x_mm / 1000, y_mm / 1000, 0.0]) - position
+        depth = ray @ forward
+        return width / 2 + focal * (ray @ right) / depth, height / 2 - focal * (ray @ up) / depth
+
+    half = FIDUCIAL_MM / 2
+    for fid in FIDUCIALS:
+        corners = [pixel(fid.x_mm + sx * half, fid.y_mm + sy * half) for sx in (-1, 1) for sy in (-1, 1)]
+        us, vs = [c[0] for c in corners], [c[1] for c in corners]
+        assert 0 < min(us) < max(us) < width, fid
+        assert 0 < min(vs) < max(vs) < height, fid
+        assert max(us) - min(us) >= 24, fid  # at least 4 px per marker cell
+    for spot in zone_spots():
+        u, v = pixel(spot.x_mm, spot.y_mm)
+        assert 0 < u < width, spot
+        assert 0 < v < height, spot

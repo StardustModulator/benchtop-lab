@@ -198,6 +198,10 @@ nav:
       - Grade a project: guides/grading.md
       - Batch grading: guides/batch-grading.md
       - The official SO-101 Space: guides/official-space.md
+      - Real SO-101:
+          - Print the grid mat: guides/grid-mat.md
+          - Cameras and lighting: guides/camera-and-lighting.md
+          - Safety with a real arm: guides/real-arm-safety.md
   - Reference:
       - reference/index.md
       - Command line: reference/cli.md
