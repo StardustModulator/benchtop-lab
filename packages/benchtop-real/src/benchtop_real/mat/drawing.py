@@ -166,6 +166,7 @@ class Sheet:
         description: What the page shows, for screen readers (SVG `<desc>`).
         number: 1-based page number within its print.
         count: Pages in the print.
+        meta: Extra `data-*` attributes of the SVG root, e.g. `(("mat", MAT_ID), ("paper", "a3"))`.
     """
 
     width: float

@@ -12,7 +12,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Final
 
 from benchtop_real.mat.aruco import marker_cells
-from benchtop_real.mat.drawing import Box, Circle, Group, Item, Line, Rect, Text
+from benchtop_real.mat.drawing import Box, Circle, Group, Item, Line, Rect, Text, mono_width
 from benchtop_real.mat.geometry import (
     BASE_FRONT_MM,
     BASE_HALF_WIDTH_MM,
@@ -47,6 +47,9 @@ _BASE_DRAWN_TO_MM: Final = 40.0  # base-frame x where the dashed outline of the 
 _ZONE_LINE: Final = 0.35
 _KEY_CROSS, _KEY_TICKS, _KEY_RING = 0, 1, 2  # rows of the key, each with its own icon
 _BORDER_LINE: Final = 0.7
+_LABEL: Final = 2.5  # mm: labels, eyebrows and the footer (about 7 pt)
+_NOTE: Final = 2.8  # mm: setup steps and the key (8 pt)
+_NOTE_LEADING: Final = 4.2
 
 
 def to_canvas(x_mm: float, y_mm: float) -> tuple[float, float]:
@@ -55,7 +58,7 @@ def to_canvas(x_mm: float, y_mm: float) -> tuple[float, float]:
 
 
 def _eyebrow(x: float, y: float, text: str, *, anchor: Anchor = "start", colour: Colour = "muted") -> Text:
-    return Text(x, y, text.upper(), 2.3, font="mono", anchor=anchor, colour=colour, tracking=0.08)
+    return Text(x, y, text.upper(), _LABEL, font="mono", anchor=anchor, colour=colour, tracking=0.08)
 
 
 def _header(paper_label: str) -> list[Item]:
@@ -75,7 +78,7 @@ def _zone(spot_id: str, name: str, x_mm: float, y_mm: float) -> Group:
     half, arm, tick = CUBE_MM / 2, 7.0, 4.0
     items: list[Item] = [
         Text(left + 3.2, top + 7.4, spot_id, 5.6, font="mono", bold=True),
-        Text(left + 3.2, top + 11.6, name.upper(), 2.1, font="mono", colour="muted", tracking=0.08),
+        Text(left + 3.2, top + 11.8, name.upper(), _LABEL, font="mono", colour="muted", tracking=0.08),
         Line(cx - arm, cy, cx + arm, cy, width=0.35),
         Line(cx, cy - arm, cx, cy + arm, width=0.35),
     ]
@@ -163,14 +166,15 @@ def _fiducials() -> list[Item]:
                 else:
                     c += 1
         label_y = top - 1.6 if fid.x_mm > GRID_FAR_MM else top + FIDUCIAL_MM + 3.4
-        cells.append(Text(cx, label_y, f"ArUco {fid.id}", 2.1, "mono", anchor="middle", colour="muted"))
+        cells.append(Text(cx, label_y, f"ArUco {fid.id}", _LABEL, "mono", anchor="middle", colour="muted"))
         out.append(
             Group(
                 tuple(cells),
                 id=f"fiducial-{fid.id}",
-                title=f"ArUco marker {fid.id} ({FIDUCIAL_DICTIONARY}), {FIDUCIAL_MM:g} mm, beyond the "
-                f"{fid.corner} "
-                "corner of the grid",
+                title=(
+                    f"ArUco marker {fid.id} ({FIDUCIAL_DICTIONARY}), {FIDUCIAL_MM:g} mm, "
+                    f"beyond the {fid.corner} corner of the grid"
+                ),
                 data=(
                     ("marker", str(fid.id)),
                     ("x-mm", f"{fid.x_mm:g}"),
@@ -215,43 +219,44 @@ def _base() -> list[Item]:
         Line(CANVAS_X0, front_y - 6, CANVAS_X0, front_y - 1.5, width=0.3),
         _eyebrow(CANVAS_X0, front_y + 9, "Arm base", anchor="middle", colour="ink"),
         Text(
-            CANVAS_X0, front_y + 14, "front edge on the line,", 2.4, "mono", anchor="middle", colour="muted"
+            CANVAS_X0, front_y + 14, "front edge on the line,", _NOTE, "mono", anchor="middle", colour="muted"
         ),
         Text(
-            CANVAS_X0, front_y + 17.5, "corners in the brackets", 2.4, "mono", anchor="middle", colour="muted"
+            CANVAS_X0, front_y + 18, "corners in the brackets", _NOTE, "mono", anchor="middle", colour="muted"
         ),
     ]
     return [
         Group(
             tuple(items),
             id="base",
-            title=f"Front edge of the SO-101 base plate, {2 * BASE_HALF_WIDTH_MM:g} mm wide, "
-            f"{GRID_NEAR_MM - BASE_FRONT_MM:g} "
-            "mm from the grid",
+            title=(
+                f"Front edge of the SO-101 base plate, {2 * BASE_HALF_WIDTH_MM:g} mm wide, "
+                f"{GRID_NEAR_MM - BASE_FRONT_MM:g} mm from the grid"
+            ),
             data=(("front-x-mm", f"{BASE_FRONT_MM:g}"), ("width-mm", f"{2 * BASE_HALF_WIDTH_MM:g}")),
         )
     ]
 
 
 def _ruler() -> list[Item]:
-    y = 336.0
-    left = CANVAS_X0 - RULER_MM / 2
-    ticks: list[Item] = [Line(left, y, left + RULER_MM, y, width=0.35)]
+    """A vertical 100 mm ruler on the left edge, beside row `C`: clear of the arm's base, on one sheet."""
+    x, bottom = 10.0, 164.0
+    top = bottom - RULER_MM
+    ticks: list[Item] = [Line(x, top, x, bottom, width=0.35)]
     for mm in range(0, int(RULER_MM) + 1, 10):
         tall = 3.0 if mm % 50 == 0 else 1.8
-        ticks.append(Line(left + mm, y, left + mm, y - tall, width=0.3))
-    ticks.append(Text(left, y + 4.2, "0", 2.3, "mono", anchor="middle", colour="muted"))
-    ticks.append(
-        Text(left + RULER_MM, y + 4.2, f"{RULER_MM:g} mm", 2.3, "mono", anchor="middle", colour="muted")
-    )
+        ticks.append(Line(x, bottom - mm, x + tall, bottom - mm, width=0.3))
+    ticks.append(Text(x + 4.2, bottom + 0.9, "0", _LABEL, "mono", colour="muted"))
+    ticks.append(Text(x + 4.2, top + 0.9, f"{RULER_MM:g} mm", _LABEL, "mono", colour="muted"))
     ticks.append(
         Text(
-            CANVAS_X0,
-            y + 9.0,
-            "Measure: not 100 mm? Reprint at 100 % (actual size).",
-            2.4,
+            x - 3.4,
+            (top + bottom) / 2,
+            "100 mm ruler: measure it",
+            _LABEL,
             "mono",
             anchor="middle",
+            rotate=-90,
         )
     )
     return [
@@ -266,27 +271,25 @@ def _ruler() -> list[Item]:
 
 def _notes() -> list[Item]:
     top = to_canvas(BASE_FRONT_MM, 0)[1] - 4
+    indent = mono_width("2 ", _NOTE)
     steps = (
-        "1  Print at 100 %, no fit-to-page.",
-        "2  Check the ruler and the 180 mm",
-        "   sides with a ruler.",
-        "3  Tape the mat flat; clamp the base",
-        "   on its line, centred.",
+        (0.0, "1 Print at 100 %, no fit-to-page."),
+        (0.0, "2 Ruler (left edge) 100 mm and"),
+        (indent, "both grid sides 180 mm, or"),
+        (indent, "print again."),
+        (0.0, "3 Tape the mat flat; clamp the"),
+        (indent, "base on its line, centred."),
     )
-    key = (
-        "zone centre: place objects here",
-        "30 mm cube outline",
-        "T1, T2: calibration touch points",
-        "ArUco 4×4 markers 0–3 for cameras",
-    )
+    key = ("zone centre: object here", "30 mm cube outline", "T1, T2: touch points", "ArUco markers 0–3")
     out: list[Item] = [_eyebrow(0, top, "Set up")]
-    out.extend(Text(0, top + 5 + 3.6 * i, line, 2.3, "mono", colour="ink") for i, line in enumerate(steps))
-    key_x = CANVAS_WIDTH - 58
+    for i, (x, line) in enumerate(steps):
+        out.append(Text(x, top + 5 + _NOTE_LEADING * i, line, _NOTE, "mono", colour="ink"))
+    key_x = CANVAS_WIDTH - 64
     out.append(_eyebrow(key_x, top, "Key"))
     for i, line in enumerate(key):
-        y = top + 5 + 3.6 * i
-        out.append(Text(key_x + 6, y, line, 2.3, "mono", colour="ink"))
-        ix, iy = key_x + 1.8, y - 0.8
+        y = top + 5 + _NOTE_LEADING * i
+        out.append(Text(key_x + 6, y, line, _NOTE, "mono", colour="ink"))
+        ix, iy = key_x + 1.8, y - 0.9
         if i == _KEY_CROSS:
             out += [Line(ix - 1.6, iy, ix + 1.6, iy, width=0.3), Line(ix, iy - 1.6, ix, iy + 1.6, width=0.3)]
         elif i == _KEY_TICKS:
@@ -308,12 +311,12 @@ def _footer() -> list[Item]:
         Text(
             0,
             y,
-            f"{MAT_ID} · zones A1–C3 as in ADR-046 · base-frame millimetres in mat.json",
-            2.1,
+            f"{MAT_ID} · zones A1–C3 · base-frame millimetres in mat.json",
+            _LABEL,
             "mono",
             colour="muted",
         ),
-        Text(CANVAS_WIDTH, y, "CC BY 4.0 · Benchtop Lab", 2.1, "mono", anchor="end", colour="muted"),
+        Text(CANVAS_WIDTH, y, "CC BY 4.0 · Benchtop Lab", _LABEL, "mono", anchor="end", colour="muted"),
     ]
 
 

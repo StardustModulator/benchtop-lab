@@ -2,18 +2,18 @@
 <!-- SPDX-FileCopyrightText: 2026 Benchtop Lab contributors -->
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="279.4mm" height="215.9mm" viewBox="0 0 279.4 215.9" role="img" aria-labelledby="title desc" data-page="2" data-pages="2" data-mat="benchtop-grid-3x3-v1" data-paper="letter">
-  <title id="title">Benchtop Lab grid mat benchtop-grid-3x3-v1 (US Letter (2 sheets))</title>
+  <title id="title">Benchtop Lab grid mat benchtop-grid-3x3-v1, US Letter, 2 sheets</title>
   <desc id="desc">Printable grid mat benchtop-grid-3x3-v1: a 3 × 3 grid of 60 mm zones A1 to C3 (row A nearest the robot, column 1 on its left), a cross at each zone centre, the front edge of the arm's base at the bottom, ArUco markers 0 to 3 beyond the grid corners, calibration touch points T1 and T2 and a 100 mm ruler. Sheet 2 of 2.</desc>
   <rect id="page" x="0" y="0" width="279.4" height="215.9" fill="#FFFFFF"/>
   <g transform="translate(14.7 -154.05)">
     <clipPath id="clip-1"><rect x="0" y="166" width="250" height="192"/></clipPath>
     <g clip-path="url(#clip-1)">
-      <text x="0" y="6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" letter-spacing="0.184">BENCHTOP LAB · REAL EVALUATION</text>
+      <text x="0" y="6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">BENCHTOP LAB · REAL EVALUATION</text>
       <text x="0" y="19" font-family="'Instrument Serif', 'Iowan Old Style', Charter, Georgia, serif" font-size="11" fill="#1F1F1F">Grid mat</text>
       <text x="0" y="26" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="3" fill="#4F4E4A">benchtop-grid-3x3-v1</text>
-      <text x="250" y="6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" text-anchor="end" letter-spacing="0.184">3 × 3 ZONES OF 60 MM</text>
-      <text x="250" y="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F" text-anchor="end" letter-spacing="0.184">PRINT AT 100 % ON US LETTER (2 SHEETS)</text>
-      <text x="250" y="16" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" text-anchor="end" letter-spacing="0.184">ROBOT BASE AT THE BOTTOM EDGE</text>
+      <text x="250" y="6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="end" letter-spacing="0.2">3 × 3 ZONES OF 60 MM</text>
+      <text x="250" y="11" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#1F1F1F" text-anchor="end" letter-spacing="0.2">PRINT AT 100 % ON US LETTER, 2 SHEETS</text>
+      <text x="250" y="16" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="end" letter-spacing="0.2">ROBOT BASE AT THE BOTTOM EDGE</text>
       <line x1="35" y1="56" x2="215" y2="56" stroke="#4F4E4A" stroke-width="0.25"/>
       <line x1="35" y1="54" x2="35" y2="58" stroke="#4F4E4A" stroke-width="0.25"/>
       <line x1="215" y1="54" x2="215" y2="58" stroke="#4F4E4A" stroke-width="0.25"/>
@@ -33,7 +33,7 @@
       <g id="zone-A1" data-zone="A1" data-x-mm="160" data-y-mm="60">
         <title>Zone A1 (near left): centre 160 mm forward, 60 mm left of the base</title>
         <text x="38.2" y="189.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">A1</text>
-        <text x="38.2" y="193.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">NEAR LEFT</text>
+        <text x="38.2" y="193.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">NEAR LEFT</text>
         <line x1="58" y1="212" x2="72" y2="212" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="65" y1="205" x2="65" y2="219" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="50" y1="197" x2="54" y2="197" stroke="#7E7B74" stroke-width="0.25"/>
@@ -48,7 +48,7 @@
       <g id="zone-A2" data-zone="A2" data-x-mm="160" data-y-mm="0">
         <title>Zone A2 (near centre): centre 160 mm forward, 0 mm left of the base</title>
         <text x="98.2" y="189.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">A2</text>
-        <text x="98.2" y="193.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">NEAR CENTRE</text>
+        <text x="98.2" y="193.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">NEAR CENTRE</text>
         <line x1="118" y1="212" x2="132" y2="212" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="125" y1="205" x2="125" y2="219" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="110" y1="197" x2="114" y2="197" stroke="#7E7B74" stroke-width="0.25"/>
@@ -63,7 +63,7 @@
       <g id="zone-A3" data-zone="A3" data-x-mm="160" data-y-mm="-60">
         <title>Zone A3 (near right): centre 160 mm forward, -60 mm left of the base</title>
         <text x="158.2" y="189.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">A3</text>
-        <text x="158.2" y="193.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">NEAR RIGHT</text>
+        <text x="158.2" y="193.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">NEAR RIGHT</text>
         <line x1="178" y1="212" x2="192" y2="212" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="185" y1="205" x2="185" y2="219" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="170" y1="197" x2="174" y2="197" stroke="#7E7B74" stroke-width="0.25"/>
@@ -78,7 +78,7 @@
       <g id="zone-B1" data-zone="B1" data-x-mm="220" data-y-mm="60">
         <title>Zone B1 (middle left): centre 220 mm forward, 60 mm left of the base</title>
         <text x="38.2" y="129.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">B1</text>
-        <text x="38.2" y="133.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">MIDDLE LEFT</text>
+        <text x="38.2" y="133.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">MIDDLE LEFT</text>
         <line x1="58" y1="152" x2="72" y2="152" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="65" y1="145" x2="65" y2="159" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="50" y1="137" x2="54" y2="137" stroke="#7E7B74" stroke-width="0.25"/>
@@ -93,7 +93,7 @@
       <g id="zone-B2" data-zone="B2" data-x-mm="220" data-y-mm="0">
         <title>Zone B2 (middle centre): centre 220 mm forward, 0 mm left of the base</title>
         <text x="98.2" y="129.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">B2</text>
-        <text x="98.2" y="133.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">MIDDLE CENTRE</text>
+        <text x="98.2" y="133.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">MIDDLE CENTRE</text>
         <line x1="118" y1="152" x2="132" y2="152" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="125" y1="145" x2="125" y2="159" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="110" y1="137" x2="114" y2="137" stroke="#7E7B74" stroke-width="0.25"/>
@@ -108,7 +108,7 @@
       <g id="zone-B3" data-zone="B3" data-x-mm="220" data-y-mm="-60">
         <title>Zone B3 (middle right): centre 220 mm forward, -60 mm left of the base</title>
         <text x="158.2" y="129.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">B3</text>
-        <text x="158.2" y="133.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">MIDDLE RIGHT</text>
+        <text x="158.2" y="133.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">MIDDLE RIGHT</text>
         <line x1="178" y1="152" x2="192" y2="152" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="185" y1="145" x2="185" y2="159" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="170" y1="137" x2="174" y2="137" stroke="#7E7B74" stroke-width="0.25"/>
@@ -123,7 +123,7 @@
       <g id="zone-C1" data-zone="C1" data-x-mm="280" data-y-mm="60">
         <title>Zone C1 (far left): centre 280 mm forward, 60 mm left of the base</title>
         <text x="38.2" y="69.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">C1</text>
-        <text x="38.2" y="73.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">FAR LEFT</text>
+        <text x="38.2" y="73.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">FAR LEFT</text>
         <line x1="58" y1="92" x2="72" y2="92" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="65" y1="85" x2="65" y2="99" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="50" y1="77" x2="54" y2="77" stroke="#7E7B74" stroke-width="0.25"/>
@@ -138,7 +138,7 @@
       <g id="zone-C2" data-zone="C2" data-x-mm="280" data-y-mm="0">
         <title>Zone C2 (far centre): centre 280 mm forward, 0 mm left of the base</title>
         <text x="98.2" y="69.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">C2</text>
-        <text x="98.2" y="73.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">FAR CENTRE</text>
+        <text x="98.2" y="73.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">FAR CENTRE</text>
         <line x1="118" y1="92" x2="132" y2="92" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="125" y1="85" x2="125" y2="99" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="110" y1="77" x2="114" y2="77" stroke="#7E7B74" stroke-width="0.25"/>
@@ -153,7 +153,7 @@
       <g id="zone-C3" data-zone="C3" data-x-mm="280" data-y-mm="-60">
         <title>Zone C3 (far right): centre 280 mm forward, -60 mm left of the base</title>
         <text x="158.2" y="69.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="5.6" fill="#1F1F1F" font-weight="600">C3</text>
-        <text x="158.2" y="73.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" letter-spacing="0.168">FAR RIGHT</text>
+        <text x="158.2" y="73.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">FAR RIGHT</text>
         <line x1="178" y1="92" x2="192" y2="92" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="185" y1="85" x2="185" y2="99" stroke="#1F1F1F" stroke-width="0.35"/>
         <line x1="170" y1="77" x2="174" y2="77" stroke="#7E7B74" stroke-width="0.25"/>
@@ -195,7 +195,7 @@
         <rect x="7" y="50" width="12" height="4" fill="#000000"/>
         <rect x="23" y="50" width="8" height="4" fill="#000000"/>
         <rect x="7" y="54" width="24" height="4" fill="#000000"/>
-        <text x="19" y="32.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" text-anchor="middle">ArUco 0</text>
+        <text x="19" y="32.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="middle">ArUco 0</text>
       </g>
       <g id="fiducial-1" data-marker="1" data-x-mm="326" data-y-mm="-106" data-size-mm="24">
         <title>ArUco marker 1 (DICT_4X4_50), 24 mm, beyond the far right corner of the grid</title>
@@ -210,7 +210,7 @@
         <rect x="227" y="50" width="4" height="4" fill="#000000"/>
         <rect x="235" y="50" width="8" height="4" fill="#000000"/>
         <rect x="219" y="54" width="24" height="4" fill="#000000"/>
-        <text x="231" y="32.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" text-anchor="middle">ArUco 1</text>
+        <text x="231" y="32.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="middle">ArUco 1</text>
       </g>
       <g id="fiducial-2" data-marker="2" data-x-mm="114" data-y-mm="-106" data-size-mm="24">
         <title>ArUco marker 2 (DICT_4X4_50), 24 mm, beyond the near right corner of the grid</title>
@@ -225,7 +225,7 @@
         <rect x="231" y="262" width="4" height="4" fill="#000000"/>
         <rect x="239" y="262" width="4" height="4" fill="#000000"/>
         <rect x="219" y="266" width="24" height="4" fill="#000000"/>
-        <text x="231" y="273.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" text-anchor="middle">ArUco 2</text>
+        <text x="231" y="273.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="middle">ArUco 2</text>
       </g>
       <g id="fiducial-3" data-marker="3" data-x-mm="114" data-y-mm="106" data-size-mm="24">
         <title>ArUco marker 3 (DICT_4X4_50), 24 mm, beyond the near left corner of the grid</title>
@@ -241,7 +241,7 @@
         <rect x="7" y="262" width="8" height="4" fill="#000000"/>
         <rect x="23" y="262" width="8" height="4" fill="#000000"/>
         <rect x="7" y="266" width="24" height="4" fill="#000000"/>
-        <text x="19" y="273.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" text-anchor="middle">ArUco 3</text>
+        <text x="19" y="273.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="middle">ArUco 3</text>
       </g>
       <g id="base" data-front-x-mm="64.6" data-width-mm="111">
         <title>Front edge of the SO-101 base plate, 111 mm wide, 65.4 mm from the grid</title>
@@ -251,53 +251,54 @@
         <line x1="69.5" y1="315.4" x2="69.5" y2="332" stroke="#7E7B74" stroke-width="0.3" stroke-dasharray="1.5 1.2"/>
         <line x1="180.5" y1="315.4" x2="180.5" y2="332" stroke="#7E7B74" stroke-width="0.3" stroke-dasharray="1.5 1.2"/>
         <line x1="125" y1="301.4" x2="125" y2="305.9" stroke="#1F1F1F" stroke-width="0.3"/>
-        <text x="125" y="316.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F" text-anchor="middle" letter-spacing="0.184">ARM BASE</text>
-        <text x="125" y="321.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.4" fill="#4F4E4A" text-anchor="middle">front edge on the line,</text>
-        <text x="125" y="324.9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.4" fill="#4F4E4A" text-anchor="middle">corners in the brackets</text>
+        <text x="125" y="316.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#1F1F1F" text-anchor="middle" letter-spacing="0.2">ARM BASE</text>
+        <text x="125" y="321.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#4F4E4A" text-anchor="middle">front edge on the line,</text>
+        <text x="125" y="325.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#4F4E4A" text-anchor="middle">corners in the brackets</text>
       </g>
-      <text x="0" y="303.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" letter-spacing="0.184">SET UP</text>
-      <text x="0" y="308.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">1  Print at 100 %, no fit-to-page.</text>
-      <text x="0" y="312" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">2  Check the ruler and the 180 mm</text>
-      <text x="0" y="315.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">   sides with a ruler.</text>
-      <text x="0" y="319.2" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">3  Tape the mat flat; clamp the base</text>
-      <text x="0" y="322.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">   on its line, centred.</text>
-      <text x="192" y="303.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" letter-spacing="0.184">KEY</text>
-      <text x="198" y="308.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">zone centre: place objects here</text>
-      <line x1="192.2" y1="307.6" x2="195.4" y2="307.6" stroke="#1F1F1F" stroke-width="0.3"/>
-      <line x1="193.8" y1="306" x2="193.8" y2="309.2" stroke="#1F1F1F" stroke-width="0.3"/>
-      <text x="198" y="312" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">30 mm cube outline</text>
-      <line x1="192.4" y1="309.8" x2="195.2" y2="309.8" stroke="#7E7B74" stroke-width="0.25"/>
-      <line x1="192.4" y1="309.8" x2="192.4" y2="312.6" stroke="#7E7B74" stroke-width="0.25"/>
-      <text x="198" y="315.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">T1, T2: calibration touch points</text>
-      <circle cx="193.8" cy="314.8" r="1.4" fill="none" stroke="#3B4FD4" stroke-width="0.35"/>
-      <text x="198" y="319.2" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#1F1F1F">ArUco 4×4 markers 0–3 for cameras</text>
-      <rect x="192.5" y="317.1" width="2.6" height="2.6" fill="#000000"/>
+      <text x="0" y="303.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">SET UP</text>
+      <text x="0" y="308.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">1 Print at 100 %, no fit-to-page.</text>
+      <text x="0" y="312.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">2 Ruler (left edge) 100 mm and</text>
+      <text x="3.36" y="316.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">both grid sides 180 mm, or</text>
+      <text x="3.36" y="321" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">print again.</text>
+      <text x="0" y="325.2" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">3 Tape the mat flat; clamp the</text>
+      <text x="3.36" y="329.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">base on its line, centred.</text>
+      <text x="186" y="303.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" letter-spacing="0.2">KEY</text>
+      <text x="192" y="308.4" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">zone centre: object here</text>
+      <line x1="186.2" y1="307.5" x2="189.4" y2="307.5" stroke="#1F1F1F" stroke-width="0.3"/>
+      <line x1="187.8" y1="305.9" x2="187.8" y2="309.1" stroke="#1F1F1F" stroke-width="0.3"/>
+      <text x="192" y="312.6" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">30 mm cube outline</text>
+      <line x1="186.4" y1="310.3" x2="189.2" y2="310.3" stroke="#7E7B74" stroke-width="0.25"/>
+      <line x1="186.4" y1="310.3" x2="186.4" y2="313.1" stroke="#7E7B74" stroke-width="0.25"/>
+      <text x="192" y="316.8" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">T1, T2: touch points</text>
+      <circle cx="187.8" cy="315.9" r="1.4" fill="none" stroke="#3B4FD4" stroke-width="0.35"/>
+      <text x="192" y="321" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.8" fill="#1F1F1F">ArUco markers 0–3</text>
+      <rect x="186.5" y="318.8" width="2.6" height="2.6" fill="#000000"/>
       <g id="ruler" data-length-mm="100">
         <title>Scale ruler, 100 mm with a tick every 10 mm</title>
-        <line x1="75" y1="336" x2="175" y2="336" stroke="#1F1F1F" stroke-width="0.35"/>
-        <line x1="75" y1="336" x2="75" y2="333" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="85" y1="336" x2="85" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="95" y1="336" x2="95" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="105" y1="336" x2="105" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="115" y1="336" x2="115" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="125" y1="336" x2="125" y2="333" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="135" y1="336" x2="135" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="145" y1="336" x2="145" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="155" y1="336" x2="155" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="165" y1="336" x2="165" y2="334.2" stroke="#1F1F1F" stroke-width="0.3"/>
-        <line x1="175" y1="336" x2="175" y2="333" stroke="#1F1F1F" stroke-width="0.3"/>
-        <text x="75" y="340.2" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" text-anchor="middle">0</text>
-        <text x="175" y="340.2" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.3" fill="#4F4E4A" text-anchor="middle">100 mm</text>
-        <text x="125" y="345" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.4" fill="#1F1F1F" text-anchor="middle">Measure: not 100 mm? Reprint at 100 % (actual size).</text>
+        <line x1="10" y1="64" x2="10" y2="164" stroke="#1F1F1F" stroke-width="0.35"/>
+        <line x1="10" y1="164" x2="13" y2="164" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="154" x2="11.8" y2="154" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="144" x2="11.8" y2="144" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="134" x2="11.8" y2="134" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="124" x2="11.8" y2="124" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="114" x2="13" y2="114" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="104" x2="11.8" y2="104" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="94" x2="11.8" y2="94" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="84" x2="11.8" y2="84" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="74" x2="11.8" y2="74" stroke="#1F1F1F" stroke-width="0.3"/>
+        <line x1="10" y1="64" x2="13" y2="64" stroke="#1F1F1F" stroke-width="0.3"/>
+        <text x="14.2" y="164.9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A">0</text>
+        <text x="14.2" y="64.9" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A">100 mm</text>
+        <text x="6.6" y="114" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#1F1F1F" text-anchor="middle" transform="rotate(-90 6.6 114)">100 mm ruler: measure it</text>
       </g>
       <line x1="0" y1="351" x2="250" y2="351" stroke="#7E7B74" stroke-width="0.2"/>
-      <text x="0" y="356" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A">benchtop-grid-3x3-v1 · zones A1–C3 as in ADR-046 · base-frame millimetres in mat.json</text>
-      <text x="250" y="356" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" text-anchor="end">CC BY 4.0 · Benchtop Lab</text>
+      <text x="0" y="356" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A">benchtop-grid-3x3-v1 · zones A1–C3 · base-frame millimetres in mat.json</text>
+      <text x="250" y="356" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="end">CC BY 4.0 · Benchtop Lab</text>
       <line x1="0" y1="172" x2="8" y2="172" stroke="#1F1F1F" stroke-width="0.3"/>
       <line x1="4" y1="168" x2="4" y2="176" stroke="#1F1F1F" stroke-width="0.3"/>
       <line x1="242" y1="172" x2="250" y2="172" stroke="#1F1F1F" stroke-width="0.3"/>
       <line x1="246" y1="168" x2="246" y2="176" stroke="#1F1F1F" stroke-width="0.3"/>
     </g>
   </g>
-  <text x="8.35" y="107.95" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.1" fill="#4F4E4A" text-anchor="middle" letter-spacing="0.168" transform="rotate(-90 8.35 107.95)">SHEET 2 OF 2 · SHEET 1 GOES ON TOP, ITS CUT EDGE ACROSS THE + MARKS · TAPE THE SEAM</text>
+  <text x="8.35" y="107.95" font-family="'Geist Mono', ui-monospace, 'SF Mono', Menlo, Consolas, 'Courier New', monospace" font-size="2.5" fill="#4F4E4A" text-anchor="middle" letter-spacing="0.2" transform="rotate(-90 8.35 107.95)">SHEET 2 OF 2 · SHEET 1 GOES ON TOP, ITS CUT EDGE ACROSS THE + MARKS · TAPE THE SEAM</text>
 </svg>

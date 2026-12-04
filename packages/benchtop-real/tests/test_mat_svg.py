@@ -39,6 +39,11 @@ NS = {"svg": "http://www.w3.org/2000/svg"}
 _TRANSLATE = re.compile(r"translate\(([-\d.]+) ([-\d.]+)\)")
 
 
+SHEETS = [(p.key, index) for p in PAPERS for index in range(p.tiles)]
+"""Every sheet of every paper: each draws the whole canvas (clipped), so each can be measured."""
+_SHEET_IDS = [f"{key}-{index + 1}" for key, index in SHEETS]
+
+
 def _svg(key: str, sheet: int = 0) -> ET.Element:
     return ET.fromstring(render_svg(sheets(paper(key))[sheet]).encode())  # noqa: S314  (our own output)
 
@@ -90,8 +95,9 @@ def test_paper_sizes_are_the_standard_ones() -> None:
     }
 
 
-def test_grid_is_180_mm_square_and_zones_are_60_mm_apart() -> None:
-    root = _svg("a3")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_grid_is_180_mm_square_and_zones_are_60_mm_apart(sheet: tuple[str, int]) -> None:
+    root = _svg(*sheet)
     ((x, y, width, height),) = _rects(_group(root, "grid"))
     assert (width, height) == (GRID_MM, GRID_MM) == (180.0, 180.0)
     centres = {zone_id: _cross_centre(_group(root, f"zone-{zone_id}")) for zone_id in ZONE_IDS}
@@ -111,8 +117,9 @@ def itertools_pairs(values: list[float]) -> list[tuple[float, float]]:
     return list(itertools.pairwise(values))
 
 
-def test_zone_groups_carry_their_base_frame_position() -> None:
-    root = _svg("a3")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_zone_groups_carry_their_base_frame_position(sheet: tuple[str, int]) -> None:
+    root = _svg(*sheet)
     for spot in zone_spots():
         group = _group(root, f"zone-{spot.id}")
         assert group.get("data-zone") == spot.id
@@ -122,8 +129,9 @@ def test_zone_groups_carry_their_base_frame_position() -> None:
         assert spot.id in texts
 
 
-def test_cube_outline_ticks_mark_a_30_mm_square_round_each_cross() -> None:
-    root = _svg("a3")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_cube_outline_ticks_mark_a_30_mm_square_round_each_cross(sheet: tuple[str, int]) -> None:
+    root = _svg(*sheet)
     group = _group(root, "zone-B2")
     cx, cy = _cross_centre(group)
     corners = {(x1, y1) for x1, y1, x2, y2 in _lines(group) if math.isclose(math.dist((x1, y1), (x2, y2)), 4)}
@@ -131,8 +139,9 @@ def test_cube_outline_ticks_mark_a_30_mm_square_round_each_cross() -> None:
     assert corners == {(cx + sx * half, cy + sy * half) for sx in (-1, 1) for sy in (-1, 1)}
 
 
-def test_base_front_edge_is_the_measured_distance_from_row_a() -> None:
-    root = _svg("a3")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_base_front_edge_is_the_measured_distance_from_row_a(sheet: tuple[str, int]) -> None:
+    root = _svg(*sheet)
     base = _group(root, "base")
     front = next(ln for ln in _lines(base) if ln[1] == ln[3])
     assert math.isclose(front[2] - front[0], 2 * BASE_HALF_WIDTH_MM)
@@ -144,8 +153,9 @@ def test_base_front_edge_is_the_measured_distance_from_row_a() -> None:
     assert gx < front[0]
 
 
-def test_fiducials_are_24_mm_markers_of_4_mm_cells() -> None:
-    root = _svg("a3")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_fiducials_are_24_mm_markers_of_4_mm_cells(sheet: tuple[str, int]) -> None:
+    root = _svg(*sheet)
     for marker in range(4):
         rects = _rects(_group(root, f"fiducial-{marker}"))
         left = min(r[0] for r in rects)
@@ -156,8 +166,9 @@ def test_fiducials_are_24_mm_markers_of_4_mm_cells() -> None:
         assert all(math.isclose(r[3], FIDUCIAL_MM / 6) for r in rects)
 
 
-def test_touch_points_ring_the_grid_intersections() -> None:
-    root = _svg("a3")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_touch_points_ring_the_grid_intersections(sheet: tuple[str, int]) -> None:
+    root = _svg(*sheet)
     ((gx, gy, _gw, gh),) = _rects(_group(root, "grid"))
     for point in TOUCH_POINTS:
         circle = _group(root, f"touch-{point.id}").find("svg:circle", NS)
@@ -168,13 +179,38 @@ def test_touch_points_ring_the_grid_intersections() -> None:
         assert math.isclose((gx + GRID_MM / 2) - cx, point.y_mm)
 
 
-def test_ruler_is_100_mm_with_a_tick_every_10_mm() -> None:
-    ruler = _group(_svg("a3"), "ruler")
+@pytest.mark.parametrize("sheet", SHEETS, ids=_SHEET_IDS)
+def test_ruler_is_100_mm_with_a_tick_every_10_mm(sheet: tuple[str, int]) -> None:
+    ruler = _group(_svg(*sheet), "ruler")
     assert ruler.get("data-length-mm") == "100"
-    rule = next(ln for ln in _lines(ruler) if ln[1] == ln[3])
-    assert rule[2] - rule[0] == RULER_MM
-    ticks = sorted(ln[0] for ln in _lines(ruler) if ln[0] == ln[2])
-    assert ticks == [rule[0] + 10 * k for k in range(11)]
+    (rule,) = [ln for ln in _lines(ruler) if ln[0] == ln[2]]
+    assert rule[3] - rule[1] == RULER_MM
+    ticks = sorted(ln[1] for ln in _lines(ruler) if ln[1] == ln[3])
+    assert ticks == [rule[1] + 10 * k for k in range(11)]
+
+
+def test_ruler_is_printed_whole_on_one_sheet_and_clear_of_the_base() -> None:
+    """A ruler cut by the seam or hidden under the arm's base could not check the print."""
+    rule = next(ln for ln in _lines(_group(_svg("a3"), "ruler")) if ln[0] == ln[2])
+    assert rule[3] < SEAM_Y - OVERLAP_MM / 2  # all of it above sheet 2's band, so whole on sheet 1
+    (front,) = [ln for ln in _lines(_group(_svg("a3"), "base")) if ln[1] == ln[3]]
+    assert rule[0] < front[0]  # left of the base plate
+    assert rule[3] < front[1]  # and above its front edge
+
+
+def test_printed_text_has_no_leading_or_doubled_spaces() -> None:
+    """SVG collapses runs of spaces, so indentation must come from positions, not spaces."""
+    for key, index in SHEETS:
+        for text in _svg(key, index).iterfind(".//svg:text", NS):
+            content = text.text or ""
+            assert content == content.strip(), content
+            assert "  " not in content, content
+
+
+def test_printed_text_is_at_least_7_pt() -> None:
+    """Labels at least 2.5 mm (about 7 pt): the mat is read at arm's length."""
+    for text in _svg("a4", 0).iterfind(".//svg:text", NS):
+        assert float(text.get("font-size", "0")) >= 2.5, text.text
 
 
 @pytest.mark.parametrize("key", ["a3", "tabloid"])

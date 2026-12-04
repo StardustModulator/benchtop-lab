@@ -31,11 +31,11 @@ _FONTS: Final[dict[tuple[str, bool], tuple[str, str]]] = {
     ("sans", False): ("F1", "Helvetica"),
     ("sans", True): ("F2", "Helvetica-Bold"),
     ("display", False): ("F3", "Times-Roman"),
-    ("display", True): ("F3", "Times-Roman"),
+    ("display", True): ("F6", "Times-Bold"),
     ("mono", False): ("F4", "Courier"),
     ("mono", True): ("F5", "Courier-Bold"),
 }
-_FONT_ORDER: Final = ("F1", "F2", "F3", "F4", "F5")
+_FONT_ORDER: Final = ("F1", "F2", "F3", "F4", "F5", "F6")
 _FONT_NAMES: Final = dict(_FONTS.values())
 
 
@@ -55,11 +55,16 @@ def _string(text: str) -> bytes:
         raw = text.encode("cp1252")
     except UnicodeEncodeError as error:
         raise ValueError(
-            f"Cannot set {text!r} in a standard PDF font: {error.object[error.start : error.end]!r} is not "
-            "in "
-            "WinAnsi. Use a WinAnsi character (for example '-' or an en dash for a minus sign)."
+            f"Cannot set {text!r} in a standard PDF font: "
+            f"{error.object[error.start : error.end]!r} is not in WinAnsi. "
+            "Use a WinAnsi character (for example '-' or an en dash for a minus sign)."
         ) from error
     return b"(" + raw.replace(b"\\", b"\\\\").replace(b"(", b"\\(").replace(b")", b"\\)") + b")"
+
+
+def _text_string(text: str) -> bytes:
+    """A PDF text string (document metadata) in UTF-16BE with a byte-order mark, as hex."""
+    return b"<FEFF" + text.encode("utf-16-be").hex().upper().encode() + b">"
 
 
 class _Painter:
@@ -130,9 +135,9 @@ class _Painter:
     def text(self, item: Text, dx: float, dy: float) -> None:
         if item.anchor != "start" and item.font != "mono":
             raise ValueError(
-                f"Text {item.text!r} is anchored at its {item.anchor} in the {item.font} role; the PDF "
-                "renderer "
-                "only knows the widths of the mono font. Anchor it at the start or use font='mono'."
+                f"Text {item.text!r} is anchored at its {item.anchor} in the {item.font} role; "
+                "the PDF renderer only knows the widths of the mono font. "
+                "Anchor it at the start or use font='mono'."
             )
         shift = {"start": 0.0, "middle": 0.5, "end": 1.0}[item.anchor] * mono_width(
             item.text, item.size, item.tracking
@@ -191,7 +196,9 @@ def render_pdf(sheets: Sequence[Sheet], *, title: str) -> bytes:
 
     catalog = add(b"")  # filled in once the pages exist
     pages = add(b"")
-    info = add(b"<< /Title " + _string(title) + b" /Producer (Benchtop Lab) /Creator (benchtop real mat) >>")
+    info = add(
+        b"<< /Title " + _text_string(title) + b" /Producer (Benchtop Lab) /Creator (benchtop real mat) >>"
+    )
     fonts = {
         key: add(
             f"<< /Type /Font /Subtype /Type1 /BaseFont /{_FONT_NAMES[key]} "

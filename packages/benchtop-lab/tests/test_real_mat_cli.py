@@ -26,7 +26,7 @@ def test_default_writes_every_paper(tmp_path: Path) -> None:
     assert len([n for n in names if n.endswith(".pdf")]) == 4
     assert len([n for n in names if n.endswith(".svg")]) == 6
     assert "mat.json" in names
-    for label in ("A3", "US Tabloid", "A4 (2 sheets)", "US Letter (2 sheets)"):
+    for label in ("A3 ", "US Tabloid ", "A4 ", "US Letter "):
         assert label in output
     assert "print the PDF at 100 %" in output
     assert "\x1b[" not in output  # NO_COLOR
