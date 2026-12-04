@@ -293,8 +293,20 @@ Template for each entry (newest first):
   - Docs: `docs/reference/calib-check.md` (nav: Reference → Calibration check; output from a real rehearsal),
     File formats entry, API reference for `benchtop_real.calib` and the compat hardware members. ADR-044. No new
     dependencies (reading a real arm needs `lerobot[feetech]`, which the error message names).
-- Tests: GATE_RESULTS
-- Review: REVIEW_RESULTS
+- Tests: default 5157/5157 passed (coverage 96.86%; the new `_hardware.py`, `benchtop_real.calib` and
+  `benchtop_lab.real` modules at 98–100%), slow 14/14 in the touched packages (incl. the folded-start sim
+  grid); ruff, mypy (443 files), import-linter (4 contracts), `mkdocs build --strict` clean, on 6130fb8 (the
+  final code; only this entry changed after). Real-device tests
+  (`hardware` marker) skip without `BENCHTOP_*_PORT/ID` and never run in CI.
+- Review: first pass CHANGES REQUIRED (3 Must fix: a park after an interrupt could jump up to a whole pose
+  apart; LeRobot's `configure()` drops a stiff follower and `close()` dropped one too; the report loaded
+  edited numbers, duplicate joints and missing keys). Fixed with regression tests, plus the Should-fix items
+  (support prompt and release always run, I/O errors exit 2, port closed if construction fails, speed/fps ≤ 1°,
+  folded-start rule tested in sim, explicit `use_degrees`). Focused re-review of the fixes: APPROVE; its four
+  Should-fix items (hold inside the guarded block, first error kept, neutral Ctrl-C text, wider sim grids) are
+  done. Deferred: a contract test on LeRobot's real bus with a recording `rustypot` stand-in (needs `rustypot` in
+  the dev group). `draccus` is imported in compat for LeRobot's calibration-file errors; it comes with LeRobot
+  (MIT), no new top-level dependency.
 - Next: S37 · CPU training recipes (M6) is in lane 2; in M9, S59 · Real evaluation protocol builds on this.
 - Blockers: none. D5 (a real SO-101) is still needed to run the `hardware`-marked tests and the active mode on
   a real arm.
