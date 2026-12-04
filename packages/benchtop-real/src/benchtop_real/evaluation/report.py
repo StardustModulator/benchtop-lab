@@ -50,6 +50,7 @@ BarStatus = Literal["met", "not_met", "provisional"]
 
 CHECK_IDS: Final[dict[str, str]] = {
     "real_trials": "Real trials run",
+    "real_complete": "1 when every planned trial has been run, else 0",
     "real_successes": "Real trials that succeeded",
     "real_success_rate": "Real success rate (point estimate, 0–1)",
     "real_success_lb95": "Lower bound of the 95% Wilson interval of the real success rate (0–1)",
@@ -93,7 +94,7 @@ def pass_bar(log: RealEvalLog) -> tuple[BarStatus, str] | None:
     """Where the run stands against P8's Pass bar, and a short line saying so; `None` before any trial.
 
     The bar is `met` or `not_met` only for a complete run of at least `PASS_TRIALS` trials; before that it
-    is `provisional`, however high the lower bound so far (3 successes in 3 trials have a lower bound of 44%).
+    is `provisional`, however high the lower bound so far (3 successes in 3 trials have a lower bound of 43%).
     """
     summary = log.summary
     if summary.n == 0 or summary.lb95 is None:
@@ -115,8 +116,9 @@ def pass_bar(log: RealEvalLog) -> tuple[BarStatus, str] | None:
 def check_values(log: RealEvalLog, folder: Path) -> dict[str, float]:
     """The numbers a rubric's `check` criteria read from `checks.json` (see `CHECK_IDS`).
 
-    A rubric should require `real_trials >= 20` beside the lower bound: an unfinished or short run has a
-    lower bound too. The rate and its lower bound are left out before the first trial.
+    A rubric should require `real_trials >= 20` and `real_complete >= 1` beside the lower bound: an
+    unfinished or short run has a lower bound too. The rate and its lower bound are left out before the
+    first trial.
 
     Args:
         log: The evaluation log.
@@ -125,6 +127,7 @@ def check_values(log: RealEvalLog, folder: Path) -> dict[str, float]:
     summary = log.summary
     values: dict[str, float] = {
         "real_trials": float(summary.n),
+        "real_complete": 1.0 if log.complete else 0.0,
         "real_successes": float(summary.successes),
     }
     if summary.rate is not None and summary.lb95 is not None:

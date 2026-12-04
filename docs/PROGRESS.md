@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
 | Next session | **S38 · Calibrate P1–P3 and P7 thresholds** (M6), as the runner's dependency graph allows |
-| Sessions done | 39 / 70 (S01–S37, S55, S58; + 0 contingency used of ~7) |
-| Percent complete | 55.7% |
-| Estimated sessions remaining | 31 |
-| Estimated build time remaining | ~7 five-hour usage windows (31 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Sessions done | 40 / 70 (S01–S37, S55, S58, S59; + 0 contingency used of ~7) |
+| Percent complete | 57.1% |
+| Estimated sessions remaining | 30 |
+| Estimated build time remaining | ~6 five-hour usage windows (30 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.3 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -29,7 +29,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M6 Reference baselines | S36–S40 | 2/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
-| M9 Hardware path | S58–S62 | 1/5 | in progress (S58 done early) |
+| M9 Hardware path | S58–S62 | 2/5 | in progress (S58–S59 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
 ## Blockers and decisions waiting on Shiva
@@ -265,6 +265,63 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S59 · Real evaluation protocol — DONE
+- Date (IST): 2026-12-04 15:36–<end> (lane 3; in parallel with S38 in lane 1; ahead of M6–M8 as the runner's
+  dependency graph allows).
+- Branch / PR: `session/S59-real-eval-protocol` → PR, rebase-merged by `land-pr.sh` once CI is green.
+- Done (every Task and the Tests line met; M9 2/5):
+  - **`RealEvalLog` v1** (`benchtop_real.evaluation.models`, `real-eval.json`, schema published): robot (id,
+    calibration SHA-256, calib-check verdict), protocol (mat `benchtop-grid-3x3-v1`, zones `A1`–`C3`, planned
+    trials, seed, the full zone `schedule`, reset `benchtop-reset-v1`, time limit, task, policy), trials (zone,
+    outcome, failure category, note, video, time) and a summary (n, successes, rate, Wilson `lb95`/`ub95` from
+    `benchtop_core.stats`, zone map, failure counts). Loading recomputes the summary, checks the plan is
+    balanced, every trial is in its planned zone and the times run forward, so an edited log does not load.
+    Saved atomically after every trial.
+  - **Protocol** (`protocol.py`): zones row `A` (near the robot) to `C`, column `1` (robot's left) to `3`; the
+    plan gives every zone `n // 9` trials and `n % 9` distinct zones one more (20 → 2 per zone + 2), shuffled
+    from the seed; fixed five-step reset; failure categories = the simulator's ten taxonomy ids and titles (a
+    contract test keeps them equal) + `safety_stop` and `other` (needs a note).
+  - **`benchtop real eval`** (`benchtop_lab.real.evaluate` + `eval_terminal`): never moves or reads the arm.
+    Plans the trials, says where to place the object, asks outcome → category → note → video (suggested path
+    `videos/trial-NN.mp4`; typed paths relative to `--out`, `~` expanded, a warning for paths outside it and
+    at once for a missing file), re-asks unreadable answers; `q` at any prompt, end of input or Ctrl-C stop
+    after the last saved trial; `--resume` continues (refuses a different protocol or arm; on a complete log
+    rewrites the reports); an existing log is never overwritten. Robot from `--calib-check` (S58's report; a
+    rehearsal report is refused) or `--robot-id` (+ `--calibration-dir`). Exit 0 complete, 2 stopped or could
+    not start. Summary: headline with the interval, the P8 Pass bar (met / not met, or *provisional* until a
+    complete run of ≥ 20 trials), a 3 × 3 zone table (robot at the bottom), failure counts, missing videos.
+  - **Zone heatmap** (`heatmap.py`, `zone-heatmap.svg`): self-contained SVG with the ADR-025 tokens and a dark
+    variant, robot base at the bottom, one card per zone (id, rate, count), cividis fills (light 0% → dark
+    100%), per-fill ink ≥ 3.8:1, untested zones hatched; `<title>`/`<desc>` list every zone.
+  - **Report** (`real-eval.md`): headline, P8 Pass bar in words, spec table, zones (heatmap + table), failures,
+    every trial with note and video (missing files flagged), notes (incomplete run, missing videos,
+    unrecorded/failed calibration), protocol.
+  - **Report-card integration**: `--checks PATH` merges `real_trials`, `real_successes`, `real_success_rate`,
+    `real_success_lb95`, `real_zones_tested`, `real_zones_succeeded`, `real_videos` into a project's
+    `checks.json` (incl. `real_complete`; re-read at write time, other checks kept, earlier `real_*` values dropped; a broken file
+    fails before any trial). `real_videos` counts video files that exist. A cross-package test grades them with
+    a P8-style rubric (`real_trials >= 20`, `real_complete >= 1` and `real_success_lb95 >= 0.40` for Pass:
+    12/20, 3/3 and 20 of 27 planned fail, 13/20 passes; nine zones + heatmap artifact for Merit).
+  - Docs: `docs/reference/real-eval.md` (nav: Reference → Real evaluation; output from a real scripted run,
+    Figure 1 = the snapshot), File formats entry, API reference, reference index rows (also the missing
+    Calibration check row), ARCHITECTURE §5.4 updated, ADR-046. `numpy>=2.0` declared in `benchtop-real` (already
+    in the lock via `benchtop-core`; BSD-3-Clause).
+- Tests: <TESTS>
+- Review: <REVIEW>
+- Next: S38 · Calibrate P1–P3 and P7 thresholds (M6, resuming in lane 1); in M9, S60 · Grid mat and hardware
+  guides builds on this.
+- Blockers: none. D5 (a real SO-101) is needed to run a real evaluation; the logger itself needs no hardware.
+- Notes for next session: (1) S60's printed mat must label zones `A1`–`C3` exactly as ADR-046 (row `A` nearest
+  the robot, column `1` on the robot's left, base at the bottom edge) and use mat id `benchtop-grid-3x3-v1`
+  (`benchtop_real.evaluation.MAT_ID`, `ZONES`); put a cross at each zone centre (the reset says "centred on the
+  zone's cross"). (2) S61's P8 rubric: Pass `{check: real_trials, op: ">=", value: 20}`, `{check: real_complete, op: ">=",
+  value: 1}` **and**
+  `{check: real_success_lb95, op: ">=", value: 0.40}` (a short run has a lower bound too: 3/3 → 43%); Merit
+  `{check: real_zones_tested, op: ">=", value: 9}` + an `image` artifact for `zone-heatmap.svg`
+  (`CHECK_IDS` lists every id with a description for the rubric's `checks`). (3) The heatmap SVG is 560 px wide;
+  on a 375 px phone its labels shrink to ~8 px (the zone table beside it carries the same numbers).
+- Usage: stopped early due to usage limit? no
 
 ### S58 · `benchtop-real` foundations and calib-check — DONE
 - Landing: the 14:30 wall-clock cap came while CI ran on PR #47; the next run (14:50, lane 1) found CI green on

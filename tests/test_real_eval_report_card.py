@@ -45,6 +45,7 @@ def _p8_rubric() -> Rubric:
         "grades": {
             "pass": [
                 {"check": "real_trials", "op": ">=", "value": 20},
+                {"check": "real_complete", "op": ">=", "value": 1},
                 {"check": "real_success_lb95", "op": ">=", "value": 0.40},
             ],
             "merit": [
@@ -73,8 +74,8 @@ def test_a_p8_rubric_grades_a_real_evaluation(tmp_path: Path) -> None:
     _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
     grade = evaluate_grade(rubric, [], read_submission(tmp_path, rubric))
     assert grade.level == "merit"
-    assert [criterion.met for criterion in grade.criteria] == [True, True, True, True]
-    assert grade.criteria[1].observed == log.summary.lb95
+    assert [criterion.met for criterion in grade.criteria] == [True, True, True, True, True]
+    assert grade.criteria[2].observed == log.summary.lb95
 
 
 def test_twelve_of_twenty_is_not_a_pass(tmp_path: Path) -> None:
@@ -95,9 +96,19 @@ def test_a_short_run_does_not_pass_on_a_lucky_lower_bound(tmp_path: Path) -> Non
     rubric = _p8_rubric()
     _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
     grade = evaluate_grade(rubric, [], read_submission(tmp_path, rubric))
-    assert grade.level == "fail", "3 of 3 has a lower bound of 44%, but P8 asks for 20 trials"
+    assert grade.level == "fail", "3 of 3 has a lower bound of 43%, but P8 asks for 20 trials"
     assert grade.criteria[0].met is False
-    assert grade.criteria[3].met is False, "three trials cannot cover nine zones"
+    assert grade.criteria[4].met is False, "three trials cannot cover nine zones"
+
+
+def test_an_unfinished_run_of_twenty_is_not_a_pass(tmp_path: Path) -> None:
+    log = example_log([entry("success")] * 20 + [None], trials=27)
+    assert not log.complete
+    rubric = _p8_rubric()
+    _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
+    grade = evaluate_grade(rubric, [], read_submission(tmp_path, rubric))
+    assert grade.level == "fail", "the report calls it provisional; the grade must agree"
+    assert [criterion.met for criterion in grade.criteria[:3]] == [True, False, True]
 
 
 def test_the_cli_writes_checks_the_grader_reads(tmp_path: Path) -> None:

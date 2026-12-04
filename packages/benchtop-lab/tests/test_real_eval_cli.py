@@ -200,7 +200,7 @@ def test_calib_check_report_names_the_arm(tmp_path: Path) -> None:
     assert "--calibration-dir is used only with --robot-id" in output
     code, output = _run(["--resume", "--calib-check", str(report), "--out", str(tmp_path / "eval")], "q\n")
     assert code == 2
-    assert "does not match" not in output, "the same arm resumes"
+    assert "is not the one in the log being resumed" not in " ".join(output.split()), "the same arm resumes"
     assert "Resuming" in output or "Trial 1 of 20" in output
 
 
@@ -309,6 +309,14 @@ def test_checks_are_reread_before_writing(tmp_path: Path, monkeypatch: pytest.Mo
         (
             ["--task", "t", "--policy", "p", "--robot-id", "x", "--video-pattern", "{n}.mp4"],
             "--video-pattern",
+        ),
+        (
+            ["--task", "t", "--policy", "p", "--robot-id", "x", "--video-pattern", "v" * 600 + "{index}"],
+            "--video-pattern gives paths longer than 500 characters",
+        ),
+        (
+            ["--task", "t", "--policy", "p", "--robot-id", " ", "--calib-check", "missing.json"],
+            "Cannot use missing.json",
         ),
     ],
 )

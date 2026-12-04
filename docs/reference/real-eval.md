@@ -146,8 +146,8 @@ benchtop real eval --resume
 ```
 
 A resumed run keeps its plan, task, policy, time limit and arm; passing a different `--trials`, `--seed`,
-`--task`, `--policy`, `--time-limit` or another arm or calibration is refused. `--resume` on a finished log only rewrites the reports.
-An existing log is never overwritten: a new evaluation needs another `--out`. The exit status is 0 when
+`--task`, `--policy`, `--time-limit` or another arm or calibration is refused. `--resume` on a finished log
+only rewrites the reports. An existing log is never overwritten: a new evaluation needs another `--out`. The exit status is 0 when
 every planned trial is logged and 2 when the run stopped early or could not start.
 
 ## The zone heatmap
@@ -182,6 +182,7 @@ rubric's `check` criteria compare them, and an `image` artifact can require the 
 | Check id | Value |
 | --- | --- |
 | `real_trials` | Trials run |
+| `real_complete` | 1 when every planned trial has been run, else 0 |
 | `real_successes` | Trials that succeeded |
 | `real_success_rate` | Success rate (0–1), left out before the first trial |
 | `real_success_lb95` | Lower bound of the 95% Wilson interval (0–1), left out before the first trial |
@@ -191,8 +192,9 @@ rubric's `check` criteria compare them, and an `image` artifact can require the 
 
 Each run replaces every `real_*` number from an earlier run, so a shorter run cannot leave an old lower
 bound behind. A short or unfinished run has a lower bound too (three successes in three trials: 43%), so a
-rubric must also ask for the trials. For P8 this reads, for example, `{check: real_trials, op: ">=", value:
-20}` and `{check: real_success_lb95, op: ">=", value: 0.40}` for Pass, and `{check: real_zones_tested, op:
+rubric must also ask for the trials and a finished run. For P8 this reads, for example, `{check: real_trials,
+op: ">=", value: 20}`, `{check: real_complete, op: ">=", value: 1}` and `{check: real_success_lb95, op: ">=",
+value: 0.40}` for Pass, and `{check: real_zones_tested, op:
 ">=", value: 9}` with the heatmap artifact for the success map of Merit (PLAN §5.3; P8's own rubric arrives
 with its lesson). The terminal and `real-eval.md` call the P8 Pass bar *provisional* until a complete run
 of at least 20 trials. The grader reads `checks.json` from the project

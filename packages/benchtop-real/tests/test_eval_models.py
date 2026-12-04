@@ -78,6 +78,22 @@ def _set(path: str, value: object) -> Any:
     return edit
 
 
+def _unbalance_schedule(data: dict[str, Any]) -> None:
+    """Move one trial to another zone, keeping trials and summary consistent: only the balance is wrong."""
+    log = RealEvalLog.model_validate(data)
+    counts = log.summary.zone_map
+    source = next(zone for zone, cell in counts.items() if cell.trials == 3)
+    target = next(zone for zone, cell in counts.items() if cell.trials == 3 and zone != source)
+    index = log.protocol.schedule.index(source)
+    schedule = list(log.protocol.schedule)
+    schedule[index] = target
+    trials = [trial.model_dump() for trial in log.trials]
+    trials[index]["zone"] = target
+    data["protocol"]["schedule"] = schedule
+    data["trials"] = trials
+    data["summary"] = json.loads(summarise([Trial.model_validate(t) for t in trials]).model_dump_json())
+
+
 def _flip_first_success(data: dict[str, Any]) -> None:
     trial = next(item for item in data["trials"] if item["outcome"] == "success")
     trial.update(outcome="failure", failure_category="jitter")
@@ -94,6 +110,9 @@ def _flip_first_success(data: dict[str, Any]) -> None:
         (_set("trials.0.zone", "A1"), "plan put it in"),
         (_set("trials.1.index", 7), "numbered"),
         (_flip_first_success, "summary.successes"),
+        (_unbalance_schedule, "not a balanced plan"),
+        (_set("trials.3.recorded", "2000-01-01T00:00:00+00:00"), "run backwards"),
+        (_set("updated", "2030-01-01T00:00:00+00:00"), "time of the last trial"),
         (_set("protocol.schedule.0", "D4"), "zones the mat does not have"),
         (_set("protocol.trials", 21), "schedule lists"),
         (_set("protocol.zones", ["A1"]), "zones must be"),
