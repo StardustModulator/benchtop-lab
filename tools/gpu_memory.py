@@ -33,8 +33,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
 
-from benchtop_lab.notebooks import get_recipe, merge_flags
-from benchtop_lab.notebooks.recipes import rename_map_json
+from benchtop_lab.notebooks import get_recipe
+from benchtop_lab.notebooks.recipes import offline_policy, rename_map_json
 
 REPO: Final = Path(__file__).resolve().parent.parent
 EVIDENCE: Final = REPO / "baselines" / "gpu" / "memory.json"
@@ -101,14 +101,27 @@ def parse_params(log: str) -> tuple[int, int] | None:
     return (int(found.group(1)), int(found.group(2))) if found else None
 
 
+def measured_flags(name: str) -> list[str]:
+    """The flags a measurement trains with: the recipe's own, with only its downloads swapped out."""
+    recipe = get_recipe(name)
+    policy = offline_policy(recipe)
+    renames = [f"--rename_map={value}"] if (value := rename_map_json(recipe, policy)) else []
+    return [*policy, *renames]
+
+
+def image_size(dataset: Path) -> list[int]:
+    """`[height, width]` of the dataset's `front` camera."""
+    info = json.loads((dataset / "meta" / "info.json").read_text(encoding="utf-8"))
+    height, width, _ = info["features"]["observation.images.front"]["shape"]
+    return [int(height), int(width)]
+
+
 def _train_once(name: str, dataset: Path, repo_id: str, batch: int) -> tuple[float, str]:
     """Two fp32 CPU training steps of recipe `name` at `batch`; returns (peak RSS in GiB, log)."""
-    recipe = get_recipe(name)
-    policy = merge_flags(recipe.policy, recipe.dry_run_policy)
-    renames = [f"--rename_map={value}"] if (value := rename_map_json(recipe, policy)) else []
+    policy = measured_flags(name)
     with tempfile.TemporaryDirectory() as scratch:
         argv = [
-            sys.executable, "-m", "lerobot.scripts.lerobot_train", *policy, *renames,
+            sys.executable, "-m", "lerobot.scripts.lerobot_train", *policy,
             "--policy.device=cpu", "--policy." + "push" + "_to_hub=false",
             f"--dataset.repo_id={repo_id}", f"--dataset.root={dataset}",
             "--steps=2", f"--batch_size={batch}", "--num_workers=0", "--log_freq=1", "--save_freq=1000",
@@ -148,6 +161,8 @@ def measure(name: str, dataset: Path, repo_id: str, batches: list[int]) -> dict[
     return {
         "recipe": name,
         "batch_size": recipe.batch_size,
+        "image_size": image_size(dataset),
+        "flags": measured_flags(name),
         "learnable_params": params[0],
         "total_params": params[1],
         "measured": [{"batch": b, "peak_rss_gib": round(g, 3)} for b, g in points],
@@ -161,8 +176,13 @@ def check(document: dict[str, Any]) -> list[str]:
     problems = []
     for entry in document["recipes"]:
         name = entry["recipe"]
-        if entry["batch_size"] != get_recipe(name).batch_size:
+        recipe = get_recipe(name)
+        if entry["batch_size"] != recipe.batch_size:
             problems.append(f"{name}: measured for batch {entry['batch_size']}, the recipe uses another")
+        if entry.get("image_size") != [recipe.demo.height, recipe.demo.width]:
+            problems.append(f"{name}: measured at another image size than the recipe records")
+        if entry.get("flags") != measured_flags(name):
+            problems.append(f"{name}: measured with other policy flags than the recipe's (measure it again)")
         fit = fit_line([(row["batch"], row["peak_rss_gib"]) for row in entry["measured"]])
         again = estimate(fit, entry["batch_size"], entry["total_params"])
         if abs(again["t4_estimate_gib"] - entry["t4_estimate_gib"]) > 0.02:  # noqa: PLR2004

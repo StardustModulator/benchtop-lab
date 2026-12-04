@@ -31,6 +31,7 @@ __all__ = [
     "display_command",
     "get_recipe",
     "merge_flags",
+    "offline_policy",
     "plan_run",
     "practice_rubric",
     "precision_flags",
@@ -106,8 +107,9 @@ class GpuRecipe:
         title: A short human name.
         demo: The demonstrations.
         policy: `lerobot-train` flags that choose and size the policy (`--policy.*`, `--dataset.*`).
-        dry_run_policy: Flags that replace same-named `policy` flags in the dry run, so that it needs no
-            downloads (no pretrained weights) and fits the dry run's small images.
+        dry_run_policy: Flags that replace same-named `policy` flags so that a run needs no downloads (no
+            pretrained weights) but keeps the recipe's shapes: the dry run and the memory check use them.
+        small_image_policy: Further replacements for the dry run's 64-pixel images (a smaller crop).
         steps: Optimisation steps.
         batch_size: Samples per step, sized for a 16 GB T4 (`baselines/gpu/memory.json`).
         pass_bar: The practice rubric's Pass bar: the Wilson lower bound on `val` (PLAN §5, provisional).
@@ -130,6 +132,7 @@ class GpuRecipe:
     pass_bar: float
     budget_hours: float
     dry_run_policy: tuple[str, ...] = ()
+    small_image_policy: tuple[str, ...] = ()
     extras: tuple[str, ...] = ()
     rename_map: tuple[tuple[str, str], ...] = ()
     num_workers: int = 4
@@ -171,16 +174,17 @@ RECIPES: Final[dict[str, GpuRecipe]] = {
             "--policy.noise_scheduler_type=DDIM",
             "--policy.num_inference_steps=10",
         ),
-        dry_run_policy=("--policy.crop_shape=[56,56]",),
+        dry_run_policy=("--policy.pretrained_backbone_weights=null",),
+        small_image_policy=("--policy.crop_shape=[56,56]",),
         steps=50_000,
         batch_size=64,
         pass_bar=0.60,
         budget_hours=4.0,
         rationale=(
-            "LeRobot's Diffusion Policy (ResNet-18 trained from scratch, U-Net over 16-step horizons) on "
-            "both "
-            "routes around the obstacle; 112-pixel random crops of 128-pixel images; DDIM with 10 denoising "
-            "steps so a graded episode takes seconds, not minutes (P5's inference-speed trade-off)."
+            "LeRobot's Diffusion Policy (ResNet-18 from ImageNet weights, its default; U-Net over 16-step "
+            "horizons) on both routes around the obstacle; 112-pixel random crops of 128-pixel images; DDIM "
+            "with 10 denoising steps so a graded episode takes seconds, not minutes (P5's inference-speed "
+            "trade-off)."
         ),
     ),
     "p6_smolvla": GpuRecipe(
@@ -246,6 +250,11 @@ def merge_flags(base: tuple[str, ...], overrides: tuple[str, ...]) -> tuple[str,
     merged = [replacements.pop(key(flag), flag) for flag in base]
     merged.extend(replacements.values())
     return tuple(flag for flag in merged if flag.partition("=")[2] != "")
+
+
+def offline_policy(recipe: GpuRecipe) -> tuple[str, ...]:
+    """`recipe`'s policy flags with its downloads swapped out and every shape kept (the memory check's)."""
+    return merge_flags(recipe.policy, recipe.dry_run_policy)
 
 
 def rename_map_json(recipe: GpuRecipe, policy: tuple[str, ...]) -> str:
@@ -371,7 +380,7 @@ def plan_run(
         "--operation.type=remove_feature",
         f"--operation.feature_names=['{ENV_STATE}']",
     )  # fmt: skip
-    policy = merge_flags(recipe.policy, recipe.dry_run_policy) if dry_run else recipe.policy
+    policy = merge_flags(offline_policy(recipe), recipe.small_image_policy) if dry_run else recipe.policy
     renames = rename_map_json(recipe, policy)
     train = (
         "-m", "lerobot.scripts.lerobot_train",

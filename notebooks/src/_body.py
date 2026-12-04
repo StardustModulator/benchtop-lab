@@ -19,6 +19,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 os.environ.setdefault("MUJOCO_GL", "egl")
@@ -32,14 +33,15 @@ PACKAGES = (
 )
 EXTRA_MODULES = {"smolvla": "transformers"}
 
-hosted = bool(os.environ.get("KAGGLE_KERNEL_RUN_TYPE") or os.environ.get("COLAB_RELEASE_TAG"))
+# The same rule as benchtop_lab.notebooks.detect_platform, which is not importable until the install below.
+hosted = any(os.environ.get(name) for name in ("KAGGLE_KERNEL_RUN_TYPE", "COLAB_RELEASE_TAG", "COLAB_GPU"))
 if importlib.util.find_spec("benchtop_lab") is None:
     if not hosted:
         raise RuntimeError(
             "Benchtop Lab is not installed in this Python. On your own machine, from the repository: "
             "uv sync --all-packages --all-groups, then uv run python tools/notebooks.py run " + RECIPE
         )
-    source = Path("benchtop-lab")
+    source = Path(tempfile.gettempdir()) / "benchtop-lab"  # not in /kaggle/working: keep it out of the output
     if not source.exists():
         git = shutil.which("git") or "/usr/bin/git"
         subprocess.run([git, "clone", "--depth", "1", "--branch", REF, REPO, str(source)], check=True)
@@ -141,7 +143,8 @@ for name, command in plan.steps:
 #
 # The scripted expert performs the task with a small random disturbance on every joint (1°, the
 # noise-injected demonstrations of ADR-048), so the data also shows how to recover from small mistakes. Only
-# successful episodes are kept. On a T4 session expect roughly 10 seconds per episode.
+# successful episodes are kept. Recording 200 episodes with cameras takes a while; the step's time goes into
+# the run's record.
 
 # %%
 results.append(run_step("record", plan.record, log_dir=logs, display=display_command(plan.record)))
@@ -159,8 +162,8 @@ results.append(run_step("strip", plan.strip, log_dir=logs, display=display_comma
 # ## 6 · Train
 #
 # The stock `lerobot-train`, with no evaluation during training and nothing uploaded. While it runs, this
-# cell samples the GPU's memory every two seconds; the peak goes into the run's record, the measured answer
-# to "does this fit in 16 GB".
+# cell samples the GPU's memory every two seconds; the highest sample goes into the run's record, the measured
+# answer to "does this fit in 16 GB" (a sampled peak: a spike shorter than two seconds can be missed).
 
 # %%
 results.append(run_step("train", plan.train, log_dir=logs, display=display_command(plan.train)))

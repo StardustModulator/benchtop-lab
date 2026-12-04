@@ -17,7 +17,7 @@
 # | Open | [in Colab](https://colab.research.google.com/github/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) · [in Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) |
 # | GPU | one NVIDIA T4, 16 GB (Kaggle "GPU T4 x2" uses one of the two) |
 # | Budget | 4 hours for the whole notebook (PLAN §5); measured times are *provisional* until S40 |
-# | Batch | 32 samples of two 128 × 128 images (`baselines/gpu/memory.json` checks it fits in 16 GB) |
+# | Batch | 32 samples of two 128 × 128 images (estimated to fit in 16 GB: `baselines/gpu/memory.json`, provisional) |
 # | Needs | Kaggle: a phone-verified account with Internet switched on. Colab: a T4 runtime |
 #
 # **Before you start.** Kaggle: *Settings → Accelerator → GPU T4 x2* and *Settings → Internet → on*. Colab:

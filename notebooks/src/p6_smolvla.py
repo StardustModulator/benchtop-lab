@@ -20,7 +20,7 @@
 # | Budget | 6 hours for the whole notebook (PLAN §5); measured times are *provisional* until S40 |
 # | Precision | fp32 weights with fp16 mixed precision: the T4 has no bfloat16, the dtype SmolVLA's language model loads in by default |
 # | Trains | the action expert only (LeRobot's default); the vision encoder and language model stay frozen |
-# | Batch | 32 (`baselines/gpu/memory.json` checks it fits in 16 GB) |
+# | Batch | 32 (estimated to fit in 16 GB with little headroom: `baselines/gpu/memory.json`, provisional) |
 # | Needs | Kaggle: a phone-verified account with Internet switched on (the weights download from the Hugging Face Hub). Colab: a T4 runtime |
 #
 # **Licences.** SmolVLA's weights are Apache-2.0. The notebook installs LeRobot's `smolvla` extra, which

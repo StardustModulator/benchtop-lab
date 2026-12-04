@@ -18,7 +18,7 @@
 # | Open | [in Colab](https://colab.research.google.com/github/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) · [in Kaggle](https://kaggle.com/kernels/welcome?src=https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) |
 # | GPU | one NVIDIA T4, 16 GB (Kaggle "GPU T4 x2" uses one of the two) |
 # | Budget | 4 hours for the whole notebook (PLAN §5); measured times are *provisional* until S40 |
-# | Batch | 64 samples of two 128 × 128 images cropped to 112 × 112 (`baselines/gpu/memory.json`) |
+# | Batch | 64 samples of two 128 × 128 images cropped to 112 × 112 (estimated to fit in 16 GB: `baselines/gpu/memory.json`, provisional) |
 # | Denoising | DDIM with 10 steps when acting, so a graded episode takes seconds rather than minutes |
 # | Needs | Kaggle: a phone-verified account with Internet switched on. Colab: a T4 runtime |
 #

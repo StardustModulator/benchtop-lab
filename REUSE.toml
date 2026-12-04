@@ -33,6 +33,21 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
+# The GPU recipes' memory evidence (tools/gpu_memory.py): measurements, content.
+[[annotations]]
+path = "baselines/gpu/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# The GPU notebooks are generated from Apache-2.0 sources (notebooks/src, tools/notebooks.py): code, like them.
+# Later annotations win, so this overrides the content rule for **/*.ipynb above.
+[[annotations]]
+path = "notebooks/*.ipynb"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "Apache-2.0"
+
 # Threshold calibration evidence, measurement rubrics and golden outcomes (S38, ADR-047): content.
 [[annotations]]
 path = "baselines/calibration/**"

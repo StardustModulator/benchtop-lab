@@ -1937,7 +1937,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `benchtop grade`), with `--policy.empty_cameras=1`; LeRobot refuses a rename for a freshly built policy,
     so the dry run keeps the dataset's names.
   - **Does it fit in 16 GB** (`tools/gpu_memory.py`, `baselines/gpu/memory.json`): peak resident memory of the
-    real `lerobot-train` for two fp32 CPU steps at three batch sizes, a least-squares line extrapolated to the
+    real `lerobot-train` (the recipe's flags with only its downloads swapped out, 128-pixel images) for two
+    fp32 CPU steps at three batch sizes, a least-squares line extrapolated to the
     recipe's batch, plus 2 bytes per parameter for autocast's fp16 weight copies and 1 GiB for the CUDA context
     and workspaces; it must stay under the T4's usable 15.0 GiB. The notebooks also sample `nvidia-smi` during
     every step and record the peak in `notebook-run.json` (format v1), the measured answer S40 records.
@@ -1953,7 +1954,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: S40 runs the notebooks on a T4 (if D2 is approved) and turns `notebook-run.json` records into
   P4–P6 thresholds; until then the recipes' step counts, times and Pass bars are provisional. The project ids
   in the practice rubrics (`p4_seeing_is_believing`, `p5_when_averaging_fails`, `p6_language_in_the_loop`)
-  are proposals for M7/M8. Notebook links point at `main` on GitHub and work once the repository is public.
+  are proposals for M7/M8. Notebook links and the install cell's `REF` point at `main` on GitHub (they work
+  once the repository is public); pin `REF` to a release tag once releases exist.
   No new dependencies in the lock; the P6 notebook installs `lerobot[smolvla]` (adds `transformers`,
   Apache-2.0, and `num2words`, LGPL-2.1) into the notebook's own environment only, like D10's question for
   the lock.

@@ -17,6 +17,8 @@ on:
       - notebooks/**
       - packages/benchtop-lab/src/benchtop_lab/notebooks/**
       - tools/notebooks.py
+      - tests/test_gpu_notebooks.py
+      - packages/benchtop-core/src/benchtop_core/compat/_accelerator.py
 
 permissions:
   contents: read
