@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import re
 import zlib
+from pathlib import Path
 
 import pytest
 
 from benchtop_real.mat import PAPERS, Paper, paper, render_pdf, sheets
-from benchtop_real.mat.drawing import Box, Circle, Group, Item, Line, Rect, Sheet, Text, View
+from benchtop_real.mat.drawing import COLOURS, Box, Circle, Group, Item, Line, Rect, Sheet, Text, View
 from benchtop_real.mat.geometry import GRID_MM
 from benchtop_real.mat.pdf import PT_PER_MM
 
@@ -110,6 +111,27 @@ def test_text_is_escaped_rotated_and_anchored_with_mono_widths() -> None:
     assert b" 0 -1 1 0 141.732 141.732 Tm" in content
 
 
+def test_text_rotated_anticlockwise_and_centred_starts_below_its_anchor() -> None:
+    # rotate=-90 reads bottom to top: the baseline points up the page (PDF +y), the glyphs' up points left.
+    content = _one(Text(50, 50, "AB", 10, font="mono", rotate=-90))
+    assert b" 0 1 -1 0 141.732 141.732 Tm" in content
+    # Centred: the 12 mm word starts 6 mm below the anchor (page y 56 mm, 44 mm = 124.724 pt from the bottom).
+    content = _one(Text(50, 50, "AB", 10, font="mono", anchor="middle", rotate=-90))
+    assert b" 0 1 -1 0 141.732 124.724 Tm" in content
+    # Clockwise and centred: it starts 6 mm above the anchor.
+    content = _one(Text(50, 50, "AB", 10, font="mono", anchor="middle", rotate=90))
+    assert b" 0 -1 1 0 141.732 158.74 Tm" in content
+
+
+def test_bold_display_text_uses_times_bold_and_the_title_is_utf16() -> None:
+    sheet = Sheet(100, 100, (Text(0, 10, "Grid", 5, font="display", bold=True),), "t", "d")
+    pdf = render_pdf([sheet], title="Mat 3 × 3")
+    (content,) = _streams(pdf)
+    assert b"/F6 " in content
+    assert b"/BaseFont /Times-Bold " in pdf
+    assert b"/Title <FEFF" + "Mat 3 × 3".encode("utf-16-be").hex().upper().encode() + b">" in pdf
+
+
 def test_text_outside_winansi_is_refused_with_a_fix() -> None:
     with pytest.raises(ValueError, match="not in WinAnsi"):
         _one(Text(0, 10, "x − y", 3))
@@ -126,3 +148,19 @@ def test_groups_and_views_are_drawn_and_an_empty_document_is_refused() -> None:
     assert b" re W n" in content
     with pytest.raises(ValueError, match="at least one sheet"):
         render_pdf([], title="empty")
+
+
+def test_mat_colours_are_the_docs_light_tokens() -> None:
+    """The printed ink is the site's light theme (ADR-025): a change to the tokens must reach the mat."""
+    tokens = (
+        Path(__file__).resolve().parents[3] / "docs" / "assets" / "stylesheets" / "tokens.css"
+    ).read_text(encoding="utf-8")
+    light = tokens[: tokens.index("--color-text: #F2F1EC")]  # the light block comes first
+    for role, token in (
+        ("ink", "--color-text"),
+        ("muted", "--color-text-muted"),
+        ("subtle", "--color-text-subtle"),
+        ("rule", "--color-border-strong"),
+        ("accent", "--color-accent"),
+    ):
+        assert f"{token}: {COLOURS[role]};" in light, role

@@ -83,5 +83,6 @@ def mat(
     console.print(f"Geometry: {escape(written[0][1].spec.name)} (base-frame millimetres)")
     console.print(
         f"[accent]Next:[/accent] print the PDF at 100 % (actual size, no fit-to-page), check that the ruler "
-        f"measures {RULER_MM:g} mm, then lay it out as the guide says: docs/guides/grid-mat.md"
+        f"measures {RULER_MM:g} mm, then lay it out as the docs guide 'Print the grid mat' says "
+        "(docs/guides/grid-mat.md)."
     )

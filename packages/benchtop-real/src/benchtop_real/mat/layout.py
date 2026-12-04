@@ -30,7 +30,7 @@ class Paper:
 
     Attributes:
         key: CLI name (`a3`, `tabloid`, `a4`, `letter`).
-        label: Human name, e.g. `A4 (2 sheets)`.
+        label: Human name, e.g. `US Letter`.
         width: Sheet width as printed (landscape sheets are wider than tall), mm.
         height: Sheet height as printed, mm.
         tiles: 1 for one sheet, 2 for a two-sheet print.
@@ -47,9 +47,9 @@ class Paper:
 
 PAPERS: Final[tuple[Paper, ...]] = (
     Paper("a3", "A3", 297.0, 420.0, 1),
-    Paper("tabloid", "US Tabloid (11 × 17 in)", 279.4, 431.8, 1),
-    Paper("a4", "A4 (2 sheets)", 297.0, 210.0, 2),
-    Paper("letter", "US Letter (2 sheets)", 279.4, 215.9, 2),
+    Paper("tabloid", "US Tabloid", 279.4, 431.8, 1),
+    Paper("a4", "A4", 297.0, 210.0, 2),
+    Paper("letter", "US Letter", 279.4, 215.9, 2),
 )
 """Every supported paper; A3 is the reference print."""
 
@@ -87,14 +87,15 @@ def sheets(target: Paper) -> tuple[Sheet, ...]:
         ValueError: If the canvas does not fit the paper within its margins (a layout bug; tests check every
             paper).
     """
-    title = f"Benchtop Lab grid mat {MAT_ID} ({target.label})"
+    printed_on = target.label if target.tiles == 1 else f"{target.label}, {target.tiles} sheets"
+    title = f"Benchtop Lab grid mat {MAT_ID}, {printed_on}"
     description = (
         f"Printable grid mat {MAT_ID}: a 3 × 3 grid of {ZONE_MM:g} mm zones A1 to C3 (row A nearest the "
         "robot, "
         "column 1 on its left), a cross at each zone centre, the front edge of the arm's base at the bottom, "
         "ArUco markers 0 to 3 beyond the grid corners, calibration touch points T1 and T2 and a 100 mm ruler."
     )
-    items = canvas_items(target.label)
+    items = canvas_items(printed_on)
     meta = (("mat", MAT_ID), ("paper", target.key))
     dx = (target.width - CANVAS_WIDTH) / 2
     if target.tiles == 1:
@@ -112,10 +113,7 @@ def sheets(target: Paper) -> tuple[Sheet, ...]:
         extra: list[Item] = _registration(SEAM_Y)
         if number == 1:
             extra.append(Line(0, SEAM_Y, CANVAS_WIDTH, SEAM_Y, width=0.3, colour="ink", dash=(2.0, 1.5)))
-            note = (
-                "Sheet 1 of 2 · cut along the dashed line · lay on sheet 2, half + marks on the full ones · "
-                "tape"
-            )
+            note = "Sheet 1 of 2 · cut on the dashed line · lay on sheet 2, half + marks on full ones · tape"
         else:
             note = "Sheet 2 of 2 · sheet 1 goes on top, its cut edge across the + marks · tape the seam"
         view = View((*items, *extra), dx, dy, Box(0, start, CANVAS_WIDTH, height))
@@ -123,7 +121,7 @@ def sheets(target: Paper) -> tuple[Sheet, ...]:
             dx / 2 + 1,
             target.height / 2,
             note.upper(),
-            2.1,
+            2.5,
             "mono",
             anchor="middle",
             colour="muted",
