@@ -267,7 +267,7 @@ Template for each entry (newest first):
 -->
 
 ### S59 · Real evaluation protocol — DONE
-- Date (IST): 2026-12-04 15:36–<end> (lane 3; in parallel with S38 in lane 1; ahead of M6–M8 as the runner's
+- Date (IST): 2026-12-04 15:36–18:09 (lane 3; in parallel with S38 in lane 1; ahead of M6–M8 as the runner's
   dependency graph allows).
 - Branch / PR: `session/S59-real-eval-protocol` → PR, rebase-merged by `land-pr.sh` once CI is green.
 - Done (every Task and the Tests line met; M9 2/5):
@@ -307,8 +307,18 @@ Template for each entry (newest first):
     Figure 1 = the snapshot), File formats entry, API reference, reference index rows (also the missing
     Calibration check row), ARCHITECTURE §5.4 updated, ADR-046. `numpy>=2.0` declared in `benchtop-real` (already
     in the lock via `benchtop-core`; BSD-3-Clause).
-- Tests: <TESTS>
-- Review: <REVIEW>
+- Tests: default 5518/5518 passed (coverage 96.34%; the new `benchtop_real.evaluation` modules 99–100%,
+  `benchtop_lab.real.evaluate` 100%, `eval_terminal` 98%), slow 1/1 in the touched packages, the new tests also
+  pass with no OpenGL (414/414); ruff, ruff format, mypy (469 files), import-linter (4 contracts) and
+  `mkdocs build --strict` clean, on db15459. Heatmap snapshot test + docs copy; logger tests drive the real CLI
+  with scripted stdin (full run, stop/resume, EOF, Ctrl-C, re-asked answers, refusals).
+- Review: first pass CHANGES REQUIRED (4 Must fix: the P8 Pass bar said "met" on short or unfinished
+  runs; the stored schedule was not checked to be balanced; a rehearsal calib-check report was accepted as the
+  real arm; `real_videos` counted paths, not files) plus 5 Should fix (q at every prompt, stale/overwritten
+  `checks.json` values, video path handling, resume ignoring arm options, finding-based alt text) and nits; all
+  fixed with regression tests. Focused re-review of the fixes: all nine resolved; it asked for tests of the two
+  new validators (added), a `real_complete` check so an unfinished run cannot grade Pass (added, with a
+  20-of-27 test), a pattern-length guard (added) and nits (done).
 - Next: S38 · Calibrate P1–P3 and P7 thresholds (M6, resuming in lane 1); in M9, S60 · Grid mat and hardware
   guides builds on this.
 - Blockers: none. D5 (a real SO-101) is needed to run a real evaluation; the logger itself needs no hardware.
