@@ -282,7 +282,9 @@ Template for each entry (newest first):
 - Not met yet (S38's job, recorded in ADR-044): a practice grade on 30 `val` seeds gives **0/30 for both**
   (`baselines/training/sanity-check.json`): the MLP drifts at once (compounding error), ACT jitters and its loss
   was still falling at 20k steps.
-- Tests: default 4970/4970 passed (coverage 96.21%), then the review fixes re-run on `tests` and
+- Tests: after the rebase onto S55, the full gate again: default **5059/5059** passed (coverage 96.08%),
+  slow 33/33 for the changed code, ruff, mypy (432 files), import-linter (4 kept) and `mkdocs build --strict`
+  clean. The first run: default 4970/4970 passed (coverage 96.21%), then the review fixes re-run on `tests` and
   `packages/benchtop-core` (1162/1162); slow 33/33 in `packages/benchtop-core/tests/policies`,
   `tests/test_train_baselines.py` and `test_compat_policies.py` (plus `test_demo_lerobot_train.py` green in the
   first gate); ruff, mypy (416 files), import-linter (4 kept) and `mkdocs build --strict` clean. The whole slow
