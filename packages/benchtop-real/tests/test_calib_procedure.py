@@ -458,7 +458,52 @@ def test_active_check_refuses_a_stiff_follower_before_the_checklist(open_pair: P
 def test_active_check_moves_only_from_a_folded_start(open_pair: Pair, start: tuple[float, ...]) -> None:
     follower_bus = FakeSO101Bus(pose=start)
     follower, leader = open_pair(follower_bus, FakeSO101Bus(pose=start), motion=True)
+    person = ScriptedOperator()
     with pytest.raises(BenchtopError, match="does not start folded") as excinfo:
-        run_calib_check(follower, leader, ScriptedOperator(), sleep=no_sleep)
+        run_calib_check(follower, leader, person, sleep=no_sleep)
     assert "Fold the follower" in excinfo.value.fix
+    assert person.events == [], "refused before the checklist"
     assert follower_bus.writes == []
+
+
+class _FailingConfigureBus(FakeSO101Bus):
+    """`configure()` turns the torque back on, then Ctrl-C arrives (LeRobot's torque_disabled() finally)."""
+
+    def _configure(self) -> None:
+        super()._configure()
+        raise KeyboardInterrupt
+
+
+def test_ctrl_c_inside_hold_still_asks_for_support_then_releases(open_pair: Pair) -> None:
+    follower_bus = _FailingConfigureBus(pose=REST_POSE)
+    follower, leader = open_pair(follower_bus, FakeSO101Bus(pose=REST_POSE), motion=True)
+    person = ScriptedOperator()
+    with pytest.raises(KeyboardInterrupt):
+        run_calib_check(follower, leader, person, sleep=no_sleep)
+    assert person.events == ["checklist", "support"]
+    assert not any(follower_bus.torque.values())
+    assert _max_step(follower_bus) <= 1.0 + 1e-9, "held where it was, not driven"
+
+
+class _NoReleaseBus(_BlockedBus):
+    """The cable comes out once the torque is on: releasing fails."""
+
+    armed = False
+
+    def _configure(self) -> None:
+        super()._configure()
+        self.armed = True
+
+    def disable_torque(self, motors: str | list[str] | None = None, num_retry: int = 0) -> None:
+        if self.armed:
+            raise ConnectionError("cable pulled")
+        super().disable_torque(motors, num_retry)
+
+
+def test_trouble_while_parking_does_not_hide_the_first_error(open_pair: Pair) -> None:
+    follower_bus = _NoReleaseBus(pose=REST_POSE)
+    leader_bus = FakeSO101Bus(pose=REST_POSE)
+    follower, leader = open_pair(follower_bus, leader_bus, motion=True)
+    with pytest.raises(MotionStoppedError, match="elbow_flex") as excinfo:
+        run_calib_check(follower, leader, ScriptedOperator(), sleep=no_sleep)
+    assert any("cable pulled" in note for note in excinfo.value.__notes__)

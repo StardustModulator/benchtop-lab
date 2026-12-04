@@ -167,7 +167,7 @@ def calib_check(  # noqa: PLR0917  (a command's options)
     except KeyboardInterrupt:
         fail(
             "The calibration check was interrupted.",
-            cause="Ctrl-C. The follower was stopped, then released after you were asked to hold it."
+            cause="Ctrl-C. Any motion was stopped and the follower released."
             if allow_motion
             else "Ctrl-C. Nothing was written to either arm.",
             fix="Run the check again when the arms are ready.",

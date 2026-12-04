@@ -318,6 +318,11 @@ class SO101Arm:
         """The underlying bus (read it; write only through this class)."""
         return self._backend.bus
 
+    @property
+    def holding(self) -> bool:
+        """Whether this arm turned its torque on (`hold()`) and has not released it."""
+        return self._torque_on
+
     def read_positions(self) -> dict[str, float]:
         """Present joint positions, keyed `<motor>.pos` in `SO101_MOTORS` order (degrees; gripper 0–100)."""
         values = self.bus.sync_read("Present_Position", num_retry=READ_RETRIES)

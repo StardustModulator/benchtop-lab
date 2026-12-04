@@ -61,9 +61,11 @@ SAFETY_CHECKLIST: Final[tuple[str, ...]] = (
 MAX_STEP: Final = 1.0
 """Largest change of any joint between two commands in the active check (degrees or points): `speed / fps`."""
 FOLDED_LIFT_MAX: Final = -60.0
+"""Largest shoulder_lift (degrees) of a folded start. The active check moves the follower only from its folded
+rest: from every collision-free folded start in the simulated SO-101 the first pose is reached clear of the
+table."""
 FOLDED_ELBOW_MIN: Final = 60.0
-"""The active check starts only from a folded follower (shoulder_lift ≤ −60°, elbow_flex ≥ 60°): every
-collision-free folded start in the simulated SO-101 reaches the first pose with the arm clear of the table."""
+"""Smallest elbow_flex (degrees) of a folded start (see `FOLDED_LIFT_MAX`)."""
 
 
 class CheckStoppedError(BenchtopError):
@@ -212,6 +214,8 @@ def _preflight(follower: SO101Arm, leader: SO101Arm, mode: Mode) -> None:
             fix="Hold the follower, unplug its power for five seconds and plug it back in (its motors start "
             "with the torque off), then run the check again.",
         )
+    if mode == "active":
+        _check_folded(_bare(follower.read_positions()))
 
 
 class _Reader:
@@ -346,22 +350,28 @@ def _check_folded(start: Mapping[str, float]) -> None:
 
 def _active(reader: _Reader, settings: CheckSettings, sleep: Callable[[float], None]) -> list[PoseCapture]:
     follower = reader.follower
-    here = _bare(follower.read_positions())
-    _check_folded(here)
-    start = tuple(here.values())
-    follower.hold()
+    start = tuple(_bare(follower.read_positions()).values())
     motion = _Motion(follower, settings, sleep, start)
     captures: list[PoseCapture] = []
-    stalled = False
+    held = False
+    error: BaseException | None = None
     try:
+        follower.hold()
+        held = True
         for index, pose in enumerate(settings.poses, start=1):
             motion.drive(pose.target)
             captures.append(reader.read_pose(index, pose, pose.target))
-    except MotionStoppedError:
-        stalled = True
+    except BaseException as caught:
+        error = caught
         raise
     finally:
-        _park(reader, motion, start, stalled=stalled)
+        if follower.holding:  # the torque is on (also when hold() failed part-way): park, support, release
+            try:
+                _park(reader, motion, start, stalled=not held or isinstance(error, MotionStoppedError))
+            except BaseException as park_error:
+                if error is None:
+                    raise
+                error.add_note(f"While stopping the follower: {park_error!r}")  # report the first error
     return captures
 
 

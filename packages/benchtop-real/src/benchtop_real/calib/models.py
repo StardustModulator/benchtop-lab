@@ -208,6 +208,8 @@ class CalibCheckReport(VersionedModel):
             raise ValueError(f"joints must be {', '.join(JOINTS)}, once each and in that order")
         if [item.index for item in self.poses] != list(range(1, len(self.poses) + 1)):
             raise ValueError("poses must be numbered 1, 2, 3 ... in order")
+        if len({item.name for item in self.poses}) != len(self.poses):
+            raise ValueError("pose names must be unique")
         for result in self.joints:
             if result.threshold != self.thresholds.for_joint(result.joint):
                 raise ValueError(f"{result.joint}: threshold {result.threshold} is not the report's")
