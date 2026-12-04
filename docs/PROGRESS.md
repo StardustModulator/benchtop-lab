@@ -8,8 +8,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M8 started early in a parallel lane (S55, the clinic's case generator); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
-| Next session | **S38 · Calibrate P1–P3 and P7 thresholds** (M6), as the runner's dependency graph allows |
+| Current milestone | M6 Reference baselines (S36–S37 done, S38 PARTIAL: P1/P2 calibrated, P3/P7 waiting on a working CPU policy and question Q1204145835); M8 started early in a parallel lane (S55, the clinic's case generator); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Next session | **Resume S38 · Calibrate P1–P3 and P7 thresholds** (M6) on `session/S38-calibrate-thresholds`, after the parent answers Q1204145835 (how to make a P3 CPU policy reach its bar); see the S38 entry |
 | Sessions done | 38 / 70 (S01–S37, S55; + 0 contingency used of ~7) |
 | Percent complete | 54.3% |
 | Estimated sessions remaining | 32 |
@@ -259,6 +259,46 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S38 · Calibrate P1–P3 and P7 thresholds — PARTIAL
+- Date (IST): 2026-12-04 12:43–15:30 (lane 3, in parallel with S58 in lane 1).
+- Branch / PR: `session/S38-calibrate-thresholds`, pushed, not merged (no PR: the session waits on a decision).
+- Done:
+  - **Threshold evidence and its check**: `baselines/calibration/thresholds.json` (every P1–P3/P7 threshold with
+    JSON-pointer references to measured values, a margin, known-bad values it must reject, or what blocks it),
+    `tools/calibration_evidence.py` (`summarise` grading runs into evidence; `check` every threshold),
+    `baselines/calibration/README.md`, ADR-045, REUSE entry (CC-BY-4.0).
+  - **P1 calibrated** (PLAN values kept): `tools/calibrate_kinematics.py` → reference FK 2.9e-13 mm from MuJoCo
+    (a forgotten tool offset: 98.9 mm); DLS and mink IK 200/200 within 0.1 mm (DLS without restarts: 88% within
+    1 cm, so the 95% bar discriminates); the `pick_lift` expert 100/100 (LB 0.963) on 100 exam seeds nominal
+    and under `object_mass` and `friction` at severities 1–3 (`p1-expert.json`).
+  - **P2 calibrated** (PLAN values kept): `tools/calibrate_dataset.py` → the expert's 100 state-only
+    `pick_place` demos score 100 with 0 errors; D11 coverage 9/9 cells for cube and box (cube 8/9 at 25 eps).
+  - **P3 not met (provisional)**: 11 practice runs on 30 `val` seeds (`p3-tuning.json`): best 8/30 (MLP, 400
+    demos, 30-step chunks). Diagnosis recorded (exact replay, teacher-forced error < 1°, closed-loop drift:
+    per-step action lead 0.0–0.26°).
+  - **Golden tests**: `tests/test_calibration_golden.py` (slow) pins per-episode outcomes of tiny MLP and ACT
+    checkpoints on `pick_place` and of the expert on P1's suites (`baselines/calibration/golden/outcomes.json`);
+    `tests/test_calibration_evidence.py` (20 fast tests) covers the tools and the committed evidence.
+- Not done (resume here): P3's reference policy (task 1, "grade reference policies") and P3's and P7's
+  thresholds. Question **Q1204145835** to the parent: (a) corrective, noise-injected expert demonstrations
+  (DART-style) and/or actions relative to the state, (b) ADR-022's fallback (ACT-state on the GPU notebook,
+  re-measured CPU bar), or (c) a slower expert. Recommendation: (a), then (b) if the exam LB stays < 0.60.
+- Tests: new tests 27/27 (20 default + 7 slow); full default gate below.
+- Review: see below.
+- Next: resume S38 after Q1204145835 is answered.
+- Blockers: Q1204145835 (parent decision on P3's CPU path).
+- Notes for next session:
+  - Experiment launcher pattern (not committed): a recipe from `tools/train_baselines.py` with flag
+    overrides, `DS=<dataset>` env var; `train_baselines.py data --episodes N --out DIR --repo-id ID` records
+    N state-only demos (400 in 2.3 min). Practice grade: `benchtop grade
+    baselines/calibration/rubrics/p3-val30.yaml -p CKPT --workers 3 --no-videos` (~2 min).
+  - ACT on 400 episodes ran at ~3 s/step (vs 0.13 on 100) under load average 16: profile the data loader
+    before longer ACT runs. Playing fewer steps per chunk made every policy worse (closed-loop drift).
+  - For P7: train on each clinic case (`benchtop clinic generate`), deploy with `clinic.deploy.conditions`
+    / `observe` (the grader does not apply them yet), compare with the clean variant.
+  - Load from other projects on the shared box (an unrelated `amdsafety` job used 2+ cores) skews wall times.
+- Usage: stopped early due to usage limit? no (stopped for a decision).
 
 ### S37 · CPU training recipes — DONE
 - Date (IST): 2026-12-04 06:19–10:05 (lane 2, in parallel with S55 in lane 1); landed from 11:43 (lane 3, in parallel with S58).
