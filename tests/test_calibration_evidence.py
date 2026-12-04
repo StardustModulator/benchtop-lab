@@ -90,7 +90,7 @@ def test_reference_values_must_be_numbers_in_readable_files(tmp_path: Path) -> N
     (tmp_path / "e.json").write_text(json.dumps({"n": 3, "flag": True, "text": "x"}), encoding="utf-8")
     assert ce.reference_value("e.json#/n", tmp_path) == 3.0
     for pointer in ("/flag", "/text"):
-        with pytest.raises(ce.EvidenceError, match="not a number"):
+        with pytest.raises(ce.EvidenceError, match="not a finite number"):
             ce.reference_value(f"e.json#{pointer}", tmp_path)
     with pytest.raises(ce.EvidenceError, match="cannot read evidence"):
         ce.reference_value("missing.json#/n", tmp_path)
@@ -115,6 +115,7 @@ def _threshold(**changes: Any) -> ce.Threshold:
     ("op", "value", "margin", "expected"),
     [
         (">=", 0.85, 0.05, True),
+        ("<=", 0.76, 0.05, False),
         (">=", 0.84, 0.05, False),
         (">", 0.85, 0.05, False),
         ("<", 0.74, 0.05, True),
@@ -228,7 +229,7 @@ def test_check_command_exits_nonzero_when_a_threshold_is_unbacked(
     path = tmp_path / "thresholds.json"
     path.write_text(json.dumps({"version": 1, "projects": {"p9_x": [entry]}}), encoding="utf-8")
     assert ce.main(["check", "--thresholds", str(path)]) == 1
-    assert "BAD p9_x" in capsys.readouterr().out
+    assert "BAD  p9_x" in capsys.readouterr().out
     assert ce.main(["check", "--thresholds", str(CALIBRATION / "thresholds.json")]) == 0
 
 
@@ -254,12 +255,84 @@ def test_the_kinematics_protocol_tells_the_reference_from_the_missing_tool_offse
 
 
 def test_the_committed_kinematics_record_matches_a_fresh_measurement() -> None:
-    """The record is deterministic for its seed: the first configurations agree with the committed run."""
+    """The record is deterministic for its seed: a fresh full measurement equals it (timings aside)."""
+
+    def without_timings(record: Any) -> Any:
+        record = json.loads(json.dumps(record))
+        for solver in record["ik"]["solvers"].values():
+            del solver["seconds"]
+        del record["versions"]
+        return record
+
     committed = json.loads((CALIBRATION / "p1-kinematics.json").read_text(encoding="utf-8"))
-    assert committed["seed"] == ck.SEED
-    assert committed["fk"]["configurations"] == ck.FK_CONFIGURATIONS
-    assert committed["ik"]["targets"] == ck.IK_TARGETS
-    assert committed["ik"]["solvers"]["dls_one_attempt"]["converged"] < ck.IK_TARGETS
+    assert without_timings(ck.measure()) == without_timings(committed)
+
+
+def test_the_p1_pass_note_counts_the_successes_the_wilson_bound_needs() -> None:
+    """0.85 on 100 episodes needs 92 successes (91 gives 0.838): the note in thresholds.json must say so."""
+    from benchtop_core.stats.intervals import wilson_interval
+
+    needed = next(k for k in range(101) if wilson_interval(k, 100).low >= 0.85)
+    assert needed == 92
+    (expert,) = [t for t in ce.load_thresholds(CALIBRATION / "thresholds.json") if t.id == "expert_nominal"]
+    assert f"at least {needed}/100" in expert.notes[0]
+    assert f"room for {['eight', 'nine'][needed == 91]} failures" in expert.notes[0]
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"op": "=="}, "op must be one of"),
+        ({"status": "measured"}, "status must be one of"),
+        ({"level": "gold"}, "level must be one of"),
+        ({"colour": "red"}, "unknown keys \\['colour'\\]"),
+        ({"value": "0.8"}, "value must be a finite number"),
+        ({"margin": -0.1}, "margin must be zero or more"),
+    ],
+)
+def test_a_malformed_threshold_is_refused_with_its_name(
+    tmp_path: Path, change: dict[str, Any], message: str
+) -> None:
+    entry = {
+        "id": "rate",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.8,
+        "description": "A rate.",
+        "status": "calibrated",
+    }
+    path = tmp_path / "thresholds.json"
+    path.write_text(json.dumps({"version": 1, "projects": {"p9_x": [{**entry, **change}]}}), encoding="utf-8")
+    with pytest.raises(ValueError, match=f"p9_x.rate: {message}"):
+        ce.load_thresholds(path)
+    missing = {key: value for key, value in entry.items() if key != "op"}
+    path.write_text(json.dumps({"version": 1, "projects": {"p9_x": [missing]}}), encoding="utf-8")
+    with pytest.raises(ValueError, match="missing keys \\['op'\\]"):
+        ce.load_thresholds(path)
+
+
+def test_non_finite_evidence_is_refused(tmp_path: Path) -> None:
+    (tmp_path / "e.json").write_text('{"v": NaN}', encoding="utf-8")
+    with pytest.raises(ce.EvidenceError, match="not a finite number"):
+        ce.reference_value("e.json#/v", tmp_path)
+
+
+def test_check_reports_missing_evidence_instead_of_crashing(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    entry = {
+        "id": "rate",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.8,
+        "description": "A rate.",
+        "status": "calibrated",
+        "evidence": ["missing.json#/v"],
+    }
+    path = tmp_path / "thresholds.json"
+    path.write_text(json.dumps({"version": 1, "projects": {"p9_x": [entry]}}), encoding="utf-8")
+    assert ce.main(["check", "--thresholds", str(path)]) == 1
+    assert "BAD  p9_x.rate: cannot read evidence" in capsys.readouterr().out
 
 
 def test_the_dataset_calibration_refuses_a_folder_without_a_recording_log(tmp_path: Path) -> None:

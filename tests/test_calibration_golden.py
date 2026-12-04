@@ -52,9 +52,18 @@ def _outcomes(adapter: PolicyAdapter, suite: Suite, **config: Any) -> list[dict[
             "stage_reached": record.stage_reached,
             "failure_category": record.failure_category,
             "steps": record.steps,
+            "metrics": _rounded(record.metrics.model_dump(mode="json")),
         }
         for record in run.episodes
     ]
+
+
+def _rounded(metrics: dict[str, Any]) -> dict[str, Any]:
+    """Metrics to four significant figures: any change to the actions moves the path, jerk or force."""
+    return {
+        name: float(f"{value:.4g}") if isinstance(value, float) else value
+        for name, value in sorted(metrics.items())
+    }
 
 
 def _check(name: str, outcomes: list[dict[str, Any]]) -> None:

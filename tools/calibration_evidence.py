@@ -20,9 +20,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import operator
 import sys
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Literal
@@ -124,8 +124,8 @@ def reference_value(reference: str, root: Path = CALIBRATION) -> float:
     except (OSError, ValueError) as exc:
         raise EvidenceError(f"cannot read evidence {path}: {exc}") from exc
     value = resolve(document, pointer)
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise EvidenceError(f"{reference} is {value!r}, not a number")
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise EvidenceError(f"{reference} is {value!r}, not a finite number")
     return float(value)
 
 
@@ -145,6 +145,8 @@ class Threshold:
         margin: How far beyond the threshold every reference value must be (in the value's unit).
         rejects: References to known-bad values the threshold must fail.
         blocked_by: For a provisional threshold, what its calibration waits for.
+        unit: Unit of `value`, if any (`mm`).
+        notes: Why the value stands where it does, in plain sentences.
     """
 
     project: str
@@ -162,19 +164,58 @@ class Threshold:
     notes: tuple[str, ...] = field(default=())
 
 
+_FIELDS: Final = frozenset(Threshold.__dataclass_fields__) - {"project"}
+_REQUIRED: Final = frozenset({"id", "level", "op", "value", "description", "status"})
+_CHOICES: Final[dict[str, tuple[str, ...]]] = {
+    "level": ("pass", "merit", "distinction"),
+    "op": tuple(_OPS),
+    "status": ("calibrated", "provisional"),
+}
+
+
+def _threshold(path: Path, project: str, entry: Mapping[str, Any]) -> Threshold:
+    where = f"{path}: {project}.{entry.get('id', '?')}"
+    unknown = sorted(set(entry) - _FIELDS)
+    missing = sorted(_REQUIRED - set(entry))
+    if unknown or missing:
+        raise ValueError(f"{where}: unknown keys {unknown}, missing keys {missing}")
+    for key, choices in _CHOICES.items():
+        if entry[key] not in choices:
+            raise ValueError(f"{where}: {key} must be one of {', '.join(choices)}, got {entry[key]!r}")
+    for key in ("value", "margin"):
+        number = entry.get(key, 0.0)
+        if isinstance(number, bool) or not isinstance(number, int | float) or not math.isfinite(number):
+            raise ValueError(f"{where}: {key} must be a finite number, got {number!r}")
+    if entry.get("margin", 0.0) < 0:
+        raise ValueError(f"{where}: margin must be zero or more, got {entry['margin']!r}")
+    values = dict(entry)
+    for key in ("evidence", "rejects", "notes"):
+        values[key] = tuple(values.get(key, ()))
+    return Threshold(project=project, **values)
+
+
 def load_thresholds(path: Path = THRESHOLDS) -> list[Threshold]:
-    """Read the thresholds file (format version 1)."""
+    """Read and validate the thresholds file (format version 1).
+
+    Args:
+        path: The file.
+
+    Returns:
+        Every threshold, project by project, in file order.
+
+    Raises:
+        ValueError: If the format version is unknown or an entry has an unknown or missing key, an unknown
+            level, comparison or status, a value that is not a finite number, or a negative margin; the
+            message names the file and the entry.
+    """
     document = json.loads(path.read_text(encoding="utf-8"))
     if document.get("version") != 1:
         raise ValueError(f"{path}: unknown thresholds format {document.get('version')!r}")
-    thresholds = []
-    for project, entries in document["projects"].items():
-        for entry in entries:
-            values = dict(entry)
-            for key in ("evidence", "rejects", "notes"):
-                values[key] = tuple(values.get(key, ()))
-            thresholds.append(Threshold(project=project, **values))
-    return thresholds
+    return [
+        _threshold(path, project, entry)
+        for project, entries in document["projects"].items()
+        for entry in entries
+    ]
 
 
 def meets(threshold: Threshold, value: float, *, margin: float = 0.0) -> bool:
@@ -247,11 +288,17 @@ def _summarise_command(args: argparse.Namespace) -> int:
 def _check_command(args: argparse.Namespace) -> int:
     failed = 0
     for threshold in load_thresholds(args.thresholds):
-        verdict = judge(threshold, args.thresholds.parent)
+        try:
+            verdict = judge(threshold, args.thresholds.parent)
+        except EvidenceError as exc:
+            print(f"BAD  {threshold.project}.{threshold.id}: {exc}")
+            print("     re-run the measurement that writes it (baselines/calibration/README.md lists them)")
+            failed += 1
+            continue
         values = ", ".join(f"{value:g}" for _, value in verdict.references) or "none"
-        mark = "ok " if not verdict.problems else "BAD"
+        mark = "BAD " if verdict.problems else ("ok  " if threshold.status == "calibrated" else "prov")
         print(
-            f"{mark} {threshold.project:<22} {threshold.id:<26} {threshold.level:<11} {threshold.status:<11} "
+            f"{mark} {threshold.project:<20} {threshold.id:<30} {threshold.level:<11} {threshold.status:<11} "
             f"{threshold.op} {threshold.value:g}{threshold.unit and ' ' + threshold.unit}  "
             f"reference: {values}"
         )

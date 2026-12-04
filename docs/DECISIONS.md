@@ -1600,7 +1600,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   tests. No new dependencies.
 
 ## ADR-045 · Threshold calibration: P1 and P2 confirmed with evidence; P3 and P7 stay provisional until a CPU policy works
-- Status: Accepted — 2026-12-04 (S38, PARTIAL: P3 and P7 open, question Q1204145835 to the parent)
+- Status: Accepted — 2026-12-04 (S38) for the evidence format and for P1 and P2. P3 and P7 are not decided here:
+  the resumed S38 records their calibration in a new ADR that extends this one.
 - Context: PLAN's preamble says no threshold ships unmeasured; MILESTONES S38 asks to grade reference
   policies, set P1–P3 and P7 thresholds from measured results with margin, add tiny CI checkpoints for golden
   tests, and record the thresholds with evidence here. ADR-022 and ADR-044 left P3's Pass bar (ACT-state Wilson
@@ -1610,9 +1611,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - **Where thresholds live**: `baselines/calibration/thresholds.json` lists every threshold (project, level,
     comparison, value, unit) with JSON-pointer references into the evidence files beside it, the margin every
     reference must clear and known-bad values it must reject; `tools/calibration_evidence.py check` and
-    `tests/test_calibration_evidence.py` enforce both. A threshold is *calibrated* only with evidence; a
-    *provisional* one names what blocks it. The M7/M8 project sessions copy these values into their
-    `rubric.yaml`; a test pins the table, so a change touches PLAN §5.3, this ADR and the table together.
+    `tests/test_calibration_evidence.py` enforce both, and a test pins the table's values, so changing one means
+    changing PLAN §5.3 and this record with it. A threshold is *calibrated* only with evidence; a *provisional*
+    one names what blocks it. The M7/M8 project sessions copy these values into their `rubric.yaml`.
   - **P1 (calibrated, PLAN values kept)**, `tools/calibrate_kinematics.py` → `p1-kinematics.json`, and the
     scripted expert graded with `benchtop grade` → `p1-expert.json`:
 
@@ -1624,34 +1625,44 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     | Expert `pick_lift`, 100 exam seeds (Pass) | LB ≥ 0.85 | 100/100, LB 0.963 | — |
     | Expert under `object_mass:2` / `friction:2` (Merit) | LB ≥ 0.70 | 100/100 each, LB 0.963 | — |
 
-    The expert also succeeds 100/100 at severities 1 and 3 of both families, so Merit's suites use severity 2
-    (the middle) and 100 episodes; a learner's simpler expert has room for nine failures at Pass.
+    A lower bound of 0.85 on 100 episodes needs 92 successes (91 gives 0.838; a test derives it), so a
+    learner's simpler expert has room for eight failures. The reference expert also succeeds 100/100 at
+    severities 1 and 3 of both perturbation families, so Merit's suites use severity 2 and 100 episodes; no
+    measured expert fails the Merit bar yet, so it is PLAN's value with the reference's margin and no known-bad
+    value, and the failure-mode analysis P1 asks for needs a severity that breaks a hand-written expert (a
+    follow-up for P1's lesson). IK targets are the tool-centre points of configurations drawn uniformly inside
+    the joint limits; P1's rubric must use the same distribution, since the 0.88 depends on it.
   - **P2 (calibrated, PLAN values kept)**, `tools/calibrate_dataset.py` → `p2-dataset.json`: the expert's 100
-    state-only `pick_place` demonstrations score **100** with **0 errors** (as the 30 rendered reference
-    episodes do with `--video`, ADR-042) against the bar of ≥ 90 and no errors; D11's 3 × 3 grid over the
-    training region holds the cube and the box in **9/9** cells at 50 and 100 episodes and the cube in 8/9 at
-    25, against ≥ 0.80. The planted-problem diagnosis (3/3) is exact by design and has nothing to calibrate.
+    state-only `pick_place` demonstrations score **100** with **0 errors**, as the 30 rendered reference
+    episodes do with `--video` (ADR-042; the reference `push` dataset scores 95), against ≥ 90 and no errors.
+    D11's 3 × 3 grid over the training region holds the cube and the box in **9/9** cells at 50 and 100
+    episodes and the cube in 8/9 at 25, against ≥ 0.80 (on a 3 × 3 grid: at least 8 cells); 3 episodes cover
+    2/9 (known-bad). The planted-problem diagnosis (3/3) is exact by design and has nothing to calibrate.
   - **P3 (provisional, not met)**: no CPU recipe reaches the Pass bar. Practice grades on 30 `val` seeds
-    (`p3-tuning.json`, 11 runs): S37's recipes 0/30; ACT with a 10× learning rate, batch 32 and 8,000 steps
-    1–4/30 (chunks of 10 or 30, or temporal ensembling); the MLP 2/30 on 100 demonstrations, 7/30 on 400 and
-    5/30 on 1,000 with chunks of 10, best **8/30 (LB 0.14)** on 400 with 30-step chunks; a linear
-    input-to-output skip in the MLP did not help (4/30, 2/30) and was not kept. Diagnosis: replaying a
-    demonstration reproduces it exactly (no pipeline bug); fed the demonstration's own observations the MLP
-    is within 0.2–0.6° per joint, but in closed loop it is 10–14° off within 50 steps. At 30 fps an arm action
-    leads the measured joints by a median 0.0–0.26°, so the signal that moves the arm is about the size of the
-    regression error on absolute targets: the policies hesitate or drift and miss the grasp. The bar, the
-    45-minute budget (ADR-022) and the choice between fixing the demonstrations (corrective, noise-injected
-    expert demonstrations; actions relative to the state) and ADR-022's fallback (ACT-state on the GPU
-    notebook, a re-measured CPU bar) wait for the parent's answer (Q1204145835) and the resumed session.
+    (`p3-tuning.json`: 10 grades of 7 trained checkpoints, plus one on training seeds): S37's recipes 0/30; ACT
+    with a 10× learning rate, batch 32 and 8,000 steps 1–4/30 (best 4/30, LB 0.053, playing whole 30-step
+    chunks; temporal ensembling 3/30); the MLP 2/30 on 100 demonstrations, 7/30 on 400 and 5/30 on 1,000 with
+    chunks of 10, best **8/30 (LB 0.14)** on 400 with 30-step chunks; a linear input-to-output skip did not help
+    (4/30, 2/30) and was not kept. As graded, `jitter` is the most common failure of every MLP run (16–26 of
+    30), ACT with ensembling or long chunks fails mostly by `missed_grasp` (12–13), and playing fewer steps of
+    each chunk makes jitter worse (8 → 2 successes): the hand-over between chunks and the closed-loop reaction
+    to it are a likely cause. Ad-hoc checks (not committed, provisional until re-measured) found an exact
+    replay of demonstrations in the grader's environment, a teacher-forced error of 0.2–0.6° per joint against
+    10–14° of closed-loop drift within 50 steps, and an arm action leading the measured joints by only
+    0.0–0.26° per step at 30 fps. The parent's decision (Sylvie, question Q1204145835, 2026-12-04): resume S38
+    with one session's budget for corrective, noise-injected expert demonstrations (DART-style, a demonstration
+    change with its own ADR) and/or actions relative to the state, grade on the 100 exam seeds, and if the
+    lower bound stays below 0.60 apply ADR-022's fallback (ACT-state on the GPU notebook path, S39/S40; the CPU
+    Pass bar re-set from the best measured CPU recipe). Not a slower expert or a lower control rate.
   - **P7 (provisional)**: "fixes restore success to within 10 points of the clean baseline for ≥ 4 of 6
     cases" stays as written; measuring that each fault hurts a policy and each fix restores it needs the
     working CPU policy P3 lacks. ≥ 5 of 6 correct diagnoses is a count with nothing to calibrate.
   - **Golden tests** (`tests/test_calibration_golden.py`, slow): tiny `benchtop_mlp` and ACT checkpoints written
     by the test (`tests/plugins/benchtop_tiny_policies.py`, never committed) are graded on three exam seeds of
-    `pick_place` and the scripted expert on three exam seeds of each P1 suite; seed, success, furthest stage,
-    failure category and length must equal `baselines/calibration/golden/outcomes.json` (regenerate with
-    `BENCHTOP_UPDATE_GOLDEN=1` when a change is intended, and say why).
-- Consequences: P1's and P2's lessons and rubrics (S41–S50) can cite measured references and known-bad
-  values. P3's and P7's rubrics must not ship as calibrated until this ADR is amended with exam-seed evidence.
-  Grading runs on the shared build machine (load average 8–16 from other jobs) change wall times, not
-  outcomes. No new dependencies; `baselines/calibration/**` is CC-BY-4.0.
+    `pick_place`, and the scripted expert on three exam seeds of each P1 suite; seed, success, furthest stage,
+    failure category, length and the episode metrics to four significant figures must equal
+    `baselines/calibration/golden/outcomes.json` (regenerate with `BENCHTOP_UPDATE_GOLDEN=1` when a change is
+    intended, and say why).
+- Consequences: P1's and P2's lessons and rubrics (S41–S50) can cite measured references and known-bad values.
+  P3's and P7's rubrics must not ship as calibrated before the resumed S38's ADR. Grading on the shared build
+  machine changes wall times, not outcomes. No new dependencies; `baselines/calibration/**` is CC-BY-4.0.

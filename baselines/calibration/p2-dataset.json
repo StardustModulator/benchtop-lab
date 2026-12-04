@@ -24,6 +24,13 @@
     "objects": {
       "box": [
         {
+          "episodes": 3,
+          "occupied": 1,
+          "cells": 9,
+          "fraction": 0.1111,
+          "outside": 0
+        },
+        {
           "episodes": 25,
           "occupied": 9,
           "cells": 9,
@@ -46,6 +53,13 @@
         }
       ],
       "cube": [
+        {
+          "episodes": 3,
+          "occupied": 2,
+          "cells": 9,
+          "fraction": 0.2222,
+          "outside": 0
+        },
         {
           "episodes": 25,
           "occupied": 8,

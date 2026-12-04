@@ -7,8 +7,8 @@
 
 P2 asks for a 100-episode `pick_place` dataset with a doctor score of at least 90 and no errors, whose objects
 start in at least 80% of the training region's grid cells (PLAN §5.3). This script runs the dataset doctor on
-the scripted expert's 100 demonstrations (the dataset P3 trains on) and counts, for its first 25, 50 and 100
-episodes, how many cells of D11's grid over the recorded region each object's start positions fall in. The
+the scripted expert's 100 demonstrations (the dataset P3 trains on) and counts, for its first 3, 25, 50 and
+100 episodes, how many cells of D11's grid over the recorded region each object's start positions fall in. The
 rendered reference datasets (ADR-042) give the doctor's score with cameras; their reports are committed.
 """
 
@@ -29,7 +29,8 @@ from benchtop_lab.data.workspace import recorded_area
 
 RECORD: Final = Path("baselines/calibration/p2-dataset.json")
 DATASET: Final = Path("outputs/benchtop/baselines/data/pick_place-state-100")
-PREFIXES: Final = (25, 50, 100)
+PREFIXES: Final = (3, 25, 50, 100)
+"""Episode counts measured; 3 is a known-bad dataset (too few starts to cover the region)."""
 
 
 def coverage(root: Path, prefixes: tuple[int, ...] = PREFIXES) -> dict[str, Any]:
@@ -93,8 +94,10 @@ def doctor(root: Path) -> dict[str, Any]:
     recorded = recorded_area(root)
     config = DoctorConfig()
     if recorded is not None and recorded.area is not None:
-        coverage = CoverageConfig.model_validate({**config.coverage.model_dump(), "area": recorded.area})
-        config = config.model_copy(update={"coverage": coverage})
+        coverage_config = CoverageConfig.model_validate(
+            {**config.coverage.model_dump(), "area": recorded.area}
+        )
+        config = config.model_copy(update={"coverage": coverage_config})
     report = diagnose(root, config=config)
     not_passed = {str(c.check_id): str(c.status) for c in report.checks if str(c.status) != "passed"}
     errors = sum(1 for f in report.findings if str(f.severity) == "error")

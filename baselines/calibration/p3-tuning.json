@@ -504,10 +504,19 @@
     "evidence": "../training/sanity-check.json"
   },
   "findings": [
-    "No pipeline mismatch: replaying a demonstration's actions in the grader's environment reproduces its joint states and object poses exactly (difference 0.0, no frame offset).",
-    "Fitting is not the problem: fed the demonstration's own observations (teacher forcing), mlp_m1 predicts its actions to a median 0.2-0.6 deg per joint; in closed loop on the same seed it is 10-14 deg off by step 50 (compounding error).",
-    "The per-step signal is tiny: at 30 fps an arm action leads the measured joints by a median 0.0-0.26 deg (std of each joint over the data 20-30 deg), so the offset that moves the arm is about the size of the regression error on absolute, normalised targets; policies hesitate (timeout_hesitation) or drift and miss the grasp (missed_grasp dominates every run that reaches the cube).",
-    "Long open-loop chunks help (mlp_m3: 8/30 playing 30 steps, 2/30 playing 10 of the same chunk); more demonstrations help a little (2/30 at 100, 7/30 at 400, 5/30 at 1,000); a linear skip and a 10x higher ACT learning rate do not reach the bar."
+    "Failure categories (as graded): jitter is the most common failure of every MLP run (16-26 of 30) and of act_a1_n10; with temporal ensembling or 30-step chunks ACT fails mostly by missed_grasp (12-13) and timeout_hesitation (11 with ensembling). Every MLP run on 400 or more demonstrations reaches the cube in all 30 episodes; only 8-21 get as far as a grasp.",
+    "Playing fewer steps of each chunk makes jitter worse (mlp_m3: 20/30 jitter, 8 successes playing all 30 steps; mlp_m3_n10: 26/30 jitter, 2 successes playing 10): the discontinuity where one chunk hands over to the next, and the closed-loop reaction to it, is a likely cause; smoothing across chunk boundaries (temporal ensembling of the MLP, an action filter) is untested.",
+    "More demonstrations help a little (MLP chunk 10: 2/30 at 100, 7/30 at 400, 5/30 at 1,000); a 10x ACT learning rate, temporal ensembling and a linear input-to-output skip (not kept in the plugin) do not reach the bar.",
+    "Provisional (ad-hoc scripts, not committed; re-measure when resuming): replaying a demonstration's actions in the grader's environment reproduced its joint states and object poses exactly (2 seeds, difference 0.0, no frame offset); fed the demonstration's own observations (teacher forcing), mlp_m1 predicted its actions to a median 0.2-0.6 deg per joint, while in closed loop on the same seed it was 10-14 deg off by step 50; an arm action leads the measured joints by a median 0.0-0.26 deg per step at 30 fps."
   ],
-  "dataset_recording": "uv run python tools/train_baselines.py data --episodes N (seeds 0..N-1 of the train split; 400: 2.3 min)"
+  "dataset_recording": "uv run python tools/train_baselines.py data --episodes N (seeds 0..N-1 of the train split; 400: 2.3 min)",
+  "best_act": {
+    "run": "act_a1_n30",
+    "successes": 4,
+    "episodes": 30,
+    "rate": 0.13333333333333333,
+    "lb95": 0.0531,
+    "ub95": 0.2968
+  },
+  "summary": "10 practice grades on 30 val seeds of 7 trained checkpoints (4 MLP recipes on 100, 400 and 1,000 demonstrations, 2 MLPs with a linear skip, 1 ACT), plus mlp_m1 on 20 of its own training seeds."
 }
