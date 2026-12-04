@@ -1481,3 +1481,47 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   sits at the bar, so a doctor change that costs it a point fails the tests and needs a decision here.
   Publishing (D3) uploads `outputs/benchtop/reference/<task>` as is. Follow-ups: `next.success` in
   `benchtop demo` recordings; 50 episodes per task on a faster renderer.
+
+## ADR-043 · CPU training recipes: the `benchtop_mlp` plugin, act_tiny from state, pinned threads, measured times
+- Status: Accepted — 2026-12-04 (S37)
+- Context: MILESTONES S37 asks for the MLP-BC policy as a LeRobot plugin in `benchtop_core.policies.mlp`
+  (ADR-007), an ACT-state configuration (state + `environment_state`, no images), training scripts with fixed
+  seeds, and the wall time on the 8-core build machine, held to P3's provisional budget (PLAN §5: under 45
+  minutes on 8 cores; ADR-022 chose the small `act_tiny` ACT for it).
+- Decision:
+  - **Plugin**: `benchtop_mlp` follows LeRobot 0.7's naming convention, so the stock commands find it with
+    `--policy.discover_packages_path=benchtop_core.policies.mlp`: `configuration_mlp.BenchtopMlpConfig`
+    (registered type), `modeling_mlp.BenchtopMlpPolicy`, `processor_mlp.make_benchtop_mlp_pre_post_processors`
+    (LeRobot's default pipelines). An MLP (default 3 × 256, ReLU) from the normalised state then object poses to
+    `chunk_size` actions (default 1), MSE loss (L1 optional) masked by `action_is_pad`, AdamW 1e-3. State,
+    object poses and actions are mean/std-normalised. It refuses camera inputs and more than one observation
+    step instead of ignoring them. benchtop-core is not a `lerobot_policy_*` distribution, so LeRobot's
+    automatic plugin discovery does not see it; `benchtop_core.compat` imports it before reading any
+    checkpoint, which is how `benchtop grade` and spawned grading workers know the type.
+  - **Recipes** (`tools/train_baselines.py`, a repository script like ADR-042's builder): both on 100
+    state-only `pick_place` demonstrations (`benchtop demo … --cameras none`, 25,993 frames), `--seed=1000`,
+    stock `lerobot-train` on the CPU, no evaluation, tracking or uploads, one checkpoint at the end.
+    `mlp_bc`: 20,000 steps × batch 256. `act_state`: spike B's act_tiny (dim 256, feed-forward 1024, 2 encoder
+    and 2 VAE-encoder layers, chunks of 50), 20,000 steps × batch 8, and `ENV` added to the normalisation
+    mapping (ACT leaves object poses unnormalised by default, which hides centimetre differences).
+  - **Threads are part of a recipe** (`OMP_NUM_THREADS`: 2 for the MLP, 4 for ACT). With torch's default of
+    one thread per core, any other busy process stalls each step at the thread barrier: at a load average of
+    about 5, ACT took 0.152 s per step with 8 threads and 0.047 s with 4, and the MLP 0.013 s with 2 and 0.015
+    s with 4 (`baselines/training/thread-check/`).
+  - **Timing evidence**: `train` writes `baselines/training/<recipe>.json` (format v1: flags, steps, batch,
+    seed, threads, dataset, wall/CPU/calendar minutes, median step time, loss curve, machine and load) and the
+    docs page's tables are generated from the records and the recipes (`table`; a test keeps them equal).
+    Wall time uses the monotonic clock: the build sandbox is suspended between agent turns, so the system
+    clock ran up to 6× longer than the training itself (`calendar_minutes` records it).
+- Measured (8-core Xeon shared with other build jobs, load average 4–8, torch 2.15, LeRobot 0.7.0):
+  `mlp_bc` 5.4 min (0.015 s/step, 14 CPU-min), `act_state` 17.4 min (0.050 s/step, 69 CPU-min). Both are inside
+  the 45-minute budget, which therefore stays; it is no longer provisional for *training time*.
+- Not yet met: success. A practice grade on 30 `val` seeds gave 0/30 for both (`sanity-check.json`): the MLP
+  drifts off the demonstrations at once (compounding error; 11 episodes never reach the cube), ACT jitters (25
+  episodes) and its loss was still falling at 20,000 steps. ADR-022's Pass-bar confirmation therefore moves to
+  S38, which grades on exam seeds and tunes inside the same budget: for ACT more samples per step (timed
+  against the budget) or temporal ensembling; for the MLP a short action chunk
+  (`--policy.chunk_size`), already supported by the plugin.
+- Consequences: P3's lesson can cite the times and the thread advice; the thresholds wait for S38.
+  `tests/plugins/benchtop_tiny_policies.save_tiny_mlp` gives S38 a tiny `benchtop_mlp` checkpoint for golden
+  tests. No new dependencies.

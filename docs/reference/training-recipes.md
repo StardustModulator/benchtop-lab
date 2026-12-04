@@ -87,6 +87,25 @@ about 17, while other build jobs kept the machine's load average between 4 and 8
 of LeRobot's own timing after the first tenth of the run. The two final losses are not comparable: the MLP's is
 the mean squared error of normalised actions, ACT's the L1 error of its chunks plus its VAE's KL term.
 
+## What the trained policies do (so far)
+
+Fitting the budget is not the same as solving the task. A practice grade of each checkpoint on 30 `val`
+seeds of `pick_place` (`benchtop grade … --episodes 30`) gave **0 successes out of 30 for both**
+(`baselines/training/sanity-check.json`):
+
+- The **MLP** imitates the demonstrations closely when it is fed the expert's own states, yet on its own it
+  drifts away from them within the first second and never grasps the cube: 11 episodes never even reached
+  it. Each small error moves the arm to a state the demonstrations never visited,
+  where the next prediction is worse. This *compounding error* is exactly what P3 asks you to observe, but a
+  baseline at zero leaves nothing to compare.
+- **ACT** gets further (9 episodes reached the grasp stage and 5 carried the cube), but its arm jitters
+  (25 episodes), and its loss was still falling at the end (0.215 at step 10,000, 0.185 at 15,000, 0.172 at
+  20,000): 20,000 steps of 8 samples is not enough for it to converge.
+
+These recipes therefore fix *how long* P3's training takes; *how well* the policies do is the next
+session's work (S38), which grades them on exam seeds and adjusts the recipes within the same budget
+(ADR-022 lists the options: more samples per step for ACT; for the MLP, a short action chunk).
+
 ## Run them yourself
 
 ```bash

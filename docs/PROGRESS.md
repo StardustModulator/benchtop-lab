@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36 done, S37 next); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
-| Next session | **S37 · CPU training recipes** (M6), as the runner's dependency graph allows |
-| Sessions done | 36 / 70 (S01–S36; + 0 contingency used of ~7) |
-| Percent complete | 51.4% |
-| Estimated sessions remaining | 34 |
-| Estimated build time remaining | ~7 five-hour usage windows (34 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Next session | **S38 · Calibrate P1–P3 and P7 thresholds** (M6), as the runner's dependency graph allows |
+| Sessions done | 37 / 70 (S01–S37; + 0 contingency used of ~7) |
+| Percent complete | 52.9% |
+| Estimated sessions remaining | 33 |
+| Estimated build time remaining | ~7 five-hour usage windows (33 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
-| M6 Reference baselines | S36–S40 | 1/5 | in progress |
+| M6 Reference baselines | S36–S40 | 2/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 0/7 | not started |
 | M9 Hardware path | S58–S62 | 0/5 | not started |
@@ -253,6 +253,40 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S37 · CPU training recipes — DONE
+- Date (IST): 2026-12-04 06:19–landing (lane 2; in parallel with S55 in lane 1).
+- Branch / PR: `session/S37-cpu-training-recipes` → PR, rebase-merged by `land-pr.sh` once CI is green.
+- Done (every Task and Acceptance item met; M6 2/5):
+  - **`benchtop_mlp`**, a LeRobot "bring your own policy" plugin in `benchtop_core.policies.mlp` (ADR-007):
+    config, model and processors found by LeRobot's naming convention, so `lerobot-train`/`lerobot-eval` use it
+    with `--policy.discover_packages_path=benchtop_core.policies.mlp`; `benchtop_core.compat` registers it before
+    reading a checkpoint (grading workers included). MLP from state then object poses to a chunk of actions
+    (default 1), MSE or L1 masked by `action_is_pad`; refuses cameras and observation history with the fix.
+  - **ACT-state recipe**: spike B's act_tiny on state + `environment_state`, no images, object poses normalised.
+  - **Training script** `tools/train_baselines.py` (`data`, `command`, `train`, `table`): fixed seed 1000,
+    pinned threads, records in `baselines/training/<recipe>.json`, tables on the new docs page
+    `docs/reference/training-recipes.md` generated from them (a test keeps them equal).
+  - **Measured on the 8-core box** (load average 4–8 from other lanes): `mlp_bc` 20,000 × 256 in **5.4 min**,
+    `act_state` 20,000 × 8 in **17.4 min**: both inside P3's 45 minutes (ADR-043). Thread finding: at load ~5,
+    ACT is 3.2× slower with 8 threads than with 4, so recipes pin `OMP_NUM_THREADS` (2 and 4).
+  - ADR-043. REUSE: `baselines/training/**` is CC-BY-4.0. No new dependencies.
+- Not met yet (S38's job, recorded in ADR-043): a practice grade on 30 `val` seeds gives **0/30 for both**
+  (`baselines/training/sanity-check.json`): the MLP drifts at once (compounding error), ACT jitters and its loss
+  was still falling at 20k steps.
+- Tests: see the gate below.
+- Next: S38 · Calibrate P1–P3 and P7 thresholds (M6).
+- Blockers: none.
+- Notes for next session:
+  - S38: before thresholds, make the P3 recipes succeed inside the budget: ACT with more samples per step
+    (time it with `train --steps`), temporal ensembling (`--policy.temporal_ensemble_coeff=0.01
+    --policy.n_action_steps=1` at inference: still 0/8 on a quick check of 4 train + 4 val seeds), fewer
+    `n_action_steps`; MLP with `--policy.chunk_size` 5–10. Retrain with `train_baselines.py train RECIPE`
+    and refresh the tables with `table`. `save_tiny_mlp` (tests/plugins) gives golden-test checkpoints.
+  - The sandbox is suspended between agent turns: background jobs only progress while a tool call runs,
+    and `time.time()` jumps. Time with `time.perf_counter()`; block on long jobs.
+  - Recording the 100 state-only demos takes about 40 s (`train_baselines.py data`).
+- Usage: stopped early due to usage limit? no
 
 ### S36 · Reference datasets — DONE
 - Date (IST): 2026-12-04 01:38–landing (lane 3; in parallel with S30 in lane 1; rebased onto S30's merge).
