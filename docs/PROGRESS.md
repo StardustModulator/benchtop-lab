@@ -287,7 +287,7 @@ Template for each entry (newest first):
 -->
 
 ### S40 · GPU baselines and P4–P6 thresholds — DONE
-- Date (IST): 2026-12-05 02:02 – (lane 1)
+- Date (IST): 2026-12-05 02:02 – 04:25 (lane 1), then landing
 - Branch / PR: `session/S40-gpu-thresholds` → PR, landed by `land-pr.sh` once CI is green. ADR-051 (next free).
 - Decision path: D2 is **not approved** (no GPU account, no GPU on the build machine), so MILESTONES' "otherwise"
   branch: thresholds provisional and "help wanted: verify on GPU" issues. Issues on the public repository are
@@ -316,7 +316,13 @@ Template for each entry (newest first):
     with its `gh issue create` command; issue form `.github/ISSUE_TEMPLATE/gpu-result.yml`; guide section "Help
     calibrate the GPU thresholds" (screenshotted at 1280 px light and 375 px dark; no axe tooling in the dev group).
   - **M6 review**: see Review below.
-- Tests: (filled in after the gate)
+- Tests: full default suite after the review fixes 5826/5826 (508 deselected), coverage 96.27%; ruff, mypy
+  (512 files), import-linter (4 kept) and `mkdocs build --strict` clean; `calibration_evidence.py check` and
+  `notebooks.py check` clean. Slow: P5 notebook dry run with the exam step 1/1 (11.6 min, after the fixes),
+  P4 dry run 1/1 (5.4 min, before the exam-cell change, which P4 does not run). P6's dry run (with the exam
+  step) runs in CI's Notebooks workflow (needs LeRobot's `smolvla` extra). New tests: `test_notebook_measure.py`
+  18, `test_gpu_runs.py` 26, plus additions to `test_calibration_evidence.py`, `test_notebook_runtime.py`,
+  `test_gpu_notebooks.py` and `test_ci_config.py`.
 - Review (one pass, S40 diff plus the M6 milestone): APPROVE, no Must fix. All eight Should fix items done:
   the issue form accepts attachments (no `render: json`); `adopt` rebuilds and compares the recipe's commands
   (`--accept-changes` for a justified change), validates `platform`/`created` before they name a file and
