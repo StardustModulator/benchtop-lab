@@ -266,15 +266,13 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S58 · `benchtop-real` foundations and calib-check — PARTIAL (landing only)
-- **Resume here:** every Task, Acceptance item and review is done and the local gate is green on the rebased
-  head; only landing remains. The 14:30 wall-clock cap came while CI ran on PR #47 (head 69366aa; lint,
-  types, docs, REUSE, gitleaks and the `packages` slow shard had passed). Next run: check out
-  `session/S58-real-calib-check`, run `/workspace/projects/benchtop-lab-runner/land-pr.sh` (it rebases onto
-  main and waits for CI), and once it merges change this heading to DONE. The status tables below already
-  count S58 as done because they only reach `main` with the merge.
-- Date (IST): 2026-12-04 10:00–landing (lane 1; in parallel with S37 in lane 2; ahead of M6–M8 as the runner's
-  dependency graph allows).
+### S58 · `benchtop-real` foundations and calib-check — DONE
+- Landing: the 14:30 wall-clock cap came while CI ran on PR #47; the next run (14:50, lane 1) found CI green on
+  head ef1bc47 with the branch already on top of main, flipped this heading to DONE and landed the PR with
+  `land-pr.sh`. The Grok cross-review was unavailable on both earlier attempts (usage balance exhausted;
+  `land-pr.sh` fails open).
+- Date (IST): 2026-12-04 10:00–14:30, landed from 14:50 (lane 1; in parallel with S37 in lane 2; ahead of
+  M6–M8 as the runner's dependency graph allows).
 - Branch / PR: `session/S58-real-calib-check` → PR, rebase-merged by `land-pr.sh` once CI is green.
 - Done (every Task and the Tests line met; M9 1/5):
   - **Read-only follower/leader access via compat** (`benchtop_core.compat._hardware`): `connect_so101(role,
