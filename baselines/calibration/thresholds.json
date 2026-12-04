@@ -1,0 +1,144 @@
+{
+  "version": 1,
+  "description": "Grading thresholds of P1-P3 and P7 (PLAN §5.3) with the measured references they rest on (S38, ADR-045). Check with: uv run python tools/calibration_evidence.py check. Evidence references are file.json#/json/pointer, relative to this folder.",
+  "projects": {
+    "p1_kinematics": [
+      {
+        "id": "fk_max_error_mm",
+        "level": "pass",
+        "op": "<",
+        "value": 1.0,
+        "unit": "mm",
+        "description": "Largest distance between the learner's forward kinematics and MuJoCo's tool-centre point over 1,000 random configurations inside the joint limits.",
+        "status": "calibrated",
+        "evidence": ["p1-kinematics.json#/fk/errors/max_mm"],
+        "margin": 0.5,
+        "rejects": ["p1-kinematics.json#/fk/bug_missing_tool_offset/median_mm"],
+        "notes": ["The reference chain agrees with MuJoCo to 3e-13 mm; forgetting the 9.9 cm tool offset fails by two orders of magnitude, so 1 mm separates right from wrong with room for float32 arithmetic."]
+      },
+      {
+        "id": "ik_median_error_mm",
+        "level": "pass",
+        "op": "<",
+        "value": 5.0,
+        "unit": "mm",
+        "description": "Median distance between the tool-centre point the learner's IK reaches and 200 reachable position targets, each solve started from the home pose.",
+        "status": "calibrated",
+        "evidence": ["p1-kinematics.json#/ik/solvers/dls/median_mm", "p1-kinematics.json#/ik/solvers/mink/median_mm"],
+        "margin": 2.5,
+        "notes": ["Both reference solvers stop at 0.1 mm (their tolerance); even a solver without restarts has a median of 0.01 mm, so the median is a sanity bar and the within-1-cm share is the discriminating one."]
+      },
+      {
+        "id": "ik_within_1cm",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.95,
+        "description": "Share of the same 200 targets reached to within 1 cm.",
+        "status": "calibrated",
+        "evidence": ["p1-kinematics.json#/ik/solvers/dls/within_1cm", "p1-kinematics.json#/ik/solvers/mink/within_1cm"],
+        "margin": 0.05,
+        "rejects": ["p1-kinematics.json#/ik/solvers/dls_one_attempt/within_1cm"],
+        "notes": ["Damped least squares with a single attempt (no restarts) reaches 88%: it stalls in joint limits on 12% of the targets, which the lesson's restart step fixes."]
+      },
+      {
+        "id": "expert_nominal",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.85,
+        "description": "Wilson 95% lower bound of the learner's pick_lift expert's success rate on 100 exam seeds, nominal.",
+        "status": "calibrated",
+        "evidence": ["p1-expert.json#/runs/expert/policies/policy/suites/nominal/lb95"],
+        "margin": 0.05,
+        "notes": ["The reference FSM expert succeeds 100/100 (lower bound 0.963); 0.85 needs at least 91/100, so a learner's simpler expert has room for about nine failures."]
+      },
+      {
+        "id": "expert_object_mass",
+        "level": "merit",
+        "op": ">=",
+        "value": 0.70,
+        "description": "Wilson 95% lower bound of the expert's success on 100 exam seeds under object_mass at severity 2 (the cube 1.5-2x heavier or lighter).",
+        "status": "calibrated",
+        "evidence": ["p1-expert.json#/runs/expert/policies/policy/suites/mass2/lb95", "p1-expert.json#/runs/expert/policies/policy/suites/mass3/lb95"],
+        "margin": 0.1,
+        "notes": ["Severity 2 is the rubric's suite; the reference also succeeds 100/100 at severities 1 and 3."]
+      },
+      {
+        "id": "expert_friction",
+        "level": "merit",
+        "op": ">=",
+        "value": 0.70,
+        "description": "Wilson 95% lower bound of the expert's success on 100 exam seeds under friction at severity 2.",
+        "status": "calibrated",
+        "evidence": ["p1-expert.json#/runs/expert/policies/policy/suites/friction2/lb95", "p1-expert.json#/runs/expert/policies/policy/suites/friction3/lb95"],
+        "margin": 0.1,
+        "notes": ["Severity 2 is the rubric's suite; the reference also succeeds 100/100 at severities 1 and 3."]
+      }
+    ],
+    "p2_demonstrations": [
+      {
+        "id": "doctor_score",
+        "level": "pass",
+        "op": ">=",
+        "value": 90,
+        "description": "Dataset doctor score of the learner's 100-episode pick_place dataset.",
+        "status": "calibrated",
+        "evidence": ["p2-dataset.json#/doctor/score", "../datasets/pick_place/doctor-report.json#/score"],
+        "margin": 5,
+        "notes": ["The expert's 100 state-only demonstrations and the 30 rendered reference episodes (ADR-042, with --video) both score 100; the reference push dataset scores 95, so 90 leaves a learner one or two warnings."]
+      },
+      {
+        "id": "doctor_errors",
+        "level": "pass",
+        "op": "<=",
+        "value": 0,
+        "description": "Error-severity findings of the dataset doctor on the same dataset.",
+        "status": "calibrated",
+        "evidence": ["p2-dataset.json#/doctor/errors"],
+        "margin": 0
+      },
+      {
+        "id": "workspace_coverage",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.80,
+        "description": "Share of the cells of D11's 3x3 grid over the training region in which the cube starts in at least one episode.",
+        "status": "calibrated",
+        "evidence": ["p2-dataset.json#/coverage/objects/cube/2/fraction", "p2-dataset.json#/coverage/objects/box/2/fraction"],
+        "margin": 0.1,
+        "notes": ["With the region's own sampler, 100 episodes cover 9/9 cells for both objects and even 25 episodes cover 8/9 (0.89): a learner fails only by recording from too narrow an area or reusing seeds."]
+      }
+    ],
+    "p3_first_policy": [
+      {
+        "id": "act_state_nominal",
+        "level": "pass",
+        "op": ">=",
+        "value": 0.60,
+        "description": "Wilson 95% lower bound of the ACT-state policy's success on 100 exam seeds of pick_place, nominal.",
+        "status": "provisional",
+        "evidence": ["p3-tuning.json#/best/lb95"],
+        "blocked_by": "No CPU recipe reaches it yet: the best of the S38 tuning runs (an MLP on 400 demonstrations playing 30-step chunks) succeeds 8 of 30 times on val seeds, lower bound 0.14 (p3-tuning.json); the reference policies must be made to work inside the budget before this bar can be confirmed or moved (ADR-045)."
+      },
+      {
+        "id": "act_state_nominal_distinction",
+        "level": "distinction",
+        "op": ">=",
+        "value": 0.80,
+        "description": "The same lower bound, for Distinction.",
+        "status": "provisional",
+        "blocked_by": "As act_state_nominal."
+      }
+    ],
+    "p7_debugging_clinic": [
+      {
+        "id": "fix_restores_within",
+        "level": "merit",
+        "op": "<=",
+        "value": 0.10,
+        "description": "For at least 4 of the 6 cases, the clean baseline's success point estimate minus the fixed policy's.",
+        "status": "provisional",
+        "blocked_by": "Needs a CPU reference policy that succeeds on clean pick_place data (P3's recipes, not yet working), to measure that each fault hurts it and that its fix restores it (ADR-043, ADR-045)."
+      }
+    ]
+  }
+}
