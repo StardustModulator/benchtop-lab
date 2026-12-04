@@ -1,0 +1,40 @@
+{
+  "description": "Practice grade (benchtop grade --episodes 30, val split, nominal pick_place, in_distribution) of the two S37 checkpoints, a sanity check before S38 grades them on exam seeds. Rubric: one nominal suite on the val split, policy_inputs [state, environment_state].",
+  "rubric": {
+    "task": "pick_place",
+    "split": "val",
+    "region": "in_distribution",
+    "episodes": 30
+  },
+  "command": "benchtop grade RUBRIC -p outputs/benchtop/baselines/<recipe>/run/checkpoints/last/pretrained_model --episodes 30 --no-videos",
+  "results": {
+    "mlp_bc": {
+      "episodes": 30,
+      "successes": 0,
+      "furthest_stage": {
+        "none": 11,
+        "reach": 19
+      },
+      "failure_category": {
+        "timeout_hesitation": 20,
+        "missed_grasp": 10
+      }
+    },
+    "act_state": {
+      "episodes": 30,
+      "successes": 0,
+      "furthest_stage": {
+        "grasp": 9,
+        "reach": 15,
+        "transport": 5,
+        "none": 1
+      },
+      "failure_category": {
+        "jitter": 25,
+        "missed_grasp": 3,
+        "dropped_in_transport": 1,
+        "not_released": 1
+      }
+    }
+  }
+}
