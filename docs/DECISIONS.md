@@ -1899,3 +1899,57 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   exactly one drawing; changing any printed dimension needs a new mat id (`…-v2`). Two-sheet prints add a
   taping error, bounded by the guide's re-measurement of the 180 mm side across the seam (±1 mm). The mat's
   printed text is limited to WinAnsi characters (a renderer error names the offending character).
+## ADR-050 · GPU recipes and notebooks: one platform-aware notebook per recipe, a CPU dry run in CI, fp16 on the T4
+- Status: Accepted — 2026-12-04 (S39)
+- Context: MILESTONES S39 asks for Kaggle and Colab notebooks for ACT-vision (P4), Diffusion (P5) and SmolVLA
+  (P6), sized for a 16 GB T4 without bfloat16, with a CPU dry run in CI, and a re-check of Kaggle's free GPU
+  quota. There is no GPU on the build machine and no Kaggle account yet (D2), so nothing here has run on a T4.
+- Decision:
+  - **Recipes are data in the package** (`benchtop_lab.notebooks.recipes`: `GpuRecipe`, `RECIPES`,
+    `plan_run`, `practice_rubric`), so they are typed, tested and the same in a notebook, a terminal and CI.
+    A run is four child processes a learner can copy into a terminal: `benchtop demo` (noise-injected
+    demonstrations, ADR-048), `lerobot-edit-dataset remove_feature` (drops `observation.environment_state` so a
+    vision policy cannot read the object poses), stock `lerobot-train`, and `benchtop grade` on a practice
+    rubric (30 `val` seeds, the PLAN's provisional Pass bar, the run's image size).
+  - **One notebook per recipe for both services** (`notebooks/p4_act_vision.ipynb`, `p5_diffusion`,
+    `p6_smolvla`): Kaggle and Colab are detected from their environment variables (`KAGGLE_KERNEL_RUN_TYPE`,
+    `COLAB_RELEASE_TAG`), not shipped as two copies. Sources are percent-format Python
+    (`notebooks/src/<name>.py` header + shared `_body.py`), linted by ruff; `tools/notebooks.py build` writes
+    the `.ipynb` (no outputs, stable cell ids) and a test keeps them equal. Cells use no IPython syntax, so
+    `tools/notebooks.py run` executes the committed notebook cell by cell in one namespace, without adding
+    Jupyter to the lock.
+  - **Dry run** (`BENCHTOP_DRY_RUN=1`): the same cells on the CPU with one 64-pixel episode, two training steps
+    at batch 2 and one graded episode, and download-free policy flags (no ImageNet backbone, an untrained
+    SmolVLA of the same architecture). P4 and P5 run in CI's slow integration shard (about 5 and 8 minutes);
+    P6 needs LeRobot's `smolvla` extra and SmolVLM2's configuration from the Hub, so it is marked `network` and
+    the nightly workflow runs it with the extra installed into a throwaway `uv run --with` environment.
+  - **Precision**: `benchtop_core.compat.describe_accelerator` / `choose_precision`: `bf16` from compute
+    capability 8.0, `fp16` (LeRobot's accelerate gradient scaler) on older CUDA GPUs such as the T4 (7.5),
+    fp32 on the CPU and MPS. fp32 leaves `--accelerator.mixed_precision` out: draccus parses the value as YAML
+    and a bare `no` becomes `False`, which LeRobot rejects (found by the dry run).
+  - **SmolVLA on a T4**: `lerobot/smolvla_base` stores 447M of its 450M weights in bfloat16 and its config
+    builds the language model in bf16 (`load_vlm_weights: true`). The recipe passes
+    `--policy.load_vlm_weights=false`, so the model is built in fp32 and all weights come from the checkpoint
+    (no second download), and trains with fp16 autocast. Only the action expert trains (LeRobot's default);
+    LoRA (`--peft.method_type=LORA --peft.r=16`) is not needed to fit (memory below) and stays a documented
+    option. Cameras are renamed to the checkpoint's `camera1`/`camera2` (`--rename_map`, also given to
+    `benchtop grade`), with `--policy.empty_cameras=1`; LeRobot refuses a rename for a freshly built policy,
+    so the dry run keeps the dataset's names.
+  - **Does it fit in 16 GB** (`tools/gpu_memory.py`, `baselines/gpu/memory.json`): peak resident memory of the
+    real `lerobot-train` for two fp32 CPU steps at three batch sizes, a least-squares line extrapolated to the
+    recipe's batch, plus 2 bytes per parameter for autocast's fp16 weight copies and 1 GiB for the CUDA context
+    and workspaces; it must stay under the T4's usable 15.0 GiB. The notebooks also sample `nvidia-smi` during
+    every step and record the peak in `notebook-run.json` (format v1), the measured answer S40 records.
+  - **Kaggle's quota, re-checked 2026-12-04**: Kaggle's docs pages render only with JavaScript and could not be
+    read directly; their indexed text says the weekly GPU quota is "30 hours or sometimes higher depending on
+    demand and resources", sessions run up to 12 hours, and since the P100's retirement (15 Sep 2026) "T4 x2" is
+    the only GPU, with users reporting scarce T4 availability. Colab's FAQ: free notebooks run "for at most 12
+    hours", GPU access "is heavily restricted" and limits are not published. Every recipe is sized under PLAN's
+    4 h (P4, P5) and 6 h (P6) budgets; times stay provisional until S40.
+- Consequences: S40 runs the notebooks on a T4 (if D2 is approved) and turns `notebook-run.json` records into
+  P4–P6 thresholds; until then the recipes' step counts, times and Pass bars are provisional. The project ids
+  in the practice rubrics (`p4_seeing_is_believing`, `p5_when_averaging_fails`, `p6_language_in_the_loop`)
+  are proposals for M7/M8. Notebook links point at `main` on GitHub and work once the repository is public.
+  No new dependencies in the lock; the P6 notebook installs `lerobot[smolvla]` (adds `transformers`,
+  Apache-2.0, and `num2words`, LGPL-2.1) into the notebook's own environment only, like D10's question for
+  the lock.
