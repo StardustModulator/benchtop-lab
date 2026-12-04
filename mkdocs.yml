@@ -207,6 +207,7 @@ nav:
       - Debugging clinic cases: reference/clinic.md
       - Training recipes: reference/training-recipes.md
       - Calibration check: reference/calib-check.md
+      - Real evaluation: reference/real-eval.md
       - Tasks:
           - reference/tasks/index.md
           - reach: reference/tasks/reach.md

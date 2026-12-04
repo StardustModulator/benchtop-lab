@@ -24,8 +24,10 @@ from benchtop_real.evaluation import (
     ZONES,
     TrialEntry,
     headline,
+    index_ranges,
     parse_category,
     parse_outcome,
+    pass_bar,
 )
 from benchtop_real.evaluation.models import MAX_NOTE
 
@@ -182,6 +184,13 @@ def print_summary(
     state = "complete" if complete else f"{len(log.trials)} of {log.protocol.trials} trials"
     console.print(f"[{style}]{STATUS_GLYPHS[glyph]} Real evaluation {state}[/{style}]")
     console.print(escape(headline(log)))
+    bar = pass_bar(log)
+    if bar is not None:
+        met, line = bar
+        word, glyph, style = ("met", "success", "success") if met else ("not met", "error", "error")
+        console.print(
+            f"[muted]P8 Pass bar:[/muted] {escape(line)} [{style}]{STATUS_GLYPHS[glyph]} {word}[/{style}]"
+        )
     if log.trials:
         console.print()
         console.print("[muted]Successes by zone (robot base below the near row):[/muted]")
@@ -194,10 +203,10 @@ def print_summary(
         )
         console.print(f"[muted]Failures:[/muted] {escape(failures)}")
     if missing:
-        listed = ", ".join(str(index) for index in missing)
+        trials = "trials" if len(missing) > 1 else "trial"
         console.print(
-            f"[warning]{STATUS_GLYPHS['warning']} No video file yet for trial(s) {listed}: copy them to the "
-            "paths in the log.[/warning]"
+            f"[warning]{STATUS_GLYPHS['warning']} No video file yet for {trials} {index_ranges(missing)}: "
+            "copy the videos to the paths in the log.[/warning]"
         )
     if not complete:
         console.print(

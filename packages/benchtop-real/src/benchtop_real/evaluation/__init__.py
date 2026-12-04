@@ -43,7 +43,9 @@ from benchtop_real.evaluation.report import (
     PASS_LOWER_BOUND,
     check_values,
     headline,
+    index_ranges,
     missing_videos,
+    pass_bar,
     render_markdown,
 )
 from benchtop_real.evaluation.session import (
@@ -87,11 +89,13 @@ __all__ = [
     "ZoneCell",
     "check_values",
     "headline",
+    "index_ranges",
     "load_log",
     "missing_videos",
     "new_log",
     "parse_category",
     "parse_outcome",
+    "pass_bar",
     "plan_trials",
     "render_markdown",
     "run_trials",
