@@ -35,6 +35,7 @@ def _record(**overrides: object) -> tb.TrainingRecord:
         cpu_seconds=3000.0,
         windows=_windows([0.5, 0.2, 0.1, 0.05, 0.04, 0.03, 0.02, 0.02, 0.01, 0.01]),
         machine={"cpu_count": 8},
+        threads=2,
         command="lerobot-train ...",
     )
     return replace(record, **overrides)  # type: ignore[arg-type]
@@ -119,6 +120,7 @@ def test_records_judge_the_budget_on_elapsed_time_and_keep_cpu_and_calendar_time
         cpu_seconds=1.0,
         windows=_windows([1.0]),
         machine={},
+        threads=4,
         command="",
     )
     assert not slow.within_budget
@@ -132,6 +134,7 @@ def test_records_judge_the_budget_on_elapsed_time_and_keep_cpu_and_calendar_time
             cpu_seconds=1,
             windows=[],
             machine={},
+            threads=1,
             command="",
         )
 
