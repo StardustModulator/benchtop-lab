@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from itertools import pairwise
 from typing import TYPE_CHECKING, Final, Literal, Self
 
 from pydantic import AwareDatetime, Field, model_validator
@@ -35,6 +36,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "MAX_NOTE",
+    "MAX_VIDEO",
     "Protocol",
     "RealEvalLog",
     "RobotRecord",
@@ -46,6 +48,9 @@ __all__ = [
 
 MAX_NOTE: Final = 500
 """Longest note a trial may carry, in characters."""
+
+MAX_VIDEO: Final = 500
+"""Longest video path a trial may carry, in characters."""
 
 _TOLERANCE: Final = 1e-9
 _SHA256: Final = r"^[0-9a-f]{64}$"
@@ -76,7 +81,8 @@ class Protocol(StrictModel):
         zones: The mat's zones, `A1` … `C3`.
         trials: The planned number of trials.
         seed: Seed of the plan.
-        schedule: The planned zone of every trial, in order (`benchtop_real.evaluation.plan_trials`).
+        schedule: The planned zone of every trial, in order (`benchtop_real.evaluation.plan_trials`); checked
+            to be balanced on load. The stored schedule, not the seed, is what makes a run reproducible.
         reset: The reset procedure every trial started from.
         time_limit: Seconds a trial may run before it counts as a failure.
         task: What the policy had to do, in the person's words (e.g. `pick_place: cube into the bin`).
@@ -102,6 +108,14 @@ class Protocol(StrictModel):
         unknown = sorted(set(self.schedule) - set(ZONE_IDS))
         if unknown:
             raise ValueError(f"the schedule names zones the mat does not have: {unknown}")
+        per_zone, extra = divmod(self.trials, len(ZONE_IDS))
+        counts = Counter(self.schedule)
+        larger = sum(counts[zone_id] == per_zone + 1 for zone_id in ZONE_IDS)
+        if any(counts[zone_id] not in {per_zone, per_zone + 1} for zone_id in ZONE_IDS) or larger != extra:
+            raise ValueError(
+                f"the schedule is not a balanced plan: {self.trials} trials give every zone {per_zone} "
+                f"trials and {extra} zones one more"
+            )
         return self
 
 
@@ -124,7 +138,7 @@ class Trial(StrictModel):
     outcome: Outcome
     failure_category: FailureCategory | None = None
     note: str = Field(default="", max_length=MAX_NOTE)
-    video: str | None = Field(default=None, min_length=1, max_length=500)
+    video: str | None = Field(default=None, min_length=1, max_length=MAX_VIDEO)
     recorded: AwareDatetime
 
     @model_validator(mode="after")
@@ -245,6 +259,11 @@ class RealEvalLog(VersionedModel):
                 )
         if self.updated < self.created:
             raise ValueError("updated is earlier than created")
+        times = [self.created, *(trial.recorded for trial in self.trials)]
+        if any(later < earlier for earlier, later in pairwise(times)):
+            raise ValueError("trial times must not run backwards or precede created")
+        if self.trials and self.updated != self.trials[-1].recorded:
+            raise ValueError("updated must be the time of the last trial")
         _check_summary(self.summary, summarise(self.trials))
         return self
 

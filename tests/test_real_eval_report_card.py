@@ -43,7 +43,10 @@ def _p8_rubric() -> Rubric:
         "policy_inputs": ["state", "front"],
         "suites": [{"id": "sim", "episodes": 50}],
         "grades": {
-            "pass": [{"check": "real_success_lb95", "op": ">=", "value": 0.40}],
+            "pass": [
+                {"check": "real_trials", "op": ">=", "value": 20},
+                {"check": "real_success_lb95", "op": ">=", "value": 0.40},
+            ],
             "merit": [
                 {"artifact": "zone_map"},
                 {"check": "real_zones_tested", "op": ">=", "value": 9},
@@ -67,31 +70,34 @@ def _submit(folder: Path, values: dict[str, float], svg: str | None) -> None:
 def test_a_p8_rubric_grades_a_real_evaluation(tmp_path: Path) -> None:
     log = example_log()
     rubric = _p8_rubric()
-    _submit(tmp_path, check_values(log), zone_heatmap(log))
+    _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
     grade = evaluate_grade(rubric, [], read_submission(tmp_path, rubric))
     assert grade.level == "merit"
-    assert [criterion.met for criterion in grade.criteria] == [True, True, True]
-    assert grade.criteria[0].observed == log.summary.lb95
+    assert [criterion.met for criterion in grade.criteria] == [True, True, True, True]
+    assert grade.criteria[1].observed == log.summary.lb95
 
 
 def test_twelve_of_twenty_is_not_a_pass(tmp_path: Path) -> None:
     log = example_log([entry("success")] * 12 + [entry("failure", "misplaced")] * 8)
     rubric = _p8_rubric()
-    _submit(tmp_path, check_values(log), zone_heatmap(log))
+    _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
     grade = evaluate_grade(rubric, [], read_submission(tmp_path, rubric))
     assert grade.level == "fail", "PLAN §7.2: on 20 real trials a lower bound of 0.40 needs 13 successes"
     log = example_log([entry("success")] * 13 + [entry("failure", "misplaced")] * 7)
-    _submit(tmp_path, check_values(log), zone_heatmap(log))
+    _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
     assert evaluate_grade(rubric, [], read_submission(tmp_path, rubric)).level == "merit"
 
 
-def test_a_run_that_skipped_zones_stops_at_pass(tmp_path: Path) -> None:
-    log = example_log([entry("success")] * 3 + [None], trials=9)
+def test_a_short_run_does_not_pass_on_a_lucky_lower_bound(tmp_path: Path) -> None:
+    log = example_log([entry("success")] * 3 + [None])
+    assert log.summary.lb95 is not None
+    assert log.summary.lb95 > 0.40
     rubric = _p8_rubric()
-    _submit(tmp_path, check_values(log), zone_heatmap(log))
+    _submit(tmp_path, check_values(log, tmp_path), zone_heatmap(log))
     grade = evaluate_grade(rubric, [], read_submission(tmp_path, rubric))
-    assert grade.criteria[2].met is False
-    assert grade.level != "merit"
+    assert grade.level == "fail", "3 of 3 has a lower bound of 44%, but P8 asks for 20 trials"
+    assert grade.criteria[0].met is False
+    assert grade.criteria[3].met is False, "three trials cannot cover nine zones"
 
 
 def test_the_cli_writes_checks_the_grader_reads(tmp_path: Path) -> None:

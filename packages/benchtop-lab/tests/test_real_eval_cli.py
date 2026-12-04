@@ -79,11 +79,13 @@ def test_a_scripted_run_of_twenty_trials_writes_every_output(tmp_path: Path) -> 
     assert values["fk_error_mm"] == 0.4, "other checks are kept"
     assert values["real_trials"] == 20
     assert values["real_success_lb95"] == pytest.approx(log.summary.lb95)
+    assert values["real_videos"] == 0, "suggested paths without files are not evidence"
     assert "✓ Real evaluation complete" in output
     assert "14 of 20 trials succeeded (70%)" in output
     assert "Trial 20 of 20" in output
     assert "Failures: Missed grasp 6" in output
     assert "No video file yet for trials 1–2, 4–5, 7–8," in " ".join(output.split())
+    assert "No file at videos/trial-01.mp4 yet" in " ".join(output.split()), "warned at once, while fixable"
     assert "P8 Pass bar: lower bound 48% ≥ 40% ✓ met" in output
     assert ANSI.search(output) is None
 
@@ -162,7 +164,8 @@ def test_ctrl_c_keeps_the_saved_trials(tmp_path: Path, monkeypatch: pytest.Monke
     assert (tmp_path / "eval" / "real-eval.md").is_file()
 
 
-def test_calib_check_report_names_the_arm(tmp_path: Path) -> None:
+def _calib_report(tmp_path: Path, *, rehearsal: bool) -> Path:
+    """A calib-check.json from a rehearsal, optionally relabelled as a real check (as if from real arms)."""
     calib_out = tmp_path / "calib"
     calib = CliRunner().invoke(
         app,
@@ -172,6 +175,15 @@ def test_calib_check_report_names_the_arm(tmp_path: Path) -> None:
     )
     assert calib.exit_code == 0, calib.output
     report = calib_out / "calib-check.json"
+    if not rehearsal:
+        data = json.loads(report.read_text(encoding="utf-8"))
+        data["rehearsal"] = False
+        report.write_text(json.dumps(data), encoding="utf-8")
+    return report
+
+
+def test_calib_check_report_names_the_arm(tmp_path: Path) -> None:
+    report = _calib_report(tmp_path, rehearsal=False)
     stored = json.loads(report.read_text(encoding="utf-8"))
     args = ["--task", "reach", "--policy", "p", "--calib-check", str(report), "--out", str(tmp_path / "eval")]
     code, output = _run(args, "q\n")
@@ -183,6 +195,108 @@ def test_calib_check_report_names_the_arm(tmp_path: Path) -> None:
     code, output = _run([*args[:-2], "--robot-id", "someone_else", "--out", str(tmp_path / "other")])
     assert code == 2
     assert "is not the follower of" in output
+    code, output = _run([*args[:-2], "--calibration-dir", str(tmp_path), "--out", str(tmp_path / "other")])
+    assert code == 2
+    assert "--calibration-dir is used only with --robot-id" in output
+    code, output = _run(["--resume", "--calib-check", str(report), "--out", str(tmp_path / "eval")], "q\n")
+    assert code == 2
+    assert "does not match" not in output, "the same arm resumes"
+    assert "Resuming" in output or "Trial 1 of 20" in output
+
+
+def test_a_rehearsal_report_is_not_a_real_arm(tmp_path: Path) -> None:
+    report = _calib_report(tmp_path, rehearsal=True)
+    args = ["--task", "reach", "--policy", "p", "--calib-check", str(report), "--out", str(tmp_path / "eval")]
+    code, output = _run(args, SUCCESS)
+    assert code == 2
+    text = " ".join(output.split())
+    assert "is a rehearsal: it checked two simulated arms" in text
+    assert "benchtop real calib-check --follower-port" in text
+    assert not (tmp_path / "eval" / "real-eval.json").exists()
+
+
+def test_resume_refuses_another_arm(tmp_path: Path) -> None:
+    _run(_new(tmp_path), SUCCESS + "q\n")
+    other = tmp_path / "other-calibration"
+    other.mkdir()
+    (other / "my_follower.json").write_text('{"changed": true}\n', encoding="utf-8")
+    resume = ["--resume", "--out", str(tmp_path / "eval")]
+    code, output = _run([*resume, "--robot-id", "my_follower", "--calibration-dir", str(other)], SUCCESS)
+    assert code == 2
+    assert "is not the one in the log being resumed" in " ".join(output.split())
+    assert len(_log(tmp_path).trials) == 1
+    code, output = _run([*resume, *_calibration(tmp_path)], "q\n")
+    assert code == 2
+    assert "Resuming after trial 1" in output
+
+
+@pytest.mark.parametrize("stdin", [SUCCESS[:2] + "q\n", "s\n\nq\n", "f\n1\nq\n"])
+def test_q_stops_at_every_prompt_without_saving_that_trial(tmp_path: Path, stdin: str) -> None:
+    code, output = _run(_new(tmp_path), SUCCESS + stdin)
+    assert code == 2, output
+    log = _log(tmp_path)
+    assert len(log.trials) == 1
+    assert log.trials[0].note == ""
+
+
+def test_typed_video_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = tmp_path / "eval"
+    home = tmp_path / "home"
+    (home / "clips").mkdir(parents=True)
+    (home / "clips" / "t2.mp4").write_bytes(b"x")
+    monkeypatch.setenv("HOME", str(home))
+    inside = out / "videos" / "own.mp4"
+    stdin = (
+        "s\n\nclips/one.mp4\n"  # relative: stored as typed, relative to --out
+        + "s\n\n~/clips/t2.mp4\n"  # ~ expanded; outside --out: kept absolute with a warning
+        + f"s\n\n{inside}\n"  # absolute inside --out: stored relative
+        + "s\n\n"
+        + "x" * 600
+        + "\n-\n"  # too long: asked again; then none
+        + "q\n"
+    )
+    code, output = _run(_new(tmp_path), stdin, env={"HOME": str(home)})
+    assert code == 2, output
+    text = " ".join(output.split())
+    videos = [trial.video for trial in _log(tmp_path).trials]
+    assert videos == ["clips/one.mp4", str(home / "clips" / "t2.mp4"), "videos/own.mp4", None]
+    assert "No file at clips/one.mp4 yet" in text
+    assert "That video is outside" in text
+    assert "Keep the path under 500 characters" in text
+    assert "relative to" in text
+
+
+def test_checks_merge_drops_stale_real_values_and_keeps_the_rest(tmp_path: Path) -> None:
+    checks = tmp_path / "project" / "checks.json"
+    checks.parent.mkdir()
+    checks.write_text(
+        json.dumps({"fk_error_mm": 0.4, "real_success_lb95": 0.53, "real_success_rate": 0.75}),
+        encoding="utf-8",
+    )
+    code, _ = _run(_new(tmp_path, "--checks", str(checks)), "q\n")
+    assert code == 2
+    values = json.loads(checks.read_text(encoding="utf-8"))
+    assert values["fk_error_mm"] == 0.4
+    assert values["real_trials"] == 0
+    assert "real_success_lb95" not in values, "an earlier run's lower bound must not survive"
+    assert "real_success_rate" not in values
+
+
+def test_checks_are_reread_before_writing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from benchtop_lab.real import eval_terminal
+
+    checks = tmp_path / "checks.json"
+    checks.write_text('{"a": 1}', encoding="utf-8")
+    original = eval_terminal.TerminalRecorder.trial
+
+    def edits_meanwhile(self: eval_terminal.TerminalRecorder, step: object) -> object:
+        checks.write_text('{"a": 1, "b": 2}', encoding="utf-8")  # another tool writes during the session
+        return original(self, step)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(eval_terminal.TerminalRecorder, "trial", edits_meanwhile)
+    _run(_new(tmp_path, "--checks", str(checks)), SUCCESS + "q\n")
+    values = json.loads(checks.read_text(encoding="utf-8"))
+    assert (values["a"], values["b"], values["real_trials"]) == (1, 2, 1)
 
 
 @pytest.mark.parametrize(

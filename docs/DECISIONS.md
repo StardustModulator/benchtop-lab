@@ -1690,8 +1690,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - **Plan**: every zone gets `n // 9` trials and `n % 9` zones, drawn without replacement, one more (20 → seven
     zones × 2 + two zones × 3, "2 random" read as two extra zones rather than off-grid positions, so every trial
     has a zone); the order is shuffled from `--seed` with a NumPy `Generator`, so drift during a session spreads
-    over the zones. The plan is stored in the log (`protocol.schedule`) and trial *k* must be in its *k*-th zone;
-    there is no zone override (a misplaced object is a failure with a note).
+    over the zones. The plan is stored in the log (`protocol.schedule`), checked to be balanced on load (not
+    regenerated from the seed: NumPy does not promise the same stream across versions, NEP 19), and trial *k*
+    must be in its *k*-th zone; there is no zone override (a misplaced object is a failure with a note).
   - **Every trial counts**: no repeats, no void trials. Failure categories are the simulator's ten taxonomy ids
     and titles (a contract test keeps them equal) plus `safety_stop` and `other` (which needs a note).
   - **`RealEvalLog` v1** (`real-eval.json`, schema published) extends §5.4 additively: `kind`, `created`,
@@ -1701,15 +1702,20 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     recomputes the whole summary (Wilson from `benchtop_core.stats`) and checks the plan, so an edited log does not
     load. The log is written atomically after every trial; `--resume` continues it (refusing a different
     protocol) and, on a complete log, rewrites the reports. An existing log is never overwritten.
-  - **Robot identity** comes from `--calib-check` (follower id, calibration SHA-256 and verdict) or from
-    `--robot-id` (the SHA-256 of `<id>.json`, found through `compat.calibration_file`).
+  - **Robot identity** comes from `--calib-check` (follower id, calibration SHA-256 and verdict; a rehearsal
+    report is refused) or from `--robot-id` (the SHA-256 of `<id>.json`, found through
+    `compat.calibration_file`). A resume refuses another arm or calibration.
   - **Report-card integration through `checks.json`**: `--checks PATH` merges `real_trials`, `real_successes`,
     `real_success_rate`, `real_success_lb95`, `real_zones_tested`, `real_zones_succeeded` and `real_videos` into a
-    project's `checks.json`, which the grader already reads for `check` criteria; the heatmap is an ordinary
-    `image` artifact. No grader change and no cross-sibling import. P8's rubric (S61) states the thresholds.
+    project's `checks.json` (re-read at write time; every earlier `real_*` value is dropped first), which the
+    grader already reads for `check` criteria; the heatmap is an ordinary `image` artifact. No grader change and
+    no cross-sibling import. `real_videos` counts video *files* that exist, not paths. A partial or short run
+    has a lower bound too (3/3 → 43%), so P8's rubric (S61) must pair `real_success_lb95 >= 0.40` with
+    `real_trials >= 20`; the CLI and report call the bar *provisional* until a complete run of ≥ 20 trials.
   - **Heatmap**: a self-contained SVG with the docs tokens (ADR-025) and a dark variant; robot base drawn at the
     bottom; each zone a card with its id, rate and count; fills on the cividis scale reversed (light = 0%, dark =
-    100%), ink chosen per fill for ≥ 3.8:1 (large text); untested zones hatched and labelled.
+    100%), ink chosen per fill for ≥ 3.8:1 (large text); untested zones hatched and labelled. The Markdown
+    report's alt text states the finding (the headline and the zones without a success).
 - Consequences: real results are traceable to the arm's calibration and reproducible in their plan; the logger
   is testable without hardware (scripted input). The protocol depends on the person's honesty, as P8's
   self-reported grading already does; videos are the evidence, and missing ones are flagged in the report. S60

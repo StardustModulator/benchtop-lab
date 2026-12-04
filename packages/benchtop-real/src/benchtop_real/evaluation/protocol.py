@@ -171,7 +171,8 @@ def plan_trials(trials: int = DEFAULT_TRIALS, seed: int = 0) -> tuple[str, ...]:
     """The zone of every trial, in order.
 
     Every zone gets `trials // 9` trials; `trials % 9` zones, drawn without replacement, get one more. The
-    order is shuffled. The same `trials` and `seed` always give the same plan.
+    order is shuffled. The same `trials` and `seed` give the same plan with a given NumPy version (NumPy
+    does not promise the same random stream across versions, NEP 19), which is why the log stores the plan.
 
     Args:
         trials: Number of trials, `MIN_TRIALS` to `MAX_TRIALS`.

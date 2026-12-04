@@ -11,6 +11,7 @@ and `NO_COLOR` or a pipe gives plain text.
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from rich.markup import escape
@@ -29,11 +30,10 @@ from benchtop_real.evaluation import (
     parse_outcome,
     pass_bar,
 )
-from benchtop_real.evaluation.models import MAX_NOTE
+from benchtop_real.evaluation.models import MAX_NOTE, MAX_VIDEO
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from pathlib import Path
 
     from rich.console import Console
 
@@ -51,9 +51,10 @@ class _Stopped(Exception):  # noqa: N818  (control flow, not an error)
 class TerminalRecorder:
     """Asks the person at the terminal about each trial."""
 
-    def __init__(self, console: Console) -> None:
-        """Prompt on `console`."""
+    def __init__(self, console: Console, folder: Path) -> None:
+        """Prompt on `console`; video paths are relative to `folder` (the log's folder, `--out`)."""
         self.console = console
+        self.folder = folder
 
     def _ask(self, prompt: str) -> str:
         try:
@@ -120,6 +121,8 @@ class TerminalRecorder:
         prompt = "  Note (what happened): " if required else "  Note (optional, Enter to skip): "
         while True:
             note = " ".join(self._ask(prompt).split())
+            if note.lower() == _STOP:
+                raise _Stopped
             if len(note) > MAX_NOTE:
                 self.console.print(f"  [warning]Keep the note under {MAX_NOTE} characters.[/warning]")
             elif required and not note:
@@ -130,10 +133,42 @@ class TerminalRecorder:
     def _video(self, suggested: str | None) -> str | None:
         hint = f" [{suggested}]" if suggested else ""
         accept = "Enter accepts it, " if suggested else "Enter for none, "
-        answer = self._ask(f"  Video{escape(hint)} ({accept}- for none, or type a path): ").strip()
-        if answer == "-":
+        where = escape(str(self.folder))
+        prompt = f"  Video{escape(hint)} ({accept}- for none, or a path relative to {where}): "
+        while True:
+            answer = self._ask(prompt).strip()
+            if answer.lower() == _STOP:
+                raise _Stopped
+            if answer == "-" or not (answer or suggested):
+                return None
+            video = self._stored(answer) if answer else suggested
+            if video is None:
+                continue
+            path = Path(video)
+            if not (path if path.is_absolute() else self.folder / path).is_file():
+                self.console.print(
+                    f"  [muted]{STATUS_GLYPHS['info']} No file at {escape(video)} yet; copy the video there "
+                    "before you hand the log in.[/muted]"
+                )
+            return video
+
+    def _stored(self, answer: str) -> str | None:
+        """How a typed path is stored: relative to the log's folder when inside it; `None` to ask again."""
+        path = Path(answer).expanduser()
+        if len(answer) > MAX_VIDEO or len(str(path)) > MAX_VIDEO:
+            self.console.print(f"  [warning]Keep the path under {MAX_VIDEO} characters.[/warning]")
             return None
-        return answer or suggested
+        if not path.is_absolute():
+            return path.as_posix()
+        try:
+            return path.resolve().relative_to(self.folder.resolve()).as_posix()
+        except ValueError:
+            self.console.print(
+                f"  [warning]{STATUS_GLYPHS['warning']} That video is outside {escape(str(self.folder))}: "
+                "the log will show its full path (with your user name). Copy it into the folder to keep "
+                "the log portable.[/warning]"
+            )
+            return path.as_posix()
 
 
 def print_intro(log: RealEvalLog, console: Console) -> None:
@@ -186,8 +221,12 @@ def print_summary(
     console.print(escape(headline(log)))
     bar = pass_bar(log)
     if bar is not None:
-        met, line = bar
-        word, glyph, style = ("met", "success", "success") if met else ("not met", "error", "error")
+        status, line = bar
+        word, glyph, style = {
+            "met": ("met", "success", "success"),
+            "not_met": ("not met", "error", "error"),
+            "provisional": ("provisional", "warning", "warning"),
+        }[status]
         console.print(
             f"[muted]P8 Pass bar:[/muted] {escape(line)} [{style}]{STATUS_GLYPHS[glyph]} {word}[/{style}]"
         )

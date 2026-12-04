@@ -29,7 +29,7 @@ if TYPE_CHECKING:
 
     from benchtop_real.calib import CheckSettings, Operator
 
-__all__ = ["REPORT_JSON", "REPORT_MARKDOWN", "calib_check", "real_app"]
+__all__ = ["REPORT_JSON", "REPORT_MARKDOWN", "calib_check", "prepare_out", "real_app"]
 
 REPORT_JSON: Final = "calib-check.json"
 REPORT_MARKDOWN: Final = "calib-check.md"
@@ -128,7 +128,7 @@ def calib_check(  # noqa: PLR0917  (a command's options)
             "follower": (_require(follower_port, "--follower-port"), _require(follower_id, "--follower-id")),
             "leader": (_require(leader_port, "--leader-port"), _require(leader_id, "--leader-id")),
         }
-    _prepare_out(out)
+    prepare_out(out)
     operator: Operator = TerminalOperator(console)
     settings = CheckSettings(thresholds=Thresholds(degrees=threshold, gripper=gripper_threshold))
     sleep: Callable[[float], None] = time.sleep
@@ -183,7 +183,7 @@ def calib_check(  # noqa: PLR0917  (a command's options)
     raise typer.Exit(0 if report.verdict == "pass" else 1)
 
 
-def _prepare_out(out: Path) -> None:
+def prepare_out(out: Path) -> None:
     """Create the report folder before the check, so a full run is never lost to an unwritable folder."""
     try:
         out.mkdir(parents=True, exist_ok=True)

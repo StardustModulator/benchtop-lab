@@ -36,7 +36,15 @@ def _robot(calib_check: Path | None, robot_id: str | None, calibration_dir: Path
     from benchtop_real.calib import CalibCheckReport  # noqa: PLC0415
     from benchtop_real.evaluation import RobotRecord  # noqa: PLC0415
 
+    robot_id = robot_id.strip() if robot_id is not None else None
     if calib_check is not None:
+        if calibration_dir is not None:
+            fail(
+                "--calibration-dir is used only with --robot-id.",
+                cause="With --calib-check, the report already names the follower and its calibration's hash.",
+                fix="Drop --calibration-dir, or drop --calib-check and pass --robot-id.",
+                code=2,
+            )
         try:
             report = CalibCheckReport.model_validate_json(calib_check.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, ValidationError) as error:
@@ -44,6 +52,14 @@ def _robot(calib_check: Path | None, robot_id: str | None, calibration_dir: Path
                 f"Cannot use {calib_check} as a calibration check report.",
                 cause=str(getattr(error, "strerror", None) or error).splitlines()[0],
                 fix="Pass the calib-check.json written by: benchtop real calib-check",
+                code=2,
+            )
+        if report.rehearsal:
+            fail(
+                f"{calib_check} is a rehearsal: it checked two simulated arms, not yours.",
+                cause="A real evaluation log must name the real follower and the calibration it ran with.",
+                fix="Check the real arms with: benchtop real calib-check --follower-port <port> "
+                "--follower-id <id> --leader-port <port> --leader-id <id>, then pass that calib-check.json.",
                 code=2,
             )
         if robot_id is not None and robot_id != report.follower.id:
@@ -58,7 +74,7 @@ def _robot(calib_check: Path | None, robot_id: str | None, calibration_dir: Path
             calibration_sha256=report.follower.calibration_sha256,
             calib_check=report.verdict,
         )
-    if robot_id is None or not robot_id.strip():
+    if not robot_id:
         fail(
             "Say which follower ran the trials.",
             cause="The log records the arm and its calibration, so a result can be traced to them.",
@@ -82,10 +98,8 @@ def _robot(calib_check: Path | None, robot_id: str | None, calibration_dir: Path
     return RobotRecord(id=robot_id, calibration_sha256=digest)
 
 
-def _checks_before(path: Path | None) -> dict[str, float]:
-    """Read the project's checks.json first, so a bad file fails before any trial is logged."""
-    if path is None:
-        return {}
+def _read_checks(path: Path) -> dict[str, float]:
+    """The project's checks.json (empty when absent); a file that is not one exits 2."""
     from benchtop_core.errors import BenchtopError  # noqa: PLC0415
     from benchtop_grade.submission import read_checks  # noqa: PLC0415
 
@@ -95,10 +109,9 @@ def _checks_before(path: Path | None) -> dict[str, float]:
         fail(error.what, cause=error.cause, fix=error.fix, code=2)
 
 
-def _write_outputs(
-    log: RealEvalLog, out: Path, checks: Path | None, existing: dict[str, float]
-) -> tuple[list[Path], list[int]]:
+def _write_outputs(log: RealEvalLog, out: Path, checks: Path | None) -> tuple[list[Path], list[int]]:
     from benchtop_real.evaluation import (  # noqa: PLC0415
+        CHECK_IDS,
         HEATMAP_FILE,
         MARKDOWN_FILE,
         check_values,
@@ -114,11 +127,32 @@ def _write_outputs(
     write_text(heatmap, zone_heatmap(log))
     files = [markdown, heatmap]
     if checks is not None:
-        merged = existing | check_values(log)
+        # Re-read now (the session may have lasted an hour) and drop every earlier real_* value, so a
+        # shorter run cannot leave a stale lower bound beside its own counts.
+        kept = {key: value for key, value in _read_checks(checks).items() if key not in CHECK_IDS}
+        merged = kept | check_values(log, out)
         checks.parent.mkdir(parents=True, exist_ok=True)
         write_text(checks, json.dumps(merged, indent=2) + "\n")
         files.append(checks)
     return files, missing
+
+
+def _check_resume_robot(
+    log: RealEvalLog, calib_check: Path | None, robot_id: str | None, calibration_dir: Path | None
+) -> None:
+    """Refuse arm options that name another arm or calibration than the log being resumed."""
+    if calib_check is None and robot_id is None and calibration_dir is None:
+        return
+    robot = _robot(calib_check, robot_id, calibration_dir)
+    stored = log.robot
+    if (robot.id, robot.calibration_sha256) != (stored.id, stored.calibration_sha256):
+        fail(
+            f"The arm given ({robot.id}) is not the one in the log being resumed ({stored.id}), or its "
+            "calibration changed.",
+            cause="A resumed run keeps the arm and calibration it started with, so its trials compare.",
+            fix="Drop the arm options, or start a new evaluation in another --out folder.",
+            code=2,
+        )
 
 
 def _check_resume(log: RealEvalLog, given: dict[str, object]) -> None:
@@ -138,6 +172,64 @@ def _check_resume(log: RealEvalLog, given: dict[str, object]) -> None:
                 fix=f"Drop {flag}, or start a new evaluation in another --out folder.",
                 code=2,
             )
+
+
+def _open_log(
+    log_path: Path,
+    *,
+    resume: bool,
+    protocol: dict[str, object],
+    arm: tuple[Path | None, str | None, Path | None],
+) -> RealEvalLog:
+    """Load the log to resume (checking the options against it), or start a new one (never overwriting)."""
+    from benchtop_core.errors import BenchtopError  # noqa: PLC0415
+    from benchtop_real.evaluation import (  # noqa: PLC0415
+        DEFAULT_TIME_LIMIT,
+        DEFAULT_TRIALS,
+        LOG_FILE,
+        load_log,
+        new_log,
+    )
+
+    if resume:
+        if not log_path.is_file():
+            fail(
+                f"There is no evaluation to resume in {log_path.parent}.",
+                cause=f"{LOG_FILE} is missing: the evaluation was started with another --out, or never.",
+                fix="Pass the --out of the evaluation, or start one without --resume.",
+                code=2,
+            )
+        try:
+            log = load_log(log_path)
+        except BenchtopError as error:
+            fail(error.what, cause=error.cause, fix=error.fix, code=2)
+        _check_resume(log, protocol)
+        _check_resume_robot(log, *arm)
+        return log
+    if log_path.exists():
+        fail(
+            f"{log_path} already holds an evaluation.",
+            cause="Starting again would overwrite its trials.",
+            fix="Continue it with --resume, or pass another --out for a new evaluation.",
+            code=2,
+        )
+    task, policy = protocol["--task"], protocol["--policy"]
+    if not isinstance(task, str) or not task.strip() or not isinstance(policy, str) or not policy.strip():
+        fail(
+            "--task and --policy are required for a new evaluation.",
+            cause="The log records what was evaluated, so the result can be read later.",
+            fix='Pass, for example, --task "pick_place: cube into the bin" --policy <checkpoint path>.',
+            code=2,
+        )
+    trials, seed, time_limit = protocol["--trials"], protocol["--seed"], protocol["--time-limit"]
+    return new_log(
+        robot=_robot(*arm),
+        task=task.strip(),
+        policy=policy.strip(),
+        trials=trials if isinstance(trials, int) else DEFAULT_TRIALS,
+        seed=seed if isinstance(seed, int) else 0,
+        time_limit=float(time_limit) if isinstance(time_limit, int | float) else DEFAULT_TIME_LIMIT,
+    )
 
 
 def evaluate(  # noqa: PLR0917  (a command's options)
@@ -208,19 +300,9 @@ def evaluate(  # noqa: PLR0917  (a command's options)
 
         benchtop real eval --resume --checks projects/p8_real_arm/checks.json
     """
-    from benchtop_core.errors import BenchtopError  # noqa: PLC0415  (lazy: keeps --help fast)
-    from benchtop_lab.real.commands import _prepare_out  # noqa: PLC0415
+    from benchtop_lab.real.commands import prepare_out  # noqa: PLC0415
     from benchtop_lab.real.eval_terminal import TerminalRecorder, print_intro, print_summary  # noqa: PLC0415
-    from benchtop_real.evaluation import (  # noqa: PLC0415
-        DEFAULT_TIME_LIMIT,
-        DEFAULT_TRIALS,
-        LOG_FILE,
-        load_log,
-        new_log,
-        run_trials,
-        save_log,
-        video_path,
-    )
+    from benchtop_real.evaluation import LOG_FILE, run_trials, save_log, video_path  # noqa: PLC0415
 
     console = make_console()
     log_path = out / LOG_FILE
@@ -232,52 +314,21 @@ def evaluate(  # noqa: PLR0917  (a command's options)
             fix="Use {index}, e.g. videos/trial-{index:02d}.mp4",
             code=2,
         )
-    if resume:
-        if not log_path.is_file():
-            fail(
-                f"There is no evaluation to resume in {out}.",
-                cause=f"{LOG_FILE} is missing: the evaluation was started with another --out, or never.",
-                fix="Pass the --out of the evaluation, or start one without --resume.",
-                code=2,
-            )
-        try:
-            log = load_log(log_path)
-        except BenchtopError as error:
-            fail(error.what, cause=error.cause, fix=error.fix, code=2)
-        given: dict[str, object] = {
+    log = _open_log(
+        log_path,
+        resume=resume,
+        protocol={
             "--task": task,
             "--policy": policy,
             "--trials": trials,
             "--seed": seed,
             "--time-limit": time_limit,
-        }
-        _check_resume(log, given)
-    else:
-        if log_path.exists():
-            fail(
-                f"{log_path} already holds an evaluation.",
-                cause="Starting again would overwrite its trials.",
-                fix="Continue it with --resume, or pass another --out for a new evaluation.",
-                code=2,
-            )
-        if not task or not task.strip() or not policy or not policy.strip():
-            fail(
-                "--task and --policy are required for a new evaluation.",
-                cause="The log records what was evaluated, so the result can be read later.",
-                fix='Pass, for example, --task "pick_place: cube into the bin" --policy <checkpoint path>.',
-                code=2,
-            )
-        robot = _robot(calib_check, robot_id, calibration_dir)
-        log = new_log(
-            robot=robot,
-            task=task.strip(),
-            policy=policy.strip(),
-            trials=DEFAULT_TRIALS if trials is None else trials,
-            seed=0 if seed is None else seed,
-            time_limit=DEFAULT_TIME_LIMIT if time_limit is None else time_limit,
-        )
-    existing = _checks_before(checks)
-    _prepare_out(out)
+        },
+        arm=(calib_check, robot_id, calibration_dir),
+    )
+    if checks is not None:
+        _read_checks(checks)  # fail now, not after an hour of trials
+    prepare_out(out)
     if not resume:
         save_log(log, log_path)
     interrupted = False
@@ -291,12 +342,12 @@ def evaluate(  # noqa: PLR0917  (a command's options)
             saved = updated
 
         try:
-            log = run_trials(log, TerminalRecorder(console), save, video_pattern=video_pattern or None)
+            log = run_trials(log, TerminalRecorder(console, out), save, video_pattern=video_pattern or None)
         except KeyboardInterrupt:
             interrupted = True
             log = saved
             console.print()
-    files, missing = _write_outputs(log, out, checks, existing)
+    files, missing = _write_outputs(log, out, checks)
     print_summary(log, console, [log_path, *files], missing=missing)
     if interrupted:
         console.print("[muted]Interrupted (Ctrl-C); every trial entered before it is saved.[/muted]")
