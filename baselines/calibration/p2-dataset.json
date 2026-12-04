@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "description": "P2 calibration (S38): the dataset doctor and D11's grid coverage on the scripted expert's 100 state-only pick_place demonstrations (tools/train_baselines.py data, seeds of the train split).",
+  "command": "uv run python tools/calibrate_dataset.py",
+  "dataset": "outputs/benchtop/baselines/data/pick_place-state-100",
+  "doctor": {
+    "score": 100,
+    "errors": 0,
+    "checks_not_passed": {
+      "D13": "skipped",
+      "D14": "skipped",
+      "D15": "skipped",
+      "D9": "skipped"
+    }
+  },
+  "coverage": {
+    "task": "pick_place",
+    "region": "in_distribution",
+    "area": "radius 0.17\u20130.27\u00a0m, yaw \u221245 to 45\u00b0",
+    "grid": [
+      3,
+      3
+    ],
+    "objects": {
+      "box": [
+        {
+          "episodes": 3,
+          "occupied": 1,
+          "cells": 9,
+          "fraction": 0.1111,
+          "outside": 0
+        },
+        {
+          "episodes": 25,
+          "occupied": 9,
+          "cells": 9,
+          "fraction": 1.0,
+          "outside": 0
+        },
+        {
+          "episodes": 50,
+          "occupied": 9,
+          "cells": 9,
+          "fraction": 1.0,
+          "outside": 0
+        },
+        {
+          "episodes": 100,
+          "occupied": 9,
+          "cells": 9,
+          "fraction": 1.0,
+          "outside": 0
+        }
+      ],
+      "cube": [
+        {
+          "episodes": 3,
+          "occupied": 2,
+          "cells": 9,
+          "fraction": 0.2222,
+          "outside": 0
+        },
+        {
+          "episodes": 25,
+          "occupied": 8,
+          "cells": 9,
+          "fraction": 0.8889,
+          "outside": 0
+        },
+        {
+          "episodes": 50,
+          "occupied": 9,
+          "cells": 9,
+          "fraction": 1.0,
+          "outside": 0
+        },
+        {
+          "episodes": 100,
+          "occupied": 9,
+          "cells": 9,
+          "fraction": 1.0,
+          "outside": 0
+        }
+      ]
+    }
+  }
+}

@@ -20,9 +20,24 @@ if TYPE_CHECKING:
 
     import torch
 
-__all__ = ["save_holding_act", "save_tiny_act", "save_tiny_diffusion", "save_tiny_mlp"]
+__all__ = [
+    "save_holding_act",
+    "save_tiny_act",
+    "save_tiny_benchtop_act",
+    "save_tiny_diffusion",
+    "save_tiny_mlp",
+]
 
 JOINTS = 6
+JOINT_KEYS = (
+    "shoulder_pan.pos",
+    "shoulder_lift.pos",
+    "elbow_flex.pos",
+    "wrist_flex.pos",
+    "wrist_roll.pos",
+    "gripper.pos",
+)
+"""Action names in SO-101 order (`relative_exclude_joints` matches the gripper by name)."""
 _HOLD_CHUNK = 10
 
 
@@ -118,6 +133,7 @@ def save_tiny_mlp(
     environment_state: int | None = 14,
     chunk_size: int = 1,
     seed: int = 0,
+    relative: bool = False,
 ) -> Path:
     """Save a tiny `benchtop_mlp` checkpoint (S37's plugin, ADR-007) to `out` and return `out`.
 
@@ -126,6 +142,7 @@ def save_tiny_mlp(
         environment_state: Width of `observation.environment_state` (`pick_place`: 14), or `None`.
         chunk_size: Actions per prediction; the policy plays all of them (`n_action_steps`).
         seed: Seeds the random weights.
+        relative: Predict offsets from the state (`use_relative_actions`, S38; the gripper stays absolute).
     """
     from benchtop_core.policies.mlp.configuration_mlp import BenchtopMlpConfig
     from benchtop_core.policies.mlp.modeling_mlp import BenchtopMlpPolicy
@@ -138,8 +155,37 @@ def save_tiny_mlp(
         hidden_dims=(16, 16),
         chunk_size=chunk_size,
         n_action_steps=chunk_size,
+        use_relative_actions=relative,
+        action_feature_names=list(JOINT_KEYS) if relative else None,
     )
     return _save(BenchtopMlpPolicy, config, out, seed)
+
+
+def save_tiny_benchtop_act(
+    out: Path, *, environment_state: int = 14, chunk_size: int = 3, seed: int = 0
+) -> Path:
+    """Save a tiny `benchtop_act` checkpoint with state-relative actions (S38) to `out` and return `out`."""
+    from benchtop_core.policies.act.configuration_act import BenchtopActConfig
+    from benchtop_core.policies.act.modeling_act import BenchtopActPolicy
+
+    features: Any = _features(environment_state, None, True, (JOINTS,))
+    config = BenchtopActConfig(
+        **features,
+        device="cpu",
+        push_to_hub=False,
+        pretrained_backbone_weights=None,
+        use_vae=False,
+        dim_model=16,
+        n_heads=2,
+        dim_feedforward=32,
+        n_encoder_layers=1,
+        n_decoder_layers=1,
+        chunk_size=chunk_size,
+        n_action_steps=chunk_size,
+        use_relative_actions=True,
+        action_feature_names=list(JOINT_KEYS),
+    )
+    return _save(BenchtopActPolicy, config, out, seed)
 
 
 def save_tiny_diffusion(

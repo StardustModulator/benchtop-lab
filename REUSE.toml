@@ -33,6 +33,13 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
+# Threshold calibration evidence, measurement rubrics and golden outcomes (S38, ADR-047): content.
+[[annotations]]
+path = "baselines/calibration/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
 # Vendored fonts for the docs site (self-hosted, no CDN). WOFF2 subsets of upstream fonts under the SIL Open Font
 # License 1.1 (tools/subset-fonts.sh); each directory keeps its upstream licence as OFL.txt and an UPSTREAM.md record.
 [[annotations]]

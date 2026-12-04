@@ -103,9 +103,15 @@ seeds of `pick_place` (`benchtop grade … --episodes 30`) gave **0 successes ou
   (25 episodes), and its loss was still falling at the end (0.215 at step 10,000, 0.185 at 15,000, 0.172 at
   20,000): 20,000 steps of 8 samples is not enough for it to converge.
 
-These recipes therefore fix *how long* P3's training takes; *how well* the policies do is the next
-session's work (S38), which grades them on exam seeds and adjusts the recipes within the same budget
-(ADR-022 lists the options: more samples per step for ACT; for the MLP, a short action chunk).
+These recipes therefore fix *how long* P3's training takes; *how well* the policies do was S38's work, which
+graded candidates on P3's 100 exam seeds (`baselines/calibration/p3-exam.json`, ADR-048). The best CPU policy is
+this page's MLP loop with 30-step chunks (`--policy.chunk_size=30 --policy.n_action_steps=30`) trained on 400
+demonstrations recorded with noise injected into the executed actions (`benchtop demo pick_place --cameras none
+--episodes 400 --noise 1.0 --max-attempts 1000`, see [Record demonstrations](../guides/demonstrations.md)): **54 of 100**, against
+19 of 100 on 400 clean demonstrations and 35 of 100 on 1,000. ACT-state on CPU reached 9 of 100 with actions
+relative to the state (`benchtop_act`, `--policy.use_relative_actions=true` after recomputing relative action
+statistics with `lerobot-edit-dataset --operation.type recompute_stats --operation.relative_action true --operation.chunk_size 30`).
+P3's CPU Pass bar is set from these numbers; ACT-state's original bar moves to the GPU notebook path.
 
 ## Run them yourself
 

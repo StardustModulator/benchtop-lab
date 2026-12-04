@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "description": "P3 tuning, S38 resumed (parent decision Q1204145835): practice grades on the first 30 val seeds of pick_place (nominal) of state-relative actions (benchtop_mlp, benchtop_act) and of DART-style noise-injected demonstrations (benchtop demo --noise), against p3-tuning.json's best runs. Noise-injected demonstrations help the MLP most; relative actions help ACT (4/30 -> 7/30) but not the MLP.",
+  "command": "benchtop grade baselines/calibration/rubrics/p3-val30.yaml -p CHECKPOINT --workers 3 --no-videos",
+  "runs": {
+    "r1_mlp_rel_c10": {
+      "demonstrations": 100,
+      "dart_noise_deg": 0.0,
+      "relative_statistics": "lerobot-edit-dataset --operation.type recompute_stats --operation.relative_action true --operation.chunk_size 10 (gripper excluded, LeRobot's default)",
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads; relative actions (gripper absolute), chunk 10, plays all 10",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "outputs/s38/runs/r1_mlp_rel_c10/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "cd0a6ee134a7b93c6df37cb57f59cf96a4206f1e67c414d27bafca8887f55ce4",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 1,
+              "rate": 0.03333333333333333,
+              "lb95": 0.0059,
+              "ub95": 0.1667,
+              "stage_funnel": {
+                "reach": 29,
+                "grasp": 10,
+                "transport": 1,
+                "place": 1,
+                "release": 1
+              },
+              "failure_categories": {
+                "dropped_in_transport": 6,
+                "jitter": 3,
+                "missed_grasp": 17,
+                "never_reached": 1,
+                "unstable_grasp": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "r2_mlp_rel_c30": {
+      "demonstrations": 100,
+      "dart_noise_deg": 0.0,
+      "relative_statistics": "lerobot-edit-dataset --operation.type recompute_stats --operation.relative_action true --operation.chunk_size 30 (gripper excluded, LeRobot's default)",
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads; relative actions (gripper absolute), chunk 30, plays all 30",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "outputs/s38/runs/r2_mlp_rel_c30/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "24ba9dc2c2feb3ffd017bc1666a1cdd12ee4ddb9c60ff5742c4c48f22d263825",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 0,
+              "rate": 0.0,
+              "lb95": 0.0,
+              "ub95": 0.1135,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 9,
+                "transport": 1,
+                "place": 0,
+                "release": 0
+              },
+              "failure_categories": {
+                "dropped_in_transport": 6,
+                "jitter": 12,
+                "missed_grasp": 10,
+                "unstable_grasp": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "r3_mlp_rel_c10_dart15": {
+      "demonstrations": 100,
+      "dart_noise_deg": 1.5,
+      "demonstrations_tried": 145,
+      "recording": "benchtop demo pick_place --cameras none --episodes 100 --noise 1.5 (seeds 0..144 of the train split; the episodes that timed out were left out)",
+      "relative_statistics": "lerobot-edit-dataset --operation.type recompute_stats --operation.relative_action true --operation.chunk_size 10 (gripper excluded, LeRobot's default)",
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads; relative actions, chunk 10; demonstrations with 1.5 deg DART noise",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "outputs/s38/runs/r3_mlp_rel_c10_n15/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "6f48b26bfea7955093d73711c61845fec77c82050fe4fd227a1efed47e7fe1f7",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 1,
+              "rate": 0.03333333333333333,
+              "lb95": 0.0059,
+              "ub95": 0.1667,
+              "stage_funnel": {
+                "reach": 24,
+                "grasp": 3,
+                "transport": 2,
+                "place": 1,
+                "release": 1
+              },
+              "failure_categories": {
+                "jitter": 23,
+                "missed_grasp": 3,
+                "timeout_hesitation": 3
+              }
+            }
+          }
+        }
+      }
+    },
+    "act_rel_a1": {
+      "demonstrations": 100,
+      "dart_noise_deg": 0.0,
+      "relative_statistics": "lerobot-edit-dataset --operation.type recompute_stats --operation.relative_action true --operation.chunk_size 30 (gripper excluded, LeRobot's default)",
+      "setup": "benchtop_act with act_state's architecture (act_tiny: dim 256, ff 1024, 2 encoder and 2 VAE-encoder layers), object poses normalised, lr 1e-4, 8,000 steps x batch 32, seed 1000, 3 threads; relative actions (gripper absolute), chunk 30, plays all 30",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "outputs/s38/runs/a1_act_rel_c30/checkpoints/008000/pretrained_model",
+          "checkpoint_sha256": "a598a6d76826df660f50c730aaaa9101693f265d30223f6a81bb4dfe58086ef6",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 7,
+              "rate": 0.23333333333333334,
+              "lb95": 0.1179,
+              "ub95": 0.4093,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 15,
+                "transport": 7,
+                "place": 7,
+                "release": 7
+              },
+              "failure_categories": {
+                "dropped_in_transport": 6,
+                "missed_grasp": 12,
+                "timeout_hesitation": 3,
+                "unstable_grasp": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "r5_mlp_abs_c30_dart10": {
+      "demonstrations": 400,
+      "dart_noise_deg": 1.0,
+      "demonstrations_tried": 461,
+      "recording": "benchtop demo pick_place --cameras none --episodes 400 --noise 1.0 --max-attempts 1000 (seeds 0..460 of the train split; the episodes that timed out were left out)",
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads; absolute actions, chunk 30 (mlp_m3's recipe); demonstrations with 1.0 deg DART noise",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "outputs/s38/runs/r5_mlp_abs_c30_400n10/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "ff4ef9721105e4ca2b15cd7f5c2fe319d6fa7609a413c278426f41285c0949b3",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 14,
+              "rate": 0.4666666666666667,
+              "lb95": 0.3023,
+              "ub95": 0.6386,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 18,
+                "transport": 15,
+                "place": 14,
+                "release": 14
+              },
+              "failure_categories": {
+                "dropped_in_transport": 2,
+                "jitter": 4,
+                "misplaced": 1,
+                "missed_grasp": 9
+              }
+            }
+          }
+        }
+      }
+    },
+    "r6_mlp_abs_c30_1000": {
+      "demonstrations": 1000,
+      "dart_noise_deg": 0.0,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads; absolute actions, chunk 30 (mlp_m3's recipe)",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "outputs/s38/runs/r6_mlp_abs_c30_1000/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "ebbebc929f7517ec3b3834a456748a625b33e416f4d5792ab7d7fc4341bd302c",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 13,
+              "rate": 0.43333333333333335,
+              "lb95": 0.2738,
+              "ub95": 0.608,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 19,
+                "transport": 15,
+                "place": 14,
+                "release": 13
+              },
+              "failure_categories": {
+                "dropped_in_transport": 3,
+                "jitter": 5,
+                "missed_grasp": 8,
+                "timeout_hesitation": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

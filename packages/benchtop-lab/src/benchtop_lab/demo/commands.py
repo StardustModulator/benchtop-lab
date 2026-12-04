@@ -138,6 +138,23 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
             help="LeRobot repo id stored in the dataset. Default: local/<task>-demo.", show_default=False
         ),
     ] = None,
+    noise: Annotated[
+        float,
+        typer.Option(
+            min=0.0,
+            max=10.0,
+            help="Disturb the executed arm targets by this many degrees (standard deviation, DART-style); "
+            "the dataset keeps the expert's clean targets, so it shows how to recover. 0 turns it off.",
+        ),
+    ] = 0.0,
+    noise_correlation: Annotated[
+        float,
+        typer.Option(
+            min=0.0,
+            max=0.99,
+            help="Step-to-step correlation of the disturbance (0 is white noise); used only with --noise.",
+        ),
+    ] = 0.9,
     json_output: Annotated[bool, typer.Option("--json", help="Print the summary as JSON.")] = False,
 ) -> None:
     """Record scripted-expert demonstrations of a task as a LeRobotDataset v3.
@@ -170,6 +187,8 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         max_attempts=max_attempts,
         checkpoint_every=checkpoint_every,
         repo_id=repo_id or f"local/{task}-demo",
+        noise_deg=noise,
+        noise_correlation=noise_correlation,
     )
     root = out if out is not None else Path("outputs") / "benchtop" / "demos" / task
     console = make_console()

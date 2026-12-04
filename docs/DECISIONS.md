@@ -1721,3 +1721,133 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   is testable without hardware (scripted input). The protocol depends on the person's honesty, as P8's
   self-reported grading already does; videos are the evidence, and missing ones are flagged in the report. S60
   must print the zone ids above on the mat; S61's P8 rubric uses the check ids above.
+
+## ADR-047 · Threshold calibration: P1 and P2 confirmed with evidence; P3 and P7 stay provisional until a CPU policy works
+- Status: Accepted — 2026-12-04 (S38) for the evidence format and for P1 and P2. P3 and P7 are not decided here:
+  the resumed S38 records their calibration in a new ADR that extends this one.
+- Context: PLAN's preamble says no threshold ships unmeasured; MILESTONES S38 asks to grade reference
+  policies, set P1–P3 and P7 thresholds from measured results with margin, add tiny CI checkpoints for golden
+  tests, and record the thresholds with evidence here. ADR-022 and ADR-044 left P3's Pass bar (ACT-state Wilson
+  lower bound ≥ 0.60 on 100 exam seeds) to this session; ADR-043 left P7's "fix restores success to within 10
+  points" to the first measured CPU policy.
+- Decision:
+  - **Where thresholds live**: `baselines/calibration/thresholds.json` lists every threshold (project, level,
+    comparison, value, unit) with JSON-pointer references into the evidence files beside it, the margin every
+    reference must clear and known-bad values it must reject; `tools/calibration_evidence.py check` and
+    `tests/test_calibration_evidence.py` enforce both, and a test pins the table's values, so changing one means
+    changing PLAN §5.3 and this record with it. A threshold is *calibrated* only with evidence; a *provisional*
+    one names what blocks it. The M7/M8 project sessions copy these values into their `rubric.yaml`.
+  - **P1 (calibrated, PLAN values kept)**, `tools/calibrate_kinematics.py` → `p1-kinematics.json`, and the
+    scripted expert graded with `benchtop grade` → `p1-expert.json`:
+
+    | Criterion | Threshold | Reference | Known-bad |
+    | --- | --- | --- | --- |
+    | FK vs MuJoCo, 1,000 configurations, max | < 1 mm | 2.9e-13 mm | tool offset forgotten: 98.9 mm |
+    | IK, 200 position targets, median | < 5 mm | DLS 0.0056 mm, mink 0.0015 mm | — (a sanity bar) |
+    | IK, share within 1 cm | ≥ 0.95 | DLS 1.00, mink 1.00 | DLS without restarts: 0.88 |
+    | Expert `pick_lift`, 100 exam seeds (Pass) | LB ≥ 0.85 | 100/100, LB 0.963 | — |
+    | Expert under `object_mass:2` / `friction:2` (Merit) | LB ≥ 0.70 | 100/100 each, LB 0.963 | — |
+
+    A lower bound of 0.85 on 100 episodes needs 92 successes (91 gives 0.838; a test derives it), so a
+    learner's simpler expert has room for eight failures. The reference expert also succeeds 100/100 at
+    severities 1 and 3 of both perturbation families, so Merit's suites use severity 2 and 100 episodes; no
+    measured expert fails the Merit bar yet, so it is PLAN's value with the reference's margin and no known-bad
+    value, and the failure-mode analysis P1 asks for needs a severity that breaks a hand-written expert (a
+    follow-up for P1's lesson). IK targets are the tool-centre points of configurations drawn uniformly inside
+    the joint limits; P1's rubric must use the same distribution, since the 0.88 depends on it.
+  - **P2 (calibrated, PLAN values kept)**, `tools/calibrate_dataset.py` → `p2-dataset.json`: the expert's 100
+    state-only `pick_place` demonstrations score **100** with **0 errors**, as the 30 rendered reference
+    episodes do with `--video` (ADR-042; the reference `push` dataset scores 95), against ≥ 90 and no errors.
+    D11's 3 × 3 grid over the training region holds the cube and the box in **9/9** cells at 50 and 100
+    episodes and the cube in 8/9 at 25, against ≥ 0.80 (on a 3 × 3 grid: at least 8 cells); 3 episodes cover
+    2/9 (known-bad). The planted-problem diagnosis (3/3) is exact by design and has nothing to calibrate.
+  - **P3 (provisional, not met)**: no CPU recipe reaches the Pass bar. Practice grades on 30 `val` seeds
+    (`p3-tuning.json`: 10 grades of 7 trained checkpoints, plus one on training seeds): S37's recipes 0/30; ACT
+    with a 10× learning rate, batch 32 and 8,000 steps 1–4/30 (best 4/30, LB 0.053, playing whole 30-step
+    chunks; temporal ensembling 3/30); the MLP 2/30 on 100 demonstrations, 7/30 on 400 and 5/30 on 1,000 with
+    chunks of 10, best **8/30 (LB 0.14)** on 400 with 30-step chunks; a linear input-to-output skip did not help
+    (4/30, 2/30) and was not kept. As graded, `jitter` is the most common failure of every MLP run (16–26 of
+    30), ACT with ensembling or long chunks fails mostly by `missed_grasp` (12–13), and playing fewer steps of
+    each chunk makes jitter worse (8 → 2 successes): the hand-over between chunks and the closed-loop reaction
+    to it are a likely cause. Ad-hoc checks (not committed, provisional until re-measured) found an exact
+    replay of demonstrations in the grader's environment, a teacher-forced error of 0.2–0.6° per joint against
+    10–14° of closed-loop drift within 50 steps, and an arm action leading the measured joints by only
+    0.0–0.26° per step at 30 fps. The parent's decision (Sylvie, question Q1204145835, 2026-12-04): resume S38
+    with one session's budget for corrective, noise-injected expert demonstrations (DART-style, a demonstration
+    change with its own ADR) and/or actions relative to the state, grade on the 100 exam seeds, and if the
+    lower bound stays below 0.60 apply ADR-022's fallback (ACT-state on the GPU notebook path, S39/S40; the CPU
+    Pass bar re-set from the best measured CPU recipe). Not a slower expert or a lower control rate.
+  - **P7 (provisional)**: "fixes restore success to within 10 points of the clean baseline for ≥ 4 of 6
+    cases" stays as written; measuring that each fault hurts a policy and each fix restores it needs the
+    working CPU policy P3 lacks. ≥ 5 of 6 correct diagnoses is a count with nothing to calibrate.
+  - **Golden tests** (`tests/test_calibration_golden.py`, slow): tiny `benchtop_mlp` and ACT checkpoints written
+    by the test (`tests/plugins/benchtop_tiny_policies.py`, never committed) are graded on three exam seeds of
+    `pick_place`, and the scripted expert on three exam seeds of each P1 suite; seed, success, furthest stage,
+    failure category, length and the episode metrics to four significant figures must equal
+    `baselines/calibration/golden/outcomes.json` (regenerate with `BENCHTOP_UPDATE_GOLDEN=1` when a change is
+    intended, and say why).
+- Consequences: P1's and P2's lessons and rubrics (S41–S50) can cite measured references and known-bad values.
+  P3's and P7's rubrics must not ship as calibrated before the resumed S38's ADR. Grading on the shared build
+  machine changes wall times, not outcomes. No new dependencies; `baselines/calibration/**` is CC-BY-4.0.
+
+## ADR-048 · P3 on CPU: noise-injected demonstrations, relative actions, and a Pass bar measured on the exam
+- Status: Accepted — 2026-12-04 (S38 resumed; extends ADR-047; parent decision Q1204145835)
+- Context: ADR-047 left P3's and P7's thresholds open because no CPU policy came near P3's Pass bar (ACT-state
+  Wilson lower bound ≥ 0.60 on 100 exam seeds of `pick_place`): the best practice grade was 8/30. The parent
+  (Sylvie, 2026-12-04) chose: one session's budget for DART-style noise-injected demonstrations and/or actions
+  relative to the state, grading on the exam seeds, and ADR-022's fallback if the lower bound stays below 0.60
+  (ACT-state on the GPU notebook path, S39/S40, and the CPU Pass bar re-set from the best measured CPU recipe).
+- Measured (`baselines/calibration/p3-resume.json`, 30 `val` seeds; `p3-exam.json`, the 100 exam seeds):
+
+  | Policy (state + object poses) | Demonstrations | 30 val | 100 exam (LB) |
+  | --- | --- | --- | --- |
+  | MLP, absolute, 30-step chunks (`mlp_m3`, ADR-047) | 400 clean | 8 | 19 (0.13) |
+  | MLP, absolute, 30-step chunks | 1,000 clean | 13 | 35 (0.26) |
+  | **MLP, absolute, 30-step chunks** | **400 with 1.0° noise** | **14** | **54 (0.44)** |
+  | MLP, relative, chunks of 10 / 30 | 100 clean | 1 / 0 | — |
+  | MLP, relative, chunks of 10 | 100 with 1.5° noise | 1 | — |
+  | ACT-state, absolute (`act_a1_n30`, ADR-047) | 100 clean | 4 | — |
+  | ACT-state, relative | 100 clean | 7 | 9 (0.05) |
+  | ACT-state, relative / absolute | 400 with 1.0° noise | not measured (stopped at 45% of training for the session's time; S39/S40) | — |
+
+  The MLP's recipe is `mlp_bc`'s (3 × 256 ReLU, MSE, lr 1e-3, 20,000 steps × batch 256) with
+  `chunk_size = n_action_steps = 30`; ACT's is `act_state`'s architecture with lr 1e-4, 8,000 steps × batch 32
+  and 30-step chunks. Noise-injected demonstrations cut the MLP's `jitter` failures on the exam from 72 to 14
+  and nearly triple its successes at the same data volume; 2.5× more clean data (at the same 20,000 × 256
+  sample budget, so fewer passes over each demonstration) reaches 35: the failures were largely covariate shift,
+  as P3's lesson predicts. Relative actions remove ACT's jitter (val 4 → 7); the relative MLP runs (on 100
+  demonstrations, against absolute runs on 400) fail by `missed_grasp` instead.   Validation on 30 seeds flatters small differences (ACT
+  relative: 7/30, then 9/100), so only exam grades set thresholds. Wall times on the shared machine (load
+  average 6–12 from parallel runs and other projects) were 58 minutes for the MLP and 72 for ACT; S37 measured
+  the same MLP loop (chunks of 1) at 5.4 minutes unloaded, so the 45-minute budget is expected to hold, but the
+  new recipe's time is unmeasured until a clean timing record exists (a follow-up).
+- Decision:
+  - **Demonstrations**: `benchtop demo --noise DEG [--noise-correlation R]` (`benchtop_sim.demo_noise`): the arm
+    executes the expert's target plus a stationary AR(1) disturbance per arm joint (σ = DEG, step-to-step
+    correlation R, default 0.9; the gripper is never disturbed), drawn from a generator derived from the episode
+    seed, while each frame stores the expert's clean target, so the dataset shows how to recover (DART, Laskey
+    et al. 2017). The expert replans nothing, so some disturbed episodes fail and are left out as before (1.0°:
+    400 kept of 461 tried; 1.5°: 100 of 145). Off by default; a recording without noise has the same settings
+    record as before.
+  - **Relative actions**: `benchtop_mlp` and a new `benchtop_act` plugin (LeRobot's ACT with the config switch
+    LeRobot 0.7's ACT lacks) take `use_relative_actions` and `relative_exclude_joints` (default `["gripper"]`),
+    using LeRobot's own `RelativeActionsProcessorStep`/`AbsoluteActionsProcessorStep`
+    (`benchtop_core.policies._relative`); they need relative statistics (`lerobot-edit-dataset --operation.type
+    recompute_stats --operation.relative_action true --operation.chunk_size N`), and compat already holds a
+    chunk's anchor until it is played. `benchtop_act` refuses relative actions with temporal ensembling. Off by
+    default: kept as measured tools for P3's lesson and the GPU path, not as the reference.
+  - **P3's CPU reference** is the MLP on 400 demonstrations recorded with `--noise 1.0`, 30-step chunks.
+  - **P3 thresholds** (`thresholds.json`): CPU Pass, the better of the learner's two CPU policies, Wilson lower
+    bound **≥ 0.30** on the 100 exam seeds (39 successes; the reference's 54 give 0.44, margin 0.10); both
+    clean-demonstration recipes fail it (400: 0.13; 1,000: 0.26, only 0.04 below). The margin covers exam
+    sampling only: each recipe was trained once (seed 1000), the reference was the better of two candidates
+    graded on the exam, and training-seed variance is a follow-up to measure before M7's P3 rubric ships. PLAN's ACT-state bars (Pass ≥ 0.60, Distinction ≥ 0.80) move to the
+    GPU notebook path with ADR-022's fallback and stay provisional until S39/S40 measure them. On CPU, Merit
+    is the MLP vs ACT comparison with intervals and the scaling plot, and Distinction is Merit plus the written
+    explanation of the scaling result, with no success bar beyond Pass: judgements, nothing to calibrate.
+  - **P7 stays provisional** (parent decision): "fix restores success to within 10 points" is measured with
+    the working reference once the clinic cases are recorded with it (S57, or S39/S40's GPU policy).
+- Consequences: PLAN §5.3's P3 entry gains the CPU Pass bar and the GPU path for ACT-state; P3's lesson and
+  rubric (M7) record noise-injected demonstrations (`--noise 1.0`, 400 episodes) and cite these numbers. The
+  scaling experiment (25/50/100 clean demonstrations) is Merit evidence, not a Pass route. New public options
+  are additive and off by default; no new dependencies.

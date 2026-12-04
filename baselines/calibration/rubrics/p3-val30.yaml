@@ -1,0 +1,10 @@
+schema_version: 1
+project: p3_first_policy
+title: "S38 P3 tuning: 30 val seeds, nominal"
+task: pick_place
+policy_inputs: [state, environment_state]
+suites:
+  - {id: nominal, split: val, episodes: 30}
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.60}

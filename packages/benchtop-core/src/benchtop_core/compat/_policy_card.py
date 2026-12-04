@@ -189,8 +189,10 @@ def read_config(source: str) -> Any:  # noqa: ANN401  (a lerobot PreTrainedConfi
         from lerobot.configs.policies import PreTrainedConfig  # noqa: PLC0415
         from lerobot.utils.import_utils import register_third_party_plugins  # noqa: PLC0415
 
-        # Benchtop Lab's own policy plugin (`benchtop_mlp`, ADR-007) is part of benchtop-core, not a
-        # `lerobot_policy_*` distribution, so LeRobot's discovery does not find it: register it here.
+        # Benchtop Lab's own policy plugins (`benchtop_mlp`, `benchtop_act`; ADR-007) are part of
+        # benchtop-core, not `lerobot_policy_*` distributions, so LeRobot's discovery does not find them:
+        # register them here.
+        import benchtop_core.policies.act  # noqa: PLC0415  (lazy: imports torch; registers benchtop_act)
         import benchtop_core.policies.mlp  # noqa: F401, PLC0415  (lazy: imports torch; registers benchtop_mlp)
 
         register_third_party_plugins()

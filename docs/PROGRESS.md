@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
-| Next session | **S38 · Calibrate P1–P3 and P7 thresholds** (M6), as the runner's dependency graph allows |
-| Sessions done | 40 / 70 (S01–S37, S55, S58, S59; + 0 contingency used of ~7) |
-| Percent complete | 57.1% |
-| Estimated sessions remaining | 30 |
-| Estimated build time remaining | ~6 five-hour usage windows (30 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.3 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M6 Reference baselines (S36–S38 done: P1/P2 calibrated, P3's CPU Pass bar from the exam, ACT-state's bar and P7 left to the GPU path and the working reference; S39 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Next session | **S39 · GPU recipes and notebooks** (M6), as the runner's dependency graph allows; it inherits ACT-state's P3 bar (ADR-048) |
+| Sessions done | 41 / 70 (S01–S38, S55, S58, S59; + 0 contingency used of ~7) |
+| Percent complete | 58.6% |
+| Estimated sessions remaining | 29 |
+| Estimated build time remaining | ~6 five-hour usage windows (29 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.3 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M3 Experts and demos | S17–S22 | 6/6 | done |
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
-| M6 Reference baselines | S36–S40 | 2/5 | in progress |
+| M6 Reference baselines | S36–S40 | 3/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
 | M9 Hardware path | S58–S62 | 2/5 | in progress (S58–S59 done early) |
@@ -55,6 +55,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   `SerialMotorsBus` with a recording `rustypot.Bus` stand-in, once `rustypot` (LeRobot's `feetech` extra) is in
   the dev group (a dependency decision). (4) A live readout of both arms while posing, so a learner sees when
   a pose is reached (kept out to avoid nudging the arms until the numbers agree).
+- **Calibration follow-ups (S38, ADR-047, ADR-048).** (1) A test in each M7/M8 project session that its
+  `rubric.yaml` thresholds equal `baselines/calibration/thresholds.json`. (2) For P1's Merit and its failure
+  analysis: a perturbation severity that breaks a hand-written `pick_lift` expert (the reference passes
+  100/100 at severities 1–3 of `object_mass` and `friction`). (3) A second training seed of P3's CPU reference
+  and a clean timing record of its recipe (a named recipe in `tools/train_baselines.py`). (4) An expert that
+  replans under disturbance would keep every noise-injected episode (now 13% at 1.0° and 31% at 1.5° time out
+  and are left out).
 - **Debugging clinic follow-ups (S55, ADR-043).** (1) Measure every case with the S37 CPU recipes (S38/S57):
   that each fault hurts a trained policy, by how much, and that its fix restores success to within 10 points of
   the clean variant; resize any fault that does not hurt. (2) A deployment harness in the grader that applies
@@ -265,6 +272,80 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S38 · Calibrate P1–P3 and P7 thresholds — DONE
+- Date (IST): 2026-12-04 12:43–15:45 (lane 3, PARTIAL at the parent's decision point) and 15:36–20:06 (lane 1,
+  resumed with the parent's answer to Q1204145835).
+- Branch / PR: `session/S38-calibrate-thresholds` → PR #48, landed by `land-pr.sh` once CI is green. Rebased
+  onto S58 and S59, which had taken ADR-045 and ADR-046: S38's first decision is **ADR-047**, the resumed
+  run's **ADR-048**.
+- Done in the resumed run (every Task and Acceptance item; M6 3/5):
+  - **Noise-injected demonstrations** (DART-style): `benchtop_sim.demo_noise` (`ActionNoise`, a stationary
+    AR(1) disturbance per arm joint seeded from the episode, gripper never disturbed), `EpisodeRun.step(...,
+    disturbance=)`, `record_episode(..., noise=)`, `benchtop demo --noise DEG --noise-correlation R`; frames keep
+    the expert's clean target. Off by default; a clean recording's settings record is unchanged (resumes work).
+  - **State-relative actions**: `benchtop_mlp` gains `use_relative_actions`/`relative_exclude_joints`/
+    `action_feature_names`; new plugin `benchtop_core.policies.act` (`benchtop_act`, LeRobot's ACT with that
+    switch; refuses it with temporal ensembling); shared pipelines in `benchtop_core.policies._relative` with
+    LeRobot 0.7's own relative/absolute steps; compat registers `benchtop_act`. Off by default.
+  - **Grading reference policies on the exam** (`p3-exam.json`, rubric `p3-exam100.yaml`; practice grades in
+    `p3-resume.json`): the MLP with 30-step chunks on **400 noise-injected demonstrations (1.0°) succeeds
+    54/100 (LB 0.44)**, against 19/100 on 400 clean ones and 35/100 on 1,000 clean ones; exam `jitter` 72 → 14.
+    ACT-state with relative actions 9/100 (val 7/30, vs 4/30 absolute); relative MLPs 0–1/30.
+  - **Thresholds** (`thresholds.json`, ADR-048, PLAN §5.3): P3 CPU Pass = the better CPU policy's Wilson LB
+    **≥ 0.30** on 100 exam seeds (39 successes; reference 0.44, margin 0.10; rejects both clean recipes, 0.13
+    and 0.26); ACT-state's 0.60/0.80 move to the GPU notebook path (ADR-022's fallback, provisional for
+    S39/S40); CPU Distinction is Merit plus the written explanation. P7 stays provisional (parent decision).
+- Done in the first run (12:43–15:45, lane 3; ADR-047):
+  - **Threshold evidence and its check**: `baselines/calibration/thresholds.json` (every P1–P3/P7 threshold with
+    JSON-pointer references to measured values, a margin, known-bad values it must reject, or what blocks it),
+    `tools/calibration_evidence.py` (`summarise` grading runs into evidence; `check` every threshold; validated
+    input), `baselines/calibration/README.md`, ADR-047, REUSE entry (CC-BY-4.0).
+  - **P1 calibrated** (PLAN values kept): `tools/calibrate_kinematics.py` → reference FK 2.9e-13 mm from MuJoCo
+    (a forgotten tool offset: 98.9 mm); DLS and mink IK 200/200 within 0.1 mm (DLS without restarts: 88% within
+    1 cm, so the 95% bar discriminates); the `pick_lift` expert 100/100 (LB 0.963) on 100 exam seeds nominal
+    and under `object_mass` and `friction` at severities 1–3 (`p1-expert.json`). Pass needs 92/100.
+  - **P2 calibrated** (PLAN values kept): `tools/calibrate_dataset.py` → the expert's 100 state-only
+    `pick_place` demos score 100 with 0 errors; D11 coverage 9/9 cells for cube and box (cube 8/9 at 25
+    episodes, 2/9 at 3: the known-bad value).
+  - **P3 not met (provisional)**: 10 practice grades of 7 trained checkpoints on 30 `val` seeds
+    (`p3-tuning.json`): best ACT-state 4/30 (LB 0.053), best of any run 8/30 (MLP, 400 demos, 30-step chunks).
+    `jitter` is the most common failure of every MLP run; playing fewer steps per chunk makes it worse.
+  - **Golden tests**: `tests/test_calibration_golden.py` (6 slow) pins per-episode outcomes and metrics of tiny
+    MLP and ACT checkpoints on `pick_place` and of the expert on P1's suites
+    (`baselines/calibration/golden/outcomes.json`); `tests/test_calibration_evidence.py` (31 default) covers
+    the tools, a fresh full kinematics measurement against the record, and the committed evidence.
+- Tests: local full gate after the rebase onto S58 (head `bde94dd`): default **5225/5225** passed (coverage
+  96.01%), slow **35/35** for the touched paths (policies, golden, train_baselines, demo, demo noise, demo CLI,
+  evidence), ruff, mypy (464 files), import-linter (4 kept) and `mkdocs build --strict` clean. S59 landed
+  during landing (ADR-046, no overlap in code): the branch was replayed onto it as one commit, re-checked
+  with ruff, mypy, import-linter, the evidence tests and `mkdocs build --strict`, and CI ran the full gate. New tests: 9 slow
+  (`test_relative_actions.py`), 14 (`test_demo_noise.py`), 2 (`test_demo_cli.py` noise), 2 more in
+  `test_calibration_evidence.py` (33 in all).
+- Review: one pass on the resumed diff, CHANGES REQUIRED (1 Must fix: the re-anchor test compared a run with
+  itself, now checked against an absolute twin with shared weights, arm offsets = anchor, gripper equal; 8
+  Should fix: the relative-statistics chunk size in docstrings/docs, ADR references, margins that only cover
+  exam sampling, demonstration yields in the evidence, an unmeasured time budget, CPU Distinction wording,
+  data volumes in a comparison, DART defined and cited; nits). All fixed.
+- Next: S39 · GPU recipes and notebooks (M6).
+- Blockers: none.
+- Notes for next session:
+  - S39/S40: ACT-state's P3 bars (LB ≥ 0.60 Pass, ≥ 0.80 Distinction) are theirs to measure on the GPU path
+    (`thresholds.json` `act_state_gpu_*`). Train on noise-injected demonstrations
+    (`benchtop demo pick_place --cameras none --episodes 400 --noise 1.0 --max-attempts 1000`); try
+    `benchtop_act --policy.use_relative_actions=true` (relative statistics: `lerobot-edit-dataset --operation.type
+    recompute_stats --operation.relative_action true --operation.chunk_size 30`). ACT-state on the noise data
+    was started on CPU (relative and absolute) and stopped at 45% for the session's time: unmeasured.
+  - Follow-ups before M7's P3 rubric ships: a second training seed of the reference (training-seed variance is
+    unmeasured; the margin covers exam sampling only); a clean timing record of the new recipe
+    (`tools/train_baselines.py` has no recipe for it yet; it took 58 min under load average ~11, S37 measured
+    the chunk-1 loop at 5.4 min unloaded); P3's lesson records `--noise 1.0` demonstrations.
+  - P7 (S57): record the clinic's cases with the reference recipe (noise-injected demonstrations), then measure
+    "fix restores success to within 10 points" (`p7_debugging_clinic.fix_restores_within`).
+  - Experiment pattern (not committed): `benchtop demo ... --out DIR --repo-id ID`, then `lerobot-train` with
+    the recipe's flags, then `benchtop grade baselines/calibration/rubrics/p3-val30.yaml` (practice) or
+    `p3-exam100.yaml` (exam, ~2 min with `--workers 3`), then `tools/calibration_evidence.py summarise`.
+- Usage: stopped early due to usage limit? no.
 
 ### S59 · Real evaluation protocol — DONE
 - Date (IST): 2026-12-04 15:36–18:09 (lane 3; in parallel with S38 in lane 1; ahead of M6–M8 as the runner's

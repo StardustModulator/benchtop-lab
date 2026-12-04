@@ -60,6 +60,18 @@ policy. LeRobot finds it with `--policy.discover_packages_path=benchtop_core.pol
       heading_level: 3
       members: [select_action, predict_action_chunk, forward, reset]
 
+## The ACT plugin with relative actions
+
+`benchtop_act` is LeRobot's ACT with the `use_relative_actions` switch LeRobot 0.7's ACT lacks (ADR-048): with
+it on, the policy trains on offsets from the state a chunk starts from. `benchtop_mlp` has the same switch;
+both build their processors with `benchtop_core.policies._relative`. LeRobot finds it with
+`--policy.discover_packages_path=benchtop_core.policies.act`.
+
+::: benchtop_core.policies.act.configuration_act.BenchtopActConfig
+    options:
+      heading_level: 3
+      members: false
+
 ## Hardware access
 
 `connect_so101` opens a real SO-101 follower or leader through LeRobot's motor bus, read-only unless
