@@ -12,7 +12,7 @@ Tests import this module by name (`tests/plugins` is on pytest's `pythonpath`) a
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping, Sequence
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     import torch
 
-__all__ = ["save_holding_act", "save_tiny_act", "save_tiny_diffusion"]
+__all__ = ["save_holding_act", "save_tiny_act", "save_tiny_diffusion", "save_tiny_mlp"]
 
 JOINTS = 6
 _HOLD_CHUNK = 10
@@ -110,6 +110,36 @@ def save_holding_act(out: Path, pose: Sequence[float], *, environment_state: int
             head.bias.copy_((torch.tensor(pose, dtype=torch.float32) - mean) / std)
 
     return _save(ACTPolicy, config, out, 0, edit=hold)
+
+
+def save_tiny_mlp(
+    out: Path,
+    *,
+    environment_state: int | None = 14,
+    chunk_size: int = 1,
+    seed: int = 0,
+) -> Path:
+    """Save a tiny `benchtop_mlp` checkpoint (S37's plugin, ADR-007) to `out` and return `out`.
+
+    Args:
+        out: The folder to write (created if missing).
+        environment_state: Width of `observation.environment_state` (`pick_place`: 14), or `None`.
+        chunk_size: Actions per prediction; the policy plays all of them (`n_action_steps`).
+        seed: Seeds the random weights.
+    """
+    from benchtop_core.policies.mlp.configuration_mlp import BenchtopMlpConfig
+    from benchtop_core.policies.mlp.modeling_mlp import BenchtopMlpPolicy
+
+    features: Any = _features(environment_state, None, True, (JOINTS,))
+    config = BenchtopMlpConfig(
+        **features,
+        device="cpu",
+        push_to_hub=False,
+        hidden_dims=(16, 16),
+        chunk_size=chunk_size,
+        n_action_steps=chunk_size,
+    )
+    return _save(BenchtopMlpPolicy, config, out, seed)
 
 
 def save_tiny_diffusion(
