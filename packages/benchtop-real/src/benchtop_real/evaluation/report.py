@@ -28,7 +28,9 @@ __all__ = [
     "PASS_LOWER_BOUND",
     "check_values",
     "headline",
+    "index_ranges",
     "missing_videos",
+    "pass_bar",
     "percent",
     "render_markdown",
 ]
@@ -65,6 +67,31 @@ def headline(log: RealEvalLog) -> str:
         f"{summary.successes} of {summary.n} trials succeeded ({percent(summary.rate)}){planned}. With 95% "
         f"confidence the true success rate is between {percent(summary.lb95)} and {percent(summary.ub95)}."
     )
+
+
+def index_ranges(indices: Sequence[int]) -> str:
+    """Trial numbers as short ranges: `[1, 2, 3, 5, 7, 8]` → `1–3, 5, 7–8`."""
+    runs: list[list[int]] = []
+    for index in sorted(set(indices)):
+        if runs and index == runs[-1][-1] + 1:
+            runs[-1].append(index)
+        else:
+            runs.append([index])
+    return ", ".join(str(run[0]) if len(run) == 1 else f"{run[0]}–{run[-1]}" for run in runs)
+
+
+def pass_bar(log: RealEvalLog) -> tuple[bool, str] | None:
+    """Whether the lower bound clears P8's Pass bar, and a short line saying so; `None` before any trial."""
+    summary = log.summary
+    if summary.n == 0 or summary.lb95 is None:
+        return None
+    met = describe_threshold(summary.successes, summary.n, PASS_LOWER_BOUND).verdict == "meets"
+    sign = "≥" if met else "<"
+    line = f"lower bound {percent(summary.lb95)} {sign} {percent(PASS_LOWER_BOUND)}"
+    needed = min_successes(log.protocol.trials, PASS_LOWER_BOUND)
+    if not met and needed is not None:
+        line += f" (needs {needed} of {log.protocol.trials} successes)"
+    return met, line
 
 
 def check_values(log: RealEvalLog) -> dict[str, float]:
@@ -207,7 +234,7 @@ def _notes(log: RealEvalLog, missing: Sequence[int]) -> list[str]:
             "`benchtop real eval --resume` and the same `--out`."
         )
     if missing:
-        listed = ", ".join(str(index) for index in missing)
+        listed = index_ranges(missing)
         notes.append(
             f"No video file was found for trial{'s' if len(missing) > 1 else ''} {listed}. P8 asks for video "
             "evidence of every trial: copy the files to the paths in the log."

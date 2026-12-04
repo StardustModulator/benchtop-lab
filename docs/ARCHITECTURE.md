@@ -390,8 +390,11 @@ start_positions}]}` file (ADR-021); `start_positions` (object → `[x, y]` metre
 
 ### 5.4 Real evaluation log
 
-`RealEvalLog{schema_version, robot{type, id, calibration_sha256}, protocol{mat, zones, trials}, trials[{index, zone,
-outcome, failure_category, note, video}], summary{n, successes, lb95, ub95, zone_map}}`.
+`RealEvalLog{schema_version, kind, created, updated, generator, robot{type, id, calibration_sha256, calib_check},
+protocol{mat, zones, trials, seed, schedule, reset, time_limit, task, policy}, trials[{index, zone, outcome,
+failure_category, note, video, recorded}], summary{n, successes, rate, lb95, ub95, zone_map, failure_categories}}`,
+validated by `benchtop_real.evaluation.RealEvalLog`; the summary is recomputed and every trial checked against the
+plan on load (ADR-046).
 
 Each task carries an integer `task_version` bumped whenever its physics, randomization or success logic changes;
 results recorded against an older `task_version` are flagged as stale by `--verify` and the report.

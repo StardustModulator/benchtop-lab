@@ -83,7 +83,8 @@ def test_a_scripted_run_of_twenty_trials_writes_every_output(tmp_path: Path) -> 
     assert "14 of 20 trials succeeded (70%)" in output
     assert "Trial 20 of 20" in output
     assert "Failures: Missed grasp 6" in output
-    assert "No video file yet for trial(s)" in output
+    assert "No video file yet for trials 1–2, 4–5, 7–8," in " ".join(output.split())
+    assert "P8 Pass bar: lower bound 48% ≥ 40% ✓ met" in output
     assert ANSI.search(output) is None
 
 

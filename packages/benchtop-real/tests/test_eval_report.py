@@ -16,7 +16,9 @@ from benchtop_real.evaluation import (
     RobotRecord,
     check_values,
     headline,
+    index_ranges,
     missing_videos,
+    pass_bar,
     render_markdown,
 )
 
@@ -147,3 +149,18 @@ def test_check_ids_are_rubric_identifiers() -> None:
         assert check_id.replace("_", "").isalnum()
         assert check_id.islower()
         assert description
+
+
+@pytest.mark.parametrize(
+    ("indices", "text"),
+    [([], ""), ([4], "4"), ([1, 2, 3, 5, 7, 8], "1–3, 5, 7–8"), ([9, 1, 2, 2], "1–2, 9")],
+)
+def test_index_ranges(indices: list[int], text: str) -> None:
+    assert index_ranges(indices) == text
+
+
+def test_pass_bar_says_whether_the_lower_bound_clears_40_percent() -> None:
+    assert pass_bar(example_log()) == (True, "lower bound 53% ≥ 40%")
+    low = example_log([entry("success")] * 12 + [entry("failure", "jitter")] * 8)
+    assert pass_bar(low) == (False, "lower bound 39% < 40% (needs 13 of 20 successes)")
+    assert pass_bar(example_log([None])) is None

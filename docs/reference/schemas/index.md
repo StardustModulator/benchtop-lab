@@ -32,6 +32,9 @@ those models, so the schema and the code cannot disagree.
 - **Calibration check reports**, written by `benchtop real calib-check` as `calib-check.json` (see
   [Calibration check](../calib-check.md)). Schema: [`calib-check.schema.json`](calib-check.schema.json); model:
   [`CalibCheckReport`](../api/benchtop_real.md#benchtop_real.calib.models.CalibCheckReport); current version: 1.
+- **Real evaluation logs**, written by `benchtop real eval` as `real-eval.json` after every trial (see
+  [Real evaluation](../real-eval.md)). Schema: [`real-eval.schema.json`](real-eval.schema.json); model:
+  [`RealEvalLog`](../api/benchtop_real.md#benchtop_real.evaluation.models.RealEvalLog); current version: 1.
 
 ## `rubric.yaml`
 

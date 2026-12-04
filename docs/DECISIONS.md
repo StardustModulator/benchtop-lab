@@ -1670,3 +1670,47 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   against the fake bus and by reading LeRobot's code path (handshake, `is_calibrated` and `sync_read` read;
   `disconnect(disable_torque=False)` only closes); a contract test on a recording stand-in for `rustypot.Bus`
   needs `rustypot` in the dev group (a dependency decision left open).
+
+## ADR-046 · Real evaluation: a logger that never touches the arm, a seeded zone plan, a checked log
+- Status: Accepted — 2026-12-04 (S59)
+- Context: PLAN §9 asks for "20 trials (≈ 2 per zone + 2 random), fixed reset procedure, a CLI that records each
+  trial's zone and outcome, computes the Wilson interval and renders a zone heatmap", with the video path stored;
+  P8 (PLAN §5.3) grades a real success lower bound ≥ 40% on 20 trials (Pass) and a success map across the nine
+  zones (Merit), self-reported with video evidence. ARCHITECTURE §5.4 sketched `RealEvalLog{schema_version,
+  robot{type, id, calibration_sha256}, protocol{mat, zones, trials}, trials[{index, zone, outcome,
+  failure_category, note, video}], summary{n, successes, lb95, ub95, zone_map}}`. `benchtop_real` and
+  `benchtop_grade` may not import each other (ARCHITECTURE §2), and the grid mat itself is S60's.
+- Decision:
+  - **The logger never moves or reads the arm.** Policies run in the learner's own tool (`lerobot-record` with
+    `--policy.path`, their own script), one run per trial; `benchtop real eval` plans, prompts and records. No
+    `--allow-motion` is needed and nothing can move by mistake; any policy runner works.
+  - **Zones** `A1`–`C3`: row `A` nearest the robot to `C` farthest, column `1` on the robot's left to `3` on its
+    right (seen from above, base at the bottom). The mat id is `benchtop-grid-3x3-v1`; S60's printed mat labels
+    its zones with these ids.
+  - **Plan**: every zone gets `n // 9` trials and `n % 9` zones, drawn without replacement, one more (20 → seven
+    zones × 2 + two zones × 3, "2 random" read as two extra zones rather than off-grid positions, so every trial
+    has a zone); the order is shuffled from `--seed` with a NumPy `Generator`, so drift during a session spreads
+    over the zones. The plan is stored in the log (`protocol.schedule`) and trial *k* must be in its *k*-th zone;
+    there is no zone override (a misplaced object is a failure with a note).
+  - **Every trial counts**: no repeats, no void trials. Failure categories are the simulator's ten taxonomy ids
+    and titles (a contract test keeps them equal) plus `safety_stop` and `other` (which needs a note).
+  - **`RealEvalLog` v1** (`real-eval.json`, schema published) extends §5.4 additively: `kind`, `created`,
+    `updated`, `generator`; `robot.calib_check` (the verdict of the `calib-check.json` the hash came from);
+    `protocol.seed`, `schedule`, `reset` (`benchtop-reset-v1`), `time_limit`, `task`, `policy`; `trial.recorded`;
+    `summary.rate` and `failure_categories`; `zone_map` maps each zone id to `{trials, successes}`. Loading
+    recomputes the whole summary (Wilson from `benchtop_core.stats`) and checks the plan, so an edited log does not
+    load. The log is written atomically after every trial; `--resume` continues it (refusing a different
+    protocol) and, on a complete log, rewrites the reports. An existing log is never overwritten.
+  - **Robot identity** comes from `--calib-check` (follower id, calibration SHA-256 and verdict) or from
+    `--robot-id` (the SHA-256 of `<id>.json`, found through `compat.calibration_file`).
+  - **Report-card integration through `checks.json`**: `--checks PATH` merges `real_trials`, `real_successes`,
+    `real_success_rate`, `real_success_lb95`, `real_zones_tested`, `real_zones_succeeded` and `real_videos` into a
+    project's `checks.json`, which the grader already reads for `check` criteria; the heatmap is an ordinary
+    `image` artifact. No grader change and no cross-sibling import. P8's rubric (S61) states the thresholds.
+  - **Heatmap**: a self-contained SVG with the docs tokens (ADR-025) and a dark variant; robot base drawn at the
+    bottom; each zone a card with its id, rate and count; fills on the cividis scale reversed (light = 0%, dark =
+    100%), ink chosen per fill for ≥ 3.8:1 (large text); untested zones hatched and labelled.
+- Consequences: real results are traceable to the arm's calibration and reproducible in their plan; the logger
+  is testable without hardware (scripted input). The protocol depends on the person's honesty, as P8's
+  self-reported grading already does; videos are the evidence, and missing ones are flagged in the report. S60
+  must print the zone ids above on the mat; S61's P8 rubric uses the check ids above.

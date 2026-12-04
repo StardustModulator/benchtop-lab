@@ -42,3 +42,35 @@ into offsets and a verdict; `models` is the `calib-check.json` format; `report` 
 ::: benchtop_real.calib.rehearsal
     options:
       heading_level: 3
+
+## Real evaluation
+
+`benchtop real eval` logs a real evaluation on the grid mat ([Real evaluation](../real-eval.md)). `protocol`
+holds the zones, the trial plan, the reset and the failure categories; `session` asks a `Recorder` (the
+terminal or a test script) about each planned trial and saves after every one; `models` is the
+`real-eval.json` format with its recomputed summary; `report` writes the Markdown and the `checks.json`
+values; `heatmap` draws the zone heatmap; `files` saves and loads the log.
+
+::: benchtop_real.evaluation.protocol
+    options:
+      heading_level: 3
+
+::: benchtop_real.evaluation.session
+    options:
+      heading_level: 3
+
+::: benchtop_real.evaluation.models
+    options:
+      heading_level: 3
+
+::: benchtop_real.evaluation.report
+    options:
+      heading_level: 3
+
+::: benchtop_real.evaluation.heatmap
+    options:
+      heading_level: 3
+
+::: benchtop_real.evaluation.files
+    options:
+      heading_level: 3
