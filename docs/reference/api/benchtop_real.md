@@ -10,3 +10,35 @@ description: API reference for the benchtop_real package.
 ::: benchtop_real
     options:
       show_root_heading: false
+
+## Calibration check
+
+`benchtop real calib-check` compares the leader's and the follower's calibrations ([Calibration
+check](../calib-check.md)). `procedure` runs the check through an `Operator` (the terminal, a rehearsal or a
+test); `poses` holds the reference poses and the capped-speed paths between them; `analysis` turns readings
+into offsets and a verdict; `models` is the `calib-check.json` format; `report` writes the Markdown;
+`rehearsal` simulates two arms for `--rehearse`.
+
+::: benchtop_real.calib.procedure
+    options:
+      heading_level: 3
+
+::: benchtop_real.calib.poses
+    options:
+      heading_level: 3
+
+::: benchtop_real.calib.analysis
+    options:
+      heading_level: 3
+
+::: benchtop_real.calib.models
+    options:
+      heading_level: 3
+
+::: benchtop_real.calib.report
+    options:
+      heading_level: 3
+
+::: benchtop_real.calib.rehearsal
+    options:
+      heading_level: 3

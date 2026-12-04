@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M8 started early in a parallel lane (S55, the clinic's case generator); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Current milestone | M6 Reference baselines (S36–S37 done, S38 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
 | Next session | **S38 · Calibrate P1–P3 and P7 thresholds** (M6), as the runner's dependency graph allows |
-| Sessions done | 38 / 70 (S01–S37, S55; + 0 contingency used of ~7) |
-| Percent complete | 54.3% |
-| Estimated sessions remaining | 32 |
-| Estimated build time remaining | ~7 five-hour usage windows (32 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Sessions done | 39 / 70 (S01–S37, S55, S58; + 0 contingency used of ~7) |
+| Percent complete | 55.7% |
+| Estimated sessions remaining | 31 |
+| Estimated build time remaining | ~7 five-hour usage windows (31 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 7–18 incl. contingency). Running non-stop from the owner's go, ~1.5 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -29,7 +29,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M6 Reference baselines | S36–S40 | 2/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
-| M9 Hardware path | S58–S62 | 0/5 | not started |
+| M9 Hardware path | S58–S62 | 1/5 | in progress (S58 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
 ## Blockers and decisions waiting on Shiva
@@ -49,6 +49,10 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Calibration check follow-ups (S58, ADR-044).** (1) The absolute part of PLAN §9 (reference poses against
+  the grid mat's alignment marks) with S60's mat. (2) Run the active mode on a real arm (D5) and tune the speed,
+  stall and stillness limits from that run. (3) A live readout of both arms while posing, so a learner sees when
+  a pose is reached (kept out to avoid nudging the arms until the numbers agree).
 - **Debugging clinic follow-ups (S55, ADR-043).** (1) Measure every case with the S37 CPU recipes (S38/S57):
   that each fault hurts a trained policy, by how much, and that its fix restores success to within 10 points of
   the clean variant; resize any fault that does not hurt. (2) A deployment harness in the grader that applies
@@ -260,6 +264,45 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S58 · `benchtop-real` foundations and calib-check — DONE
+- Date (IST): 2026-12-04 10:00–landing (lane 1; in parallel with S37 in lane 2; ahead of M6–M8 as the runner's
+  dependency graph allows).
+- Branch / PR: `session/S58-real-calib-check` → PR, rebase-merged by `land-pr.sh` once CI is green.
+- Done (every Task and the Tests line met; M9 1/5):
+  - **Read-only follower/leader access via compat** (`benchtop_core.compat._hardware`): `connect_so101(role,
+    port, arm_id, *, calibration_dir=None, allow_motion=False, backend=None) -> SO101Arm` builds LeRobot's
+    `SerialMotorsBus` from the arm's `lerobot-calibrate` file and never calls LeRobot's `connect()` (which can
+    recalibrate, writes PID gains and leaves the torque on). Read-only arms read positions, torque state and
+    whether the motors hold the file's calibration; writes raise `MotionNotAllowedError`; closing writes nothing.
+    Motion (followers only) sets goals to the present pose before the torque comes on. `FakeSO101Bus` models
+    physical pose + calibration offset + gravity sag and records every write; `calibration_file`,
+    `calibrate_command`, `ArmBackend`, `MotorBus` exported (additive).
+  - **`benchtop real calib-check`** (`benchtop_real.calib` + `benchtop_lab.real`): seven reference poses, both
+    arms read 15× per pose and re-asked when they moved. Passive (default): the person poses both arms, nothing
+    is written (tested: zero register writes, also on close). Active (`--allow-motion`): five-item safety
+    checklist confirmed with `yes`, ≤ 30°/s straight joint-space paths, stall stop at 10° with hold, park back
+    at the start, "hold the follower" prompt before release (also on stop and Ctrl-C). All poses and paths keep
+    ≥ 5 mm from the table and clear of the arm in the simulated SO-101 (tested). `--rehearse` runs the same
+    procedure on two simulated arms (follower elbow 4.1° off).
+  - **Report**: `CalibCheckReport` v1 (`calib-check.json`, schema published; refuses edited statuses or
+    verdict), `calib-check.md` (verdict, per-joint table, next step with both `lerobot-calibrate` commands,
+    per-pose offsets, tracking error in active mode, notes, calibration SHA-256 of both arms) and a terminal
+    table with glyph + word status (`NO_COLOR` clean). Exit 0 pass, 1 fail, 2 could not run.
+  - Docs: `docs/reference/calib-check.md` (nav: Reference → Calibration check; output from a real rehearsal),
+    File formats entry, API reference for `benchtop_real.calib` and the compat hardware members. ADR-044. No new
+    dependencies (reading a real arm needs `lerobot[feetech]`, which the error message names).
+- Tests: GATE_RESULTS
+- Review: REVIEW_RESULTS
+- Next: S37 · CPU training recipes (M6) is in lane 2; in M9, S59 · Real evaluation protocol builds on this.
+- Blockers: none. D5 (a real SO-101) is still needed to run the `hardware`-marked tests and the active mode on
+  a real arm.
+- Notes for next session: (1) S59's `RealEvalLog.robot.calibration_sha256` should come from
+  `CalibCheckReport.follower.calibration_sha256` (or `SO101Arm.calibration_sha256`). (2) PLAN §9's *absolute*
+  check (three reference poses against the mat's alignment marks) is left to S60 with the grid mat (ADR-044);
+  add it as a second section of `CalibCheckReport` (schema v2 with a migration) or a separate report.
+  (3) Real-device tests: `BENCHTOP_FOLLOWER_PORT/ID`, `BENCHTOP_LEADER_PORT/ID`, `uv run pytest -m hardware
+  packages/benchtop-real` (read-only). (4) P8's lesson (S61) can show `benchtop real calib-check --rehearse`
+  output verbatim; the seed-0 numbers are in `docs/reference/calib-check.md`.
 ### S37 · CPU training recipes — DONE
 - Date (IST): 2026-12-04 06:19–10:05 (lane 2, in parallel with S55 in lane 1); landed from 11:43 (lane 3, in parallel with S58).
 - Branch / PR: `session/S37-cpu-training-recipes` → PR #46, landed by `land-pr.sh` once CI is green.
