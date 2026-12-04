@@ -49,7 +49,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
-- **Calibration check follow-ups (S58, ADR-044).** (1) The absolute part of PLAN §9 (reference poses against
+- **Calibration check follow-ups (S58, ADR-045).** (1) The absolute part of PLAN §9 (reference poses against
   the grid mat's alignment marks) with S60's mat. (2) Run the active mode on a real arm (D5) and tune the speed,
   stall and stillness limits from that run. (3) A contract test of passive mode's "no writes" on LeRobot's real
   `SerialMotorsBus` with a recording `rustypot.Bus` stand-in, once `rustypot` (LeRobot's `feetech` extra) is in
@@ -291,7 +291,7 @@ Template for each entry (newest first):
     per-pose offsets, tracking error in active mode, notes, calibration SHA-256 of both arms) and a terminal
     table with glyph + word status (`NO_COLOR` clean). Exit 0 pass, 1 fail, 2 could not run.
   - Docs: `docs/reference/calib-check.md` (nav: Reference → Calibration check; output from a real rehearsal),
-    File formats entry, API reference for `benchtop_real.calib` and the compat hardware members. ADR-044. No new
+    File formats entry, API reference for `benchtop_real.calib` and the compat hardware members. ADR-045. No new
     dependencies (reading a real arm needs `lerobot[feetech]`, which the error message names).
 - Tests: default 5157/5157 passed (coverage 96.86%; the new `_hardware.py`, `benchtop_real.calib` and
   `benchtop_lab.real` modules at 98–100%), slow 14/14 in the touched packages (incl. the folded-start sim
@@ -307,12 +307,12 @@ Template for each entry (newest first):
   done. Deferred: a contract test on LeRobot's real bus with a recording `rustypot` stand-in (needs `rustypot` in
   the dev group). `draccus` is imported in compat for LeRobot's calibration-file errors; it comes with LeRobot
   (MIT), no new top-level dependency.
-- Next: S37 · CPU training recipes (M6) is in lane 2; in M9, S59 · Real evaluation protocol builds on this.
+- Next: S38 · Calibrate P1–P3 and P7 thresholds (M6); in M9, S59 · Real evaluation protocol builds on this.
 - Blockers: none. D5 (a real SO-101) is still needed to run the `hardware`-marked tests and the active mode on
   a real arm.
 - Notes for next session: (1) S59's `RealEvalLog.robot.calibration_sha256` should come from
   `CalibCheckReport.follower.calibration_sha256` (or `SO101Arm.calibration_sha256`). (2) PLAN §9's *absolute*
-  check (three reference poses against the mat's alignment marks) is left to S60 with the grid mat (ADR-044);
+  check (three reference poses against the mat's alignment marks) is left to S60 with the grid mat (ADR-045);
   add it as a second section of `CalibCheckReport` (schema v2 with a migration) or a separate report.
   (3) Real-device tests: `BENCHTOP_FOLLOWER_PORT/ID`, `BENCHTOP_LEADER_PORT/ID`, `uv run pytest -m hardware
   packages/benchtop-real` (read-only). (4) P8's lesson (S61) can show `benchtop real calib-check --rehearse`
