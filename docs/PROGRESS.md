@@ -314,7 +314,8 @@ Template for each entry (newest first):
   centring, the 12 mm overlap), PDF structure/xref/page sizes/text matrices/refusals, ArUco bits regenerated
   and drawn markers detected with OpenCV, base footprint vs the sim mesh, zones vs the sim workspace, front
   camera at the sim's pose sees all markers, golden files, CLI. Default gate before review: 5586/5586, coverage
-  96.41% (mat modules 99–100%), ruff/format/mypy/lint-imports/mkdocs --strict clean; re-gate after fixes below.
+  96.41% (mat modules 99–100%), ruff/format/mypy/lint-imports/mkdocs --strict clean. Re-gate after the fixes and the rebase onto S38:
+  5678/5678, coverage 96.22%, slow 1/1 in the touched packages, mat tests 101/101 with no OpenGL, all clean.
 - Review: CHANGES REQUIRED (4 Must fix: SVG collapsed the notes' indentation; the safety page did not say
   Ctrl-C drops the arm; a 6.5 mm (not 8 mm) shift in the guide; this entry) + 6 Should fix (golden PDF bytes
   depended on zlib, dimensions measured on A3 only, print text too small, `max_relative_target` described
