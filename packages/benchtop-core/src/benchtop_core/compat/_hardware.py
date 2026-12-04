@@ -38,6 +38,7 @@ __all__ = [
     "MotionNotAllowedError",
     "MotorBus",
     "SO101Arm",
+    "calibrate_command",
     "calibration_file",
     "connect_so101",
 ]
@@ -132,7 +133,8 @@ class MotionNotAllowedError(BenchtopError):
     """A read-only arm was asked to move, or a leader arm was opened for motion."""
 
 
-def _calibrate_command(role: ArmRole, port: str, arm_id: str) -> str:
+def calibrate_command(role: ArmRole, port: str, arm_id: str) -> str:
+    """The `lerobot-calibrate` command line that (re)calibrates an arm."""
     _, kind, prefix = _LEROBOT_TYPE[role]
     return f"lerobot-calibrate --{prefix}.type={kind} --{prefix}.port={port} --{prefix}.id={arm_id}"
 
@@ -181,7 +183,7 @@ def _lerobot_backend(role: ArmRole, port: str, arm_id: str, calibration_dir: Pat
             f"({calibration_dir / f'{arm_id}.json'}).",
             cause=f"{str(error).strip() or type(error).__name__} (the file is damaged or not a LeRobot "
             "calibration).",
-            fix=f"Calibrate the arm again: {_calibrate_command(role, port, arm_id)}",
+            fix=f"Calibrate the arm again: {calibrate_command(role, port, arm_id)}",
         ) from error
 
 
@@ -234,7 +236,7 @@ def connect_so101(
         raise BenchtopError(
             f"No calibration file for the SO-101 {role} '{arm_id}' ({path}).",
             cause="The arm was not calibrated with this id, or was calibrated into another folder.",
-            fix=f"Calibrate it: {_calibrate_command(role, port, arm_id)}",
+            fix=f"Calibrate it: {calibrate_command(role, port, arm_id)}",
         )
     if backend is None:
         backend = _lerobot_backend(role, port, arm_id, path.parent)

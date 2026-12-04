@@ -25,6 +25,7 @@ from benchtop_core.compat._hardware import (
     MotionNotAllowedError,
     MotorBus,
     SO101Arm,
+    calibrate_command,
     calibration_file,
     connect_so101,
 )
@@ -74,6 +75,7 @@ __all__ = [
     "RecordingLog",
     "SO101Arm",
     "TorchInfo",
+    "calibrate_command",
     "calibration_file",
     "connect_so101",
     "hub_login",

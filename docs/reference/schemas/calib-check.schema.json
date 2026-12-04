@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/calib-check.schema.json",
+  "$comment": "Generated from benchtop_real.calib.models.CalibCheckReport (schema_version 1). Do not edit: run `uv run python -m benchtop_real.calib.schema`.",
+  "$defs": {
+    "ArmRecord": {
+      "additionalProperties": false,
+      "description": "Which arm was read, and the calibration it was read through.",
+      "properties": {
+        "role": {
+          "description": "`follower` or `leader`.",
+          "enum": [
+            "follower",
+            "leader"
+          ],
+          "title": "Role",
+          "type": "string"
+        },
+        "port": {
+          "description": "Serial port, e.g. `/dev/ttyACM0` (`rehearsal` for a rehearsal).",
+          "title": "Port",
+          "type": "string"
+        },
+        "id": {
+          "description": "The id the arm was calibrated with.",
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "calibration_file": {
+          "description": "The LeRobot calibration file, `<id>.json`.",
+          "title": "Calibration File",
+          "type": "string"
+        },
+        "calibration_sha256": {
+          "description": "SHA-256 of that file, so a later evaluation log can show it used the same calibration.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Calibration Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "port",
+        "id",
+        "calibration_file",
+        "calibration_sha256"
+      ],
+      "title": "ArmRecord",
+      "type": "object"
+    },
+    "JointResult": {
+      "additionalProperties": false,
+      "description": "One joint over every pose.",
+      "properties": {
+        "joint": {
+          "description": "Joint name.",
+          "title": "Joint",
+          "type": "string"
+        },
+        "unit": {
+          "description": "`deg`, or `percent` for the gripper.",
+          "enum": [
+            "deg",
+            "percent"
+          ],
+          "title": "Unit",
+          "type": "string"
+        },
+        "mean_offset": {
+          "description": "Mean signed offset (follower minus leader): the calibration bias.",
+          "title": "Mean Offset",
+          "type": "number"
+        },
+        "mean_abs_offset": {
+          "description": "Mean absolute offset.",
+          "minimum": 0,
+          "title": "Mean Abs Offset",
+          "type": "number"
+        },
+        "max_abs_offset": {
+          "description": "Largest absolute offset; compared with the threshold.",
+          "minimum": 0,
+          "title": "Max Abs Offset",
+          "type": "number"
+        },
+        "worst_pose": {
+          "description": "The pose with the largest absolute offset.",
+          "title": "Worst Pose",
+          "type": "string"
+        },
+        "threshold": {
+          "description": "The joint's threshold.",
+          "exclusiveMinimum": 0,
+          "title": "Threshold",
+          "type": "number"
+        },
+        "status": {
+          "description": "`pass` when `max_abs_offset < threshold`, else `fail`.",
+          "enum": [
+            "pass",
+            "fail"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "outside_limits": {
+          "description": "Poses where either arm read this joint outside the SO-101's joint limits (a sign the calibration's range or zero is wrong).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Outside Limits",
+          "type": "array"
+        }
+      },
+      "required": [
+        "joint",
+        "unit",
+        "mean_offset",
+        "mean_abs_offset",
+        "max_abs_offset",
+        "worst_pose",
+        "threshold",
+        "status"
+      ],
+      "title": "JointResult",
+      "type": "object"
+    },
+    "PoseCapture": {
+      "additionalProperties": false,
+      "description": "Both arms read in one pose (the mean of several readings while the arms were still).",
+      "properties": {
+        "index": {
+          "description": "Position in the check, from 1.",
+          "minimum": 1,
+          "title": "Index",
+          "type": "integer"
+        },
+        "name": {
+          "description": "The reference pose's name.",
+          "title": "Name",
+          "type": "string"
+        },
+        "target": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The pose's joint targets (a guide when posing by hand; the follower's goals when active).",
+          "title": "Target",
+          "type": "object"
+        },
+        "follower": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The follower's mean reading.",
+          "title": "Follower",
+          "type": "object"
+        },
+        "leader": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "The leader's mean reading.",
+          "title": "Leader",
+          "type": "object"
+        },
+        "offset": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "description": "Follower minus leader, per joint.",
+          "title": "Offset",
+          "type": "object"
+        },
+        "spread": {
+          "description": "The largest change of any joint of either arm during the capture (degrees or points): how still the arms were.",
+          "minimum": 0,
+          "title": "Spread",
+          "type": "number"
+        },
+        "attempts": {
+          "description": "Captures needed before the arms were still enough.",
+          "minimum": 1,
+          "title": "Attempts",
+          "type": "integer"
+        },
+        "tracking_error": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Active mode only: the follower's goal minus its reading (how far below its goal the servo settles, mostly gravity); `null` in passive mode.",
+          "title": "Tracking Error"
+        }
+      },
+      "required": [
+        "index",
+        "name",
+        "target",
+        "follower",
+        "leader",
+        "offset",
+        "spread",
+        "attempts"
+      ],
+      "title": "PoseCapture",
+      "type": "object"
+    },
+    "Thresholds": {
+      "additionalProperties": false,
+      "description": "The largest offset a joint may show and still pass.",
+      "properties": {
+        "degrees": {
+          "default": 3.0,
+          "description": "For the five arm joints, in degrees.",
+          "exclusiveMinimum": 0,
+          "title": "Degrees",
+          "type": "number"
+        },
+        "gripper": {
+          "default": 5.0,
+          "description": "For the gripper, in points of opening (0 closed to 100 open).",
+          "exclusiveMinimum": 0,
+          "title": "Gripper",
+          "type": "number"
+        }
+      },
+      "title": "Thresholds",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The calibration check of one leader–follower pair.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of this document's format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "kind": {
+      "const": "benchtop-calib-check",
+      "default": "benchtop-calib-check",
+      "description": "Always `benchtop-calib-check`.",
+      "title": "Kind",
+      "type": "string"
+    },
+    "created": {
+      "description": "When the check ran (with its time zone).",
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+    },
+    "generator": {
+      "description": "The `benchtop-real` version that ran it.",
+      "title": "Generator",
+      "type": "string"
+    },
+    "mode": {
+      "description": "`passive` or `active`.",
+      "enum": [
+        "passive",
+        "active"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "rehearsal": {
+      "default": false,
+      "description": "Whether two simulated arms were read instead of real ones (`--rehearse`).",
+      "title": "Rehearsal",
+      "type": "boolean"
+    },
+    "follower": {
+      "$ref": "#/$defs/ArmRecord",
+      "description": "The follower arm."
+    },
+    "leader": {
+      "$ref": "#/$defs/ArmRecord",
+      "description": "The leader arm."
+    },
+    "thresholds": {
+      "$ref": "#/$defs/Thresholds",
+      "description": "The thresholds used."
+    },
+    "samples_per_pose": {
+      "description": "Readings averaged per arm in each pose.",
+      "minimum": 1,
+      "title": "Samples Per Pose",
+      "type": "integer"
+    },
+    "poses": {
+      "description": "One capture per reference pose, in order.",
+      "items": {
+        "$ref": "#/$defs/PoseCapture"
+      },
+      "minItems": 1,
+      "title": "Poses",
+      "type": "array"
+    },
+    "joints": {
+      "description": "One result per joint, `shoulder_pan` … `gripper`.",
+      "items": {
+        "$ref": "#/$defs/JointResult"
+      },
+      "maxItems": 6,
+      "minItems": 6,
+      "title": "Joints",
+      "type": "array"
+    },
+    "verdict": {
+      "description": "`pass` when every joint passes.",
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "notes": {
+      "description": "Remarks for the reader (poses far from their targets, joints outside their limits).",
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "created",
+    "generator",
+    "mode",
+    "follower",
+    "leader",
+    "thresholds",
+    "samples_per_pose",
+    "poses",
+    "joints",
+    "verdict"
+  ],
+  "title": "CalibCheckReport",
+  "type": "object"
+}
