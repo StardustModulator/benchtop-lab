@@ -198,8 +198,8 @@ small sample cannot pass.
   `benchtop demo --noise 1.0`, scores 54/100, lower bound 44%); MLP vs ACT comparison with intervals and a scaling
   plot (Merit); Merit plus a written explanation of the scaling result, with no success bar beyond Pass
   (Distinction). ACT-state's lower bound ≥ 60%
-  (Pass) and ≥ 80% (Distinction) move to the GPU notebook path (ADR-022's fallback), provisional until S39/S40
-  measure them.
+  (Pass) and ≥ 80% (Distinction) move to the GPU notebook path (ADR-022's fallback), *provisional* until a GPU
+  recipe for ACT-state is written and measured (ADR-051).
 - **Compute.** CPU-only by design: state-based policies, < 45 min training on 8 cores (*provisional*, measured in M6;
   S37 measured the MLP loop at 5.4 min unloaded).
 
@@ -211,7 +211,8 @@ small sample cannot pass.
   learning, out-of-distribution evaluation.
 - **Deliverables.** Vision ACT checkpoint; ablation front-only vs front+wrist; robustness profile.
 - **Graded.** Nominal success lower bound ≥ 60% (Pass); mean lower bound ≥ 40% across the `lighting`, `camera_pose`
-  and `distractors` suites (Merit); ablation analysis (Distinction).
+  and `distractors` suites at severity 2 (Merit); ablation analysis (Distinction). Each on 100 exam seeds per
+  suite; *provisional* until a reference run on a T4 is measured (ADR-051, D2).
 - **Compute.** GPU. Kaggle T4 notebook sized to ≤ 4 h. CPU path exists but is slow and documented as such.
 
 #### P5: When averaging fails
@@ -223,6 +224,7 @@ small sample cannot pass.
 - **Deliverables.** ACT and Diffusion checkpoints on the same data; comparison report.
 - **Graded.** Diffusion success lower bound ≥ 60% (Pass); mode coverage: both routes used, each between 25% and 75%
   of successful episodes (Merit); collision-with-obstacle rate analysis comparing ACT and Diffusion (Distinction).
+  On 100 exam seeds; *provisional* until a reference run on a T4 is measured (ADR-051, D2).
 - **Compute.** GPU (state-only variant on CPU allowed for Pass).
 
 #### P6: Language in the loop
@@ -232,9 +234,11 @@ small sample cannot pass.
 - **Task.** `sort`: "put the {red, green, blue, yellow} cube in the box" with all cubes present.
 - **Lesson.** VLA architecture; fine-tuning vs from scratch; language grounding failures; LoRA/PEFT in LeRobot 0.7.
 - **Deliverables.** Fine-tuned SmolVLA; per-instruction confusion matrix (which cube was moved for which instruction).
-- **Graded.** Overall success lower bound ≥ 50% (Pass); every instruction ≥ 40% and wrong-object rate ≤ 10% (Merit);
-  held-out paraphrased instructions analysis (Distinction).
-- **Compute.** GPU, Kaggle T4 (fp16, small batch, LoRA if needed), ≤ 6 h; *provisional*, verified in M6.
+- **Graded.** Overall success lower bound ≥ 50% (Pass); every instruction's success rate ≥ 40% and wrong-object
+  rate ≤ 10% (Merit); held-out paraphrased instructions analysis (Distinction). On 100 exam seeds;
+  *provisional* until a reference run on a T4 is measured (ADR-051, D2).
+- **Compute.** GPU, Kaggle T4 (fp16, small batch, LoRA if needed), ≤ 6 h; *provisional* until a T4 run is
+  measured (ADR-051).
 
 #### P7: Debugging clinic
 

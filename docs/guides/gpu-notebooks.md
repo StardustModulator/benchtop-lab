@@ -21,8 +21,10 @@ Reference recipes
 | [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state | 200 | 50,000 × 64 | 4 h |
 | [P6 · SmolVLA](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p6_smolvla.ipynb) | sort | SmolVLA fine-tuned from LeRobot's smolvla_base, on the cameras, the state and the instruction | 200 | 10,000 × 32 | 6 h |
 
-The step counts, times and the practice Pass bars are **provisional**: no recipe has run on a T4 yet. S40 runs
-them, and each notebook writes the record that turns into the projects' thresholds.
+The step counts, times and the practice Pass bars are **provisional**: no recipe has run on a T4 yet (the build
+has no GPU account; ADR-051). One full run of a notebook with the reference measurement switched on is the
+evidence that settles its project's thresholds: see [Help calibrate the GPU
+thresholds](#help-calibrate-the-gpu-thresholds).
 
 ## Before you start
 
@@ -57,7 +59,9 @@ How much GPU time you get (checked 4 December 2026):
    to *see* where the objects are.
 6. **Train** with the stock `lerobot-train` (no evaluation during training, nothing uploaded).
 7. **Grade** on 30 practice (`val`) seeds with `benchtop grade`.
-8. **Save** `notebook-run.json`.
+8. **Measure** (only with `MEASURE = True`): grade again on 100 exam seeds of every suite of the project's
+   measurement rubric.
+9. **Save** `notebook-run.json`.
 
 Every step is an ordinary command, printed before it runs, so you can copy it into a terminal. While a step
 runs the notebook samples the GPU's memory with `nvidia-smi` every two seconds and keeps the peak.
@@ -97,7 +101,7 @@ T4 memory estimate (`baselines/gpu/memory.json`)
 
 A T4 shows 15.0 GiB to CUDA. SmolVLA's estimate is the tightest and the longest extrapolation (from batches
 1–4 to 32); if a T4 run runs out of memory, halve the batch (about 8.7 GiB at 16) and double the steps. The
-measured peak from a real run replaces these estimates in S40.
+measured peak of a real run replaces these estimates once one is adopted (below).
 
 ## Dry run on any computer
 
@@ -120,7 +124,43 @@ LeRobot's `smolvla` extra and SmolVLM2's configuration from the Hugging Face Hub
 `notebook-run.json` (format 1) holds the recipe, whether it was a dry run, the platform, the accelerator
 (name, memory, compute capability, native bf16), the precision, every command, each step's minutes and GPU
 memory peak (sampled every two seconds), the overall GPU peak, the practice grade (successes, the 95% Wilson lower bound and failure
-categories per suite) and the Benchtop, LeRobot and torch versions.
+categories per suite) and the Benchtop, LeRobot and torch versions. With `MEASURE = True` it also holds the exam
+measurement: every suite's successes and lower bound, each criterion's measured value and whether it was met,
+and the rubric's SHA-256, the exam seeds' salt and whether the grade was official, which prove what was graded.
+
+## Help calibrate the GPU thresholds
+
+P4–P6 are graded on a GPU, and their bars below are PLAN's values, not yet measured on a real policy. Benchtop
+Lab sets no threshold without a measured reference (ADR-047), so until a reference run arrives they are
+**provisional**. Each bar is measured on 100 exam seeds per suite; *lower bound* means the lower end of the 95%
+Wilson interval of the success rate.
+
+| Notebook | Pass | Merit |
+| --- | --- | --- |
+| P4 · ACT from cameras | lower bound ≥ 0.60 | mean lower bound ≥ 0.40 under lighting, camera-pose and distractor changes (severity 2 of 3) |
+| P5 · Diffusion Policy | lower bound ≥ 0.60 | each route around the wall in 25% to 75% of the successes |
+| P6 · SmolVLA | lower bound ≥ 0.50 | every instruction at least 40% successful; the wrong cube in the box at most 10% of the time |
+
+To contribute a reference run:
+
+1. Open the notebook in Kaggle or Colab, set `MEASURE = True` in its first code cell, and run all cells. The
+   measurement adds several hundred graded episodes (P4: 400) to the run; nothing else changes.
+2. Open a [GPU reference result](https://github.com/StardustModulator/benchtop-lab/issues/new?template=gpu-result.yml)
+   issue and attach `notebook-run.json` (Kaggle: the notebook's *Output*; Colab: the zip the last cell writes).
+3. A maintainer checks the record and keeps it as evidence:
+
+    ```bash
+    uv run python tools/calibration_evidence.py adopt notebook-run.json
+    ```
+
+    `adopt` refuses a dry run, a run without a CUDA GPU, a practice grade, other exam seeds or any rubric
+    other than the committed one in `baselines/calibration/rubrics/`, and prints the references
+    `baselines/calibration/thresholds.json` can name.
+
+A threshold becomes *calibrated* only when the reference clears it with the margin the table records (0.10 of
+lower bound, 0.05 of a share or rate). If the reference misses a bar, the bar is re-set from the measurement
+in a reviewed change (ADR-051), as P3's CPU bar was (ADR-048). P3's ACT-state bars wait for a GPU recipe of
+their own.
 
 ## Licences
 

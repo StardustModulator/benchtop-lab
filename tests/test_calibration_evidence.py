@@ -520,3 +520,26 @@ def test_adopt_keeps_a_good_record_and_refuses_a_bad_one(
     assert ce.main(["adopt", str(bad), "--out", str(tmp_path / "b.json")]) == 1
     assert "CPU dry run" in capsys.readouterr().out
     assert not (tmp_path / "b.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("draft", "rubric"),
+    [
+        ("help-wanted-gpu-p3-act-state.md", "p3-exam100.yaml"),
+        ("help-wanted-gpu-p4.md", "p4-exam100.yaml"),
+        ("help-wanted-gpu-p5.md", "p5-exam100.yaml"),
+        ("help-wanted-gpu-p6.md", "p6-exam100.yaml"),
+    ],
+)
+def test_each_gpu_bar_has_a_help_wanted_draft_that_is_not_posted(draft: str, rubric: str) -> None:
+    """ADR-051: the help-wanted issues are drafts the owner opens; agents never post (CLAUDE.md)."""
+    text = (ROOT / "docs" / "launch" / "drafts" / draft).read_text(encoding="utf-8")
+    assert "DRAFT, NOT POSTED" in text
+    title = text.split("\n# ", 1)[1].split("\n", 1)[0]
+    assert (
+        f'gh issue create --title "{title}" --label "help wanted" --body-file docs/launch/drafts/{draft}'
+        in text
+    )
+    assert f"baselines/calibration/rubrics/{rubric}" in text
+    assert (CALIBRATION / "rubrics" / rubric).is_file()
+    assert draft in (ROOT / "docs" / "launch" / "drafts" / "README.md").read_text(encoding="utf-8")

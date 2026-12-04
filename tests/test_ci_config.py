@@ -554,7 +554,7 @@ class TestDependabot:
             assert entry["open-pull-requests-limit"] <= 5
 
 
-ISSUE_FORMS = ("bug.yml", "task-proposal.yml", "lesson-feedback.yml")
+ISSUE_FORMS = ("bug.yml", "task-proposal.yml", "lesson-feedback.yml", "gpu-result.yml")
 # Labels that exist in the repository by default; a form naming a missing label silently drops it.
 DEFAULT_LABELS = {"bug", "documentation", "enhancement", "question", "good first issue", "help wanted"}
 FORM_INPUT_TYPES = {"textarea", "input", "dropdown", "checkboxes"}
