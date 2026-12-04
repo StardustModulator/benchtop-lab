@@ -1,0 +1,120 @@
+{
+  "version": 1,
+  "runs": {
+    "expert/pick_lift/friction:2": [
+      {
+        "seed": 7528638656858312049,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 172
+      },
+      {
+        "seed": 5487743780770890510,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 173
+      },
+      {
+        "seed": 4639644321782984435,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 172
+      }
+    ],
+    "expert/pick_lift/nominal": [
+      {
+        "seed": 7528638656858312049,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 172
+      },
+      {
+        "seed": 5487743780770890510,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 173
+      },
+      {
+        "seed": 4639644321782984435,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 173
+      }
+    ],
+    "expert/pick_lift/object_mass:2": [
+      {
+        "seed": 7528638656858312049,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 173
+      },
+      {
+        "seed": 5487743780770890510,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 172
+      },
+      {
+        "seed": 4639644321782984435,
+        "success": true,
+        "stage_reached": "hold",
+        "failure_category": null,
+        "steps": 173
+      }
+    ],
+    "tiny_act/pick_place/nominal": [
+      {
+        "seed": 7787952572775634296,
+        "success": false,
+        "stage_reached": null,
+        "failure_category": "jitter",
+        "steps": 60
+      },
+      {
+        "seed": 8312327027450489957,
+        "success": false,
+        "stage_reached": null,
+        "failure_category": "jitter",
+        "steps": 60
+      },
+      {
+        "seed": 8274224608181978761,
+        "success": false,
+        "stage_reached": null,
+        "failure_category": "jitter",
+        "steps": 60
+      }
+    ],
+    "tiny_mlp/pick_place/nominal": [
+      {
+        "seed": 7787952572775634296,
+        "success": false,
+        "stage_reached": null,
+        "failure_category": "jitter",
+        "steps": 60
+      },
+      {
+        "seed": 8312327027450489957,
+        "success": false,
+        "stage_reached": null,
+        "failure_category": "jitter",
+        "steps": 60
+      },
+      {
+        "seed": 8274224608181978761,
+        "success": false,
+        "stage_reached": null,
+        "failure_category": "jitter",
+        "steps": 60
+      }
+    ]
+  }
+}

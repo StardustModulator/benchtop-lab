@@ -181,6 +181,7 @@ def meets(threshold: Threshold, value: float, *, margin: float = 0.0) -> bool:
     """Whether `value` passes `threshold`, with `margin` to spare (in the direction of passing)."""
     compare = _OPS[threshold.op]
     shifted = threshold.value + margin if threshold.op in (">=", ">") else threshold.value - margin
+    shifted = round(shifted, 12)  # 0.8 + 0.05 is 0.8500000000000001 in binary floating point
     return compare(value, shifted)
 
 
