@@ -1707,11 +1707,12 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `compat.calibration_file`). A resume refuses another arm or calibration.
   - **Report-card integration through `checks.json`**: `--checks PATH` merges `real_trials`, `real_successes`,
     `real_success_rate`, `real_success_lb95`, `real_zones_tested`, `real_zones_succeeded` and `real_videos` into a
-    project's `checks.json` (re-read at write time; every earlier `real_*` value is dropped first), which the
+    project's `checks.json` (with `real_complete`, 1 or 0; re-read at write time; every earlier `real_*` value
+    is dropped first), which the
     grader already reads for `check` criteria; the heatmap is an ordinary `image` artifact. No grader change and
     no cross-sibling import. `real_videos` counts video *files* that exist, not paths. A partial or short run
     has a lower bound too (3/3 → 43%), so P8's rubric (S61) must pair `real_success_lb95 >= 0.40` with
-    `real_trials >= 20`; the CLI and report call the bar *provisional* until a complete run of ≥ 20 trials.
+    `real_trials >= 20` and `real_complete >= 1`; the CLI and report call the bar *provisional* until a complete run of ≥ 20 trials.
   - **Heatmap**: a self-contained SVG with the docs tokens (ADR-025) and a dark variant; robot base drawn at the
     bottom; each zone a card with its id, rate and count; fills on the cividis scale reversed (light = 0%, dark =
     100%), ink chosen per fill for ≥ 3.8:1 (large text); untested zones hatched and labelled. The Markdown

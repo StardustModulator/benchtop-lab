@@ -36,7 +36,7 @@ def _robot(calib_check: Path | None, robot_id: str | None, calibration_dir: Path
     from benchtop_real.calib import CalibCheckReport  # noqa: PLC0415
     from benchtop_real.evaluation import RobotRecord  # noqa: PLC0415
 
-    robot_id = robot_id.strip() if robot_id is not None else None
+    robot_id = (robot_id or "").strip() or None
     if calib_check is not None:
         if calibration_dir is not None:
             fail(
@@ -302,16 +302,24 @@ def evaluate(  # noqa: PLR0917  (a command's options)
     """
     from benchtop_lab.real.commands import prepare_out  # noqa: PLC0415
     from benchtop_lab.real.eval_terminal import TerminalRecorder, print_intro, print_summary  # noqa: PLC0415
-    from benchtop_real.evaluation import LOG_FILE, run_trials, save_log, video_path  # noqa: PLC0415
+    from benchtop_real.evaluation import LOG_FILE, MAX_TRIALS, run_trials, save_log, video_path  # noqa: PLC0415
+    from benchtop_real.evaluation.models import MAX_VIDEO  # noqa: PLC0415
 
     console = make_console()
     log_path = out / LOG_FILE
     try:
-        video_path(video_pattern or None, 1)
+        longest = video_path(video_pattern or None, MAX_TRIALS) or ""
     except ValueError as error:
         fail(
             f"--video-pattern cannot be used: {error}.",
             fix="Use {index}, e.g. videos/trial-{index:02d}.mp4",
+            code=2,
+        )
+    if len(longest) > MAX_VIDEO:
+        fail(
+            f"--video-pattern gives paths longer than {MAX_VIDEO} characters.",
+            cause="The log keeps each trial's video path, up to that length.",
+            fix="Use a shorter pattern, e.g. videos/trial-{index:02d}.mp4",
             code=2,
         )
     log = _open_log(
