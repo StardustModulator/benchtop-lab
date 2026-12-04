@@ -65,6 +65,9 @@ class Recipe:
         seed: LeRobot's `--seed` (weights, data order and dropout).
         log_freq: Steps per metrics line (each line averages its window).
         num_workers: Data-loader processes.
+        threads: CPU threads torch may use (`OMP_NUM_THREADS` for the training process). Fewer than the
+            machine's cores on purpose: with every core in use, any other busy process stalls each step at
+            torch's thread barrier (spike B and S37 measured 5–10× slower steps on a lightly loaded machine).
         rationale: Why these numbers, in one or two sentences.
     """
 
@@ -76,6 +79,7 @@ class Recipe:
     seed: int = 1000
     log_freq: int = 100
     num_workers: int = 2
+    threads: int = 4
     rationale: str = ""
 
     @property
@@ -99,6 +103,7 @@ RECIPES: Final[dict[str, Recipe]] = {
         ),
         steps=20_000,
         batch_size=256,
+        threads=2,
         rationale=(
             "20k steps × batch 256 = 5.1M samples, about 200 passes over 100 demonstrations (~26k frames): "
             "a 140k-parameter MLP fits them long before that, so the run measures the policy, not "
@@ -165,9 +170,10 @@ def train_argv(
     ]
 
 
-def shell_command(argv: list[str]) -> str:
-    """`argv` as one copy-pasteable `lerobot-train` command line."""
-    return shlex.join(["lerobot-train", *argv])
+def shell_command(argv: list[str], threads: int | None = None) -> str:
+    """`argv` as one copy-pasteable `lerobot-train` command line, with the thread count first when given."""
+    prefix = [] if threads is None else [f"OMP_NUM_THREADS={threads}"]
+    return shlex.join([*prefix, "lerobot-train", *argv])
 
 
 @dataclass(frozen=True)
@@ -182,6 +188,7 @@ class TrainingRecord:
         steps: Optimisation steps run.
         batch_size: Samples per step.
         seed: LeRobot's `--seed`.
+        threads: CPU threads torch used.
         dataset: Repo id, episodes and frames of the training data.
         wall_minutes: Elapsed time of the whole `lerobot-train` process, start-up included (monotonic clock,
             the budget's measure).
@@ -204,6 +211,7 @@ class TrainingRecord:
     steps: int
     batch_size: int
     seed: int
+    threads: int
     dataset: dict[str, Any]
     wall_minutes: float
     calendar_minutes: float
@@ -252,6 +260,7 @@ def make_record(
     cpu_seconds: float,
     windows: list[LogWindow],
     machine: dict[str, Any],
+    threads: int,
     command: str,
 ) -> TrainingRecord:
     """Summarise one run: LeRobot's step time (median after a 10% warm-up), the loss curve, the budget.
@@ -270,6 +279,7 @@ def make_record(
         steps=steps,
         batch_size=recipe.batch_size,
         seed=recipe.seed,
+        threads=threads,
         dataset=dataset,
         wall_minutes=round(wall_minutes, 2),
         calendar_minutes=round(calendar_seconds / 60, 2),
@@ -358,7 +368,9 @@ def _children_cpu_seconds() -> float:
     return usage.ru_utime + usage.ru_stime
 
 
-def run_training(recipe: Recipe, dataset: Path, repo_id: str, out: Path, steps: int | None) -> TrainingRecord:
+def run_training(
+    recipe: Recipe, dataset: Path, repo_id: str, out: Path, *, steps: int | None, threads: int
+) -> TrainingRecord:
     """Run `lerobot-train` for `recipe`, stream its log to `out/train.log`, and summarise it.
 
     Raises:
@@ -372,11 +384,17 @@ def run_training(recipe: Recipe, dataset: Path, repo_id: str, out: Path, steps: 
     out.mkdir(parents=True, exist_ok=True)
     facts = dataset_facts(dataset, repo_id)
     argv = train_argv(recipe, dataset, run_dir, repo_id=repo_id, steps=steps)
-    env = {**os.environ, "HF_HUB_OFFLINE": "1", "HF_DATASETS_OFFLINE": "1"}
+    env = {
+        **os.environ,
+        "HF_HUB_OFFLINE": "1",
+        "HF_DATASETS_OFFLINE": "1",
+        "OMP_NUM_THREADS": str(threads),
+        "PYTHONUNBUFFERED": "1",
+    }
     load_before = os.getloadavg()
     windows: list[LogWindow] = []
     log_path = out / "train.log"
-    print(f"+ {shell_command(argv)}\n  log: {log_path}", flush=True)
+    print(f"+ {shell_command(argv, threads)}\n  log: {log_path}", flush=True)
     start, calendar_start = time.perf_counter(), time.time()
     cpu_start = _children_cpu_seconds()
     with (
@@ -400,7 +418,13 @@ def run_training(recipe: Recipe, dataset: Path, repo_id: str, out: Path, steps: 
     cpu = _children_cpu_seconds() - cpu_start
     if proc.returncode != 0:
         raise SystemExit(f"lerobot-train failed (exit {proc.returncode}); see {log_path}.")
-    machine = {**machine_info(), "load_before": list(load_before), "load_after": list(os.getloadavg())}
+    machine = {
+        **machine_info(),
+        "torch_num_threads": threads,
+        "omp_num_threads_env": str(threads),
+        "load_before": list(load_before),
+        "load_after": list(os.getloadavg()),
+    }
     relative = [a.replace(str(REPO) + os.sep, "") for a in argv]
     return make_record(
         recipe,
@@ -411,7 +435,8 @@ def run_training(recipe: Recipe, dataset: Path, repo_id: str, out: Path, steps: 
         cpu_seconds=cpu,
         windows=windows,
         machine=machine,
-        command=shell_command(relative),
+        threads=threads,
+        command=shell_command(relative, threads),
     )
 
 
@@ -433,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--dataset", type=Path, default=DATASET)
         p.add_argument("--repo-id", default=REPO_ID)
         p.add_argument("--steps", type=int, default=None, help="override the recipe's steps (smoke runs)")
+        p.add_argument("--threads", type=int, default=None, help="override the recipe's CPU threads")
     train.add_argument("--out", type=Path, default=None, help="default: outputs/benchtop/baselines/<recipe>")
     train.add_argument("--record", type=Path, default=None, help="default: baselines/training/<recipe>.json")
     args = parser.parse_args(argv)
@@ -449,11 +475,13 @@ def main(argv: list[str] | None = None) -> int:
     recipe = RECIPES[args.recipe]
     if args.command == "command":
         out = CHECKPOINTS / recipe.name / "run"
-        print(shell_command(train_argv(recipe, args.dataset, out, repo_id=args.repo_id, steps=args.steps)))
+        argv = train_argv(recipe, args.dataset, out, repo_id=args.repo_id, steps=args.steps)
+        print(shell_command(argv, args.threads or recipe.threads))
         return 0
     out = args.out or CHECKPOINTS / recipe.name
     record_path = args.record or (RECORDS / f"{recipe.name}.json")
-    record = run_training(recipe, args.dataset, args.repo_id, out, args.steps)
+    threads = args.threads or recipe.threads
+    record = run_training(recipe, args.dataset, args.repo_id, out, steps=args.steps, threads=threads)
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(asdict(record), indent=2) + "\n")
     verdict = "within" if record.within_budget else "OVER"
