@@ -304,8 +304,8 @@ Template for each entry (newest first):
     notebooks, via `uv run --with`.
   - **16 GB check** (`tools/gpu_memory.py`, `baselines/gpu/memory.json`, table in the guide): fp32 CPU peak RSS
     of the real `lerobot-train` at three batches, linear fit, + fp16 weight copies + 1 GiB CUDA. T4 estimates:
-    ACT 3.9 GiB (batch 32), Diffusion 7.8 GiB (64; 278M parameters), SmolVLA 13.5 GiB (32; 450M, 100M
-    trained; extrapolated from batches 1–4, batch 16 ≈ 8.9 GiB). All under the T4's 15.0 GiB; LoRA not needed.
+    ACT 3.9 GiB (batch 32), Diffusion 8.9 GiB (64; 278M parameters, ImageNet ResNet-18, 112-px crops), SmolVLA 13.0 GiB (32; 450M, 100M
+    trained; extrapolated from batches 1–4, batch 16 ≈ 8.7 GiB). All under the T4's 15.0 GiB; LoRA not needed.
   - **Kaggle quota re-checked** (ADR-050, guide): Kaggle's docs render only with JavaScript; their indexed text
     says ~30 GPU h/week ("or sometimes higher"), 12 h sessions, T4 x2 the only GPU since the P100's retirement
     (15 Sep 2026), with reports of scarce T4s. Colab's FAQ: at most 12 h, GPUs "heavily restricted", limits

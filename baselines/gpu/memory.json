@@ -3,89 +3,120 @@
     {
       "recipe": "p4_act_vision",
       "batch_size": 32,
+      "image_size": [
+        128,
+        128
+      ],
+      "flags": [
+        "--policy.type=act",
+        "--policy.chunk_size=50",
+        "--policy.n_action_steps=50",
+        "--dataset.image_transforms.enable=true",
+        "--policy.pretrained_backbone_weights=null"
+      ],
       "learnable_params": 51571590,
       "total_params": 51571590,
       "measured": [
         {
           "batch": 8,
-          "peak_rss_gib": 2.007
+          "peak_rss_gib": 2.012
         },
         {
           "batch": 16,
-          "peak_rss_gib": 2.256
+          "peak_rss_gib": 2.217
         },
         {
           "batch": 32,
-          "peak_rss_gib": 2.815
+          "peak_rss_gib": 2.817
         }
       ],
       "fit": {
-        "intercept_gib": 1.7272,
-        "slope_gib_per_sample": 0.03387
+        "intercept_gib": 1.712,
+        "slope_gib_per_sample": 0.0341
       },
-      "fp32_cpu_peak_gib": 2.81,
+      "fp32_cpu_peak_gib": 2.8,
       "fp16_weight_copies_gib": 0.1,
       "cuda_overhead_gib": 1.0,
-      "t4_estimate_gib": 3.91,
-      "headroom_gib": 11.09
+      "t4_estimate_gib": 3.9,
+      "headroom_gib": 11.1
     },
     {
       "recipe": "p5_diffusion",
       "batch_size": 64,
+      "image_size": [
+        128,
+        128
+      ],
+      "flags": [
+        "--policy.type=diffusion",
+        "--policy.crop_shape=[112,112]",
+        "--policy.noise_scheduler_type=DDIM",
+        "--policy.num_inference_steps=10",
+        "--policy.pretrained_backbone_weights=null"
+      ],
       "learnable_params": 277819846,
       "total_params": 277819846,
       "measured": [
         {
           "batch": 16,
-          "peak_rss_gib": 5.703
+          "peak_rss_gib": 5.935
         },
         {
           "batch": 32,
-          "peak_rss_gib": 5.896
+          "peak_rss_gib": 6.354
         },
         {
           "batch": 64,
-          "peak_rss_gib": 6.332
+          "peak_rss_gib": 7.398
         }
       ],
       "fit": {
-        "intercept_gib": 5.4851,
-        "slope_gib_per_sample": 0.01318
+        "intercept_gib": 5.4131,
+        "slope_gib_per_sample": 0.03079
       },
-      "fp32_cpu_peak_gib": 6.33,
+      "fp32_cpu_peak_gib": 7.38,
       "fp16_weight_copies_gib": 0.52,
       "cuda_overhead_gib": 1.0,
-      "t4_estimate_gib": 7.85,
-      "headroom_gib": 7.15
+      "t4_estimate_gib": 8.9,
+      "headroom_gib": 6.1
     },
     {
       "recipe": "p6_smolvla",
       "batch_size": 32,
+      "image_size": [
+        128,
+        128
+      ],
+      "flags": [
+        "--policy.load_vlm_weights=false",
+        "--policy.empty_cameras=1",
+        "--policy.type=smolvla"
+      ],
       "learnable_params": 99880992,
       "total_params": 450046176,
       "measured": [
         {
           "batch": 1,
-          "peak_rss_gib": 2.794
+          "peak_rss_gib": 2.896
         },
         {
           "batch": 2,
-          "peak_rss_gib": 3.109
+          "peak_rss_gib": 3.11
         },
         {
           "batch": 4,
-          "peak_rss_gib": 3.656
+          "peak_rss_gib": 3.689
         }
       ],
       "fit": {
-        "intercept_gib": 2.5205,
-        "slope_gib_per_sample": 0.28535
+        "intercept_gib": 2.607,
+        "slope_gib_per_sample": 0.26771
       },
-      "fp32_cpu_peak_gib": 11.65,
+      "fp32_cpu_peak_gib": 11.17,
       "fp16_weight_copies_gib": 0.84,
       "cuda_overhead_gib": 1.0,
-      "t4_estimate_gib": 13.49,
-      "headroom_gib": 1.51
+      "t4_estimate_gib": 13.01,
+      "headroom_gib": 1.99
     }
   ]
 }
