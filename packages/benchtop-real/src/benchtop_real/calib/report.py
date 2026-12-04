@@ -15,7 +15,16 @@ from benchtop_core.compat import calibrate_command
 if TYPE_CHECKING:
     from benchtop_real.calib.models import CalibCheckReport, JointResult
 
-__all__ = ["GLYPHS", "magnitude", "render_markdown", "signed", "status_label", "summary_line"]
+__all__ = [
+    "GLYPHS",
+    "magnitude",
+    "render_markdown",
+    "signed",
+    "status_label",
+    "summary_line",
+    "target_text",
+    "threshold_text",
+]
 
 GLYPHS: Final = {"pass": "✓", "fail": "✕"}
 _MINUS: Final = "\N{MINUS SIGN}"
@@ -36,6 +45,15 @@ def signed(value: float, unit: str) -> str:
 def magnitude(value: float, unit: str) -> str:
     """`0.4°`, `2.0 %`: an unsigned amount with one decimal."""
     return _unit(unit, f"{abs(value):.1f}")
+
+
+def target_text(value: float, unit: str) -> str:
+    """A pose target: `+45°`, `−30°`, `0°` for joints, `50 %` for the gripper's opening."""
+    text = f"{abs(value):g}"
+    if unit != "deg":
+        return _unit(unit, text)
+    sign = "" if text == "0" else ("+" if value > 0 else _MINUS)
+    return _unit(unit, f"{sign}{text}")
 
 
 def threshold_text(value: float, unit: str) -> str:
