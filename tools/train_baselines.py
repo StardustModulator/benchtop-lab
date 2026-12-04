@@ -296,6 +296,7 @@ def make_record(
 
 TABLE_START: Final = "<!-- training-table:start -->"
 TABLE_END: Final = "<!-- training-table:end -->"
+RECIPES_MARKERS: Final = ("<!-- recipes:start -->", "<!-- recipes:end -->")
 
 
 def load_record(path: Path) -> TrainingRecord:
@@ -324,16 +325,33 @@ def docs_table(records: list[TrainingRecord]) -> str:
     )
 
 
-def replace_table(page: str, table: str) -> str:
-    """`page` with the text between the table markers replaced by `table`.
+def recipes_table() -> str:
+    """The Markdown table of the recipes' settings for the docs page (between the recipe markers)."""
+    rows = "".join(
+        f"| `{r.name}` | {r.title} | {r.steps:,} × {r.batch_size} | {r.threads} | `{r.seed}` "
+        f"| {r.rationale} |\n"
+        for r in RECIPES.values()
+    )
+    flags = "".join(
+        f"\n`{r.name}` policy flags:\n\n```text\n" + "\n".join(r.policy) + "\n```\n" for r in RECIPES.values()
+    )
+    return (
+        "| Recipe | Policy | Steps × batch | Threads | Seed | Why these numbers |\n"
+        "| --- | --- | ---: | ---: | ---: | --- |\n" + rows + flags
+    )
+
+
+def replace_table(page: str, table: str, markers: tuple[str, str] = (TABLE_START, TABLE_END)) -> str:
+    """`page` with the text between a pair of marker comments replaced by `table`.
 
     Raises:
         ValueError: If the page lacks the markers.
     """
-    start, end = page.find(TABLE_START), page.find(TABLE_END)
+    first, last = markers
+    start, end = page.find(first), page.find(last)
     if start < 0 or end < start:
-        raise ValueError(f"The page needs {TABLE_START} and {TABLE_END} around the table.")
-    return page[: start + len(TABLE_START)] + "\n" + table + page[end:]
+        raise ValueError(f"The page needs {first} and {last} around the table.")
+    return page[: start + len(first)] + "\n" + table + page[end:]
 
 
 # --- side effects below ---------------------------------------------------------------------------------
@@ -469,7 +487,8 @@ def main(argv: list[str] | None = None) -> int:
         records = [
             load_record(RECORDS / f"{name}.json") for name in RECIPES if (RECORDS / f"{name}.json").is_file()
         ]
-        args.page.write_text(replace_table(args.page.read_text(), docs_table(records)))
+        page = replace_table(args.page.read_text(), docs_table(records))
+        args.page.write_text(replace_table(page, recipes_table(), RECIPES_MARKERS))
         print(f"Wrote {len(records)} runs into {args.page}")
         return 0
     recipe = RECIPES[args.recipe]

@@ -1,0 +1,141 @@
+---
+title: Training recipes
+description: The CPU training recipes for P3's two reference policies, MLP behavior cloning and ACT from state, with the commands, the fixed seeds and the training times measured on an 8-core machine.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+M6 · Reference baselines
+{ .eyebrow }
+
+# Training recipes
+
+P3 trains two policies on a laptop-class CPU, with no GPU: a plain neural network that copies the expert one
+step at a time, and ACT, which predicts a short plan of actions at once. This page gives the exact recipe for
+each, the commands that run it, and how long it took on our 8-core build machine.
+{ .lead }
+
+Five terms carry this page:
+
+- **Behavior cloning (BC)** trains a policy by supervised learning on demonstrations: given what the robot
+  observed, predict the action the expert took.
+- An **MLP** (multilayer perceptron) is the simplest neural network: a few fully connected layers.
+- **ACT** (Action Chunking with Transformers) is LeRobot's transformer policy that predicts a **chunk**, the
+  next 50 actions, from one observation.
+- A training **step** updates the weights once from a **batch** of samples drawn from the demonstrations.
+- **Wall time** is how long training takes by the clock, start-up included; **CPU time** adds up every core's
+  work, so it is larger than wall time when several cores help.
+
+## The data
+
+Both recipes train on the same 100 demonstrations of [`pick_place`](tasks/pick_place.md), recorded by the
+scripted expert without cameras: each frame holds the six joint positions (`observation.state`), the cube and
+box poses (`observation.environment_state`, 14 numbers) and the expert's action. P3 is state-based by design
+(PLAN §5), so no image is decoded during training.
+
+```bash
+uv run python tools/train_baselines.py data    # benchtop demo pick_place --episodes 100 --cameras none
+```
+
+The recording takes about a minute and lands in `outputs/benchtop/baselines/data/pick_place-state-100`.
+
+## The recipes
+
+<!-- recipes:start -->
+| Recipe | Policy | Steps × batch | Threads | Seed | Why these numbers |
+| --- | --- | ---: | ---: | ---: | --- |
+| `mlp_bc` | MLP behavior cloning (state + object poses) | 20,000 × 256 | 2 | `1000` | 20k steps × batch 256 = 5.1M samples, about 200 passes over 100 demonstrations (~26k frames): a 140k-parameter MLP fits them long before that, so the run measures the policy, not under-training. |
+| `act_state` | ACT from state + object poses (act_tiny, no images) | 20,000 × 8 | 4 | `1000` | Spike B's act_tiny (ADR-022): 4.3M parameters, chunks of 50; 20k steps × batch 8 = 160k samples, about six passes over 100 demonstrations. Object poses are normalised like the state. |
+
+`mlp_bc` policy flags:
+
+```text
+--policy.type=benchtop_mlp
+--policy.discover_packages_path=benchtop_core.policies.mlp
+--policy.hidden_dims=[256,256,256]
+--policy.chunk_size=1
+--policy.n_action_steps=1
+--policy.loss=mse
+--policy.optimizer_lr=0.001
+```
+
+`act_state` policy flags:
+
+```text
+--policy.type=act
+--policy.dim_model=256
+--policy.dim_feedforward=1024
+--policy.n_encoder_layers=2
+--policy.n_vae_encoder_layers=2
+--policy.chunk_size=50
+--policy.n_action_steps=50
+--policy.normalization_mapping={"VISUAL": "MEAN_STD", "STATE": "MEAN_STD", "ENV": "MEAN_STD", "ACTION": "MEAN_STD"}
+```
+<!-- recipes:end -->
+
+## Measured on the build machine
+
+<!-- training-table:start -->
+| Recipe | Steps × batch | Seconds per step | Wall time (min) | CPU time (min) | Final loss | Within 45 min |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `mlp_bc` | 20,000 × 256 | 0.015 | 5.4 | 14 | 0.001 | yes |
+| `act_state` | 20,000 × 8 | 0.050 | 17.4 | 69 | 0.173 | yes |
+<!-- training-table:end -->
+
+Both recipes fit P3's budget of 45 minutes on 8 cores with room to spare: the MLP in about 5 minutes, ACT in
+about 17, while other build jobs kept the machine's load average between 4 and 8. Seconds per step is the median
+of LeRobot's own timing after the first tenth of the run. The two final losses are not comparable: the MLP's is
+the mean squared error of normalised actions, ACT's the L1 error of its chunks plus its VAE's KL term.
+
+## Run them yourself
+
+```bash
+uv run python tools/train_baselines.py command mlp_bc   # print the full lerobot-train command
+uv run python tools/train_baselines.py train mlp_bc     # train, time, write baselines/training/mlp_bc.json
+uv run python tools/train_baselines.py train act_state
+```
+
+`train` runs LeRobot's own `lerobot-train` and writes the checkpoint to
+`outputs/benchtop/baselines/<recipe>/run/checkpoints/last/pretrained_model`, which `benchtop grade` and
+`lerobot-eval` load like any LeRobot checkpoint. Its record in `baselines/training/<recipe>.json` keeps the
+command, the loss every 100 steps, the machine and its load before and after.
+
+## The MLP policy in LeRobot
+
+The MLP is not one of LeRobot's built-in policies. Benchtop Lab ships it as a LeRobot "bring your own policy"
+plugin, `benchtop_mlp`, in `benchtop_core.policies.mlp` ([API](api/benchtop_core.md#the-mlp-policy-plugin)).
+Tell LeRobot's commands where it lives with one flag:
+
+```bash
+lerobot-train --policy.type=benchtop_mlp \
+  --policy.discover_packages_path=benchtop_core.policies.mlp \
+  --dataset.repo_id=local/pick_place-state-100 \
+  --dataset.root=outputs/benchtop/baselines/data/pick_place-state-100 ...
+lerobot-eval --policy.path=CHECKPOINT \
+  --policy.discover_packages_path=benchtop_core.policies.mlp ...
+```
+
+`benchtop grade` needs no flag: it registers the plugin itself. Every hyperparameter is a flag, such as
+`--policy.hidden_dims=[512,512]`, `--policy.chunk_size=10` (predict ten actions at once, as ACT does) or
+`--policy.loss=l1`. The plugin reads state only: given a dataset with cameras it stops and says so, rather than
+silently ignoring the images.
+
+## Why the thread count is part of the recipe
+
+PyTorch uses one thread per core by default. On a machine where anything else is busy (a browser, a test run,
+another training job) every step then waits for the slowest core. On our build machine, with a load average of
+about 5 from other work, ACT took 0.152 s per step with 8 threads and 0.047 s with 4: **3.2 times slower**
+with every core in use. The small MLP gains nothing from more threads (0.013 s per step with 2, 0.015 s with 4).
+Each recipe therefore sets `OMP_NUM_THREADS`: 2 for the MLP, 4 for ACT. If your machine is idle and has more
+cores, more threads may help ACT a little; measure before you change it. The 400- and 600-step runs behind
+these numbers are in `baselines/training/thread-check/`.
+
+## Limits
+
+- One machine: an 8-core Intel Xeon shared with other build jobs, Linux, PyTorch 2.15 for CPU, LeRobot 0.7.0.
+  A laptop may be twice as fast or twice as slow; the record keeps the load so you can compare.
+- The loss is not success. Success rates on held-out seeds, and the thresholds P3 grades against, are
+  measured by grading these checkpoints in the next session (S38).
+- Training is seeded (`--seed=1000`: weights, data order, the VAE's noise), but PyTorch does not promise
+  bit-identical results across thread counts, machines or versions; expect the same loss curve to within a few
+  percent, not to the last digit.

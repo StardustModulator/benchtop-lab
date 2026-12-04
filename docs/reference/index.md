@@ -20,3 +20,4 @@ where possible, so it cannot drift from what is installed.
 | [Dataset doctor checks](dataset-doctor.md) | What each check finds, its severity, and the score | D1–D5; grows to D17 |
 | [Reference datasets](reference-datasets.md) | Scripted-expert demonstrations of every task, their cards and doctor reports | Seven tasks, built locally |
 | [Debugging clinic cases](clinic.md) | `benchtop clinic`: the nine faults, case folders and their deployment | Nine faults; P7's lesson follows |
+| [Training recipes](training-recipes.md) | The CPU recipes for P3's MLP-BC and ACT-state policies, with measured training times | Two recipes, measured |

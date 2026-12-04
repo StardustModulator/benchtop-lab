@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "recipe": "mlp_bc",
+  "title": "MLP behavior cloning (state + object poses)",
+  "policy_flags": [
+    "--policy.type=benchtop_mlp",
+    "--policy.discover_packages_path=benchtop_core.policies.mlp",
+    "--policy.hidden_dims=[256,256,256]",
+    "--policy.chunk_size=1",
+    "--policy.n_action_steps=1",
+    "--policy.loss=mse",
+    "--policy.optimizer_lr=0.001"
+  ],
+  "steps": 600,
+  "batch_size": 256,
+  "seed": 1000,
+  "dataset": {
+    "repo_id": "local/pick_place-state-100",
+    "episodes": 100,
+    "frames": 25993
+  },
+  "wall_minutes": 0.32,
+  "calendar_minutes": 0.32,
+  "cpu_minutes": 0.78,
+  "step_seconds": 0.015,
+  "loss_curve": [
+    [
+      100.0,
+      0.102
+    ],
+    [
+      200.0,
+      0.005
+    ],
+    [
+      300.0,
+      0.003
+    ],
+    [
+      400.0,
+      0.003
+    ],
+    [
+      500.0,
+      0.003
+    ],
+    [
+      600.0,
+      0.003
+    ]
+  ],
+  "final_loss": 0.003,
+  "budget_minutes": 45.0,
+  "within_budget": true,
+  "machine": {
+    "cpu_model": "Intel(R) Xeon(R) Processor",
+    "cpu_count": 8,
+    "torch": "2.15.0+cu132",
+    "torch_num_threads": 4,
+    "omp_num_threads_env": "4",
+    "lerobot": "0.7.0",
+    "python": "3.12.16",
+    "load_before": [
+      4.9189453125,
+      6.423828125,
+      4.751953125
+    ],
+    "load_after": [
+      5.0888671875,
+      6.36376953125,
+      4.767578125
+    ]
+  },
+  "command": "lerobot-train --policy.type=benchtop_mlp --policy.discover_packages_path=benchtop_core.policies.mlp '--policy.hidden_dims=[256,256,256]' --policy.chunk_size=1 --policy.n_action_steps=1 --policy.loss=mse --policy.optimizer_lr=0.001 --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/pick_place-state-100 --dataset.root=outputs/benchtop/baselines/data/pick_place-state-100 --steps=600 --batch_size=256 --num_workers=2 --log_freq=100 --save_freq=600 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 --output_dir=outputs/s37/thr4/run --job_name=mlp_bc",
+  "threads": 4
+}

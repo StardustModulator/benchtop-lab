@@ -43,3 +43,19 @@ the command.
       members:
         - DatasetRecorder
         - RecordingLog
+
+## The MLP policy plugin
+
+`benchtop_mlp` is a plain multilayer-perceptron behavior-cloning policy for LeRobot (ADR-007), P3's first
+policy. LeRobot finds it with `--policy.discover_packages_path=benchtop_core.policies.mlp`; the
+[training recipes](../training-recipes.md) show the commands.
+
+::: benchtop_core.policies.mlp.configuration_mlp.BenchtopMlpConfig
+    options:
+      heading_level: 3
+      members: [validate_features]
+
+::: benchtop_core.policies.mlp.modeling_mlp.BenchtopMlpPolicy
+    options:
+      heading_level: 3
+      members: [select_action, predict_action_chunk, forward, reset]
