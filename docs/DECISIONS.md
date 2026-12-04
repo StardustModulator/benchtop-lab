@@ -1932,7 +1932,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     `--policy.load_vlm_weights=false`, so the model is built in fp32 and all weights come from the checkpoint
     (no second download), and trains with fp16 autocast. Only the action expert trains (LeRobot's default);
     LoRA (`--peft.method_type=LORA --peft.r=16`) is not needed to fit (memory below) and stays a documented
-    option. Cameras are renamed to the checkpoint's `camera1`/`camera2` (`--rename_map`, also given to
+    option. The full-run flags (`--policy.path`, the camera rename, `--policy.empty_cameras=1`) have not run
+    yet: the dry run builds a fresh SmolVLA, so S40's first T4 run is their test. Cameras are renamed to the checkpoint's `camera1`/`camera2` (`--rename_map`, also given to
     `benchtop grade`), with `--policy.empty_cameras=1`; LeRobot refuses a rename for a freshly built policy,
     so the dry run keeps the dataset's names.
   - **Does it fit in 16 GB** (`tools/gpu_memory.py`, `baselines/gpu/memory.json`): peak resident memory of the
@@ -1940,6 +1941,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     recipe's batch, plus 2 bytes per parameter for autocast's fp16 weight copies and 1 GiB for the CUDA context
     and workspaces; it must stay under the T4's usable 15.0 GiB. The notebooks also sample `nvidia-smi` during
     every step and record the peak in `notebook-run.json` (format v1), the measured answer S40 records.
+    Estimates: ACT 3.91 GiB at batch 32, Diffusion 7.85 GiB at batch 64 (LeRobot's
+    default U-Net, 278M parameters), SmolVLA 13.49 GiB at batch 32 (450M parameters, 100M trained;
+    extrapolated from batches 1–4, so the tightest; batch 16 would be about 8.9 GiB).
   - **Kaggle's quota, re-checked 2026-12-04**: Kaggle's docs pages render only with JavaScript and could not be
     read directly; their indexed text says the weekly GPU quota is "30 hours or sometimes higher depending on
     demand and resources", sessions run up to 12 hours, and since the P100's retirement (15 Sep 2026) "T4 x2" is

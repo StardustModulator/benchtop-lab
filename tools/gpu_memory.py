@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Check, without a GPU, that each GPU recipe's batch fits a 16 GB T4 (S39, ADR-049).
+"""Check, without a GPU, that each GPU recipe's batch fits a 16 GB T4 (S39, ADR-050).
 
     uv run python tools/gpu_memory.py measure p4_act_vision --dataset DIR --repo-id ID --batches 8 16 32
     uv run python tools/gpu_memory.py check          # recompute every verdict in baselines/gpu/memory.json

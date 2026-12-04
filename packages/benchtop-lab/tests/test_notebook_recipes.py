@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""GPU recipes and the commands a notebook runs for them (S39, ADR-049)."""
+"""GPU recipes and the commands a notebook runs for them (S39, ADR-050)."""
 
 from __future__ import annotations
 

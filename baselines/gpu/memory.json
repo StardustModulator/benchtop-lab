@@ -57,6 +57,35 @@
       "cuda_overhead_gib": 1.0,
       "t4_estimate_gib": 7.85,
       "headroom_gib": 7.15
+    },
+    {
+      "recipe": "p6_smolvla",
+      "batch_size": 32,
+      "learnable_params": 99880992,
+      "total_params": 450046176,
+      "measured": [
+        {
+          "batch": 1,
+          "peak_rss_gib": 2.794
+        },
+        {
+          "batch": 2,
+          "peak_rss_gib": 3.109
+        },
+        {
+          "batch": 4,
+          "peak_rss_gib": 3.656
+        }
+      ],
+      "fit": {
+        "intercept_gib": 2.5205,
+        "slope_gib_per_sample": 0.28535
+      },
+      "fp32_cpu_peak_gib": 11.65,
+      "fp16_weight_copies_gib": 0.84,
+      "cuda_overhead_gib": 1.0,
+      "t4_estimate_gib": 13.49,
+      "headroom_gib": 1.51
     }
   ]
 }

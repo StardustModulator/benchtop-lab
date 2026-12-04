@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The GPU notebooks (S39, ADR-049): generated from sources, well formed, run top to bottom on the CPU.
+"""The GPU notebooks (S39, ADR-050): generated from sources, well formed, run top to bottom on the CPU.
 
 The slow tests are MILESTONES S39's acceptance: each notebook executes every cell in CPU dry-run mode.
 P6 also needs LeRobot's `smolvla` extra (not in Benchtop Lab's lock: `num2words` is LGPL) and the Hugging

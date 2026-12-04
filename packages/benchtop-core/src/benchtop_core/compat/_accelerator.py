@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""What the training machine's accelerator is, and which mixed precision it can run (S39, ADR-049).
+"""What the training machine's accelerator is, and which mixed precision it can run (S39, ADR-050).
 
 The GPU notebooks (`notebooks/`) print this before training and record it with their results. The precision
 choice matters on the free GPUs: Kaggle's and Colab's NVIDIA T4 (compute capability 7.5) has no native

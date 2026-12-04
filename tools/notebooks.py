@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Build, check and run the GPU notebooks in `notebooks/` (S39, ADR-049).
+"""Build, check and run the GPU notebooks in `notebooks/` (S39, ADR-050).
 
     uv run python tools/notebooks.py build                    # notebooks/src/*.py -> notebooks/*.ipynb
     uv run python tools/notebooks.py check                    # the committed notebooks equal their sources
