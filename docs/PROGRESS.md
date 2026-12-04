@@ -266,8 +266,8 @@ Template for each entry (newest first):
 
 ### S38 · Calibrate P1–P3 and P7 thresholds — PARTIAL
 - Date (IST): 2026-12-04 12:43–15:45 (lane 3, in parallel with S58 in lane 1).
-- Branch / PR: `session/S38-calibrate-thresholds`, pushed; draft PR (so CI runs the slow golden tests), not
-  merged: the session continues after the parent's decision on P3.
+- Branch / PR: `session/S38-calibrate-thresholds` → draft PR #48 (CI green), not merged: the session
+  continues on this branch with the parent's decision on P3.
 - Done:
   - **Threshold evidence and its check**: `baselines/calibration/thresholds.json` (every P1–P3/P7 threshold with
     JSON-pointer references to measured values, a margin, known-bad values it must reject, or what blocks it),
@@ -294,7 +294,11 @@ Template for each entry (newest first):
   exam seeds; if the exam lower bound stays below 0.60, apply ADR-022's fallback (ACT-state on the GPU
   notebook path, S39/S40, and a CPU Pass bar re-set from the best measured CPU recipe, with an ADR). Not (c),
   a slower expert. P7 waits for the working policy.
-- Tests: see the gate results below.
+- Tests: local full gate on the branch: default **5080/5080** passed (coverage 96.08%), slow 7/7 for the
+  touched files (`tests/test_calibration_golden.py`, `tests/test_train_baselines.py`), ruff, mypy (437 files),
+  import-linter (4 kept) and `mkdocs build --strict` clean; after the review fixes, the new tests again (31
+  default + 6 slow) and CI on draft PR #48 (head `7ff0560`): every job green, including the four slow shards
+  and the render job. No UI changed beyond Markdown tables (no screenshots needed).
 - Review: one pass, CHANGES REQUIRED (5 Must fix: the Pass-bar count 91 → 92, a P3 diagnosis that contradicted
   the graded categories, a golden test that pinned too little, a kinematics test that measured nothing, an
   Accepted ADR planned for amendment; 10 Should fix; nits). All Must fix and Should fix 1–3, 6–10 fixed; 4
