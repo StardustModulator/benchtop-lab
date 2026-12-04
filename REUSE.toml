@@ -26,6 +26,13 @@ precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
 
+# Training-run records of the CPU recipes (tools/train_baselines.py): measurements, content.
+[[annotations]]
+path = "baselines/training/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
+
 # Vendored fonts for the docs site (self-hosted, no CDN). WOFF2 subsets of upstream fonts under the SIL Open Font
 # License 1.1 (tools/subset-fonts.sh); each directory keeps its upstream licence as OFL.txt and an UPSTREAM.md record.
 [[annotations]]
