@@ -295,8 +295,9 @@ Template for each entry (newest first):
     dependencies (reading a real arm needs `lerobot[feetech]`, which the error message names).
 - Tests: default 5157/5157 passed (coverage 96.86%; the new `_hardware.py`, `benchtop_real.calib` and
   `benchtop_lab.real` modules at 98–100%), slow 14/14 in the touched packages (incl. the folded-start sim
-  grid); ruff, mypy (443 files), import-linter (4 contracts), `mkdocs build --strict` clean, on 6130fb8 (the
-  final code; only this entry changed after). Real-device tests
+  grid); ruff, mypy (443 files), import-linter (4 contracts), `mkdocs build --strict` clean, on 6130fb8. After
+  the rebase onto S37 (docs conflicts only; ADR renumbered 044 → 045): default 5175/5175 (96.22%), slow 14/14,
+  ruff, mypy (451 files), import-linter, `mkdocs build --strict` clean. Real-device tests
   (`hardware` marker) skip without `BENCHTOP_*_PORT/ID` and never run in CI.
 - Review: first pass CHANGES REQUIRED (3 Must fix: a park after an interrupt could jump up to a whole pose
   apart; LeRobot's `configure()` drops a stiff follower and `close()` dropped one too; the report loaded
