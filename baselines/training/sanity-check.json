@@ -36,5 +36,16 @@
         "not_released": 1
       }
     }
+  },
+  "date": "2026-12-04",
+  "seeds": "val split, the first 30 (1000000000 to 1000000029)",
+  "versions": {
+    "lerobot": "0.7.0",
+    "torch": "2.15.0+cu132",
+    "benchtop": "0.1.0.dev0"
+  },
+  "checkpoints": {
+    "mlp_bc": "outputs/benchtop/baselines/mlp_bc/run/checkpoints/last/pretrained_model (baselines/training/mlp_bc.json)",
+    "act_state": "outputs/benchtop/baselines/act_state/run/checkpoints/last/pretrained_model (baselines/training/act_state.json)"
   }
 }

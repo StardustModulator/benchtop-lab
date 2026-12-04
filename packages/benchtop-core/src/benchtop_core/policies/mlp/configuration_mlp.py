@@ -123,7 +123,7 @@ class BenchtopMlpConfig(PreTrainedConfig):  # type: ignore[misc]  # LeRobot ship
         """Check the inputs and output LeRobot derived from the dataset.
 
         Raises:
-            ValueError: If there is no state input or no action, or the dataset has camera inputs.
+            ValueError: If there is no state input or no action, or the dataset has camera or other inputs.
         """
         if self.robot_state_feature is None:
             raise ValueError(
@@ -132,6 +132,14 @@ class BenchtopMlpConfig(PreTrainedConfig):  # type: ignore[misc]  # LeRobot ship
             )
         if self.action_feature is None:
             raise ValueError("benchtop_mlp needs an `action` output; the dataset has none.")
+        known = {"observation.state", "observation.environment_state", *self.image_features}
+        unknown = sorted(set(self.input_features) - known)
+        if unknown:
+            raise ValueError(
+                f"benchtop_mlp reads `observation.state` and `observation.environment_state` only, but the "
+                f"dataset has other inputs too ({', '.join(unknown)}). Record with `benchtop demo TASK "
+                "--cameras none`, or train a policy that reads them."
+            )
         if self.image_features:
             names = ", ".join(sorted(self.image_features))
             raise ValueError(

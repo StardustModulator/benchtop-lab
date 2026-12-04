@@ -139,6 +139,10 @@ def test_features_need_state_and_action_and_refuse_cameras() -> None:
     )
     with pytest.raises(ValueError, match=r"camera inputs \(observation.images.front\).*--cameras none"):
         camera.validate_features()
+    extra = _config()
+    extra.input_features["observation.velocity"] = PolicyFeature(type=FeatureType.STATE, shape=(6,))
+    with pytest.raises(ValueError, match=r"other inputs too \(observation.velocity\)"):
+        extra.validate_features()
     state_only = _config()
     del state_only.input_features["observation.environment_state"]
     state_only.validate_features()  # object poses are optional
@@ -166,14 +170,25 @@ def test_the_network_reads_state_then_object_poses_and_sizes_itself_from_the_fea
 def test_training_fits_a_learnable_mapping(loss: str) -> None:
     import torch
 
-    policy = _policy(loss=loss, chunk_size=2, n_action_steps=2)
-    optimizer = torch.optim.AdamW(policy.get_optim_params(), lr=1e-3)
+    threads = torch.get_num_threads()
+    torch.set_num_threads(1)  # a tiny model: one thread is fastest and keeps the slow job short
+    try:
+        _fit(loss)
+    finally:
+        torch.set_num_threads(threads)
+
+
+def _fit(loss: str) -> None:
+    import torch
+
+    policy = _policy(loss=loss, chunk_size=2, n_action_steps=2, hidden_dims=(64,))
+    optimizer = torch.optim.AdamW(policy.get_optim_params(), lr=3e-3)
     batch = _batch(256, chunk=2)
     policy.train()
     first, info = policy.forward(batch)
     assert set(info) == {f"{loss}_loss"}
     losses = []
-    for _ in range(400):
+    for _ in range(200):
         optimizer.zero_grad()
         value, _ = policy.forward(batch)
         value.backward()
@@ -183,18 +198,23 @@ def test_training_fits_a_learnable_mapping(loss: str) -> None:
 
 
 def test_padded_chunk_steps_do_not_count_in_the_loss() -> None:
+    import torch
+
     policy = _policy(chunk_size=3, n_action_steps=3)
     batch = _batch(4, chunk=3)
-    clean, _ = policy.forward(batch)
+    with torch.no_grad():
+        clean, _ = policy.forward(batch)
     padded = dict(batch)
     padded["action"] = batch["action"].clone()
     padded["action"][:, 2] = 1e6  # targets past the episode's end are copies; here they are absurd
     padded["action_is_pad"] = batch["action_is_pad"].clone()
     padded["action_is_pad"][:, 2] = True
-    masked, _ = policy.forward(padded)
+    with torch.no_grad():
+        masked, _ = policy.forward(padded)
     first_two = dict(batch)
     first_two["action_is_pad"] = padded["action_is_pad"]
-    reference, _ = policy.forward(first_two)
+    with torch.no_grad():
+        reference, _ = policy.forward(first_two)
     assert float(masked) == pytest.approx(float(reference))
     assert float(masked) < 1e3  # the absurd targets were ignored
     assert float(clean) != pytest.approx(float(masked))  # and the mask did drop a step
@@ -253,7 +273,10 @@ def test_a_saved_checkpoint_loads_through_compat_in_a_fresh_process(tmp_path: Pa
     assert actions.shape == (4, JOINTS)
     assert actions.dtype == np.float32
     assert np.isfinite(actions).all()
-    assert np.allclose(actions[0], actions[1])  # one chunk of a deterministic MLP, same observation
+    # Same observation, deterministic MLP, chunks of 2: the queue plays a whole chunk, then predicts again.
+    assert np.allclose(actions[0], actions[2])
+    assert np.allclose(actions[1], actions[3])
+    assert not np.allclose(actions[0], actions[1])
 
     code = (
         "import sys; import numpy as np; from benchtop_core.compat import load_policy; "
