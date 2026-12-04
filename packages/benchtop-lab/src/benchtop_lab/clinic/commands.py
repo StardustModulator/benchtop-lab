@@ -10,6 +10,7 @@ simulator and LeRobot are imported when a command runs, so `benchtop --help` sta
 from __future__ import annotations
 
 from contextlib import AbstractContextManager, nullcontext
+from pathlib import Path  # noqa: TC003  (Typer reads the annotations at runtime)
 from typing import TYPE_CHECKING, Annotated
 
 import typer
@@ -22,8 +23,6 @@ from benchtop_lab.console import STATUS_GLYPHS, make_console
 from benchtop_lab.grade.commands import fail
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from rich.console import Console
 
     from benchtop_lab.clinic.assign import AssignedCase

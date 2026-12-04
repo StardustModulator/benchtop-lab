@@ -142,7 +142,8 @@ def build_case(case: AssignedCase, episodes: int = DEFAULT_EPISODES, *, clean: b
         tracker = "rest" if clean else "leader"
     label = f"benchtop-clinic://{case.seed}/{case.label}" + ("?clean" if clean else "")
     dataset = to_dataset(recording, label, tracker=tracker)
-    reference = fingerprint(dataset)
+    # the deployment arm's rest poses: the clean demonstrations were recorded with it
+    reference = fingerprint(dataset).model_copy(update={"source": "the deployment arm"})
     if not clean:
         dataset, planted = _plant(fault, dataset, rng)
     dataset = replace(

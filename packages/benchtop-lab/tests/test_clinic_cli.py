@@ -1,0 +1,106 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""`benchtop clinic list` and `benchtop clinic generate`."""
+
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from benchtop_lab.cli import app
+from benchtop_lab.clinic import CASE_FILE, FAULTS, CaseFile, assign
+
+SEED = 7
+
+
+def _run(*args: str) -> tuple[int, str, str]:
+    result = CliRunner().invoke(app, ["clinic", *args])
+    return result.exit_code, result.stdout, result.stderr
+
+
+@pytest.fixture(autouse=True)
+def _plain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NO_COLOR", "1")
+    monkeypatch.setenv("COLUMNS", "120")
+
+
+def test_the_cli_lists_clinic() -> None:
+    result = CliRunner().invoke(app, ["--help"])
+    assert result.exit_code == 0
+    assert "clinic" in result.stdout
+
+
+def test_list_shows_the_nine_diagnoses_in_order_without_colour() -> None:
+    code, out, _ = _run("list")
+    assert code == 0
+    assert "\x1b[" not in out
+    positions = [out.index(f"{fault.number}  {fault.id}") for fault in FAULTS.values()]
+    assert positions == sorted(positions)
+    assert "(vision)" in out
+    assert "benchtop clinic generate --seed N --out cases" in out
+
+
+def test_generate_writes_the_asked_case_and_names_no_fault(tmp_path: Path) -> None:
+    code, out, err = _run(
+        "generate", "--seed", str(SEED), "--out", str(tmp_path), "--episodes", "10", "--case", "case-5"
+    )
+    assert code == 0, err
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["case-5"]
+    stored = CaseFile.model_validate_json((tmp_path / "case-5" / CASE_FILE).read_text(encoding="utf-8"))
+    assert stored.seed == SEED
+    assert stored.episodes == 10
+    assert "\x1b[" not in out
+    assert "case-5" in out
+    assert "10  none" in out
+    assert f"Next: read {tmp_path / 'case-5' / 'BRIEF.md'}" in out
+    secret = assign(SEED)[4].fault
+    assert secret.id not in out.lower()
+    assert all(fault.id not in out.lower() for fault in FAULTS.values())
+
+
+def test_generate_refuses_a_case_that_does_not_exist(tmp_path: Path) -> None:
+    code, _, err = _run("generate", "--seed", "1", "--out", str(tmp_path), "--case", "case-9")
+    assert code == 2
+    assert "There is no case-9." in err
+    assert "case-1 to case-6" in err
+    assert not any(tmp_path.iterdir())
+
+
+def test_generate_never_overwrites_a_case(tmp_path: Path) -> None:
+    (tmp_path / "case-1").mkdir()
+    (tmp_path / "case-1" / "notes.txt").write_text("mine", encoding="utf-8")
+    code, _, err = _run(
+        "generate", "--seed", "1", "--out", str(tmp_path), "--episodes", "10", "--case", "case-1"
+    )
+    assert code == 2
+    assert "already exists and is not empty" in err
+    assert "Next: choose another --out folder" in err
+    assert (tmp_path / "case-1" / "notes.txt").read_text(encoding="utf-8") == "mine"
+
+
+def test_generate_clean_variants_says_what_they_are_for(tmp_path: Path) -> None:
+    code, out, err = _run(
+        "generate", "--seed", "1", "--out", str(tmp_path), "--episodes", "10", "--case", "case-2", "--clean"
+    )
+    assert code == 0, err
+    assert "Clean variants: train on each exactly as on its case" in out
+    stored = CaseFile.model_validate_json((tmp_path / "case-2" / CASE_FILE).read_text(encoding="utf-8"))
+    assert stored.variant == "clean"
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ("generate", "--out", "x"),  # no seed
+        ("generate", "--seed", "1"),  # no folder
+        ("generate", "--seed", "-1", "--out", "x"),
+        ("generate", "--seed", "1", "--out", "x", "--episodes", "9"),
+    ],
+)
+def test_generate_refuses_bad_options(
+    args: tuple[str, ...], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    code, _, _ = _run(*args)
+    assert code == 2
+    assert not (tmp_path / "x").exists()
