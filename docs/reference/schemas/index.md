@@ -26,6 +26,9 @@ those models, so the schema and the code cannot disagree.
   Schema: [`calibration-fingerprint.schema.json`](calibration-fingerprint.schema.json); model:
   [`CalibrationFingerprint`](../api/benchtop_data.md#benchtop_data.calibration.CalibrationFingerprint); current
   version: 1.
+- **Clinic cases**, written by `benchtop clinic generate` as each case's `case.json` (see
+  [Debugging clinic cases](../clinic.md)). Schema: [`clinic-case.schema.json`](clinic-case.schema.json); model:
+  [`CaseFile`](../api/benchtop_lab.md#benchtop_lab.clinic.models.CaseFile); current version: 1.
 
 ## `rubric.yaml`
 
