@@ -407,12 +407,14 @@ source = { editable = "packages/benchtop-real" }
 dependencies = [
     { name = "benchtop-core" },
     { name = "benchtop-sim" },
+    { name = "numpy" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "benchtop-core", editable = "packages/benchtop-core" },
     { name = "benchtop-sim", editable = "packages/benchtop-sim" },
+    { name = "numpy", specifier = ">=2.0" },
 ]
 
 [[package]]

@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """`benchtop real`: tools for a real SO-101 (PLAN §9).
 
-`calib-check` compares the leader's and the follower's calibrations. Read-only by default: without
+`calib-check` compares the leader's and the follower's calibrations; `eval` logs a real evaluation on the grid
+mat (`benchtop_lab.real.evaluate`; it never touches the arm). Read-only by default: without
 `--allow-motion` nothing is written to either arm. Exit status 0 when every joint passes, 1 when one fails, 2
 when the check could not run or was stopped. `--rehearse` walks through the same procedure with two simulated
 arms, for learners without hardware.
@@ -19,6 +20,7 @@ import typer
 
 from benchtop_lab.console import make_console
 from benchtop_lab.grade.commands import fail
+from benchtop_lab.real.evaluate import evaluate
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -35,7 +37,8 @@ DEFAULT_OUT: Final = Path("outputs/benchtop/real/calib-check")
 
 real_app = typer.Typer(
     name="real",
-    help="Tools for a real SO-101: check the leader's and follower's calibrations (read-only by default).",
+    help="Tools for a real SO-101: check the arms' calibrations (read-only by default) and log a real "
+    "evaluation on the grid mat.",
     no_args_is_help=True,
     add_completion=False,
     pretty_exceptions_show_locals=False,
@@ -213,3 +216,6 @@ def _announce(console: Console, settings: CheckSettings, *, allow_motion: bool, 
             f"[accent]Calibration check[/accent] on {where} (read-only: nothing is written to either arm). "
             f"You will pose both arms by hand {count} times."
         )
+
+
+real_app.command("eval")(evaluate)
