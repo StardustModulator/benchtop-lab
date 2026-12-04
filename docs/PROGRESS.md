@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines (S36–S38 done: P1/P2 calibrated, P3's CPU Pass bar from the exam, ACT-state's bar and P7 left to the GPU path and the working reference; S39 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
+| Current milestone | M6 Reference baselines (S36–S38 done: P1/P2 calibrated, P3's CPU Pass bar from the exam, ACT-state's bar and P7 left to the GPU path and the working reference; S39 next); M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`; S60, `benchtop real mat` and the hardware guides); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
 | Next session | **S39 · GPU recipes and notebooks** (M6), as the runner's dependency graph allows; it inherits ACT-state's P3 bar (ADR-048) |
-| Sessions done | 41 / 70 (S01–S38, S55, S58, S59; + 0 contingency used of ~7) |
-| Percent complete | 58.6% |
-| Estimated sessions remaining | 29 |
-| Estimated build time remaining | ~6 five-hour usage windows (29 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.3 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Sessions done | 42 / 70 (S01–S38, S55, S58–S60; + 0 contingency used of ~7) |
+| Percent complete | 60.0% |
+| Estimated sessions remaining | 28 |
+| Estimated build time remaining | ~6 five-hour usage windows (28 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 6–18 incl. contingency). Running non-stop from the owner's go, ~1.2 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -29,7 +29,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M6 Reference baselines | S36–S40 | 3/5 | in progress |
 | M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
-| M9 Hardware path | S58–S62 | 2/5 | in progress (S58–S59 done early) |
+| M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
 ## Blockers and decisions waiting on Shiva
@@ -50,7 +50,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 ## Ideas and follow-ups (not in the current plan)
 
 - **Calibration check follow-ups (S58, ADR-045).** (1) The absolute part of PLAN §9 (reference poses against
-  the grid mat's alignment marks) with S60's mat. (2) Run the active mode on a real arm (D5) and tune the speed,
+  the grid mat's alignment marks): S60's mat carries touch points `T1` (190, 30) and `T2` (250, −30) mm in
+  `mat.json`; the expected joint angles need a real arm (D5) to relate LeRobot's calibration zero to the
+  model's (ADR-049). (2) Run the active mode on a real arm (D5) and tune the speed,
   stall and stillness limits from that run. (3) A contract test of passive mode's "no writes" on LeRobot's real
   `SerialMotorsBus` with a recording `rustypot.Bus` stand-in, once `rustypot` (LeRobot's `feetech` extra) is in
   the dev group (a dependency decision). (4) A live readout of both arms while posing, so a learner sees when
@@ -62,6 +64,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   and a clean timing record of its recipe (a named recipe in `tools/train_baselines.py`). (4) An expert that
   replans under disturbance would keep every noise-injected episode (now 13% at 1.0° and 31% at 1.5° time out
   and are left out).
+- **Grid mat follow-ups (S60, ADR-049).** (1) Print the mat on a real printer and check a real SO-101's base
+  plate against the printed edge and brackets (D5); the footprint comes from the simulator's mesh. (2) A
+  `benchtop real camera-check` that finds the four ArUco markers in a camera frame and reports the view (the
+  guide shows a five-line OpenCV script instead; a command would need OpenCV declared in `benchtop-real`, a
+  dependency decision). (3) Optional: a mat texture in the simulator, so sim cameras see the same grid.
 - **Debugging clinic follow-ups (S55, ADR-043).** (1) Measure every case with the S37 CPU recipes (S38/S57):
   that each fault hurts a trained policy, by how much, and that its fix restores success to within 10 points of
   the clean variant; resize any fault that does not hurt. (2) A deployment harness in the grader that applies
@@ -272,6 +279,54 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S60 · Grid mat and hardware guides — DONE
+- Date (IST): 2026-12-04 18:53–21:40 (lane 3; in parallel with S38 in lane 1; ahead of M6–M8 as the runner's
+  dependency graph allows).
+- Branch / PR: `session/S60-grid-mat-hardware-guides` → PR, rebase-merged by `land-pr.sh` once CI is green.
+- Done (every Task and the Tests line met; M9 3/5):
+  - **Grid mat `benchtop-grid-3x3-v1`** (`benchtop_real.mat`, ADR-049): one 250 × 358 mm drawing in the sim's
+    base frame on every paper, so zones are the same size on every print: 3 × 3 zones of 60 mm, centres
+    `x` = 160/220/280 mm, `y` = +60/0/−60 mm, ids `A1`–`C3` exactly as ADR-046 (row `A` nearest, column `1` on
+    the robot's left), a cross at each centre and 30 mm cube corner ticks; the front edge and corners of the
+    SO-101 base plate (from the sim mesh at table height, `x` = 64.6 mm, 111 mm wide); **fiducial corners**:
+    four ArUco `DICT_4X4_50` markers, ids 0–3, 24 mm; touch points `T1`/`T2`; a vertical 100 mm ruler and
+    180 mm dimension lines; setup steps and key. All nine centres lie in the pick tasks' workspace; `A1`, `A3`
+    and row `B` in-distribution (tests against `benchtop_sim`).
+  - **Papers**: A3 and US Tabloid on one sheet; **A4 and US Letter tiled** on two landscape sheets overlapping
+    12 mm (cut line, `+` registration marks, side instructions). Letter cannot hold the mat on one sheet, so it
+    is tiled like A4 (ADR-049).
+  - **Renderers**: a small drawing model → SVG (user unit = 1 mm, ids and `data-*` base-frame positions) and a
+    dependency-free, byte-for-byte reproducible PDF writer (standard fonts, `/PrintScaling /None`). No new
+    dependency.
+  - **`benchtop real mat [--paper a3|tabloid|a4|letter|all] [--out DIR]`**: PDF, one SVG per sheet and
+    `mat.json` (geometry). Generated copies in `hardware/grid-mat/` (+ README) and `docs/assets/grid-mat/`
+    (site downloads), golden-tested.
+  - **Docs**: Guides → Real SO-101: *Print the grid mat* (download table, spec rows, printing and scale
+    checks, taping, laying out, zone table with sim regions), *Cameras and lighting* (front camera at the
+    sim's pose in mat terms, a marker-detection script run on a 150 dpi raster of the PDF, LeRobot camera
+    config, wrist camera, key/fill light, fixed exposure, checklist), *Safety with a real arm* (power plug as
+    e-stop, Ctrl-C/torque behaviour, checklist, pinch points, `--robot.max_relative_target`, trust order).
+    API reference, ARCHITECTURE §5.4 note, reference index rows, REUSE annotation, a `.paper-sheet` figure
+    style. Screenshots: grid-mat guide at 800 px light and 375 px dark, A3/A4/Letter renders; looked fine.
+- Tests: mat dimensions measured from the SVG of every sheet of every paper (grid 180 mm, zone pitch 60 mm,
+  cube ticks, base offset 65.4 mm, markers 24 mm / 4 mm cells, touch points, ruler 100 mm with 10 mm ticks,
+  centring, the 12 mm overlap), PDF structure/xref/page sizes/text matrices/refusals, ArUco bits regenerated
+  and drawn markers detected with OpenCV, base footprint vs the sim mesh, zones vs the sim workspace, front
+  camera at the sim's pose sees all markers, golden files, CLI. Default gate before review: 5586/5586, coverage
+  96.41% (mat modules 99–100%), ruff/format/mypy/lint-imports/mkdocs --strict clean; re-gate after fixes below.
+- Review: CHANGES REQUIRED (4 Must fix: SVG collapsed the notes' indentation; the safety page did not say
+  Ctrl-C drops the arm; a 6.5 mm (not 8 mm) shift in the guide; this entry) + 6 Should fix (golden PDF bytes
+  depended on zlib, dimensions measured on A3 only, print text too small, `max_relative_target` described
+  inexactly, A1/A3 on the in-distribution edge, missing ±90° text tests) + nits (ruler hidden under the base,
+  Times-Bold, UTF-16 PDF title, labels, token test, camera config, wrist camera optional). All fixed with tests.
+- Next: S39 · GPU recipes and notebooks (M6); in M9, S61 · P8 lesson and rubric uses this mat and the guides.
+- Blockers: none. D5 (a real SO-101) is needed to check the printed base outline and for the absolute check.
+- Notes for next session: (1) The mat id is `benchtop-grid-3x3-v1`; changing any printed dimension needs a new
+  id. Regenerate with `uv run benchtop real mat --out hardware/grid-mat` and `--out docs/assets/grid-mat`.
+  (2) S61's P8 lesson can link the three guides; the camera guide's numbers come from `SceneSpec().cameras`.
+  (3) ADR-047/048 were taken by S38 on main; this session's decision is ADR-049.
+- Usage: stopped early due to usage limit? no
 
 ### S38 · Calibrate P1–P3 and P7 thresholds — DONE
 - Date (IST): 2026-12-04 12:43–15:45 (lane 3, PARTIAL at the parent's decision point) and 15:36–20:06 (lane 1,
