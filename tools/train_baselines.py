@@ -67,7 +67,7 @@ class Recipe:
         num_workers: Data-loader processes.
         threads: CPU threads torch may use (`OMP_NUM_THREADS` for the training process). Fewer than the
             machine's cores on purpose: with every core in use, any other busy process stalls each step at
-            torch's thread barrier (spike B and S37 measured 5–10× slower steps on a lightly loaded machine).
+            torch's thread barrier (S37: ACT 3.2× slower with 8 threads than with 4 at load average ~5).
         rationale: Why these numbers, in one or two sentences.
     """
 
@@ -326,18 +326,20 @@ def docs_table(records: list[TrainingRecord]) -> str:
 
 
 def recipes_table() -> str:
-    """The Markdown table of the recipes' settings for the docs page (between the recipe markers)."""
+    """The recipes' settings for the docs page (between the recipe markers): a compact table, then per recipe
+    why its numbers were chosen and its exact policy flags (prose stays out of table cells, so the table fits
+    a phone)."""
     rows = "".join(
-        f"| `{r.name}` | {r.title} | {r.steps:,} × {r.batch_size} | {r.threads} | `{r.seed}` "
-        f"| {r.rationale} |\n"
+        f"| `{r.name}` | {r.title} | {r.steps:,} × {r.batch_size} | {r.threads} | {r.seed} |\n"
         for r in RECIPES.values()
     )
-    flags = "".join(
-        f"\n`{r.name}` policy flags:\n\n```text\n" + "\n".join(r.policy) + "\n```\n" for r in RECIPES.values()
+    details = "".join(
+        f"\n**`{r.name}`.** {r.rationale}\n\n```text\n" + "\n".join(r.policy) + "\n```\n"
+        for r in RECIPES.values()
     )
     return (
-        "| Recipe | Policy | Steps × batch | Threads | Seed | Why these numbers |\n"
-        "| --- | --- | ---: | ---: | ---: | --- |\n" + rows + flags
+        "| Recipe | Policy | Steps × batch | Threads | Seed |\n"
+        "| --- | --- | ---: | ---: | ---: |\n" + rows + details
     )
 
 
@@ -379,6 +381,11 @@ def record_data(out: Path, episodes: int, repo_id: str) -> int:
     argv += ["--out", str(out), "--repo-id", repo_id]
     print("+", shlex.join(["benchtop", *argv]), flush=True)
     return subprocess.run([sys.executable, "-m", "benchtop_lab", *argv], check=False, cwd=REPO).returncode
+
+
+def _relative(argv: list[str]) -> list[str]:
+    """`argv` with paths inside the repository written relative to it (for records and printed commands)."""
+    return [a.replace(str(REPO) + os.sep, "") for a in argv]
 
 
 def _children_cpu_seconds() -> float:
@@ -438,12 +445,12 @@ def run_training(
         raise SystemExit(f"lerobot-train failed (exit {proc.returncode}); see {log_path}.")
     machine = {
         **machine_info(),
-        "torch_num_threads": threads,
-        "omp_num_threads_env": str(threads),
+        "torch_num_threads": None,  # measured in this process, not the training process: see `threads`
+        "omp_num_threads_env": str(threads),  # what the training process was started with
         "load_before": list(load_before),
         "load_after": list(os.getloadavg()),
     }
-    relative = [a.replace(str(REPO) + os.sep, "") for a in argv]
+    relative = _relative(argv)
     return make_record(
         recipe,
         steps=steps or recipe.steps,
@@ -458,49 +465,64 @@ def run_training(
     )
 
 
+def _positive_int(text: str) -> int:
+    value = int(text)
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be at least 1, got {value}")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    positive = _positive_int
     data = sub.add_parser("data", help="record the state-only pick_place demonstrations")
-    data.add_argument("--episodes", type=int, default=EPISODES)
-    data.add_argument("--out", type=Path, default=DATASET)
+    data.add_argument("--episodes", type=positive, default=EPISODES)
+    data.add_argument("--out", type=Path, default=None, help=f"default: {DATASET}")
     data.add_argument("--repo-id", default=REPO_ID)
     show = sub.add_parser("command", help="print a recipe's lerobot-train command")
     table = sub.add_parser("table", help="write the measured runs into the docs page's table")
-    table.add_argument("--page", type=Path, default=DOCS_PAGE)
+    table.add_argument("--page", type=Path, default=None, help=f"default: {DOCS_PAGE}")
     train = sub.add_parser("train", help="train a recipe and write its timing record")
     for p in (show, train):
         p.add_argument("recipe", choices=sorted(RECIPES))
-        p.add_argument("--dataset", type=Path, default=DATASET)
+        p.add_argument("--dataset", type=Path, default=None, help=f"default: {DATASET}")
         p.add_argument("--repo-id", default=REPO_ID)
-        p.add_argument("--steps", type=int, default=None, help="override the recipe's steps (smoke runs)")
-        p.add_argument("--threads", type=int, default=None, help="override the recipe's CPU threads")
+        p.add_argument(
+            "--steps", type=positive, default=None, help="override the recipe's steps (smoke runs)"
+        )
+        p.add_argument("--threads", type=positive, default=None, help="override the recipe's CPU threads")
     train.add_argument("--out", type=Path, default=None, help="default: outputs/benchtop/baselines/<recipe>")
     train.add_argument("--record", type=Path, default=None, help="default: baselines/training/<recipe>.json")
     args = parser.parse_args(argv)
-
+    # Paths given on the command line are relative to where it ran; the defaults to the repository.
     if args.command == "data":
-        return record_data(args.out, args.episodes, args.repo_id)
+        return record_data((args.out or REPO / DATASET).resolve(), args.episodes, args.repo_id)
+    records_dir = REPO / RECORDS
     if args.command == "table":
         records = [
-            load_record(RECORDS / f"{name}.json") for name in RECIPES if (RECORDS / f"{name}.json").is_file()
+            load_record(records_dir / f"{name}.json")
+            for name in RECIPES
+            if (records_dir / f"{name}.json").is_file()
         ]
-        page = replace_table(args.page.read_text(), docs_table(records))
-        args.page.write_text(replace_table(page, recipes_table(), RECIPES_MARKERS))
-        print(f"Wrote {len(records)} runs into {args.page}")
+        page_path = args.page or REPO / DOCS_PAGE
+        page = replace_table(page_path.read_text(), docs_table(records))
+        page_path.write_text(replace_table(page, recipes_table(), RECIPES_MARKERS))
+        print(f"Wrote {len(records)} runs into {page_path}")
         return 0
     recipe = RECIPES[args.recipe]
+    dataset = (args.dataset or REPO / DATASET).resolve()
     if args.command == "command":
-        out = CHECKPOINTS / recipe.name / "run"
-        argv = train_argv(recipe, args.dataset, out, repo_id=args.repo_id, steps=args.steps)
+        out = REPO / CHECKPOINTS / recipe.name / "run"
+        argv = _relative(train_argv(recipe, dataset, out, repo_id=args.repo_id, steps=args.steps))
         print(shell_command(argv, args.threads or recipe.threads))
         return 0
-    out = args.out or CHECKPOINTS / recipe.name
-    record_path = args.record or (RECORDS / f"{recipe.name}.json")
+    out = (args.out or REPO / CHECKPOINTS / recipe.name).resolve()
+    record_path = (args.record or records_dir / f"{recipe.name}.json").resolve()
     threads = args.threads or recipe.threads
-    record = run_training(recipe, args.dataset, args.repo_id, out, steps=args.steps, threads=threads)
+    record = run_training(recipe, dataset, args.repo_id, out, steps=args.steps, threads=threads)
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(asdict(record), indent=2) + "\n")
     verdict = "within" if record.within_budget else "OVER"

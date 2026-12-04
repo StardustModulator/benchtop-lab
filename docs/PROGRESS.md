@@ -274,7 +274,18 @@ Template for each entry (newest first):
 - Not met yet (S38's job, recorded in ADR-043): a practice grade on 30 `val` seeds gives **0/30 for both**
   (`baselines/training/sanity-check.json`): the MLP drifts at once (compounding error), ACT jitters and its loss
   was still falling at 20k steps.
-- Tests: see the gate below.
+- Tests: default 4970/4970 passed (coverage 96.21%), then the review fixes re-run on `tests` and
+  `packages/benchtop-core` (1162/1162); slow 33/33 in `packages/benchtop-core/tests/policies`,
+  `tests/test_train_baselines.py` and `test_compat_policies.py` (plus `test_demo_lerobot_train.py` green in the
+  first gate); ruff, mypy (416 files), import-linter (4 kept) and `mkdocs build --strict` clean. The whole slow
+  suite runs in CI before the merge. No screenshots or axe run of the new Markdown page: Playwright is not
+  installed in this environment; the page uses the theme's existing table and code styles only.
+- Review: one pass, CHANGES REQUIRED (3 Must fix: two wrong slow tests (a chunk assertion, a gradient
+  warning) and the PROGRESS placeholder; 9 Should fix; 8 nits). Fixed all Must fix and Should fix 4–11 (budget
+  stays provisional, measured 3.2× in the docstring, unbacked drift claim removed, calendar vs wall time
+  explained, thread field no longer claims a measurement, repository-relative defaults, compact recipes table,
+  faster fit test) and the nits (unknown inputs refused, positive counts, wording, PyTorch build, eyebrow,
+  sanity-check metadata). Should fix 12 (screenshots) noted above.
 - Next: S38 · Calibrate P1–P3 and P7 thresholds (M6).
 - Blockers: none.
 - Notes for next session:
