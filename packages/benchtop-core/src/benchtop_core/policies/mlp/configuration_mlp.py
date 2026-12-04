@@ -10,6 +10,8 @@ from typing import Final
 from lerobot.configs import NormalizationMode, PreTrainedConfig
 from lerobot.optim import AdamWConfig
 
+from benchtop_core.policies._relative import check_relative_actions
+
 POLICY_TYPE: Final = "benchtop_mlp"
 """The name LeRobot knows the policy by: `--policy.type=benchtop_mlp`, `"type"` in a checkpoint's config."""
 
@@ -53,6 +55,17 @@ class BenchtopMlpConfig(PreTrainedConfig):  # type: ignore[misc]  # LeRobot ship
             the dataset's mean and standard deviation.
         optimizer_lr: AdamW learning rate.
         optimizer_weight_decay: AdamW weight decay.
+        use_relative_actions: Train on actions relative to the state the chunk starts from (`action - state`)
+            and add the state back when acting, with LeRobot's relative-action processor steps. At 30 fps an
+            arm target leads the measured joints by a fraction of a degree, so an absolute target is almost
+            a copy of the input and its prediction error swamps the motion; an offset keeps the motion's
+            scale. Needs relative action statistics (`lerobot-edit-dataset --operation.type
+            recompute_stats --operation.relative_action true --operation.chunk_size N`, N the policy's
+            `chunk_size`), or the offsets are normalised with absolute statistics.
+        relative_exclude_joints: Joints whose actions stay absolute when `use_relative_actions` is on
+            (matched by name; the gripper's open/close command is absolute by default).
+        action_feature_names: The action's joint names, which LeRobot fills from the dataset; used to find
+            `relative_exclude_joints`.
     """
 
     n_obs_steps: int = 1
@@ -65,12 +78,16 @@ class BenchtopMlpConfig(PreTrainedConfig):  # type: ignore[misc]  # LeRobot ship
     normalization_mapping: dict[str, NormalizationMode] = field(default_factory=_default_normalization)
     optimizer_lr: float = 1e-3
     optimizer_weight_decay: float = 1e-4
+    use_relative_actions: bool = False
+    relative_exclude_joints: list[str] = field(default_factory=lambda: ["gripper"])
+    action_feature_names: list[str] | None = None
 
     def __post_init__(self) -> None:
         """Check the hyperparameters, then let LeRobot settle the device.
 
         Raises:
-            ValueError: If a value is out of range; the message names the flag to change.
+            ValueError: If a value is out of range (or an excluded joint name is empty); the message names
+                the flag to change.
         """
         super().__post_init__()
         if self.n_obs_steps != 1:
@@ -95,6 +112,7 @@ class BenchtopMlpConfig(PreTrainedConfig):  # type: ignore[misc]  # LeRobot ship
             raise ValueError(f"dropout must be in [0, 1), got {self.dropout}.")
         if self.loss not in LOSSES:
             raise ValueError(f"loss must be one of {list(LOSSES)}, got {self.loss!r}.")
+        check_relative_actions(self.relative_exclude_joints, policy=POLICY_TYPE)
 
     @property
     def observation_delta_indices(self) -> None:

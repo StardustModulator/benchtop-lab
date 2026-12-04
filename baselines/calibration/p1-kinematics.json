@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "description": "P1 calibration (S38): Benchtop Lab's reference forward kinematics against MuJoCo, and its two IK solvers on reachable position targets, with the protocol P1 grades a learner's code by.",
+  "command": "uv run python tools/calibrate_kinematics.py",
+  "seed": 38,
+  "fk": {
+    "configurations": 1000,
+    "errors": {
+      "count": 1000,
+      "median_mm": 8.327e-14,
+      "p95_mm": 1.784e-13,
+      "max_mm": 2.871e-13,
+      "within_1cm": 1.0
+    },
+    "bug_missing_tool_offset": {
+      "count": 1000,
+      "median_mm": 98.86,
+      "p95_mm": 98.86,
+      "max_mm": 98.86,
+      "within_1cm": 0.0
+    }
+  },
+  "ik": {
+    "targets": 200,
+    "target_kind": "position (tool-centre point of a random configuration inside the joint limits)",
+    "start": "home pose",
+    "solvers": {
+      "dls": {
+        "count": 200,
+        "median_mm": 0.005599,
+        "p95_mm": 0.08267,
+        "max_mm": 0.09464,
+        "within_1cm": 1.0,
+        "converged": 200,
+        "seconds": 0.83
+      },
+      "mink": {
+        "count": 200,
+        "median_mm": 0.001485,
+        "p95_mm": 0.082,
+        "max_mm": 0.09457,
+        "within_1cm": 1.0,
+        "converged": 200,
+        "seconds": 0.63
+      },
+      "dls_one_attempt": {
+        "count": 200,
+        "median_mm": 0.009453,
+        "p95_mm": 66.27,
+        "max_mm": 147.7,
+        "within_1cm": 0.88,
+        "converged": 174,
+        "seconds": 0.56
+      }
+    }
+  },
+  "versions": {
+    "mujoco": "4.0.1"
+  }
+}

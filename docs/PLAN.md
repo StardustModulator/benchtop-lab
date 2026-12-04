@@ -193,9 +193,15 @@ small sample cannot pass.
   success; reading confidence intervals.
 - **Deliverables.** Two trained checkpoints (MLP-BC, ACT-state) on `pick_place`; a data-scaling experiment
   (25 / 50 / 100 demos) with predictions recorded beforehand.
-- **Graded.** ACT-state success lower bound ≥ 60% on 100 exam seeds (Pass); MLP vs ACT comparison with intervals and a
-  scaling plot (Merit); ≥ 80% plus written explanation of the scaling result (Distinction).
-- **Compute.** CPU-only by design: state-based policies, < 45 min training on 8 cores (*provisional*, measured in M6).
+- **Graded.** On CPU (ADR-048, measured in S38): the better of the two policies reaches a success lower bound
+  ≥ 30% on 100 exam seeds (Pass; the reference, an MLP on 400 noise-injected demonstrations recorded with
+  `benchtop demo --noise 1.0`, scores 54/100, lower bound 44%); MLP vs ACT comparison with intervals and a scaling
+  plot (Merit); Merit plus a written explanation of the scaling result, with no success bar beyond Pass
+  (Distinction). ACT-state's lower bound ≥ 60%
+  (Pass) and ≥ 80% (Distinction) move to the GPU notebook path (ADR-022's fallback), provisional until S39/S40
+  measure them.
+- **Compute.** CPU-only by design: state-based policies, < 45 min training on 8 cores (*provisional*, measured in M6;
+  S37 measured the MLP loop at 5.4 min unloaded).
 
 #### P4: Seeing is believing
 

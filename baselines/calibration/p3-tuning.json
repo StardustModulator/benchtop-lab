@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "description": "P3 tuning (S38): practice grades of candidate CPU recipes on the first 30 val seeds of pick_place (nominal), before any exam grading. None reaches P3's Pass bar; see setups and findings.",
+  "command": "benchtop grade baselines/calibration/rubrics/p3-val30.yaml -p CHECKPOINT --no-videos (mlp_m1_train: the same rubric on the first 20 train seeds)",
+  "runs": {
+    "mlp_m1": {
+      "demonstrations": 100,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads (mlp_bc recipe); chunk 10, plays all 10",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m1/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "c97cd72591009e8e707cf0dba922fe031c67d84bcc1ae86d228478e183d41f47",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 2,
+              "rate": 0.06666666666666667,
+              "lb95": 0.0185,
+              "ub95": 0.2132,
+              "stage_funnel": {
+                "reach": 27,
+                "grasp": 7,
+                "transport": 2,
+                "place": 2,
+                "release": 2
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "jitter": 17,
+                "missed_grasp": 4,
+                "timeout_hesitation": 6
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m1_train": {
+      "demonstrations": 100,
+      "setup": "mlp_m1 graded on 20 of its own training seeds (same start states as the demonstrations)",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "b532b5cb0df0158c960cd0837aabdd1e5a707e2c720d202f3cc0641523f2550e",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m1/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "c97cd72591009e8e707cf0dba922fe031c67d84bcc1ae86d228478e183d41f47",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "train",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 20,
+              "successes": 4,
+              "rate": 0.2,
+              "lb95": 0.0807,
+              "ub95": 0.416,
+              "stage_funnel": {
+                "reach": 20,
+                "grasp": 12,
+                "transport": 5,
+                "place": 4,
+                "release": 4
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "jitter": 8,
+                "missed_grasp": 1,
+                "timeout_hesitation": 6
+              }
+            }
+          }
+        }
+      }
+    },
+    "act_a1_n10": {
+      "demonstrations": 100,
+      "setup": "act_tiny (dim 256, ff 1024, 2+2 layers), chunk 30, lr 1e-4 (recipe: 1e-5), 8,000 steps x batch 32, seed 1000, 4 threads; plays 10 of each 30",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/act_a1/checkpoints/008000/pretrained_model",
+          "checkpoint_sha256": "c64d5b113080cb7e384197c615f4e123f5ea353396503418bf87da47aafcfea0",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 1,
+              "rate": 0.03333333333333333,
+              "lb95": 0.0059,
+              "ub95": 0.1667,
+              "stage_funnel": {
+                "reach": 17,
+                "grasp": 7,
+                "transport": 4,
+                "place": 1,
+                "release": 1
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "jitter": 10,
+                "misplaced": 1,
+                "missed_grasp": 4,
+                "never_reached": 2,
+                "timeout_hesitation": 11
+              }
+            }
+          }
+        }
+      }
+    },
+    "act_a1_n30": {
+      "demonstrations": 100,
+      "setup": "act_tiny (dim 256, ff 1024, 2+2 layers), chunk 30, lr 1e-4 (recipe: 1e-5), 8,000 steps x batch 32, seed 1000, 4 threads; plays all 30",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "variants/a1_n30",
+          "checkpoint_sha256": "c64d5b113080cb7e384197c615f4e123f5ea353396503418bf87da47aafcfea0",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 4,
+              "rate": 0.13333333333333333,
+              "lb95": 0.0531,
+              "ub95": 0.2968,
+              "stage_funnel": {
+                "reach": 29,
+                "grasp": 12,
+                "transport": 5,
+                "place": 4,
+                "release": 4
+              },
+              "failure_categories": {
+                "dropped_in_transport": 2,
+                "jitter": 7,
+                "misplaced": 1,
+                "missed_grasp": 13,
+                "never_reached": 1,
+                "timeout_hesitation": 1,
+                "unstable_grasp": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "act_a1_te": {
+      "demonstrations": 100,
+      "setup": "act_tiny (dim 256, ff 1024, 2+2 layers), chunk 30, lr 1e-4 (recipe: 1e-5), 8,000 steps x batch 32, seed 1000, 4 threads; temporal ensembling (coefficient 0.01, a new chunk every step)",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "variants/a1_te",
+          "checkpoint_sha256": "c64d5b113080cb7e384197c615f4e123f5ea353396503418bf87da47aafcfea0",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 3,
+              "rate": 0.1,
+              "lb95": 0.0346,
+              "ub95": 0.2562,
+              "stage_funnel": {
+                "reach": 29,
+                "grasp": 7,
+                "transport": 5,
+                "place": 3,
+                "release": 3
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "misplaced": 1,
+                "missed_grasp": 12,
+                "timeout_hesitation": 11,
+                "unstable_grasp": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m2": {
+      "demonstrations": 400,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads (mlp_bc recipe); chunk 10, plays all 10",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m2/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "5e593d63f6cf3f2c6bd631a20461d86e0b068947e193080743f740a64c358ce2",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 7,
+              "rate": 0.23333333333333334,
+              "lb95": 0.1179,
+              "ub95": 0.4093,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 21,
+                "transport": 9,
+                "place": 7,
+                "release": 7
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "jitter": 21,
+                "not_released": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m3": {
+      "demonstrations": 400,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads (mlp_bc recipe); chunk 30, plays all 30",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m3/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "ab74ea61363484927889c6b1dd739127666e94858868fdccb8b87ef6b62b5c73",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 8,
+              "rate": 0.26666666666666666,
+              "lb95": 0.1418,
+              "ub95": 0.4445,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 12,
+                "transport": 8,
+                "place": 8,
+                "release": 8
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "jitter": 20,
+                "missed_grasp": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m3_n10": {
+      "demonstrations": 400,
+      "setup": "mlp_m3 playing 10 of each 30",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "variants/m3_n10",
+          "checkpoint_sha256": "ab74ea61363484927889c6b1dd739127666e94858868fdccb8b87ef6b62b5c73",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 2,
+              "rate": 0.06666666666666667,
+              "lb95": 0.0185,
+              "ub95": 0.2132,
+              "stage_funnel": {
+                "reach": 28,
+                "grasp": 14,
+                "transport": 3,
+                "place": 2,
+                "release": 2
+              },
+              "failure_categories": {
+                "jitter": 26,
+                "missed_grasp": 1,
+                "unstable_grasp": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m4": {
+      "demonstrations": 1000,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads (mlp_bc recipe); chunk 10, plays all 10",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m4/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "1353c1f18eca34038ade0257076451cdf2ecb0afa73cd6efd8b55e33c16ded1c",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 5,
+              "rate": 0.16666666666666666,
+              "lb95": 0.0734,
+              "ub95": 0.3356,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 8,
+                "transport": 5,
+                "place": 5,
+                "release": 5
+              },
+              "failure_categories": {
+                "jitter": 23,
+                "timeout_hesitation": 1,
+                "unstable_grasp": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m5_skip": {
+      "demonstrations": 400,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads (mlp_bc recipe); chunk 10; plus a linear input-to-output skip (an experiment, not kept in the plugin)",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m5/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "fc82b93e5e1c7c1dea50b2227b95136ebbf97570059b773b1422216f0ad5c6ec",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 4,
+              "rate": 0.13333333333333333,
+              "lb95": 0.0531,
+              "ub95": 0.2968,
+              "stage_funnel": {
+                "reach": 30,
+                "grasp": 19,
+                "transport": 4,
+                "place": 4,
+                "release": 4
+              },
+              "failure_categories": {
+                "dropped_in_transport": 5,
+                "jitter": 16,
+                "missed_grasp": 3,
+                "unstable_grasp": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "mlp_m6_skip": {
+      "demonstrations": 100,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, seed 1000, 2 threads (mlp_bc recipe); chunk 10; plus a linear input-to-output skip (an experiment, not kept in the plugin)",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "runs/mlp_m6/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "ca3660ced977250bb73e50f2da28e4a0964489703d9db2b6698f36323f016d14",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "val",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 30,
+              "successes": 2,
+              "rate": 0.06666666666666667,
+              "lb95": 0.0185,
+              "ub95": 0.2132,
+              "stage_funnel": {
+                "reach": 27,
+                "grasp": 10,
+                "transport": 2,
+                "place": 2,
+                "release": 2
+              },
+              "failure_categories": {
+                "dropped_in_transport": 2,
+                "jitter": 21,
+                "missed_grasp": 4,
+                "unstable_grasp": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "best": {
+    "run": "mlp_m3",
+    "successes": 8,
+    "episodes": 30,
+    "rate": 0.26666666666666666,
+    "lb95": 0.1418,
+    "ub95": 0.4445
+  },
+  "s37": {
+    "mlp_bc": "0/30",
+    "act_state": "0/30",
+    "evidence": "../training/sanity-check.json"
+  },
+  "findings": [
+    "Failure categories (as graded): jitter is the most common failure of every MLP run (16-26 of 30) and of act_a1_n10; with temporal ensembling or 30-step chunks ACT fails mostly by missed_grasp (12-13) and timeout_hesitation (11 with ensembling). Every MLP run on 400 or more demonstrations reaches the cube in all 30 episodes; only 8-21 get as far as a grasp.",
+    "Playing fewer steps of each chunk makes jitter worse (mlp_m3: 20/30 jitter, 8 successes playing all 30 steps; mlp_m3_n10: 26/30 jitter, 2 successes playing 10): the discontinuity where one chunk hands over to the next, and the closed-loop reaction to it, is a likely cause; smoothing across chunk boundaries (temporal ensembling of the MLP, an action filter) is untested.",
+    "More demonstrations help a little (MLP chunk 10: 2/30 at 100, 7/30 at 400, 5/30 at 1,000); a 10x ACT learning rate, temporal ensembling and a linear input-to-output skip (not kept in the plugin) do not reach the bar.",
+    "Provisional (ad-hoc scripts, not committed; re-measure when resuming): replaying a demonstration's actions in the grader's environment reproduced its joint states and object poses exactly (2 seeds, difference 0.0, no frame offset); fed the demonstration's own observations (teacher forcing), mlp_m1 predicted its actions to a median 0.2-0.6 deg per joint, while in closed loop on the same seed it was 10-14 deg off by step 50; an arm action leads the measured joints by a median 0.0-0.26 deg per step at 30 fps."
+  ],
+  "dataset_recording": "uv run python tools/train_baselines.py data --episodes N (seeds 0..N-1 of the train split; 400: 2.3 min)",
+  "best_act": {
+    "run": "act_a1_n30",
+    "successes": 4,
+    "episodes": 30,
+    "rate": 0.13333333333333333,
+    "lb95": 0.0531,
+    "ub95": 0.2968
+  },
+  "summary": "10 practice grades on 30 val seeds of 7 trained checkpoints (4 MLP recipes on 100, 400 and 1,000 demonstrations, 2 MLPs with a linear skip, 1 ACT), plus mlp_m1 on 20 of its own training seeds."
+}

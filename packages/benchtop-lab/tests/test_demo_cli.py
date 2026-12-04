@@ -51,10 +51,12 @@ def demo(out: Path, *args: str, **env: str) -> Any:
 def plant(monkeypatch: pytest.MonkeyPatch, outcomes: dict[int, str]) -> None:
     """Make the seeds in `outcomes` end that way (`failure`, `expert_error` or `interrupt`)."""
 
-    def record(env: Any, controller: Any, seed: int, sink: Callable[[dict[str, Any]], None]) -> Any:
+    def record(
+        env: Any, controller: Any, seed: int, sink: Callable[[dict[str, Any]], None], *, noise: Any = None
+    ) -> Any:
         if outcomes.get(seed) == "interrupt":
             raise KeyboardInterrupt
-        summary = REAL_RECORD(env, controller, seed, sink)
+        summary = REAL_RECORD(env, controller, seed, sink, noise=noise)
         outcome = outcomes.get(seed)
         if outcome is None:
             return summary
@@ -114,6 +116,25 @@ def test_resume_with_other_settings_is_refused(tmp_path: Path) -> None:
     assert result.exit_code == 1
     assert "region" in result.output
     assert "same command" in result.output
+
+
+def test_noise_is_recorded_in_the_settings_and_a_resume_must_repeat_it(tmp_path: Path) -> None:
+    """S38: `--noise` disturbs the executed targets (DART); the dataset's settings say so."""
+    out = tmp_path / "ds"
+    assert demo(out, "--episodes", "1", "--noise", "0.5").exit_code == 0
+    refused = demo(out, "--episodes", "2")
+    assert refused.exit_code == 1
+    assert "noise" in refused.output
+    grown = demo(out, "--episodes", "2", "--noise", "0.5")
+    assert grown.exit_code == 0, grown.output
+
+
+def test_noise_settings_are_left_out_without_noise() -> None:
+    clean = settings_config(DemoSettings(task="push", episodes=1))
+    assert "noise_deg" not in clean
+    assert "noise_correlation" not in clean
+    noisy = settings_config(DemoSettings(task="push", episodes=1, noise_deg=1.5, noise_correlation=0.8))
+    assert (noisy["noise_deg"], noisy["noise_correlation"]) == (1.5, 0.8)
 
 
 def test_json_summary(tmp_path: Path) -> None:

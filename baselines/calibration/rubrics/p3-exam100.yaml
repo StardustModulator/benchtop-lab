@@ -1,0 +1,12 @@
+# A measurement rubric (S38): it grades candidates on P3's 100 exam seeds against PLAN's original ACT-state bar.
+# The calibrated CPU Pass bar (LB >= 0.30, ADR-048) lives in thresholds.json; M7's P3 rubric uses that.
+schema_version: 1
+project: p3_first_policy
+title: "S38 P3 calibration: 100 exam seeds, nominal"
+task: pick_place
+policy_inputs: [state, environment_state]
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.60}

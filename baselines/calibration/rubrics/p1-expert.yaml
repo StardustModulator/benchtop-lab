@@ -1,0 +1,16 @@
+schema_version: 1
+project: p1_kinematics
+title: "S38 P1 calibration: the pick_lift expert"
+task: pick_lift
+policy_inputs: [state, environment_state]
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+  - {id: mass1, split: exam, episodes: 100, perturbation: {family: object_mass, severity: 1}}
+  - {id: mass2, split: exam, episodes: 100, perturbation: {family: object_mass, severity: 2}}
+  - {id: mass3, split: exam, episodes: 100, perturbation: {family: object_mass, severity: 3}}
+  - {id: friction1, split: exam, episodes: 100, perturbation: {family: friction, severity: 1}}
+  - {id: friction2, split: exam, episodes: 100, perturbation: {family: friction, severity: 2}}
+  - {id: friction3, split: exam, episodes: 100, perturbation: {family: friction, severity: 3}}
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.85}

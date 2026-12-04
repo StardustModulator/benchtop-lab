@@ -160,11 +160,31 @@ The columns are the ones a LeRobot policy expects:
 | `--keep-failures` | off | Also save episodes that ran out of time; by default only successes are saved |
 | `--region` | `in_distribution` | Where episodes start; `extrapolation` is the ring around it |
 | `--first-seed`, `--max-attempts` | 0, 2 × episodes + 10 | Which train seeds to try, and how many at most |
+| `--noise DEG`, `--noise-correlation R` | 0, 0.9 | Disturb the arm's executed targets by DEG degrees (standard deviation per joint, correlated from step to step by R) while the dataset keeps the expert's clean targets; see below |
 
 Episode *k* always uses seed `first-seed + k`, whether it was saved or left out, so the same command records
 the same dataset on any machine. An episode is **left out** when it ran out of time (unless you pass
 `--keep-failures`) or when the expert gave up because it could not plan a move. The summary lists those seeds,
 so you can watch one with `benchtop envs view <task> --seed <seed>`.
+
+## Teach recovery with noise
+
+A policy trained on clean demonstrations has only seen the expert's own path, so its first small mistake
+takes it somewhere no demonstration went, and the errors compound (*covariate shift*). `--noise 1.0` fixes
+that at the source, as DART does (*Disturbances for Augmenting Robot Trajectories*,
+[Laskey et al., 2017](https://arxiv.org/abs/1703.09327)): while recording, the arm executes the expert's target
+plus a slowly drifting disturbance of about one degree per joint, and each frame stores the expert's clean
+target, so the dataset shows how to get back on track. The gripper is never disturbed, and the disturbance
+comes from the episode's seed, so the recording is still reproducible. Some disturbed episodes fail (the
+expert does not replan) and are left out as usual, so allow more attempts:
+
+```bash
+uv run benchtop demo pick_place --cameras none --episodes 400 --noise 1.0 --max-attempts 1000
+```
+
+On P3's exam, the [MLP recipe](../reference/training-recipes.md) with 30-step chunks succeeded 54 times in 100
+after training on these demonstrations, against 19 on 400 clean ones and 35 on 1,000 clean ones (one training
+run each; `baselines/calibration/p3-exam.json`, ADR-048).
 
 ## Interrupt and resume
 

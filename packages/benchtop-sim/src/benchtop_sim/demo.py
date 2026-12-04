@@ -47,6 +47,7 @@ if TYPE_CHECKING:
 
     import numpy.typing as npt
 
+    from benchtop_sim.demo_noise import ActionNoise
     from benchtop_sim.env import BenchtopEnv
 
 __all__ = [
@@ -269,12 +270,20 @@ class EpisodeRun:
         self.outcome: Outcome = "failure"
         self._metrics: dict[str, float] = {}
 
-    def step(self, action: npt.ArrayLike, sink: Callable[[dict[str, Any]], None]) -> bool:
+    def step(
+        self,
+        action: npt.ArrayLike,
+        sink: Callable[[dict[str, Any]], None],
+        *,
+        disturbance: npt.ArrayLike | None = None,
+    ) -> bool:
         """Record the frame of `action` on the current observation, then step the environment.
 
         Args:
-            action: Six finite joint targets, LeRobot units.
+            action: Six finite joint targets, LeRobot units: the frame's action.
             sink: Where the frame goes (see `record_episode`).
+            disturbance: Added to `action` for the environment only (`benchtop_sim.demo_noise`): the arm
+                executes the disturbed target while the frame keeps the controller's own.
 
         Returns:
             Whether the episode is over (the success condition held, or the time ran out).
@@ -286,9 +295,10 @@ class EpisodeRun:
         if self.done:
             raise RuntimeError(f"Episode seed {self.seed} is over; start a new EpisodeRun.")
         checked = _checked(action)
+        executed = checked if disturbance is None else checked + _disturbance(disturbance)
         sink(_frame(self.obs, checked, self.task))
         self.frames += 1
-        self.obs, _, terminated, truncated, self.info = self.env.step(checked)
+        self.obs, _, terminated, truncated, self.info = self.env.step(executed)
         self._metrics = {name: float(value) for name, value in self.info["metrics"].items()}
         if terminated or truncated:
             self.done = True
@@ -312,6 +322,16 @@ class EpisodeRun:
         )
 
 
+def _disturbance(disturbance: npt.ArrayLike) -> npt.NDArray[np.float32]:
+    offset = np.asarray(disturbance, dtype=np.float32)
+    if offset.shape != (len(JOINT_NAMES),) or not np.all(np.isfinite(offset)):
+        raise ValueError(
+            f"A disturbance must be {len(JOINT_NAMES)} finite joint offsets in LeRobot units, got shape "
+            f"{offset.shape} (finite: {bool(np.all(np.isfinite(offset)))}); see `benchtop_sim.demo_noise`."
+        )
+    return offset
+
+
 def _checked(action: npt.ArrayLike) -> npt.NDArray[np.float32]:
     checked = np.asarray(action, dtype=np.float32)
     if checked.shape != (len(JOINT_NAMES),) or not np.all(np.isfinite(checked)):
@@ -327,6 +347,8 @@ def record_episode(
     controller: DemoController,
     seed: int,
     sink: Callable[[dict[str, Any]], None],
+    *,
+    noise: ActionNoise | None = None,
 ) -> EpisodeSummary:
     """Run one episode and hand each frame to `sink`.
 
@@ -341,6 +363,9 @@ def record_episode(
         seed: Episode seed for `env.reset`.
         sink: Where each frame goes (a `DatasetRecorder`'s `add_frame`, or `list.append`), called once per
             step with the frame (see the module docstring); the frame owns its arrays.
+        noise: Disturb the executed targets (DART-style, `benchtop_sim.demo_noise`); each frame still stores
+            the controller's clean target. The disturbance is drawn from its own generator derived from
+            `seed`, so a recording is reproducible. `None` (or zero noise) executes the targets as given.
 
     Returns:
         The episode's summary; `frames` is the number of times `sink` was called.
@@ -349,9 +374,14 @@ def record_episode(
         ValueError: If the controller returns anything but six finite numbers (a bug, not an expert failure).
     """
     run = EpisodeRun(env, seed)
+    disturb = noise.sequence(seed) if noise is not None and noise.active else None
     try:
         controller.reset(run.obs, run.info)
-        while not run.step(controller.act(run.obs, run.info), sink):
+        while not run.step(
+            controller.act(run.obs, run.info),
+            sink,
+            disturbance=None if disturb is None else disturb.next(),
+        ):
             pass
     except ExpertError as exc:
         return run.summary(outcome="expert_error", error=str(exc))

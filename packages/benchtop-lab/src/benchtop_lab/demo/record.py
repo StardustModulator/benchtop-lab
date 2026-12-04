@@ -53,6 +53,9 @@ class DemoSettings:
         max_attempts: Most seeds to try in total (saved plus left out), resumes included.
         checkpoint_every: Make the dataset durable after this many tried episodes.
         repo_id: LeRobot `repo_id` stored in the dataset.
+        noise_deg: Disturbance of the executed arm targets, degrees (standard deviation; 0 records the expert
+            undisturbed). The frames keep the expert's clean targets (`benchtop_sim.demo_noise`).
+        noise_correlation: Step-to-step correlation of the disturbance, in [0, 1).
     """
 
     task: str
@@ -66,6 +69,8 @@ class DemoSettings:
     max_attempts: int | None = None
     checkpoint_every: int = 10
     repo_id: str = ""
+    noise_deg: float = 0.0
+    noise_correlation: float = 0.9
 
     @property
     def attempts_cap(self) -> int:
@@ -77,13 +82,16 @@ def settings_config(settings: DemoSettings) -> dict[str, JsonValue]:
     """The settings a resume must repeat (stored in the recording log).
 
     `episodes`, `max_attempts` and `checkpoint_every` are left out: a dataset can grow, and how often it is
-    checkpointed does not change its content.
+    checkpointed does not change its content. The noise settings are left out when there is no noise, so an
+    undisturbed recording's settings are the same as before the option existed.
     """
     from benchtop_sim import __version__ as sim_version  # noqa: PLC0415
 
     data = asdict(settings)
     for key in ("episodes", "max_attempts", "checkpoint_every"):
         del data[key]
+    if settings.noise_deg == 0.0:
+        del data["noise_deg"], data["noise_correlation"]
     data["cameras"] = list(settings.cameras)
     data["image_size"] = list(settings.image_size)
     return {"kind": "benchtop-demo", "config_version": CONFIG_VERSION, "benchtop_sim": sim_version, **data}
@@ -248,6 +256,9 @@ def record_demos(
     """
     from benchtop_sim import SeedSplits, make_expert  # noqa: PLC0415
     from benchtop_sim.demo import record_episode  # noqa: PLC0415
+    from benchtop_sim.demo_noise import ActionNoise  # noqa: PLC0415
+
+    noise = ActionNoise(std_deg=settings.noise_deg, correlation=settings.noise_correlation)
 
     train = SeedSplits().train(settings.task)
     last = settings.first_seed + settings.attempts_cap - 1
@@ -275,7 +286,7 @@ def record_demos(
             since_checkpoint = 0
             while result.saved < settings.episodes and result.tried < settings.attempts_cap:
                 seed = settings.first_seed + result.tried
-                summary = record_episode(env, expert, seed, recorder.add_frame)
+                summary = record_episode(env, expert, seed, recorder.add_frame, noise=noise)
                 if keeps(summary, settings):
                     recorder.save_episode(summary.to_json())
                 else:
