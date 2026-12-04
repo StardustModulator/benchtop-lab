@@ -28,6 +28,7 @@ classifiers = [
 dependencies = [
     "benchtop-core==0.1.0.dev0",
     "benchtop-sim==0.1.0.dev0",
+    "numpy>=2.0",
 ]
 
 [project.urls]
