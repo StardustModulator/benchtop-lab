@@ -103,4 +103,5 @@ happens, and fixes it.
 In `starter/p1/kinematics.py`, complete `jacobian(q_deg)`: the 3 × 5 position Jacobian at `q_deg`, in
 **metres per radian** (it is a derivative with respect to radians, even though the input is in degrees),
 computed with central differences of your own `fk()`. A step of $h = 10^{-6}$&nbsp;rad works well.
-The starter's tests compare it with MuJoCo's `mj_jacSite` at random poses.
+The starter's tests compare it with MuJoCo's `mj_jacSite` at random poses:
+`uv run pytest starter/tests/test_kinematics.py -q -k jacobian`.
