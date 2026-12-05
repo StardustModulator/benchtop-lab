@@ -114,3 +114,14 @@ def test_the_practice_sweep_is_a_valid_rubric_on_the_same_exam_seeds() -> None:
     assert sweep.salt == load_rubric(PROJECT / "rubric.yaml").salt
     families = {(s.perturbation.family, s.perturbation.severity) for s in sweep.suites if s.perturbation}
     assert families == {(f, n) for f in ("action_noise", "latency") for n in (1, 2, 3)}
+
+
+def test_the_practice_rubric_uses_validation_seeds_and_the_noise_perturbation(rubric: Rubric) -> None:
+    practice = load_rubric(PROJECT / "practice.yaml")
+    assert practice.project == rubric.project
+    assert practice.task == rubric.task
+    assert practice.policy_inputs == rubric.policy_inputs
+    assert {s.split for s in practice.suites} == {"val"}
+    noise = next(s for s in rubric.suites if s.id == "noise")
+    practice_noise = next(s for s in practice.suites if s.perturbation)
+    assert practice_noise.perturbation == noise.perturbation

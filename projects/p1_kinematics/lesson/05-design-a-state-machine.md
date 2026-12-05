@@ -214,8 +214,8 @@ uv run python lesson/code/gripper_reading.py
 ```
 
 **Explain.** On air the gripper reaches what it was told, 0. On the cube it stalls at 17.4 (a jaw angle of
-about 9°), because the cube is in the way: the servo keeps pushing (that push is the grip force) but cannot get further. That gap
-is your grasp sensor: after closing, a reading that settles near 0 means the jaws missed, so open and try
+about 9°), because the cube is in the way: the servo keeps pushing (that push is the grip force) but cannot
+get further. That gap is your grasp sensor: after closing, a reading that settles near 0 means the jaws missed, so open and try
 again; a reading well above 0 means you are holding something. The same check works on the real SO-101,
 whose servos report their position the same way. (Notice the command: the built-in expert also sends 0
 while holding, and lets the stalled servo do the squeezing. The program reads the gripper once the task
