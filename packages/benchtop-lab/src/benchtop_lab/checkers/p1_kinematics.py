@@ -41,13 +41,16 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 __all__ = [
+    "FK",
     "FK_CONFIGURATIONS",
     "FK_SEED",
     "HOME_DEG",
+    "IK",
     "IK_SEED",
     "IK_TARGETS",
     "CheckProtocol",
     "Learner",
+    "MuJoCoReference",
     "load_learner",
     "measure",
     "measure_fk",
@@ -76,13 +79,17 @@ LIMIT_SLACK_DEG: Final = 1e-6
 class FK(Protocol):
     """The learner's forward kinematics: five angles in degrees → TCP position in metres, `(3,)`."""
 
-    def __call__(self, q_deg: FloatArray, /) -> object: ...  # pragma: no cover
+    def __call__(self, q_deg: FloatArray, /) -> object:  # pragma: no cover
+        """The TCP position for `q_deg`."""
+        ...
 
 
 class IK(Protocol):
     """The learner's inverse kinematics: a target in metres and five start angles → five angles in degrees."""
 
-    def __call__(self, target_m: FloatArray, start_deg: FloatArray, /) -> object: ...  # pragma: no cover
+    def __call__(self, target_m: FloatArray, start_deg: FloatArray, /) -> object:  # pragma: no cover
+        """Five joint angles that put the TCP at `target_m`, searched from `start_deg`."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -132,7 +139,7 @@ def _model() -> mujoco.MjModel:
 
 
 @dataclass
-class _MuJoCo:
+class MuJoCoReference:
     """MuJoCo's own forward kinematics of the arm: the reference every answer is measured against."""
 
     model: mujoco.MjModel = field(default_factory=_model)
@@ -148,6 +155,7 @@ class _MuJoCo:
         self.site = self.model.site(TCP_SITE).id
 
     def tcp(self, q_deg: FloatArray) -> FloatArray:
+        """The TCP's position in metres (base frame) at five joint angles in degrees."""
         self.data.qpos[self.addresses] = np.radians(q_deg)
         mujoco.mj_kinematics(self.model, self.data)
         return np.array(self.data.site_xpos[self.site], dtype=np.float64)
@@ -176,7 +184,7 @@ def _mm(value: float) -> str:
     return f"{value:.2g}" if value < 0.01 else f"{value:.3g}"  # noqa: PLR2004 - 2.5e-13, but 0.0423
 
 
-def measure_fk(fk: FK, protocol: CheckProtocol, *, reference: _MuJoCo | None = None) -> Measured:
+def measure_fk(fk: FK, protocol: CheckProtocol, *, reference: MuJoCoReference | None = None) -> Measured:
     """Measure `fk_max_error_mm`: the learner's FK against MuJoCo on every configuration.
 
     Args:
@@ -187,7 +195,7 @@ def measure_fk(fk: FK, protocol: CheckProtocol, *, reference: _MuJoCo | None = N
     Returns:
         The largest error in millimetres, or no value with the first configuration that failed and why.
     """
-    mujoco_fk = reference or _MuJoCo()
+    mujoco_fk = reference or MuJoCoReference()
     count = len(protocol.configurations_deg)
     errors = np.empty(count)
     for i, q in enumerate(protocol.configurations_deg):
@@ -227,7 +235,7 @@ def _degrees(q: FloatArray) -> str:
 
 
 def measure_ik(
-    ik: IK, protocol: CheckProtocol, *, reference: _MuJoCo | None = None
+    ik: IK, protocol: CheckProtocol, *, reference: MuJoCoReference | None = None
 ) -> tuple[Measured, Measured]:
     """Measure `ik_median_error_mm` and `ik_within_1cm` on every target, each solve from the start pose.
 
@@ -243,7 +251,7 @@ def measure_ik(
         `(median, within_1cm)`. The median has no value when more than half of the solves missed that way;
         neither has a value when every solve did.
     """
-    mujoco_fk = reference or _MuJoCo()
+    mujoco_fk = reference or MuJoCoReference()
     count = len(protocol.targets_m)
     errors = np.full(count, math.inf)
     raised: list[str] = []
@@ -265,7 +273,7 @@ def measure_ik(
         errors[i] = float(np.linalg.norm(mujoco_fk.tcp(q) - target)) * 1000.0
     within = int(np.sum(errors <= ONE_CM_MM))
     misses = _misses(len(raised), malformed, outside, raised[0] if raised else None)
-    if within == 0 and len(raised) + malformed + outside == count:
+    if len(raised) + malformed + outside == count:  # every solve missed
         detail = f"every one of {count} solves missed: {misses}. Fix ik(), then rerun the checker."
         return Measured("ik_median_error_mm", None, detail), Measured("ik_within_1cm", None, detail)
     source = f"{count} reachable targets, each solved from the home pose and checked with MuJoCo's FK"
@@ -303,7 +311,7 @@ def measure(learner: Learner, protocol: CheckProtocol | None = None) -> Measurem
         The measurement, ready for `write_checks(measurement.values, ...)`.
     """
     chosen = protocol or CheckProtocol.standard()
-    reference = _MuJoCo()
+    reference = MuJoCoReference()
     fk = measure_fk(learner.fk, chosen, reference=reference)
     median, within = measure_ik(learner.ik, chosen, reference=reference)
     return Measurement((fk, median, within))

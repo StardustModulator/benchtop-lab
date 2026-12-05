@@ -189,7 +189,7 @@ def test_load_policy_kinds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     code = load_policy("policy", "benchtop_grade.adapters:hold_position", rubric, base=tmp_path)
     assert isinstance(code.adapter, CallableAdapter)
     assert len(code.identity) == 64
-    with pytest.raises(BenchtopError, match="--batch does not run"):
+    with pytest.raises(BenchtopError, match="run only when you name it yourself"):
         load_policy(
             "policy", "benchtop_grade.adapters:hold_position", rubric, base=tmp_path, allow_code=False
         )

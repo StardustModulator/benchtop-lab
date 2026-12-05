@@ -268,17 +268,20 @@ def print_results(
     console.print(f"[muted]Verify:[/muted]  {escape(command)}")
 
 
-def print_measurement(console: Console, measurement: Measurement, rubric: Rubric) -> None:
+def print_measurement(
+    console: Console, measurement: Measurement, rubric: Rubric, *, heading: str = "Measured from your hand-in"
+) -> None:
     """Print the checks a project's checker measured from the hand-in, with where each came from.
 
     Args:
         console: Where to print.
         measurement: What the checker measured.
         rubric: The rubric, for each check's unit.
+        heading: The heading above the table.
     """
     look = _Look(console)
     units = {check.id: check.unit for check in rubric.checks}
-    _heading(console, "Measured from your hand-in")
+    _heading(console, heading)
     table = look.table(("Check", False), ("Value", True), ("From", False))
     for item in measurement.checks:
         if item.value is None:
