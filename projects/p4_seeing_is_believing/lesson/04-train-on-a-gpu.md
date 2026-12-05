@@ -1,0 +1,152 @@
+---
+title: "P4 · 4. Train on a free GPU"
+description: Train ACT from two cameras and the joint state on a free Kaggle or Colab T4 with the P4 notebook, check the GPU is busy, train the front-only ablation on the same data without the wrist camera, and bring both checkpoints home.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+P4 · Chapter 4
+{ .eyebrow }
+
+# Train on a free GPU
+
+ACT from images is the first policy in this course that a laptop cannot train in an afternoon. This chapter
+runs it on a free notebook GPU, trains a second policy without the wrist camera for the ablation, and brings
+both back to grade.
+{ .lead }
+
+## The P4 notebook
+
+`notebooks/p4_act_vision.ipynb`, at the root of the repository, runs the whole recipe top to bottom. The
+[GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose *GPU T4 x2*
+and switch *Internet* on; on Colab choose the *T4 GPU* runtime; then *Run all*. The notebook installs
+Benchtop Lab, picks the mixed precision your GPU supports (`fp16` on a T4, which has no fast `bf16`) and runs
+four commands in its run folder, which it prints and keeps in the Python variable `ROOT`
+(`/kaggle/working/p4_act_vision` on Kaggle, `/content/p4_act_vision` on Colab). Written with `outputs/` for
+that folder, they are:
+
+```bash
+# 1. Record 200 successful demonstrations with both cameras (the expert of chapter 1)
+benchtop demo pick_place --episodes 200 --cameras front,wrist --height 128 --width 128 --noise 1 \
+  --max-attempts 600 --out outputs/data/recorded --repo-id local/p4_act_vision
+# 2. Remove the object poses (chapter 1)
+lerobot-edit-dataset --repo_id=local/p4_act_vision --root=outputs/data/recorded \
+  --new_repo_id=local/p4_act_vision-train --new_root=outputs/data/train \
+  --operation.type=remove_feature "--operation.feature_names=['observation.environment_state']"
+# 3. Train ACT: 50-action chunks, ImageNet-pretrained ResNet-18, augmentation on (chapters 2 and 3)
+lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
+  --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
+  --dataset.repo_id=local/p4_act_vision-train --dataset.root=outputs/data/train \
+  --steps=40000 --batch_size=32 --num_workers=4 --seed=1000 \
+  --output_dir=outputs/train --job_name=p4_act_vision
+# 4. A practice grade on 30 validation seeds (not the exam), from a rubric the notebook writes
+benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/last/pretrained_model \
+  --device cuda --out outputs/grade
+```
+
+The training command is shortened here: the notebook adds the precision flag and turns off LeRobot's
+periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
+exact command before it runs it.
+
+40,000 steps of 32 samples is 1.3&nbsp;million frames, about 25 passes over the 52,000 frames of 200
+demonstrations. Our memory estimate for this run on a T4 is 3.9&nbsp;GiB of its 16, measured on a CPU and
+scaled (`baselines/gpu/memory.json`), so there is room for a larger batch if you want one.
+
+!!! warning "Time and memory on a T4 are estimates until measured"
+
+    The recipe is sized for a 4-hour budget on one T4, but no reference run has been timed on a T4 yet
+    (ADR-051). If yours takes much longer, see [Common failures](common-failures.md#training-is-much-slower-than-4-hours).
+    Kaggle gives about 30&nbsp;GPU hours a week, enough for both policies and a retry.
+
+## Is the GPU busy?
+
+Every 100 steps LeRobot logs a line with, among others, `updt_s` (the longest update on the GPU in those 100 steps, in seconds)
+and `data_s` (the longest wait for a batch). If `data_s` is a large part of `updt_s + data_s`, the
+GPU is waiting for the CPU to decode video and augment frames. Add
+`--dataset.image_transforms.backend=gpu` to move the augmentation onto the GPU (chapter&nbsp;3), and, on
+Colab's 2 cores, try `--num_workers=2`.
+
+## The ablation: the same recipe without the wrist camera
+
+An **ablation** removes one part of a system and measures what changes, so that you learn what that part
+contributed. Here the part is the wrist camera. Everything else must stay the same, or the comparison means
+nothing: same demonstrations, same flags, same seed, same steps. So you remove the wrist stream from the
+training set you already have and train again:
+
+!!! question "Predict"
+
+    The front-only policy has 16 fewer tokens to attend to but the same transformer. Will its training loss
+    end higher or lower than `act_vision`'s? And does a lower training loss mean a higher exam success (think
+    back to P3)?
+
+**Run.** The notebook trains `act_vision` only, so you add the ablation yourself. First, on your own machine,
+see what removing the wrist stream does to the small dataset of chapter&nbsp;1:
+
+```bash
+uv run lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root=outputs/train-set \
+  --new_repo_id=local/p4_act_vision-front --new_root=outputs/front-set \
+  --operation.type=remove_feature "--operation.feature_names=['observation.images.wrist']"
+```
+
+<!-- benchtop:output reference/strip-wrist.txt -->
+```text
+INFO ... Removing features ['observation.images.wrist'] from local/p4_act_vision-train
+INFO ... Recalculating dataset statistics...
+INFO ... Dataset saved to ...
+INFO ... Remaining features: ['observation.state', 'observation.images.front', 'action', 'timestamp', 'frame_index', 'episode_index', 'index', 'task_index']
+```
+
+Then, in the notebook, once its last cell has finished, add a new cell with the two commands below. They
+do the same on the full training set and train again with the same recipe, changing only the dataset, the
+output folder and the job name. The `!` runs a shell command and `{ROOT}` is replaced by the run folder. Copy
+the precision flag from the command the notebook printed for step&nbsp;3 (on a T4 it is `fp16`, shown here):
+
+```bash
+!lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root={ROOT}/data/train \
+  --new_repo_id=local/p4_act_vision-front --new_root={ROOT}/data/front \
+  --operation.type=remove_feature "--operation.feature_names=['observation.images.wrist']"
+!lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
+  --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
+  --dataset.repo_id=local/p4_act_vision-front --dataset.root={ROOT}/data/front \
+  --accelerator.mixed_precision=fp16 --steps=40000 --batch_size=32 --num_workers=4 --log_freq=100 \
+  --save_freq=40000 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 \
+  --output_dir={ROOT}/train-front --job_name=p4_act_front_only
+```
+
+If you aim for Pass or Merit only, you can skip this second run: those grades need `act_vision` alone.
+
+**Explain.** Compare the last logged `loss` of the two runs. Whichever is lower, do not read it as a
+verdict: training loss measures how well each policy imitates the expert on frames it has seen, not whether
+it can finish the task on a new seed. A front-only policy can fit its demonstrations well and still miss the
+cube by a centimetre in closed loop, where small errors compound (P3). The exam in chapter&nbsp;6 is the only
+judge.
+
+## Bring the checkpoints home
+
+Each run's policy is the folder `checkpoints/last/pretrained_model/` under its `--output_dir`: a
+`config.json`, the weights in `model.safetensors`, and the normalisation statistics. Download both (on
+Kaggle, from the notebook's *Output* panel; on Colab, from the file browser), then put them into your project
+folder:
+
+```text
+projects/p4_seeing_is_believing/outputs/
+  act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/ from the notebook
+  act_front_only/    ← {ROOT}/train-front/checkpoints/last/pretrained_model/
+```
+
+The two must be different checkpoints, and `act_front_only` must be the one trained without the wrist
+camera: the grader checks that both ran the same seeds, and your report card records each checkpoint's hash.
+
+They stay on your machine: the grader reads them locally, and nothing is uploaded anywhere.
+
+!!! note "The CPU path"
+
+    Every command above also runs with `--policy.device=cpu`, and the notebook has a CPU dry-run mode that
+    trains for a handful of steps to check the pipeline end to end. We have not timed a full 40,000-step run on
+    a CPU: expect it to take many times longer than on a T4, and use the CPU only to check that your commands
+    work.
+
+## You keep
+
+`outputs/act_vision/` and `outputs/act_front_only/`, and the last training loss of each, to set beside
+their exam results when you write the `ablation` reflection.

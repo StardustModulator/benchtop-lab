@@ -1,0 +1,173 @@
+{
+  "task": "pick_place",
+  "image_size": [
+    128,
+    128
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "visible_threshold": 32,
+  "augmentation_draws_per_frame": 4,
+  "changes": {
+    "another_episode": {
+      "front": {
+        "mean_abs": 12.8,
+        "visible_share": 0.156
+      },
+      "wrist": {
+        "mean_abs": 19.2,
+        "visible_share": 0.219
+      }
+    },
+    "augmentation": {
+      "front": {
+        "mean_abs": 15.8,
+        "visible_share": 0.136
+      },
+      "wrist": {
+        "mean_abs": 15.1,
+        "visible_share": 0.092
+      }
+    },
+    "lighting:1": {
+      "front": {
+        "mean_abs": 25.6,
+        "visible_share": 0.485
+      },
+      "wrist": {
+        "mean_abs": 24.6,
+        "visible_share": 0.513
+      }
+    },
+    "lighting:2": {
+      "front": {
+        "mean_abs": 48.5,
+        "visible_share": 0.911
+      },
+      "wrist": {
+        "mean_abs": 47.0,
+        "visible_share": 0.882
+      }
+    },
+    "lighting:3": {
+      "front": {
+        "mean_abs": 68.1,
+        "visible_share": 0.942
+      },
+      "wrist": {
+        "mean_abs": 66.9,
+        "visible_share": 0.916
+      }
+    },
+    "camera_pose:1": {
+      "front": {
+        "mean_abs": 17.9,
+        "visible_share": 0.226
+      },
+      "wrist": {
+        "mean_abs": 0.0,
+        "visible_share": 0.0
+      }
+    },
+    "camera_pose:2": {
+      "front": {
+        "mean_abs": 20.9,
+        "visible_share": 0.264
+      },
+      "wrist": {
+        "mean_abs": 0.0,
+        "visible_share": 0.0
+      }
+    },
+    "camera_pose:3": {
+      "front": {
+        "mean_abs": 23.7,
+        "visible_share": 0.301
+      },
+      "wrist": {
+        "mean_abs": 0.0,
+        "visible_share": 0.0
+      }
+    },
+    "distractors:1": {
+      "front": {
+        "mean_abs": 1.1,
+        "visible_share": 0.011
+      },
+      "wrist": {
+        "mean_abs": 0.5,
+        "visible_share": 0.005
+      }
+    },
+    "distractors:2": {
+      "front": {
+        "mean_abs": 1.9,
+        "visible_share": 0.022
+      },
+      "wrist": {
+        "mean_abs": 1.2,
+        "visible_share": 0.014
+      }
+    },
+    "distractors:3": {
+      "front": {
+        "mean_abs": 2.7,
+        "visible_share": 0.029
+      },
+      "wrist": {
+        "mean_abs": 2.2,
+        "visible_share": 0.023
+      }
+    },
+    "textures:1": {
+      "front": {
+        "mean_abs": 6.5,
+        "visible_share": 0.0
+      },
+      "wrist": {
+        "mean_abs": 6.8,
+        "visible_share": 0.0
+      }
+    },
+    "textures:2": {
+      "front": {
+        "mean_abs": 33.9,
+        "visible_share": 0.501
+      },
+      "wrist": {
+        "mean_abs": 37.4,
+        "visible_share": 0.53
+      }
+    },
+    "textures:3": {
+      "front": {
+        "mean_abs": 46.1,
+        "visible_share": 0.58
+      },
+      "wrist": {
+        "mean_abs": 50.5,
+        "visible_share": 0.607
+      }
+    }
+  }
+}

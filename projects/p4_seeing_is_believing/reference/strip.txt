@@ -1,0 +1,4 @@
+INFO 2026-12-05 17:21:52 _dataset.py:571 Removing features ['observation.environment_state'] from local/p4_act_vision
+INFO 2026-12-05 17:21:52 t_tools.py:1265 Recalculating dataset statistics...
+INFO 2026-12-05 17:21:52 _dataset.py:579 Dataset saved to /tmp/s49/train-set
+INFO 2026-12-05 17:21:52 _dataset.py:580 Remaining features: ['observation.state', 'observation.images.front', 'observation.images.wrist', 'action', 'timestamp', 'frame_index', 'episode_index', 'index', 'task_index']

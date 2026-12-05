@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P4 practice: the exam's conditions on 30 `val` seeds per suite, which may be graded as often as you like
+# (ADR-028), plus `textures`, which the exam does not grade. The bar repeats the exam's provisional Pass
+# bar so the report card has something to compare against; a practice grade is never the official one.
+schema_version: 1
+project: p4_seeing_is_believing
+title: "Seeing is believing: practice on val seeds"
+task: pick_place
+policies: [act_vision, act_front_only]
+policy_inputs: [state, front, wrist]
+image_size: [128, 128]
+
+suites:
+  - {id: nominal, split: val, episodes: 30}
+  - {id: lighting, split: val, episodes: 30, perturbation: {family: lighting, severity: 2}}
+  - {id: camera_pose, split: val, episodes: 30, perturbation: {family: camera_pose, severity: 2}}
+  - {id: distractors, split: val, episodes: 30, perturbation: {family: distractors, severity: 2}}
+  - {id: textures, split: val, episodes: 30, perturbation: {family: textures, severity: 2}}
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.6, policy: act_vision}

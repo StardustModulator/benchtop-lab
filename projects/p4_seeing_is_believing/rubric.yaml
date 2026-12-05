@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P4 grades two ACT policies that see the cameras and the joint state but never the object poses
+# (PLAN §5.3 P4): `act_vision` (front and wrist cameras) and the ablation `act_front_only` (front only).
+# The suites and both bars are the S40 measurement rubric's (baselines/calibration/rubrics/p4-exam100.yaml,
+# thresholds vision_nominal and vision_robustness_mean). Both bars are PROVISIONAL until a reference run
+# on a T4 is adopted (ADR-051, decision D2); tests/test_p4_rubric.py keeps the two files in step.
+schema_version: 1
+project: p4_seeing_is_believing
+title: "Seeing is believing"
+task: pick_place
+policies: [act_vision, act_front_only]
+policy_inputs: [state, front, wrist]
+image_size: [128, 128]
+
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+  - {id: lighting, split: exam, episodes: 100, perturbation: {family: lighting, severity: 2}}
+  - {id: camera_pose, split: exam, episodes: 100, perturbation: {family: camera_pose, severity: 2}}
+  - {id: distractors, split: exam, episodes: 100, perturbation: {family: distractors, severity: 2}}
+
+artifacts:
+  - id: wrist_ablation
+    kind: comparison
+    policies: [act_vision, act_front_only]
+    suites: [nominal, lighting, camera_pose, distractors]
+    description: >-
+      The front-and-wrist policy against the same recipe trained without the wrist camera, on the same
+      exam seeds of every suite.
+
+reflections:
+  - id: predictions
+    prompt: >-
+      Before you grade, write down your predictions as numbers: act_vision's success on each of the four
+      suites (nominal, lighting, camera_pose, distractors), which perturbation will cost it the most and
+      why, and how many points the wrist camera will add on each suite. Then, after grading, say which
+      predictions held and which did not.
+  - id: ablation
+    prompt: >-
+      Explain the wrist ablation from your report card. For each suite, give both policies' success with
+      its interval and say whether the difference is real or could be noise. Then explain, from what each
+      camera sees and what changes under each perturbation, why removing the wrist camera hurt (or did not
+      hurt) where it did, and what shortcut either policy might have learned.
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.6, policy: act_vision}
+  merit:
+    - suites: [lighting, camera_pose, distractors]
+      metric: success_lb95
+      op: ">="
+      value: 0.4
+      aggregate: mean
+      policy: act_vision
+    - {reflection: predictions, min_words: 80}
+  distinction:
+    - {artifact: wrist_ablation}
+    - {reflection: ablation, min_words: 250}
