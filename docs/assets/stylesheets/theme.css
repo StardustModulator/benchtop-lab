@@ -883,6 +883,30 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   stroke-width: 2;
 }
 
+/* Several lines in one chart (P5's paths): each series keeps its colour and also its own dash pattern, so the
+ * lines stay apart without colour; a drawn obstacle and a dashed target region. */
+.md-typeset svg.chart .line.s1 { stroke: var(--series-1); }
+.md-typeset svg.chart .line.s2 { stroke: var(--series-2); }
+.md-typeset svg.chart .line.s3 { stroke: var(--series-3); }
+.md-typeset svg.chart .line.dash { stroke-dasharray: 8 5; }
+.md-typeset svg.chart .line.dot { stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 3; }
+
+.md-typeset svg.chart .obstacle {
+  fill: var(--color-text);
+}
+
+.md-typeset svg.chart text.inverse {
+  fill: var(--color-bg);
+  font-size: 12px;
+}
+
+.md-typeset svg.chart .region {
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-dasharray: 3 4;
+  stroke-width: 1.5;
+}
+
 .md-typeset svg.chart .level-pass {
   --grade-color: var(--color-success);
 }

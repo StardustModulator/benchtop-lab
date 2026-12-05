@@ -1,0 +1,16 @@
+seed  policy      success  route  steps on wall
+   0  left only   True     left               0
+   0  right only  True     right              0
+   0  average     False    none             277
+   1  left only   True     left               0
+   1  right only  True     right              0
+   1  average     False    none             288
+   2  left only   True     left               0
+   2  right only  True     right              0
+   2  average     False    none             280
+   3  left only   True     left               0
+   3  right only  True     right              0
+   3  average     False    none             290
+   4  left only   True     left               0
+   4  right only  True     right              0
+   4  average     False    none             290

@@ -1,0 +1,9 @@
+demonstrations: 500 turn to +40, 500 turn to -40
+prediction      MSE  mean |error|
+       -40     3200          40.0
+       -20     2000          40.0
+        +0     1600          40.0
+       +20     2000          40.0
+       +40     3200          40.0
+lowest MSE: +0 degrees, the mean of the targets, an action no demonstration took
+mean |error| is 40.0 for every prediction between -40 and +40: it cannot choose either

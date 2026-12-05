@@ -1,0 +1,16 @@
+LeRobot 0.7.0
+ACT
+  chunk_size           100      actions predicted per call
+  n_action_steps       100      actions executed before the next call
+  use_vae              True     train with the variational (CVAE) encoder
+  latent_dim           32       size of the latent z
+  kl_weight            10.0     weight of the KL term in the loss
+  latent at inference  zeros    z when the policy acts (not training)
+Diffusion Policy
+  n_obs_steps          2        observations the policy sees per call
+  horizon              64       actions denoised per call
+  n_action_steps       32       actions executed before the next call
+  noise_scheduler_type DDPM     training and sampling scheme
+  num_train_timesteps  100      noise levels in training
+  num_inference_steps  None     denoising steps per call (None: all of them)
+  prediction_type      epsilon  what the network predicts
