@@ -2077,7 +2077,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      hand-in's own `checks.json`. Projects without a checker keep reading `checks.json` (P8's real evaluation
      writes it). P0's checker runs the dataset doctor exactly as `benchtop data check` does with its defaults,
      so the learner sees the same score; a dataset whose recording log names another task counts 0 episodes,
-     and by-hand episodes count only when the log lists exactly the dataset's episodes.
+     and by-hand episodes count only when the log lists as many episodes as the dataset holds. Without a
+     recording log naming `reach`, no episode counts (only the log says which task they are of).
   3. **Quizzes are a grader concept.** `benchtop_grade.quiz` validates `quiz.yaml` and `quiz-key.yaml`
      (unique ids, the key answers exactly the questions with one of their choices) and scores an answers file;
      a blank, an unknown letter or several letters count as wrong.
@@ -2087,9 +2088,17 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      Reflections met), reflections and reproduction sections and drops success, comparisons, robustness,
      stages, failures and the gallery.
   6. **By-hand evidence in CI.** The P0 end-to-end test types the key script into `benchtop teleop` through a
-     pseudo-terminal, one key per control step, so the dataset is recorded through the keyboard path and its
-     log honestly says `keyboard`. The lesson's own reference outputs (a key script) earn Merit, and chapter 7
-     says why.
+     pseudo-terminal, one key per control step, so the keyboard path is exercised end to end and the log says
+     `keyboard`. The lesson's own reference outputs (a key script) earn Merit, and chapter 7 says why. The
+     checker cannot tell who pressed the keys: the files it reads are the learner's, so measuring raises the
+     cost of misreporting without ruling it out, and P0 stays on the honour system (as the quiz key does).
+  7. **Notes in the criteria.** A checker returns, with each value, where it came from or why it has none
+     (`MeasuredChecks.notes`, `Submission.check_notes`); a check criterion that is not met quotes it, and one
+     that could not be measured reads "not measured: …" instead of pointing at a `checks.json` that is not
+     read. With a checker, the submission's own `checks.json` is not read at all (`read_submission(...,
+     read_checks_file=False)`), so a leftover or broken one cannot fail the grade.
+  8. **Recorded reference outputs.** `projects/<p>/reference/` keeps the outputs a lesson quotes; each quoted
+     block is marked `<!-- benchtop:output reference/<file> -->` and tested against its file.
 - Alternatives: trusting `checks.json` (rejected: self-reported numbers for a graded project); a P0-only
   command (rejected in ADR-052); a person-recorded reference dataset committed to the repository (rejected:
   binary data that cannot be regenerated, and it would not test the keyboard path).

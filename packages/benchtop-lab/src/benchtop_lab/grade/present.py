@@ -269,7 +269,8 @@ def print_measurement(console: Console, measurement: Measurement, rubric: Rubric
             value = f"[warning]{look.glyph('warning')} none[/warning]"
         else:
             unit = units.get(item.check) or ""
-            value = escape(look(f"{item.value:g}{' ' if unit else ''}{unit}"))
+            gap = " " if unit and not unit.startswith("/") else ""  # "97/100", but "100 %"
+            value = escape(look(f"{item.value:g}{gap}{unit}"))
         table.add_row(escape(item.check), value, escape(look(item.detail.replace("`", ""))))
     console.print(table)
 
@@ -331,7 +332,11 @@ def print_verify(
         return
     console.print()
     level = GRADE_LOOK[results.grade.level][2]
-    regrade = f"benchtop grade {results.project} --policy NAME=PATH --out <new folder>"
+    regrade = (
+        f"benchtop grade {results.project} --out <new folder>"
+        if results.checks_only
+        else f"benchtop grade {results.project} --policy NAME=PATH --out <new folder>"
+    )
     if report.verified:
         what = "stands" if report.checks else "is consistent (static checks only; no episode was re-run)"
         console.print(

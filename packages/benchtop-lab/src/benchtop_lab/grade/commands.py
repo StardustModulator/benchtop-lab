@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from benchtop_grade.grading import GradeOptions
     from benchtop_grade.models import Rubric
     from benchtop_grade.policy_spec import GradedPolicy
+    from benchtop_lab.checkers import Measurement
 
 __all__ = ["fail", "grade"]
 
@@ -347,6 +348,7 @@ def _grade(
         _grade_hand_in(
             console,
             project=project,
+            rubric=rubric,
             rubric_path=rubric_path,
             policy=policy,
             submission=submission,
@@ -387,10 +389,22 @@ def _grade(
     print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
 
 
+def _require_checks_only_options(rubric: Rubric, options: GradeOptions) -> None:
+    """Refuse --suites and --episodes for a rubric with no suites, as the usage error (exit 2) they are."""
+    from benchtop_core.errors import BenchtopError  # noqa: PLC0415
+    from benchtop_grade.grading import require_checks_only_options  # noqa: PLC0415
+
+    try:
+        require_checks_only_options(rubric, options)
+    except BenchtopError as error:
+        fail(error.what, cause=error.cause, fix=error.fix, code=2)
+
+
 def _grade_hand_in(
     console: Console,
     *,
     project: str,
+    rubric: Rubric,
     rubric_path: Path,
     policy: list[str] | None,
     submission: Path | None,
@@ -400,13 +414,11 @@ def _grade_hand_in(
     """Grade a checks-only rubric (P0, ADR-052): measure the hand-in, write checks.json, grade, report."""
     from dataclasses import replace  # noqa: PLC0415
 
-    from benchtop_grade.documents import load_rubric  # noqa: PLC0415
-    from benchtop_grade.grading import grade, require_checks_only_options  # noqa: PLC0415
+    from benchtop_grade.grading import grade  # noqa: PLC0415
     from benchtop_grade.submission import CHECKS_FILE, read_submission, write_checks  # noqa: PLC0415
     from benchtop_lab.checkers import checker_for  # noqa: PLC0415
     from benchtop_lab.grade.present import print_measurement, print_plan, print_results  # noqa: PLC0415
 
-    rubric = load_rubric(rubric_path)
     if policy:
         fail(
             f"{rubric.project} grades no policy, so --policy has nothing to grade.",
@@ -414,12 +426,12 @@ def _grade_hand_in(
             fix=f"Drop --policy and run: benchtop grade {project}",
             code=2,
         )
-    require_checks_only_options(rubric, options)
+    _require_checks_only_options(rubric, options)
     folder = submission or rubric_path.parent
     run_dir = out or DEFAULT_OUT / rubric.project
     print_plan(console, rubric, policies=[("hand-in", str(folder))], run_dir=run_dir, official=True)
-    handed_in = read_submission(folder, rubric)
     checker = checker_for(rubric.project)
+    handed_in = read_submission(folder, rubric, read_checks_file=checker is None)
     if checker is not None:
         with (
             console.status("Measuring the hand-in\N{HORIZONTAL ELLIPSIS}")
@@ -429,7 +441,7 @@ def _grade_hand_in(
             measurement = checker(rubric_path.parent, folder)
         print_measurement(console, measurement, rubric)
         write_checks(measurement.values, run_dir / CHECKS_FILE)
-        handed_in = replace(handed_in, checks=measurement.values)
+        handed_in = replace(handed_in, checks=measurement.values, check_notes=measurement.notes)
     outcome = grade(rubric, rubric_path, [], handed_in, run_dir=run_dir, options=options, console=console)
     command = ["benchtop", "grade", project, "--verify", str(outcome.path)]
     if submission is not None:
@@ -523,13 +535,16 @@ def _batch(
         )
     rubric_path = find_rubric(project)
     rubric = load_rubric(rubric_path)
-    _, official = select_suites(rubric, options.suites, options.episodes)
+    if rubric.grades_policy:
+        _, official = select_suites(rubric, options.suites, options.episodes)
+    else:
+        _require_checks_only_options(rubric, options)
+        official = True
     checker = checker_for(rubric.project)
 
-    def measure(folder: Path) -> dict[str, float]:
-        if checker is None:  # pragma: no cover  (only passed when there is a checker)
-            return {}
-        return checker(rubric_path.parent, folder).values
+    def measure(folder: Path) -> Measurement:
+        assert checker is not None  # noqa: S101  (only passed on when there is a checker)
+        return checker(rubric_path.parent, folder)
 
     run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch{'' if official else '-practice'}"
 

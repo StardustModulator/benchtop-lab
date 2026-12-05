@@ -323,8 +323,8 @@ def test_a_registered_checker_measures_the_hand_in_and_writes_checks_json(
     ("args", "code", "message"),
     [
         (("-p", "expert"), 2, "p0_cli grades no policy, so --policy has nothing to grade."),
-        (("--episodes", "3"), 1, "p0_cli grades no policy, so --episodes has nothing to change."),
-        (("--suites", "nominal"), 1, "p0_cli grades no policy, so --suites has nothing to change."),
+        (("--episodes", "3"), 2, "p0_cli grades no policy, so --episodes has nothing to change."),
+        (("--suites", "nominal"), 2, "p0_cli grades no policy, so --suites has nothing to change."),
     ],
     ids=["policy", "episodes", "suites"],
 )

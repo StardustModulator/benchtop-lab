@@ -440,6 +440,11 @@ def test_a_checks_only_rubric_is_graded_from_the_hand_in_without_running_anythin
     assert failed.results.grade.level == "fail"
     missing = grade(rubric, path, [], Submission(), run_dir=tmp_path / "none")
     assert missing.results.grade.criteria[0].detail == "no value for `quiz_score` in checks.json"
+    unmeasured = Submission(check_notes={"quiz_score": "no outputs/quiz.json: copy starter/quiz.json"})
+    noted = grade(rubric, path, [], unmeasured, run_dir=tmp_path / "noted")
+    assert (
+        noted.results.grade.criteria[0].detail == "not measured: no outputs/quiz.json: copy starter/quiz.json"
+    )
     assert passed.reports is not None
     markdown = passed.reports.markdown.read_text(encoding="utf-8")
     html = passed.reports.html.read_text(encoding="utf-8")
@@ -470,8 +475,16 @@ def test_a_checks_only_grade_refuses_policies_and_practice_options(project: Path
 
 
 def test_grade_batch_measures_each_checks_only_submission_with_the_checker(tmp_path: Path) -> None:
+    from dataclasses import dataclass
+
     from benchtop_grade.batch import grade_batch
+    from benchtop_grade.documents import load_results
     from benchtop_grade.submission import read_checks
+
+    @dataclass(frozen=True)
+    class Measured:
+        values: dict[str, float]
+        notes: dict[str, str]
 
     rubric, path = _checks_only(tmp_path)
     subs = tmp_path / "subs"
@@ -481,14 +494,23 @@ def test_grade_batch_measures_each_checks_only_submission_with_the_checker(tmp_p
         (subs / name / "checks.json").write_text('{"quiz_score": 100}')  # ignored: the checker measures
     seen: list[str] = []
 
-    def measure(folder: Path) -> dict[str, float]:
+    def measure(folder: Path) -> Measured:
         seen.append(folder.name)
-        return {"quiz_score": float((folder / "score.txt").read_text())}
+        score = float((folder / "score.txt").read_text())
+        return Measured({"quiz_score": score}, {"quiz_score": f"{score:g} from score.txt"})
 
     entries = grade_batch(rubric, path, subs, tmp_path / "out", measure=measure)
     assert seen == ["ana", "ben"]
     assert [(entry.name, entry.level) for entry in entries] == [("ana", "pass"), ("ben", "fail")]
     assert read_checks(tmp_path / "out" / "ben" / "checks.json") == {"quiz_score": 50.0}
+    details = [c.detail for c in load_results(tmp_path / "out" / "ben" / "results.json").grade.criteria]
+    assert "50\N{NO-BREAK SPACE}% not ≥ 80\N{NO-BREAK SPACE}%: 50 from score.txt" in details  # says why
+
+    # A broken checks.json in a submission is never read when the project has a checker (ADR-053).
+    (subs / "ana" / "checks.json").write_text('{"quiz_score": "x"}')
+    again = grade_batch(rubric, path, subs, tmp_path / "again", measure=measure)
+    assert [(entry.level, entry.error) for entry in again] == [("pass", None), ("fail", None)]
+    (subs / "ana" / "checks.json").write_text('{"quiz_score": 100}')
     unmeasured = grade_batch(rubric, path, subs, tmp_path / "plain")
     assert [entry.level for entry in unmeasured] == ["pass", "pass"]
     with pytest.raises(BenchtopError, match="--episodes has nothing to change"):

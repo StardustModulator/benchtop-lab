@@ -48,6 +48,11 @@ class Measurement:
         """Check id → value, for the checks that have one (what `checks.json` holds)."""
         return {item.check: item.value for item in self.checks if item.value is not None}
 
+    @property
+    def notes(self) -> dict[str, str]:
+        """Check id → where its value came from, or why it has none and how to produce it."""
+        return {item.check: item.detail for item in self.checks}
+
 
 Checker = Callable[["Path", "Path"], Measurement]
 """`(project folder, hand-in folder) → Measurement`. The project folder holds the rubric and, for example,

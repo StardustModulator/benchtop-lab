@@ -181,17 +181,54 @@ def test_a_dataset_of_another_task_does_not_count(tmp_path: Path, dataset: Path)
     hand_in = _hand_in(tmp_path, dataset, ["keyboard"] * EPISODES, task="push")
     episodes = measure_dataset(hand_in)[0]
     assert episodes.value == 0.0
-    assert "says task `push`, and P0 asks for `reach`" in episodes.detail
+    assert "says task `push`, and P0 asks for episodes of `reach`" in episodes.detail
+
+
+@pytest.mark.usefixtures("cached")
+def test_episodes_without_a_recording_log_naming_reach_do_not_count(tmp_path: Path, dataset: Path) -> None:
+    """Regression (S42 review): deleting the log of another task's dataset must not pass the Pass check."""
+    hand_in = _hand_in(tmp_path, dataset, ["keyboard"] * EPISODES)
+    log = hand_in / DATASET / RECORDING_LOG
+    data = json.loads(log.read_text())
+    del data["config"]["task"]
+    log.write_text(json.dumps(data))
+    episodes = measure_dataset(hand_in)[0]
+    assert (episodes.value, episodes.detail) == (
+        0.0,
+        "0 counted: its recording log names no task, and P0 asks for episodes of `reach`",
+    )
+    log.unlink()
+    episodes = measure_dataset(hand_in)[0]
+    assert episodes.value == 0.0
+    assert "has no recording log" in episodes.detail
+    assert "record it with `benchtop teleop`" in episodes.detail
+
+
+@pytest.mark.usefixtures("cached")
+def test_a_log_entry_without_an_input_is_labelled_unknown(tmp_path: Path, dataset: Path) -> None:
+    """Regression (S42 review): the summary said "0 None" for entries with no `input`."""
+    hand_in = _hand_in(tmp_path, dataset, ["keyboard"] * EPISODES)
+    log = hand_in / DATASET / RECORDING_LOG
+    data = json.loads(log.read_text())
+    for entry in data["episodes"][:3]:
+        del entry["input"]
+    log.write_text(json.dumps(data))
+    by_hand = measure_dataset(hand_in)[1]
+    assert (by_hand.value, by_hand.detail) == (7.0, "7 of 10 episodes by hand (7 keyboard, 3 unknown)")
 
 
 def test_a_folder_that_is_not_a_dataset_is_explained(tmp_path: Path) -> None:
-    (tmp_path / DATASET).mkdir(parents=True)
+    """Regression (S42 review): with a recording log but no readable dataset, nothing says "holds -1"."""
+    (tmp_path / DATASET / RECORDING_LOG).parent.mkdir(parents=True)
+    log = {"config": {"task": "reach"}, "episodes": [{"input": "keyboard"}] * 2}
+    (tmp_path / DATASET / RECORDING_LOG).write_text(json.dumps(log))
     episodes, by_hand, errors, score = measure_dataset(tmp_path)
     assert episodes.value is None
     assert "could not read it" in episodes.detail
-    assert by_hand.value == 0.0
+    assert (by_hand.value, by_hand.detail) == (None, episodes.detail)
     assert errors.value is None
     assert score.value is None
+    assert " Next: " in episodes.detail  # the doctor's error and its next step, not run together
     missing = measure_dataset(tmp_path / "nothing")
     assert all(item.value is None and "benchtop teleop reach" in item.detail for item in missing)
 
@@ -249,7 +286,15 @@ def test_a_huge_log_is_not_read(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     (tmp_path / REPLAY_LOG).write_text(CADENCE.format(ticks=5))
     measured = replay_steps(tmp_path)
     assert measured.value is None
-    assert "more than the 10 this checker reads" in measured.detail
+    assert "more than the 10 bytes this checker reads" in measured.detail
+
+
+def test_deeply_nested_json_is_explained_not_raised(tmp_path: Path) -> None:
+    (tmp_path / "outputs").mkdir()
+    (tmp_path / DOCTOR).write_text("[" * 100_000 + "]" * 100_000)
+    measured = doctor_failures(tmp_path)
+    assert measured.value is None
+    assert "is not readable JSON" in measured.detail
 
 
 def test_measurement_values_keep_only_measured_checks() -> None:
@@ -257,3 +302,4 @@ def test_measurement_values_keep_only_measured_checks() -> None:
 
     measurement = Measurement((Measured("a", 1.0, "x"), Measured("b", None, "y")))
     assert measurement.values == {"a": 1.0}
+    assert measurement.notes == {"a": "x", "b": "y"}

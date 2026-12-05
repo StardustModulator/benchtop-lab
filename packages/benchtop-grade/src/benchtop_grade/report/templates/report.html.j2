@@ -265,7 +265,7 @@
 {%- for r in v.reflections %}
 <article class="reflection" aria-labelledby="reflection-{{ r.id }}">
   <p class="eyebrow" id="reflection-{{ r.id }}">{{ r.id }}{% if r.answer %} · {{ r.words }} words{% endif %}</p>
-  {%- if r.prompt %}<p class="prompt">{{ r.prompt }}</p>{% endif %}
+  {%- if r.prompt %}<p class="prompt">{{ r.prompt | spans }}</p>{% endif %}
   {%- if r.answer %}
   <blockquote>{% for paragraph in paragraphs(r.answer) %}<p>{{ paragraph | spans }}</p>{% endfor %}</blockquote>
   {%- elif not v.reflections_note %}

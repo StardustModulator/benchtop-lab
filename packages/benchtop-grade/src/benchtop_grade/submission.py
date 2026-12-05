@@ -25,6 +25,7 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.errors import BenchtopError
+from benchtop_grade.documents import write_text_atomic
 from benchtop_grade.models import ComparisonArtifact, DatasetArtifact, ImageArtifact, VideoArtifact
 from benchtop_grade.scoring import Submission
 
@@ -190,9 +191,8 @@ def write_checks(checks: Mapping[str, float], path: Path) -> Path:
     if bad := sorted(key for key, value in checks.items() if not math.isfinite(value)):
         msg = f"checks {', '.join(bad)} are not finite numbers"
         raise ValueError(msg)
-    path.parent.mkdir(parents=True, exist_ok=True)
     data = {key: int(value) if float(value).is_integer() else value for key, value in sorted(checks.items())}
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    write_text_atomic(json.dumps(data, indent=2) + "\n", path)
     return path
 
 
@@ -257,12 +257,15 @@ def artifact_problem(folder: Path, artifact: ArtifactSpec) -> str | None:  # noq
     return None
 
 
-def read_submission(folder: Path, rubric: Rubric) -> Submission:
+def read_submission(folder: Path, rubric: Rubric, *, read_checks_file: bool = True) -> Submission:
     """Read a submission folder: every artifact's status, the reflection answers and the check values.
 
     Args:
         folder: The submission folder (the project folder when a learner grades their own work).
         rubric: The rubric, for the artifact paths.
+        read_checks_file: Read `checks.json`. A project with a checker measures its checks instead, so
+            its submission's own `checks.json` is not read at all (a leftover or broken one cannot fail the
+            grade).
 
     Returns:
         The submission.
@@ -275,7 +278,7 @@ def read_submission(folder: Path, rubric: Rubric) -> Submission:
     return Submission(
         artifacts={artifact.id: artifact_problem(folder, artifact) for artifact in rubric.artifacts},
         reflections=reflections,
-        checks=read_checks(folder / CHECKS_FILE),
+        checks=read_checks(folder / CHECKS_FILE) if read_checks_file else {},
     )
 
 

@@ -60,12 +60,18 @@ _WHOLE_RUN: Final = "whole run"
 
 
 def _read(path: Path, limit: int) -> str:
-    """A UTF-8 text file of at most `limit` bytes (invalid bytes replaced)."""
-    size = path.stat().st_size
-    if size > limit:
-        msg = f"{path.name} is {size:,} bytes, more than the {limit:,} this checker reads"
+    """A UTF-8 text file of at most `limit` bytes (invalid bytes replaced), read from one open handle."""
+    with path.open("rb") as handle:
+        data = handle.read(limit + 1)
+    if len(data) > limit:
+        msg = f"{path.name} is more than the {limit:,} bytes this checker reads"
         raise ValueError(msg)
-    return path.read_text(encoding="utf-8", errors="replace")
+    return data.decode("utf-8", errors="replace")
+
+
+def _say(error: BenchtopError) -> str:
+    """A grader error as one detail: what happened, then the next step."""
+    return f"{error.what} Next: {error.fix}" if error.fix else error.what
 
 
 def doctor_failures(hand_in: Path) -> Measured:
@@ -76,7 +82,7 @@ def doctor_failures(hand_in: Path) -> Measured:
         return Measured("doctor_failures", None, f"no `{DOCTOR}`. {rerun}")
     try:
         data = json.loads(_read(path, MAX_JSON_BYTES))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         return Measured("doctor_failures", None, f"`{DOCTOR}` is not readable JSON ({error}). {rerun}")
     results = data.get("results") if isinstance(data, dict) else None
     if not isinstance(results, list) or not all(
@@ -109,7 +115,7 @@ def _recording_log(dataset: Path) -> tuple[dict[str, object] | None, str]:
         )
     try:
         data = json.loads(_read(path, MAX_JSON_BYTES))
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:
         return None, f"its recording log is not readable JSON ({error})"
     if not isinstance(data, dict) or not isinstance(data.get("episodes"), list):
         return None, "its recording log lists no episodes"
@@ -121,7 +127,10 @@ def _by_hand(log: dict[str, object] | None, why: str, episodes: int) -> Measured
         return Measured("dataset_by_hand", 0.0, f"0 episodes driven by hand: {why}")
     entries = log["episodes"]
     assert isinstance(entries, list)  # noqa: S101  (checked by _recording_log)
-    inputs = [entry.get("input") if isinstance(entry, dict) else None for entry in entries]
+    inputs = [
+        str(entry["input"]) if isinstance(entry, dict) and entry.get("input") is not None else "unknown"
+        for entry in entries
+    ]
     if len(inputs) != episodes:
         detail = (
             f"0 counted: the recording log lists {len(inputs)} episodes but the dataset holds {episodes} "
@@ -129,7 +138,7 @@ def _by_hand(log: dict[str, object] | None, why: str, episodes: int) -> Measured
         )
         return Measured("dataset_by_hand", 0.0, detail)
     by_hand = sum(1 for kind in inputs if kind in BY_HAND_INPUTS)
-    kinds = ", ".join(f"{inputs.count(kind)} {kind}" for kind in sorted({str(k) for k in inputs}))
+    kinds = ", ".join(f"{inputs.count(kind)} {kind}" for kind in sorted(set(inputs)))
     return Measured("dataset_by_hand", float(by_hand), f"{by_hand} of {episodes} episodes by hand ({kinds})")
 
 
@@ -154,21 +163,18 @@ def measure_dataset(hand_in: Path) -> tuple[Measured, ...]:
     try:
         report = _diagnose(dataset)
     except BenchtopError as error:
-        reason = f"`benchtop data check {DATASET}` could not read it: {error.what} {error.fix}".strip()
-        return (
-            Measured(ids[0], None, reason),
-            _by_hand(log, why, -1),
-            *(Measured(c, None, reason) for c in ids[2:]),
-        )
+        reason = f"`benchtop data check {DATASET}` could not read it: {_say(error)}"
+        return tuple(Measured(check, None, reason) for check in ids)
     episodes = report.dataset.n_episodes
     config = log.get("config") if log is not None else None
     task = config.get("task") if isinstance(config, dict) else None
-    if task is not None and task != TASK:
-        counted = Measured(
-            "dataset_episodes",
-            0.0,
-            f"0 counted: its recording log says task `{task}`, and P0 asks for `{TASK}`",
+    if log is None or task != TASK:
+        # Only the recording log says which task the episodes are of; without it any dataset would count.
+        said = (
+            f"its recording log says task `{task}`" if task is not None else "its recording log names no task"
         )
+        detail = f"0 counted: {why if log is None else said}, and P0 asks for episodes of `{TASK}`"
+        counted = Measured("dataset_episodes", 0.0, detail)
     else:
         counted = Measured("dataset_episodes", float(episodes), f"{episodes} episodes in `{DATASET}`")
     errors = sorted({finding.check_id for finding in report.findings if finding.severity is Severity.ERROR})
@@ -196,7 +202,7 @@ def quiz_score(project: Path, hand_in: Path) -> Measured:
             load_quiz(project / QUIZ), load_quiz_key(project / QUIZ_KEY), read_answers(path)
         )
     except BenchtopError as error:
-        return Measured("quiz_score", None, f"{error.what} {error.fix}")
+        return Measured("quiz_score", None, _say(error))
     parts = [f"{score.right} of {score.total} right"]
     for label, ids in (
         ("wrong", score.wrong),

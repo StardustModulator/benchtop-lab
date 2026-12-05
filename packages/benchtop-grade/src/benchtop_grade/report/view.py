@@ -262,18 +262,22 @@ def _stats(results: Results, headline: SuiteRow | None, failures: int) -> tuple[
 
 
 def _hand_in_stats(results: Results) -> tuple[Stat, ...]:
-    """The checks-only headline numbers: how many checks, files and reflections were met."""
+    """The checks-only headline numbers: how many criteria on checks, files and reflections were met.
+
+    They count criteria, not distinct checks: a check graded at two levels (P0's quiz at Pass and at
+    Distinction) is two criteria, as in the table below.
+    """
     kinds = (
-        ("Checks", CheckCriterion, "measured from the hand-in"),
-        ("Files", ArtifactCriterion, "present and usable"),
-        ("Reflections", ReflectionCriterion, "long enough"),
+        ("Check criteria met", CheckCriterion, "on numbers measured from the files"),
+        ("File criteria met", ArtifactCriterion, "files present and usable"),
+        ("Reflection criteria met", ReflectionCriterion, "answers long enough"),
     )
     stats = []
     for label, kind, note in kinds:
         results_of_kind = [result for result in results.grade.criteria if isinstance(result.criterion, kind)]
         if results_of_kind:
             met = sum(result.met for result in results_of_kind)
-            stats.append(Stat(label, f"{met} of {len(results_of_kind)}", f"{note} (criteria met)"))
+            stats.append(Stat(label, f"{met} of {len(results_of_kind)}", note))
     return tuple(stats)
 
 
