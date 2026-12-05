@@ -314,7 +314,7 @@ Template for each entry (newest first):
 ### S47 · P3 Your first policy: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00 – 11:11 and 12:06 – 13:40 (lane 4; the first run hit the usage limit, resumed
   from its WIP checkpoint)
-- Branch / PR: `session/S47-p3-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-054 (next free; S42 took ADR-053).
+- Branch / PR: `session/S47-p3-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-055 (next free; S42 took ADR-053 and S43 ADR-054).
 - Done:
   - **Grader** (additive, ADR-055): a metric criterion may name `policies` (≥ 2) with a required `aggregate`
     (`max` = the better, `min` = both must pass, `mean`); every listed policy must be graded. Report card draws
@@ -351,10 +351,11 @@ Template for each entry (newest first):
   chart CSS (SVG user units, as in the report card).
 - UI: strict build and `tools/check_site.py` clean (80 pages); figures checked at 1280 and 375 px, light and
   dark (the axis-title overlap on the loss chart fixed). No axe tooling in the dev group.
-- Tests: full gate green at c075cd8 (5963 passed, 96.28%), and again after rebasing onto S42's merge (one squashed
-  commit; conflicts in `report/view.py`, PROGRESS and DECISIONS resolved, ADR renumbered 053 → 054): 6030
-  passed, coverage 96.33%, ruff/mypy (519 files)/import-linter
-  clean, mkdocs strict and `check_site` clean; slow tests of the grader, the grade CLI, projects/ and
+- Tests: full gate green at c075cd8 (5963 passed, 96.28%), then after rebasing onto S42's merge (6030 passed,
+  96.33%; ADR renumbered 053 → 054) and again after rebasing onto S43's merge (conflicts in DECISIONS,
+  PROGRESS, the concepts and projects indexes and `mkdocs.yml` resolved keeping both sessions' entries; ADR
+  renumbered 054 → 055): 6103 passed, coverage 96.33%, ruff/mypy (531 files)/import-linter clean, mkdocs
+  strict and `check_site` clean (91 pages); slow tests of the grader, the grade CLI, projects/ and
   `train_baselines`: 14/14; render tests of the grader: 4/4.
 - Dependencies: none added.
 - Next: S48 · P3 (b): starter code, scaling script, solution, e2e.
