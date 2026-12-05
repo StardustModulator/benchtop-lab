@@ -1,0 +1,25 @@
+Grading p1_kinematics · Kinematics and a scripted expert: practice on validation seeds (not the grade)
+policy      p1.expert:PickLiftFSM
+run folder  outputs/practice-solution
+•  nominal  pick_lift  30 episodes  7 workers
+…
+Suites
+Policy   Suite      Successes   Rate   95% interval
+───────────────────────────────────────────────────
+policy   nominal        30/30   1.00   [0.89, 1.00]
+policy   noise1         30/30   1.00   [0.89, 1.00]
+policy   noise2         28/30   0.93   [0.79, 0.98]
+policy   noise3         16/30   0.53   [0.36, 0.70]
+policy   latency1       30/30   1.00   [0.89, 1.00]
+policy   latency2       30/30   1.00   [0.89, 1.00]
+policy   latency3       30/30   1.00   [0.89, 1.00]
+
+Criteria
+Level   Criterion                 Status   Detail
+──────────────────────────────────────────────────────────────────────────────────────────────
+Pass    success_rate on nominal   ✓ met    success rate: 1.00 ≥ 0.92 (nominal 30/30 successes)
+
+Grade: ✓ Pass
+Results: outputs/practice-solution/results.json
+Report:  outputs/practice-solution/report.html
+Verify:  benchtop grade practice.yaml --verify outputs/practice-solution/results.json

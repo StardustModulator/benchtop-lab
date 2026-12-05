@@ -1,0 +1,31 @@
+Grading p1_kinematics · Kinematics and a scripted expert
+policy      p1.expert:PickLiftFSM
+run folder  outputs/reference-solution
+•  nominal  pick_lift  100 episodes  7 workers
+…
+Suites
+Policy   Suite      Successes   Rate   95% interval
+───────────────────────────────────────────────────
+policy   nominal      100/100   1.00   [0.96, 1.00]
+policy   mass         100/100   1.00   [0.96, 1.00]
+policy   friction     100/100   1.00   [0.96, 1.00]
+policy   noise         88/100   0.88   [0.80, 0.93]
+
+Criteria
+Level         Criterion                  Status   Detail
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Pass          check fk_max_error_mm      ✓ met    2.87043e-13 mm < 1 mm
+Pass          check ik_median_error_mm   ✓ met    0.0454859 mm < 5 mm
+Pass          check ik_within_1cm        ✓ met    1 ≥ 0.95
+Pass          success_lb95 on nominal    ✓ met    lower bound of the 95% interval of the success rate: 0.96 ≥ 0.85
+                                                  (nominal 100/100 successes)
+Merit         success_lb95 on mass       ✓ met    lower bound of the 95% interval of the success rate: 0.96 ≥ 0.70 (mass
+                                                  100/100 successes)
+Merit         success_lb95 on friction   ✓ met    lower bound of the 95% interval of the success rate: 0.96 ≥ 0.70
+                                                  (friction 100/100 successes)
+Distinction   reflection failure_modes   ✓ met    484 words ≥ 200
+
+Grade: ✓ Distinction
+Results: outputs/reference-solution/results.json
+Report:  outputs/reference-solution/report.html
+Verify:  benchtop grade rubric.yaml --verify outputs/reference-solution/results.json --submission solution
