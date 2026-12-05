@@ -2,7 +2,7 @@ home [0, -60, 60, 35, 0]: finite differences match MuJoCo to 1e-6: True
   mm the TCP moves per degree: shoulder_pan 3.8  shoulder_lift 3.3  elbow_flex 4.9  wrist_flex 2.8  wrist_roll 0.2
   singular values (m/rad): [0.369 0.219 0.068]  condition number 5
   weakest TCP direction (x, y, z): [-0.97  0.    0.24]
-elbow straight [0, 0, -72, 0, 0]: finite differences match MuJoCo to 1e-6: True
+stretched [0, 0, -72, 0, 0]: finite differences match MuJoCo to 1e-6: True
   mm the TCP moves per degree: shoulder_pan 2.3  shoulder_lift 7.2  elbow_flex 5.1  wrist_flex 2.8  wrist_roll 0.2
   singular values (m/rad): [0.53  0.133 0.002]  condition number 225
   weakest TCP direction (x, y, z): [0.25 0.   0.97]

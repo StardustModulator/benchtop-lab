@@ -1,0 +1,3 @@
+TCP x axis in the base frame: [ 0.82  0.   -0.57]
+TCP y axis in the base frame: [0.03 1.   0.04]
+TCP z axis in the base frame: [ 0.57 -0.05  0.82]

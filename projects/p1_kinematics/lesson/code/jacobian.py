@@ -31,11 +31,11 @@ def finite_difference_jacobian(q: np.ndarray, step: float = 1e-6) -> np.ndarray:
     return np.stack(columns, axis=1)
 
 
-for name, degrees in {"home": [0, -60, 60, 35, 0], "elbow straight": [0, 0, -72, 0, 0]}.items():
+for name, degrees in {"home": [0, -60, 60, 35, 0], "stretched": [0, 0, -72, 0, 0]}.items():
     q = np.radians(degrees)
     jac_fd = finite_difference_jacobian(q)
     tcp_of(q)
-    mujoco.mj_comPos(model, data)  # mj_jacSite needs the joint axes in world coordinates
+    mujoco.mj_comPos(model, data)  # mj_jacSite reads cdof and subtree_com, which mj_comPos computes
     jac_mj = np.zeros((3, model.nv))
     mujoco.mj_jacSite(model, data, jac_mj, None, tcp)
     jac_mj = jac_mj[:, :5]

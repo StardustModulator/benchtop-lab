@@ -17,7 +17,7 @@ the Jacobian, and it is the engine of the inverse kinematics in chapter&nbsp;4.
 
 ## The Jacobian
 
-For the SO-101's position, the **Jacobian** $J(\theta)$ is a 3 × 5 matrix: one row per direction (*x*, *y*,
+For the SO-101's position, the **Jacobian** $J(\theta)$ is a 3&nbsp;×&nbsp;5 matrix: one row per direction (*x*, *y*,
 *z*), one column per arm joint. Column $j$ is the velocity of the TCP when joint $j$ turns at one radian per
 second and the others are still. For small changes,
 
@@ -53,8 +53,9 @@ A position Jacobian of the SO-101 has three singular values, largest first.
 
 !!! question "Predict"
 
-    The program below compares the folded home pose with a pose where the upper and lower arm line up
-    (`elbow_flex` = −72°, the elbow straight, the arm reaching up). In which pose will the condition number
+    The program below compares the folded home pose with the arm stretched out straight, reaching up:
+    `elbow_flex` = −72° lines the lower arm up with the upper arm, and `wrist_flex` = 0 lines the gripper
+    up with both. In which pose will the condition number
     be larger? In which direction will the TCP be stuck? And which joint moves the TCP least, in both
     poses?
 
@@ -78,16 +79,17 @@ uv run python lesson/code/jacobian.py
   from your own `fk()` is good enough for IK.
 - **Home is well conditioned** (5): the TCP can move in every direction. Its weakest direction is roughly
   along *x*, towards and away from the base.
-- **The straight elbow is near a singularity** (225): the smallest singular value is 0.002&nbsp;m per radian,
-  and its direction (0.25, 0, 0.97) runs along the outstretched arm. With the elbow straight, no small joint
-  motion makes the arm longer. To move the TCP along the arm, the elbow must bend first, which a solver that
-  only looks at the local Jacobian does badly.
+- **The stretched arm is near a singularity** (225): the smallest singular value is 0.002&nbsp;m per radian,
+  and its direction (0.25, 0, 0.97) runs along the outstretched arm. With every link in line, no small joint
+  motion makes the arm longer. To move the TCP along the arm, the elbow or the wrist must bend first, which a
+  solver that only looks at the local Jacobian does badly. Bending either one by a few degrees is enough to
+  leave the singularity.
 - **`wrist_roll` barely moves the TCP**: 0.2&nbsp;mm per degree, because the TCP sits only 12&nbsp;mm off the
   roll axis. Rolling the wrist turns the jaws around the cube; it hardly moves the point between them. Five
   joints control a three-number position, so the arm has spare freedom, and the roll is nearly pure spare.
-- **A degree is several millimetres**: 3–7&nbsp;mm at the TCP for one degree of a shoulder or elbow joint.
-  Remember this number in chapter&nbsp;7: a servo that settles one degree off misplaces the gripper by the
-  width of a jaw pad.
+- **A degree is several millimetres**: 2–7&nbsp;mm at the TCP for one degree of a shoulder or elbow joint.
+  Remember this number in chapter&nbsp;7: a servo that settles one degree off misplaces the gripper by
+  millimetres, against a cube only 30&nbsp;mm wide.
 
 ## Joint limits
 

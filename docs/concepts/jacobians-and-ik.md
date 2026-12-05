@@ -47,8 +47,9 @@ zero, some tool direction cannot be reached by any small joint motion: the arm i
 The **condition number** $\sigma_\text{max} / \sigma_\text{min}$ measures how close.
 
 Worked example, measured on the SO-101 in [P1, chapter 3](../projects/p1_kinematics/03-jacobians-and-singularities.md):
-at the folded home pose the condition number is 5; with the elbow straight (`elbow_flex` = −72°) it is 225,
-and the weak direction runs along the outstretched arm. A straight arm cannot get longer.
+at the folded home pose the condition number is 5; with the arm stretched straight up (`elbow_flex` = −72°,
+`wrist_flex` = 0, every link in line) it is 225, and the weak direction runs along the outstretched arm. A
+straight arm cannot get longer until the elbow or the wrist bends.
 
 ## Inverse kinematics by damped least squares
 
@@ -81,8 +82,9 @@ targets to within 1&nbsp;cm and reaching all of them ([P1, chapter 4](../project
 To also control the tool's orientation $R$ towards a target $R^\ast$, use the rotation error
 $e_R = \tfrac{1}{2} \sum_{i=1}^{3} r_i \times r_i^\ast$, where $r_i$ and $r_i^\ast$ are the columns of $R$ and
 $R^\ast$. It is zero when the frames agree and, for small differences, equals the axis times the angle of the
-rotation still needed. Stack it under $e$, stack the rotation Jacobian under $J$, weight the rotation rows
-(for example, one radian counts like 0.1&nbsp;m) and take the same damped step.
+rotation still needed. Stack it under $e$ and the rotation Jacobian $J_R$ under the position Jacobian $J_p$,
+both scaled by a weight $w$ (in metres per radian; $w = 0.1$ makes a radian count like 10&nbsp;cm):
+$e = [\,p^\ast - p;\; w\, e_R\,]$, $J = [\,J_p;\; w\, J_R\,]$, and take the same damped step.
 
 ## Where it is used
 
