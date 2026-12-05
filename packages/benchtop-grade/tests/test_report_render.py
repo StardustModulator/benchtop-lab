@@ -255,6 +255,19 @@ def test_html_escapes_learner_text() -> None:
     assert "&lt;img src=x onerror=alert(1)&gt;" in html
 
 
+def test_reflections_reflow_soft_line_breaks_and_mark_up_code() -> None:
+    """An editor's hard wrap is a space, as in Markdown; list items and paragraphs keep their breaks."""
+    answer = (
+        "The recorder stores `observation.state` as\nfloat32 of shape (6,),\n  in degrees.\n"
+        "- first item\n- second `<b>`\n\nA second\nparagraph."
+    )
+    html = render_html(build_view(example_results(), reflections={"scaling_explanation": answer}))
+    assert (
+        "<p>The recorder stores <code>observation.state</code> as float32 of shape (6,), in degrees.\n"
+        "- first item\n- second <code>&lt;b&gt;</code></p><p>A second paragraph.</p>"
+    ) in html
+
+
 def test_code_spans_escape_before_marking_up() -> None:
     assert str(code_spans("`<b>` & `x`")) == "<code>&lt;b&gt;</code> &amp; <code>x</code>"
 
