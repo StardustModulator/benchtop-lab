@@ -1,4 +1,4 @@
 bug                                    median      max   (mm; the Pass bar is max < 1 mm)
-stops at the wrist body                  98.9     98.9
+stops at the gripper body origin         98.9     98.9
 degrees used as radians                 369.0    816.9
 shoulder_lift and elbow_flex swapped    120.0    232.0
