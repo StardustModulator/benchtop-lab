@@ -40,12 +40,15 @@ from benchtop_lab.scaling.record import (
 if TYPE_CHECKING:
     from datetime import datetime
 
+    from benchtop_grade.models import Results, SuiteResult
+
 __all__ = [
     "BASELINE",
     "DEFAULT_SIZES",
     "PLOT",
     "POLICY",
     "PRACTICE_EPISODES",
+    "PRACTICE_SUITE",
     "CheckpointFacts",
     "Command",
     "Recipe",
@@ -55,9 +58,12 @@ __all__ = [
     "dataset_size",
     "demo_command",
     "grade_command",
+    "inside",
     "measured_run",
     "plan_for",
+    "practice_grade",
     "run_experiment",
+    "same_checkpoint",
     "subprocess_runner",
     "train_command",
 ]
@@ -69,6 +75,7 @@ PLOT: Final = "outputs/scaling.svg"
 POLICY: Final = "mlp"
 PRACTICE_EPISODES: Final = 30
 """Episodes of the rubric's `practice` suite."""
+PRACTICE_SUITE: Final = "practice"
 SCALING_DIR: Final = "outputs/scaling"
 _TRAIN_FINISHED: Final = "model.safetensors"
 
@@ -274,6 +281,32 @@ def checkpoint_facts(checkpoint: Path) -> CheckpointFacts:
     return CheckpointFacts(dataset=root, steps=steps, batch_size=batch)
 
 
+def same_checkpoint(base: Path, ref: str, checkpoint: str) -> bool:
+    """Whether a grade's policy `ref` names the checkpoint folder `checkpoint`, both relative to `base`.
+
+    The grader records refs with symbolic links resolved (`checkpoints/last` becomes `checkpoints/020000`),
+    so the two are compared as resolved paths.
+    """
+    try:
+        return (base / ref).resolve() == (base / checkpoint).resolve()
+    except (OSError, RuntimeError):
+        return False
+
+
+def practice_grade(results: Results, base: Path, checkpoint: str) -> SuiteResult | None:
+    """The practice suite of the LeRobot checkpoint `checkpoint` in a grade's results, or `None`."""
+    return next(
+        (
+            suite
+            for policy in results.policies
+            if policy.kind == "lerobot_checkpoint" and same_checkpoint(base, policy.ref, checkpoint)
+            for suite in policy.suites
+            if suite.suite_id == PRACTICE_SUITE
+        ),
+        None,
+    )
+
+
 def measured_run(
     project: Path, plan: SizePlan, prediction: int | None, predicted_at: datetime | None
 ) -> ScalingRun:
@@ -289,16 +322,7 @@ def measured_run(
         msg = f"the dataset {facts.dataset} that {plan.checkpoint} was trained on has no meta/info.json"
         raise ValueError(msg)
     results = load_results(project / plan.results)
-    suite = next(
-        (
-            suite
-            for policy in results.policies
-            if policy.id == POLICY and Path(policy.ref) == Path(plan.checkpoint)
-            for suite in policy.suites
-            if suite.suite_id == "practice"
-        ),
-        None,
-    )
+    suite = practice_grade(results, project, plan.checkpoint)
     if suite is None:
         raise BenchtopError(
             f"{plan.results} has no practice grade of {plan.checkpoint}.",
@@ -392,16 +416,33 @@ def _ensure_checkpoint(
     _run(train_command(plan, recipe), project, runner, say)
 
 
-def _baseline_plan(project: Path, baseline: str) -> SizePlan | None:
+def inside(base: Path, relative: str) -> Path | None:
+    """`base / relative`, or `None` when it resolves outside `base` (an absolute path or `..`)."""
+    path = base / relative
+    try:
+        path.resolve().relative_to(base.resolve())
+    except (OSError, RuntimeError, ValueError):
+        return None
+    return path
+
+
+def _baseline_plan(project: Path, baseline: str, say: Callable[[str], None]) -> SizePlan | None:
     checkpoint = project / baseline
     if not (checkpoint / _TRAIN_FINISHED).is_file():
+        say(f"No finished checkpoint at {baseline} (chapter 2 trains it), so it adds no point.")
         return None
     try:
         facts = checkpoint_facts(checkpoint)
-        size = dataset_size(project / facts.dataset)
-    except ValueError:
+        folder = inside(project, facts.dataset)
+        size = dataset_size(folder) if folder is not None else None
+    except ValueError as error:
+        say(f"{baseline} adds no point: {error}.")
         return None
     if size is None:
+        say(
+            f"{baseline} adds no point: the dataset it was trained on ({facts.dataset}) is not a dataset "
+            "inside this folder."
+        )
         return None
     return SizePlan(
         demonstrations=size[0],
@@ -414,6 +455,27 @@ def _baseline_plan(project: Path, baseline: str) -> SizePlan | None:
     )
 
 
+def _dry_runner(command: Command, project: Path) -> int:
+    return 0
+
+
+def _plans(
+    project: Path, ordered: list[int], baseline: str | None, say: Callable[[str], None]
+) -> list[SizePlan]:
+    plans = [plan_for(size) for size in ordered]
+    extra = _baseline_plan(project, baseline, say) if baseline else None
+    if extra is not None and extra.demonstrations not in ordered:
+        plans.append(extra)
+    return plans
+
+
+def _prediction_now(project: Path, plan: SizePlan, clock: Callable[[], datetime]) -> tuple[int, datetime]:
+    current = _predictions(project)
+    if plan.demonstrations not in current:
+        raise _missing_prediction(plan.demonstrations)
+    return current[plan.demonstrations], clock()
+
+
 def run_experiment(
     project: Path,
     sizes: Sequence[int] = DEFAULT_SIZES,
@@ -423,6 +485,7 @@ def run_experiment(
     runner: Runner = subprocess_runner,
     say: Callable[[str], None] = print,
     clock: Callable[[], datetime] = utc_now,
+    dry_run: bool = False,
 ) -> ScalingRecord:
     """Run the experiment for every size and write `outputs/scaling.json` and `outputs/scaling.svg`.
 
@@ -431,13 +494,14 @@ def run_experiment(
         sizes: Dataset sizes to record, train and grade, each predicted in `reflections.md`.
         recipe: The training recipe; chapter 2's by default.
         baseline: A finished checkpoint (chapter 2's) to practice-grade as one more, unpredicted, point;
-            `None` or a missing checkpoint adds nothing.
+            `None`, a missing checkpoint or one trained on a dataset outside `project` adds nothing.
         runner: Runs one command; the default runs it as a subprocess.
         say: Prints one line of progress.
         clock: The time a prediction is read (tests pass a fixed clock).
+        dry_run: Check the predictions and print the commands that would run, but run and write nothing.
 
     Returns:
-        The record as written.
+        The record as written (with `dry_run`, the record as it already was).
 
     Raises:
         BenchtopError: If a size has no prediction, a command fails, or a folder is in the way.
@@ -456,28 +520,23 @@ def run_experiment(
         raise _missing_prediction(missing[0])
     record_path = project / RECORD
     record = read_record(record_path) or ScalingRecord()
-    plans = [plan_for(size) for size in ordered]
-    extra = _baseline_plan(project, baseline) if baseline else None
-    if extra is not None and extra.demonstrations not in ordered:
-        plans.append(extra)
-    for plan in plans:
-        say(f"\n{plan.demonstrations} demonstrations")
+    run_command = _dry_runner if dry_run else runner
+    for plan in _plans(project, ordered, baseline, say):
+        say(f"\n{plan.demonstrations:,} demonstrations")
         done = record.run_for(plan.demonstrations)
         if done is not None and done.checkpoint == plan.checkpoint and (project / done.results).is_file():
             say(f"Already graded: {done.successes} of {done.episodes} (kept, with its prediction).")
             continue
-        if plan.trained_here:
-            _ensure_dataset(project, plan, recipe, runner, say)
-            _ensure_checkpoint(project, plan, recipe, runner, say)
         prediction: int | None = None
         predicted_at: datetime | None = None
         if plan.trained_here:
-            current = _predictions(project)
-            if plan.demonstrations not in current:
-                raise _missing_prediction(plan.demonstrations)
-            prediction, predicted_at = current[plan.demonstrations], clock()
+            _ensure_dataset(project, plan, recipe, run_command, say)
+            _ensure_checkpoint(project, plan, recipe, run_command, say)
+            prediction, predicted_at = _prediction_now(project, plan, clock)
             say(f"Prediction read from reflections.md: {prediction} of {PRACTICE_EPISODES}.")
-        _run(grade_command(plan), project, runner, say)
+        _run(grade_command(plan), project, run_command, say)
+        if dry_run:
+            continue
         try:
             run = measured_run(project, plan, prediction, predicted_at)
         except ValueError as error:
@@ -490,8 +549,12 @@ def run_experiment(
         write_record(record, record_path)
         _write_plot(record, project / PLOT)
         say(f"Graded: {run.successes} of {run.episodes}, 95% interval [{run.low:.2f}, {run.high:.2f}].")
+    if dry_run:
+        say("\nDry run: nothing was run or written.")
+        return record
     write_record(record, record_path)
     _write_plot(record, project / PLOT)
+    say(f"\nWrote {RECORD} and {PLOT}.")
     return record
 
 
