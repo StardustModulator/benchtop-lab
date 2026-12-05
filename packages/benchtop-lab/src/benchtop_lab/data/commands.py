@@ -29,7 +29,7 @@ if TYPE_CHECKING:
     from benchtop_data import DoctorConfig, DoctorReport
     from benchtop_lab.data.workspace import RecordedArea
 
-__all__ = ["REPORT_JSON", "REPORT_MARKDOWN", "broken", "check", "data_app"]
+__all__ = ["REPORT_JSON", "REPORT_MARKDOWN", "broken", "check", "data_app", "with_recorded_area"]
 
 REPORT_JSON: Final = "doctor-report.json"
 REPORT_MARKDOWN: Final = "doctor-report.md"
@@ -77,7 +77,7 @@ def _config(path: Path | None) -> DoctorConfig:
         )
 
 
-def _with_recorded_area(
+def with_recorded_area(
     config: DoctorConfig, dataset: str, annotations: Path | None, config_file: Path | None
 ) -> tuple[DoctorConfig, list[str]]:
     """Use a simulated recording's demonstration region as D11's area, unless one was given."""
@@ -204,7 +204,7 @@ def check(  # noqa: PLR0917  (Typer: one parameter per option)
     settings = _config(config)
     console = make_console(stderr=json_output or markdown)
     try:
-        settings, notes = _with_recorded_area(settings, dataset, annotations, config)
+        settings, notes = with_recorded_area(settings, dataset, annotations, config)
         with _status(console, f"Examining {dataset}"):
             report = diagnose(
                 dataset,

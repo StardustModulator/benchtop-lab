@@ -18,10 +18,18 @@ import yaml
 from pydantic import BaseModel
 
 from benchtop_core.errors import BenchtopError
-from benchtop_core.schema import parse_document
+from benchtop_core.schema import VersionedModel, parse_document
 from benchtop_grade.models import Results, Rubric
 
-__all__ = ["dump_results", "file_sha256", "load_results", "load_rubric", "write_results", "write_text_atomic"]
+__all__ = [
+    "dump_results",
+    "file_sha256",
+    "load_results",
+    "load_rubric",
+    "load_yaml_document",
+    "write_results",
+    "write_text_atomic",
+]
 
 _RUBRIC_FIX: Final = (
     "correct the listed fields (schema: docs/reference/schemas/rubric.schema.json), then rerun the command."
@@ -106,16 +114,35 @@ def load_rubric(path: Path) -> Rubric:
         BenchtopError: The file is missing, is not valid YAML, repeats a key, or does not validate (each
             problem is listed with its location).
     """
-    text = _read_text(path, "Rubric", _RUBRIC_FIX)
+    return load_yaml_document(Rubric, path, what="Rubric", fix=_RUBRIC_FIX)
+
+
+def load_yaml_document[M: VersionedModel](model: type[M], path: Path, *, what: str, fix: str) -> M:
+    """Load and validate a versioned YAML document, refusing keys given twice.
+
+    Args:
+        model: The versioned model to validate against.
+        path: The YAML file.
+        what: What the file is, for messages, e.g. `Rubric` or `Quiz`.
+        fix: The next step to suggest when the file cannot be used.
+
+    Returns:
+        The validated document.
+
+    Raises:
+        BenchtopError: The file is missing, is not valid YAML, repeats a key, or does not validate (each
+            problem is listed with its location).
+    """
+    text = _read_text(path, what, fix)
     try:
         data = yaml.load(text, Loader=_UniqueKeyLoader)  # noqa: S506  (a SafeLoader subclass)
     except yaml.YAMLError as error:
         raise BenchtopError(
             f"{path} is not valid YAML: {error}",
             cause='a syntax error, a key given twice, or an unquoted `>` value (write `op: ">="`).',
-            fix=_RUBRIC_FIX,
+            fix=fix,
         ) from error
-    return parse_document(Rubric, data, source=str(path), fix=_RUBRIC_FIX)
+    return parse_document(model, data, source=str(path), fix=fix)
 
 
 def _refuse_constant(name: str) -> float:

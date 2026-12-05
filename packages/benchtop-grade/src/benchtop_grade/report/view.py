@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.stats import newcombe_interval, wilson_interval
-from benchtop_grade.models import MetricCriterion
+from benchtop_grade.models import ArtifactCriterion, CheckCriterion, MetricCriterion, ReflectionCriterion
 from benchtop_grade.report._format import criterion_text, episodes_for_half_width, interval, number
 from benchtop_grade.report._sections import (
     UNCLASSIFIED,
@@ -97,7 +97,7 @@ def _config(policy: PolicyRecord) -> tuple[tuple[str, str], ...]:
 
 def _funnels(results: Results) -> tuple[FunnelView, ...]:
     views = []
-    for suite in results.policies[0].suites:
+    for suite in results.primary_suites:
         stages = tuple(entry.stage for entry in suite.stage_funnel)
         if not stages:
             continue
@@ -246,6 +246,8 @@ def _stats(results: Results, headline: SuiteRow | None, failures: int) -> tuple[
     stats.append(
         Stat("Criteria met", f"{met} of {len(results.grade.criteria)}", "Pass, Merit and Distinction")
     )
+    if results.checks_only:
+        return (*stats, *_hand_in_stats(results))
     suites = len(results.policies[0].suites)
     stats.append(
         Stat(
@@ -256,6 +258,22 @@ def _stats(results: Results, headline: SuiteRow | None, failures: int) -> tuple[
         )
     )
     stats.append(Stat("Failures", f"{failures:,}", "classified below, with videos when filmed"))
+    return tuple(stats)
+
+
+def _hand_in_stats(results: Results) -> tuple[Stat, ...]:
+    """The checks-only headline numbers: how many checks, files and reflections were met."""
+    kinds = (
+        ("Checks", CheckCriterion, "measured from the hand-in"),
+        ("Files", ArtifactCriterion, "present and usable"),
+        ("Reflections", ReflectionCriterion, "long enough"),
+    )
+    stats = []
+    for label, kind, note in kinds:
+        results_of_kind = [result for result in results.grade.criteria if isinstance(result.criterion, kind)]
+        if results_of_kind:
+            met = sum(result.met for result in results_of_kind)
+            stats.append(Stat(label, f"{met} of {len(results_of_kind)}", f"{note} (criteria met)"))
     return tuple(stats)
 
 
@@ -310,19 +328,26 @@ def build_view(
         ("Packages", packages or "not recorded"),
         ("Git commit", fingerprint.git_commit or "not recorded"),
     )
-    run_spec = (
+    run_spec: tuple[tuple[str, str], ...] = (
         ("Project", results.project),
         ("Run", "official" if results.official else "practice (not official)"),
         ("Finished", results.created_at_utc.strftime("%Y-%m-%d %H:%M UTC")),
         ("Benchtop", f"benchtop-grade {results.benchtop_version} · benchtop-sim {results.sim_version}"),
-        ("Tasks", ", ".join(f"{task} v{version}" for task, version in sorted(results.task_versions.items()))),
-        ("Exam salt", results.exam_salt),
-        ("Seed list", f"sha256 {results.seed_list_sha256}"),
-        ("Rubric", f"sha256 {results.rubric_sha256}"),
     )
+    if results.checks_only:
+        run_spec += (("Graded", "the hand-in only: no policy, no exam episodes"),)
+    else:
+        tasks = ", ".join(f"{task} v{version}" for task, version in sorted(results.task_versions.items()))
+        run_spec += (
+            ("Tasks", tasks),
+            ("Exam salt", results.exam_salt),
+            ("Seed list", f"sha256 {results.seed_list_sha256}"),
+        )
+    run_spec += (("Rubric", f"sha256 {results.rubric_sha256}"),)
     return ReportView(
         title=rubric.title if rubric else results.project,
         project=results.project,
+        checks_only=results.checks_only,
         official=results.official,
         level=level,
         level_word=GRADE_WORDS[level],
@@ -349,7 +374,7 @@ def build_view(
                 result.met,
                 criterion_text(result.criterion),
                 result.detail,
-                _threshold(result.criterion, results.policies[0].id),
+                _threshold(result.criterion, results.policies[0].id) if results.policies else None,
             )
             for result in results.grade.criteria
         ),

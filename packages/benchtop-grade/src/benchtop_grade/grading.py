@@ -64,7 +64,7 @@ __all__ = [
     "env_config_for",
     "find_rubric",
     "grade",
-    "require_policy_rubric",
+    "require_checks_only_options",
     "seed_list_sha256",
     "select_suites",
     "task_versions",
@@ -155,22 +155,28 @@ def find_rubric(project: str | Path, root: Path | None = None) -> Path:
     )
 
 
-def require_policy_rubric(rubric: Rubric, rubric_path: Path) -> None:
-    """Refuse a checks-only rubric (no suites, ADR-052), which this grader cannot run yet.
+def require_checks_only_options(rubric: Rubric, options: GradeOptions) -> None:
+    """Refuse run options a checks-only rubric (no suites, ADR-052) has no use for.
 
     Raises:
-        BenchtopError: If the rubric has no suites.
+        BenchtopError: If `--suites` or `--episodes` is set for a rubric with no suites.
     """
-    if rubric.grades_policy:
+    if rubric.grades_policy or (not options.suites and options.episodes is None):
         return
+    used = _practice_flags(options)
     raise BenchtopError(
-        f"{rubric.project} grades no policy: {rubric_path} has no suites, only checks, artifacts "
-        "and reflections.",
-        cause="Checks-only projects such as P0 are graded from the files you hand in, not from a policy run, "
-        "and this version of `benchtop grade` cannot grade them yet.",
-        fix=f"Check your hand-in by hand against the grade table in {rubric_path.parent / 'lesson'} "
-        "(the project's hand-in chapter) until the project's checker is released.",
+        f"{rubric.project} grades no policy, so {used} has nothing to change.",
+        cause="Its rubric has no exam suites: the grade comes from the files you hand in (its checks, "
+        "artifacts and reflections), so there are no episodes to choose or count.",
+        fix=f"Drop {used} and run `benchtop grade {rubric.project}`.",
     )
+
+
+def _practice_flags(options: GradeOptions) -> str:
+    flags = (["--suites"] if options.suites else []) + (
+        ["--episodes"] if options.episodes is not None else []
+    )
+    return " and ".join(flags)
 
 
 def select_suites(rubric: Rubric, suites: Sequence[str], episodes: int | None) -> tuple[list[Suite], bool]:
@@ -313,10 +319,14 @@ def grade(
 ) -> GradeOutcome:
     """Run the rubric for every policy, grade the run, write `<run_dir>/results.json` and the report cards.
 
+    A checks-only rubric (no suites, ADR-052) runs nothing: it takes no policies, and its grade comes from the
+    submission's checks, artifacts and reflections alone; the results then list no policies.
+
     Args:
         rubric: The rubric.
         rubric_path: Its file, whose SHA-256 the results record.
-        policies: The policies to grade, primary first (`benchtop_grade.policy_spec.load_policy`).
+        policies: The policies to grade, primary first (`benchtop_grade.policy_spec.load_policy`); none for
+            a checks-only rubric.
         submission: Artifacts, reflections and checks (`benchtop_grade.submission.read_submission`).
         run_dir: The run folder (module docstring). Created if needed.
         options: Suites, episode override, workers, videos and progress.
@@ -326,12 +336,13 @@ def grade(
         The results and the path they were written to.
 
     Raises:
-        BenchtopError: If a suite cannot run or the results cannot be written. Finished episodes stay in
-            the resume files.
+        BenchtopError: If a suite cannot run or the results cannot be written (finished episodes stay in
+            the resume files), or the policies or options do not fit the rubric.
         KeyboardInterrupt: If interrupted; rerunning the same command resumes.
     """
-    require_policy_rubric(rubric, rubric_path)
     options = options or GradeOptions()
+    if not rubric.grades_policy:
+        return _grade_checks_only(rubric, rubric_path, policies, submission, run_dir, options, console)
     if not policies:
         raise BenchtopError(
             "No policy to grade.", cause="The run was given no policies.", fix="Pass --policy NAME=PATH."
@@ -364,6 +375,44 @@ def grade(
         policies=records,
         comparisons=compare_policies(rubric, records),
         grade=evaluate_grade(rubric, records, submission),
+    )
+    path = run_dir / RESULTS_FILE
+    write_results(results, path)
+    reports = _write_reports(results, path, rubric, rubric_path, submission=submission, console=console)
+    return GradeOutcome(results, path, reports)
+
+
+def _grade_checks_only(  # noqa: PLR0917  (the arguments of `grade`)
+    rubric: Rubric,
+    rubric_path: Path,
+    policies: Sequence[GradedPolicy],
+    submission: Submission,
+    run_dir: Path,
+    options: GradeOptions,
+    console: Console | None,
+) -> GradeOutcome:
+    """Grade a rubric with no suites from the submission alone (ADR-052)."""
+    require_checks_only_options(rubric, options)
+    if policies:
+        raise BenchtopError(
+            f"{rubric.project} grades no policy, but {len(policies)} "
+            f"{'policy was' if len(policies) == 1 else 'policies were'} given.",
+            cause="Its rubric has no exam suites: the grade comes from the files you hand in.",
+            fix=f"Drop --policy and run `benchtop grade {rubric.project}`.",
+        )
+    results = Results(
+        project=rubric.project,
+        rubric_sha256=file_sha256(rubric_path),
+        created_at_utc=datetime.now(UTC),
+        benchtop_version=__version__,
+        sim_version=sim_version,
+        task_versions={},
+        exam_salt=rubric.salt,
+        seed_list_sha256=seed_list_sha256([]),
+        official=True,
+        fingerprint=collect_fingerprint(probe_torch=False),
+        policies=[],
+        grade=evaluate_grade(rubric, [], submission),
     )
     path = run_dir / RESULTS_FILE
     write_results(results, path)

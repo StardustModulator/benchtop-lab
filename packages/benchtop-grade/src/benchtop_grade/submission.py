@@ -43,6 +43,7 @@ __all__ = [
     "parse_reflections",
     "read_checks",
     "read_submission",
+    "write_checks",
 ]
 
 REFLECTIONS_FILE: Final = "reflections.md"
@@ -166,6 +167,28 @@ def read_checks(path: Path) -> dict[str, float]:
             )
         values[key] = float(value)
     return values
+
+
+def write_checks(checks: Mapping[str, float], path: Path) -> Path:
+    """Write check values as `checks.json` (the format `read_checks` reads), keys sorted.
+
+    Args:
+        checks: Check id → its measured number.
+        path: The file to write; its folder is created if needed.
+
+    Returns:
+        The path written.
+
+    Raises:
+        ValueError: If a value is not a finite number.
+    """
+    if bad := sorted(key for key, value in checks.items() if not math.isfinite(value)):
+        msg = f"checks {', '.join(bad)} are not finite numbers"
+        raise ValueError(msg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    data = {key: int(value) if float(value).is_integer() else value for key, value in sorted(checks.items())}
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def _refuse_constant(name: str) -> float:

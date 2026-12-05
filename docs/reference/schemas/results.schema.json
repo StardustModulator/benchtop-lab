@@ -1109,11 +1109,10 @@
       "description": "Machine and software the run used."
     },
     "policies": {
-      "description": "Each graded policy and its suite results, the rubric's primary policy first.",
+      "description": "Each graded policy and its suite results, the rubric's primary policy first. Empty for a checks-only rubric (ADR-052), whose grade comes from the hand-in alone; see `checks_only`.",
       "items": {
         "$ref": "#/$defs/PolicyRecord"
       },
-      "minItems": 1,
       "title": "Policies",
       "type": "array"
     },
