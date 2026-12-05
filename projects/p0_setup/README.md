@@ -40,15 +40,16 @@ on the site; on GitHub, use the list above.
 ## Deliverables
 
 Work in this folder. What you produce goes to `outputs/`, your written answers to `reflections.md`; git
-ignores both (and the `checks.json` the grader reads).
+ignores both. When you are done, `uv run benchtop grade .` measures every check from these files and writes
+your report card (chapter 7).
 
 | File | From | Graded for |
 | --- | --- | --- |
 | `outputs/doctor.json` | `benchtop doctor --json` | Pass |
-| `outputs/reach-teleop/` | `benchtop teleop reach` | Pass; its doctor score for Distinction |
+| `outputs/reach-teleop/` | `benchtop teleop reach` | Pass; its doctor score and five episodes you drove for Distinction |
 | `outputs/replay.log` | `lerobot-replay --robot.type=sim` | Merit |
-| `outputs/quiz.json` | [`quiz.yaml`](quiz.yaml) | Pass (≥ 80&nbsp;%), Distinction (100&nbsp;%) |
-| `reflections.md` | sections `replay` and `contract` | Merit, Distinction |
+| `outputs/quiz.json` | [`quiz.yaml`](quiz.yaml), from `starter/quiz.json` | Pass (≥ 80&nbsp;%), Distinction (100&nbsp;%) |
+| `reflections.md` | sections `replay` and `contract`, from `starter/reflections.md` | Merit, Distinction |
 
 The grade criteria are in [`rubric.yaml`](rubric.yaml). P0 grades no policy (ADR-052), so the rubric has no
 exam suites: every criterion is a count, a score, a file or a reflection.
@@ -60,4 +61,6 @@ exam suites: every criterion is a count, a score, a file or a reflection.
 | `lesson/` | The chapters (CC BY 4.0), rendered on the docs site |
 | `rubric.yaml` | What is graded and the thresholds |
 | `quiz.yaml`, `quiz-key.yaml` | The tour quiz and its answers with explanations |
-| `tests/` | Checks that the rubric, quiz and lesson stay consistent |
+| `starter/` | What you start from: the chapter 5 script with three `TODO`s, a blank quiz, the reflection headings |
+| `solution/` | The reference solution: the finished script, the quiz answers and model reflections (the honour system applies: try first) |
+| `tests/` | Checks that the rubric, quiz, lesson, starter and solution stay consistent, and an end-to-end run that grades the solution |

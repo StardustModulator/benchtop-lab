@@ -241,3 +241,13 @@ def test_untrusted_checkpoints_may_not_name_processor_steps_by_class(tmp_path: P
     ]
     with pytest.raises(BenchtopError, match=r"processor steps by Python class: policy_postprocessor\.json"):
         load_policy("policy", str(folder), _rubric(), base=tmp_path, allow_code=False)
+
+
+def test_html_comments_such_as_starter_instructions_are_not_part_of_an_answer() -> None:
+    from benchtop_grade.submission import parse_reflections
+
+    text = (
+        "<!-- intro -->\n## replay\n<!--\nAt least 60 words.\n-->\nIt missed.<!-- note --> Twice.\n"
+        "## contract\n"
+    )
+    assert parse_reflections(text) == {"replay": "It missed. Twice.", "contract": ""}

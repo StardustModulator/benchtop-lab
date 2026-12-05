@@ -53,6 +53,19 @@ description: API reference for the benchtop_lab package (command line and consol
     options:
       heading_level: 3
 
+## Project checkers
+
+A checks-only project (P0) has a checker that measures its `checks` from the learner's files, so
+`benchtop grade` never trusts a hand-written `checks.json` for it ([Grade your work](../../guides/grading.md)).
+
+::: benchtop_lab.checkers
+    options:
+      heading_level: 3
+
+::: benchtop_lab.checkers.p0_setup
+    options:
+      heading_level: 3
+
 ## Debugging clinic
 
 `benchtop clinic` generates project P7's cases ([Debugging clinic cases](../clinic.md)). `faults` lists the

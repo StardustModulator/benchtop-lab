@@ -270,7 +270,7 @@ def print_measurement(console: Console, measurement: Measurement, rubric: Rubric
         else:
             unit = units.get(item.check) or ""
             value = escape(look(f"{item.value:g}{' ' if unit else ''}{unit}"))
-        table.add_row(escape(item.check), value, escape(look(item.detail)))
+        table.add_row(escape(item.check), value, escape(look(item.detail.replace("`", ""))))
     console.print(table)
 
 

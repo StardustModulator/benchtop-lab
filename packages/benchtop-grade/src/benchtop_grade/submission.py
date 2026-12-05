@@ -48,6 +48,7 @@ __all__ = [
 
 REFLECTIONS_FILE: Final = "reflections.md"
 CHECKS_FILE: Final = "checks.json"
+_COMMENT: Final = re.compile(r"<!--.*?-->", re.S)
 PICKLE_SUFFIXES: Final = frozenset({".pkl", ".pickle", ".pt", ".pth", ".bin", ".ckpt", ".joblib", ".dill"})
 """Suffixes of files that need `pickle` to load (PyTorch `.pt`/`.pth`/`.bin`, joblib, dill). Loading one runs
 whatever code it carries, so `--batch` refuses a submission that contains any."""
@@ -90,7 +91,8 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
     r"""Split `reflections.md` into answers: each `## <id>` heading starts the answer to that reflection.
 
     The first word of the heading is the id; anything after it (a title) is ignored. Text before the first
-    heading and headings inside fenced code blocks are not answers.
+    heading and headings inside fenced code blocks are not answers, and HTML comments (`<!-- ... -->`,
+    which Markdown does not show, such as a starter file's instructions) are not part of any answer.
 
     Args:
         text: The Markdown file's text.
@@ -105,7 +107,10 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
     Examples:
         >>> parse_reflections("# Notes\n## why_scaling Why?\nMore demos help.\n")
         {'why_scaling': 'More demos help.'}
+        >>> parse_reflections("## why\n<!-- At least 60 words. -->\n")
+        {'why': ''}
     """
+    text = _COMMENT.sub("", text)
     answers: dict[str, list[str]] = {}
     current: list[str] | None = None
     fence: str | None = None
