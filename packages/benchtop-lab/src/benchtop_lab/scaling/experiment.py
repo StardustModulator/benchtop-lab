@@ -93,6 +93,8 @@ class Recipe:
     learning_rate: float = 0.001
     num_workers: int = 2
     threads: int = 2
+    grade_workers: int | None = None
+    """Worker processes for each practice grade; `None` lets the grader choose (processors minus one)."""
 
 
 @dataclass(frozen=True)
@@ -207,8 +209,9 @@ def train_command(plan: SizePlan, recipe: Recipe) -> Command:
     )
 
 
-def grade_command(plan: SizePlan) -> Command:
+def grade_command(plan: SizePlan, recipe: Recipe | None = None) -> Command:
     """Chapter 7's practice grade for one size: the `practice` suite, no videos, its own run folder."""
+    workers = (recipe or Recipe()).grade_workers
     return _command(
         "benchtop",
         [
@@ -217,10 +220,11 @@ def grade_command(plan: SizePlan) -> Command:
             "--policy",
             f"{POLICY}={plan.checkpoint}",
             "--suites",
-            "practice",
+            PRACTICE_SUITE,
             "--no-videos",
             "--out",
             plan.grade_dir,
+            *([] if workers is None else ["--workers", str(workers)]),
         ],
     )
 
@@ -534,7 +538,7 @@ def run_experiment(
             _ensure_checkpoint(project, plan, recipe, run_command, say)
             prediction, predicted_at = _prediction_now(project, plan, clock)
             say(f"Prediction read from reflections.md: {prediction} of {PRACTICE_EPISODES}.")
-        _run(grade_command(plan), project, run_command, say)
+        _run(grade_command(plan, recipe), project, run_command, say)
         if dry_run:
             continue
         try:
