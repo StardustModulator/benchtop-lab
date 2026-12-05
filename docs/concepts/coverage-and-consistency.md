@@ -32,8 +32,9 @@ evaluated there.
 column or cell holds improbably few for its share of the area (an exact binomial test), or when the objects
 never moved at all. P2 also grades the plain fraction of occupied cells.
 
-**Worked example.** Random starts over `pick_place`'s training region, measured in S38 and again in P2's
-lesson:
+**Worked example.** Random starts over `pick_place`'s training region, measured for the calibration record
+[`baselines/calibration/p2-dataset.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/calibration/p2-dataset.json)
+and again in P2's lesson:
 
 | Episodes | Cells with at least one cube start | Fraction |
 | ---: | ---: | ---: |
@@ -63,7 +64,7 @@ every other's, lining up paths that move at different speeds (*dynamic time warp
 that are much further from each other than episodes within a group are. It reports the groups, their typical
 episodes and the joint in which they differ most.
 
-Speed is not strategy: a person whose episodes last 6 to 10 seconds where an expert's all last 8.6 is
+Speed is not strategy: a person whose episodes last 6 to 10 seconds where an expert's all last about 8.7 is
 *variable* but can still be consistent, and D10 passes such a dataset.
 
 ## The trade-off

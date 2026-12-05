@@ -82,7 +82,7 @@ file-002.parquet  file-005.parquet  file-008.parquet
   across the whole dataset. Episode 1 starts at `index` 260 because episode 0 holds frames 0–259; the
   episode table says so directly (`dataset_from_index` 260, `dataset_to_index` 520, the end not
   included). `timestamp` is `frame_index / 30`: time since the episode began.
-- **Ten files, not one.** `benchtop demo` makes the dataset durable every 10 episodes (its
+- **Ten files, not one.** `benchtop demo` writes the dataset to disk every 10 episodes (its
   `--checkpoint-every`), and each checkpoint closes a file, so the frames sit in ten files of ten episodes.
   LeRobot would also start a new file when one grows past its size limit. Training reads them all the same
   way; the episode table's `data/file_index` says which file holds which episode.
@@ -94,8 +94,9 @@ file-002.parquet  file-005.parquet  file-008.parquet
 
 Training does not walk through episodes in order. It draws frames at random, and for each one it asks for
 some *future* frames too. **ACT** (Action Chunking with Transformers, the policy you meet in P3) predicts
-the next 30 actions at once, a **chunk**: one second at 30&nbsp;fps. LeRobot builds the chunk for you from
-`delta_timestamps`, a list of time offsets per feature.
+several actions at once, a **chunk**: 100 by default in LeRobot (3.3&nbsp;s at 30&nbsp;fps), fewer when you
+set its `chunk_size`. This chapter asks for chunks of 30 (one second) to keep the output short. LeRobot
+builds the chunk for you from `delta_timestamps`, a list of time offsets per feature.
 
 !!! question "Predict"
 
@@ -107,7 +108,7 @@ the next 30 actions at once, a **chunk**: one second at 30&nbsp;fps. LeRobot bui
 ```python
 from lerobot.datasets import LeRobotDataset
 
-chunk = [k / 30 for k in range(30)]  # the next 30 actions: one second at 30 fps, as ACT predicts
+chunk = [k / 30 for k in range(30)]  # this frame's action and the next 29: one second at 30 fps
 dataset = LeRobotDataset(
     "local/pick_place-demo", root="outputs/pick_place-expert", delta_timestamps={"action": chunk}
 )
@@ -132,15 +133,17 @@ frame 259 (episode 0, step 259): action chunk (30, 6), 29 padded
 
 **Explain.** A chunk never crosses into the next episode. Near the end, LeRobot fills the missing steps by
 repeating the episode's last action and marks them in `action_is_pad`, so the policy's loss can ignore
-them. Frame 245 has 14 real future actions and 15 padded ones; frame 259 has one real action, its own.
+them. Frame 245 has 15 real actions (its own and the 14 after it) and 15 padded ones; frame 259 has one
+real action, its own.
 
 Two lessons for the data you record follow from this:
 
 - **What happens near the end of an episode is learned from short chunks.** If an episode ends long after
   the task was done, its last second is the arm holding still, and the policy learns "hold still" from
   every frame there. Benchtop's recorders stop at the first successful step for that reason.
-- **The same holds at the start.** If the arm waits for two seconds before moving, sixty frames teach the
-  policy that, in this scene, the right action is to wait. That is the doctor's check D4, and chapter 5 is
-  about removing such frames.
+- **Every frame is a training example, the still ones included.** Sampling does not skip frames where
+  nothing happens. If the arm waits for two seconds before moving, sixty frames teach the policy that, in
+  this scene, the right action is to wait. That is the doctor's check D4, and chapter 5 is about removing
+  such frames.
 
 **You keep:** how a frame, an episode and a chunk relate. Next: [Demonstrations by hand](03-demonstrations-by-hand.md).

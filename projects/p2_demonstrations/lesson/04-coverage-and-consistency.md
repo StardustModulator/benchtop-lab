@@ -109,8 +109,9 @@ coverage: 9 of 9 cells = 1.00
 
 !!! tip "Your teleoperated dataset too"
 
-    Run the same script on the dataset from chapter 3. Ten episodes of the first fourteen seeds cover 6 of
-    the 9 cells (0.67): enough for its own grade, which does not include coverage, and a reminder that a
+    Run the same script on the dataset from chapter 3. In the reference run, ten episodes of the first
+    fourteen seeds cover 6 of the 9 cells (0.67); your numbers will differ with the seeds you kept. That is
+    enough for the teleoperated dataset's grade, which does not include coverage, and a reminder that a
     small hand-recorded dataset leaves gaps however carefully each episode is driven.
 
 ## Consistency: did the demonstrations agree?
@@ -193,9 +194,18 @@ average     [  0. -13. -29. -22.  -3.   0.   0.   0.   0.   0.   0.]
 **Explain.** Each group makes a wide swing, 58° to one side. The average swings only 29°, half as far, a path
 that none of the twenty demonstrations took. With ten episodes each way it would hardly swing at all and go
 straight through the middle: in a task with an obstacle in the middle, the one place the demonstrators
-went round. That is what "averaging contradictory demonstrations" means, and it is why a dataset should either show
-one way consistently or show several ways on purpose, with enough of each, for a policy that can represent
-several (P5 is about those).
+went round. That is what "averaging contradictory demonstrations" means, and it is why a dataset should
+either show one way consistently or show several ways on purpose, with enough of each, for a policy that
+can represent several (P5 is about those).
+
+**What about ACT?** The mean is what a squared-error loss learns, as P3's MLP does. ACT trains its actions
+with an *absolute* (L1) error instead, and the prediction closest on average in absolute error is the
+**median**, not the mean. Here, 15 against 5, the median follows the majority, so ACT would mostly swing
+the usual way and ignore the other five. With ten each way the median is any value between the two, and
+nothing pulls ACT towards either side. ACT's other tools do not rescue an even split: the latent variable
+that records which way a demonstration went in training is set to zero when LeRobot runs the policy, so
+ACT cannot pick a way by chance; its chunks only keep a choice once something has made it. The
+[primer](../../concepts/averaging-demonstrations.md) adds the median row to the table above.
 
 Your expert dataset passed D10: the expert has one way of doing `pick_place`. In chapter 3 you saw that a
 person's episodes differ more; whether they differ in *strategy* or only in *speed* is what D10 tells apart.

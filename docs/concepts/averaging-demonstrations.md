@@ -45,8 +45,14 @@ command to 11 points and averaging, as in P2's lesson:
 
 The mean swings 29°, half of either strategy: a path that no demonstration took, and in a task with an obstacle
 in the middle, the one path every demonstrator avoided. The median follows the majority here, because 15 to 5
-is a clear majority; with 10 and 10 it would have no preferred answer at all. (The averages are over whole
-episodes resampled in time, a simplification: what a policy averages is the action for each observation.)
+is a clear majority; with 10 and 10 it would have no preferred answer at all. The last columns are not a
+third strategy: after the swing, each episode settles on its own target, between −40° and +35° here. Those
+targets average about 0 in both groups, and their middle value is 7°. (The averages are over whole episodes
+resampled in time, a simplification: what a policy averages is the action for each observation.)
+
+Which row applies depends on the loss. An MLP trained with squared error, like P3's first policy, learns the
+mean. **ACT** trains its actions with an L1 loss, so it leans to the median: it follows a clear majority, and
+with an even split it has no reason to prefer either way or the middle.
 
 ## What to do about it
 
@@ -56,9 +62,10 @@ episodes resampled in time, a simplification: what a policy averages is the acti
    the easiest to learn from.
 3. **If both ways are wanted,** keep them, record enough of each, and use a policy that can represent more
    than one action per observation. *Diffusion Policy* (Chi et al., 2023) learns the whole distribution of
-   actions and samples one mode; *ACT* (Zhao et al., 2023) adds a latent variable that can carry which way
-   a demonstration went, and predicts chunks of actions so that a choice, once made, is kept for a second
-   of motion. P5, *When averaging fails*, measures how well each does.
+   actions and samples one mode at a time. *ACT* (Zhao et al., 2023) is only part of the way there: in
+   training, a latent variable carries which way each demonstration went, but at inference LeRobot sets it
+   to zero, so ACT cannot pick a way by sampling. What ACT does keep is a choice once made: it predicts a
+   chunk of actions at a time and plays it out. P5, *When averaging fails*, measures how well each does.
 
 ## Where it is used
 
