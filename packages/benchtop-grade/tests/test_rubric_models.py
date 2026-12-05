@@ -243,7 +243,7 @@ INVALID: list[tuple[str, Callable[[Doc], None], str]] = [
     ("blank_title", _set("title", "   "), "title: String should have at least 1 character"),
     ("bad_project", _set("project", "first_policy"), "project: String should match pattern"),
     ("unknown_task", _set("task", "pick_n_place"), "task: Input should be"),
-    ("no_suites", _set("suites", []), "suites: List should have at least 1 item"),
+    ("no_suites", _set("suites", []), "policy_inputs: must be empty: the rubric has no suites"),
     (
         "zero_episodes",
         _set("suites[0].episodes", 0),
@@ -255,7 +255,7 @@ INVALID: list[tuple[str, Callable[[Doc], None], str]] = [
     ("unknown_family", _set("suites[1].perturbation.family", "gravity"), "suites[1].perturbation.family"),
     ("severity_4", _set("suites[1].perturbation.severity", 4), "suites[1].perturbation.severity"),
     ("severity_0", _set("suites[1].perturbation.severity", 0), "suites[1].perturbation.severity"),
-    ("no_inputs", _set("policy_inputs", []), "policy_inputs: List should have at least 1 item"),
+    ("no_inputs", _set("policy_inputs", []), "policy_inputs: a rubric with suites needs at least one"),
     ("unknown_input", _set("policy_inputs", ["state", "pixels"]), "policy_inputs[1]: Input should be"),
     (
         "tiny_image",
@@ -501,3 +501,45 @@ def test_compare(observed: float, op: str, threshold: float, expected: bool) -> 
 def test_compare_refuses_unknown_operators() -> None:
     with pytest.raises(ValueError, match="unknown comparator '=='"):
         compare(1.0, "==", 1.0)
+
+
+def checks_only_rubric() -> Doc:
+    """A rubric that grades no policy: P0's shape (ADR-052)."""
+    return {
+        "schema_version": 1,
+        "project": "p0_setup",
+        "title": "Setup and tour",
+        "checks": [{"id": "quiz_score", "description": "Share of quiz answers that are right.", "unit": "%"}],
+        "reflections": [{"id": "tour", "prompt": "What surprised you?"}],
+        "grades": {
+            "pass": [{"check": "quiz_score", "op": ">=", "value": 80}],
+            "merit": [{"reflection": "tour", "min_words": 50}],
+        },
+    }
+
+
+def test_a_checks_only_rubric_grades_no_policy() -> None:
+    rubric = Rubric.model_validate(checks_only_rubric())
+    assert rubric.suites == []
+    assert rubric.policy_inputs == []
+    assert rubric.grades_policy is False
+    assert Rubric.model_validate(p3_rubric()).grades_policy is True
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "expected"),
+    [
+        ("policy_inputs", ["state"], "policy_inputs: must be empty: the rubric has no suites"),
+        ("policies", ["act"], "policies: must be empty: the rubric has no suites"),
+    ],
+)
+def test_a_checks_only_rubric_refuses_policy_fields(field: str, value: list[str], expected: str) -> None:
+    doc = checks_only_rubric()
+    doc[field] = value
+    assert expected in _problems(doc)
+
+
+def test_a_checks_only_rubric_cannot_name_a_suite_metric() -> None:
+    doc = checks_only_rubric()
+    doc["grades"]["pass"].append({"suite": "nominal", "metric": "success_lb95", "op": ">=", "value": 0.5})
+    assert "unknown suite `nominal` (known: none defined)" in _problems(doc)

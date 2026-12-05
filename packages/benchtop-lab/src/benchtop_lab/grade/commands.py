@@ -336,13 +336,19 @@ def _grade(
     from dataclasses import replace  # noqa: PLC0415
 
     from benchtop_grade.documents import load_rubric  # noqa: PLC0415
-    from benchtop_grade.grading import find_rubric, grade, select_suites  # noqa: PLC0415
+    from benchtop_grade.grading import (  # noqa: PLC0415
+        find_rubric,
+        grade,
+        require_policy_rubric,
+        select_suites,
+    )
     from benchtop_grade.policy_spec import assign_policies, parse_policy_spec  # noqa: PLC0415
     from benchtop_grade.submission import read_submission  # noqa: PLC0415
     from benchtop_lab.grade.present import print_plan, print_results  # noqa: PLC0415
 
     rubric_path = find_rubric(project)
     rubric = load_rubric(rubric_path)
+    require_policy_rubric(rubric, rubric_path)
     folder = submission or rubric_path.parent
     targets = assign_policies([parse_policy_spec(text) for text in policy or ()], rubric)
     _, official = select_suites(rubric, options.suites, options.episodes)
@@ -448,7 +454,7 @@ def _batch(
 ) -> None:
     from benchtop_grade.batch import SUMMARY_FILE, grade_batch  # noqa: PLC0415
     from benchtop_grade.documents import load_rubric  # noqa: PLC0415
-    from benchtop_grade.grading import find_rubric, select_suites  # noqa: PLC0415
+    from benchtop_grade.grading import find_rubric, require_policy_rubric, select_suites  # noqa: PLC0415
     from benchtop_lab.grade.present import print_batch  # noqa: PLC0415
 
     if policy:
@@ -460,6 +466,7 @@ def _batch(
         )
     rubric_path = find_rubric(project)
     rubric = load_rubric(rubric_path)
+    require_policy_rubric(rubric, rubric_path)
     _, official = select_suites(rubric, options.suites, options.episodes)
     run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch{'' if official else '-practice'}"
 

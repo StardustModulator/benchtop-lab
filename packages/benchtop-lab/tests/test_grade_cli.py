@@ -259,3 +259,27 @@ def test_verify_runs_code_named_in_results_only_when_asked(project: Path, tmp_pa
     )
     assert allowed.exit_code == 0, allowed.output
     assert "(sample seed 7)" in allowed.output
+
+
+CHECKS_ONLY = """\
+schema_version: 1
+project: p0_cli
+title: "Checks only"
+checks:
+  - {id: quiz_score, description: "Share of right answers.", unit: "%"}
+grades:
+  pass:
+    - {check: quiz_score, op: ">=", value: 80}
+"""
+
+
+@pytest.mark.parametrize(
+    "args", [("grade", "p0", "-p", "expert"), ("grade", "p0", "--batch", "subs")], ids=["one", "batch"]
+)
+def test_a_checks_only_rubric_is_refused_with_a_next_step(project: Path, args: tuple[str, ...]) -> None:
+    (project / "rubric.yaml").write_text(CHECKS_ONLY)
+    (project.parent.parent / "subs").mkdir()
+    result = _run(*args, "--no-videos")
+    assert result.exit_code == 1
+    assert "p0_cli grades no policy" in result.output
+    assert "Next:" in result.output

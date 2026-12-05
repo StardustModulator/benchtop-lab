@@ -91,7 +91,6 @@ class TestSchemaAgreesWithModels:
             (("grades", "pass", 0, "op"), "=>"),
             (("grades", "pass", 0, "value"), 60),
             (("artifacts", 0, "kind"), "picture"),
-            (("policy_inputs",), []),
         ],
     )
     def test_schema_rejects_what_the_model_rejects(self, path: tuple[str | int, ...], value: object) -> None:
