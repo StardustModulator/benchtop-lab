@@ -28,8 +28,8 @@ table under the arm:
 Units are **metres** in code and millimetres (mm) in most of the text, because the numbers that matter here
 are millimetres: the cube is 30&nbsp;mm wide and P1's forward kinematics must be right to within 1&nbsp;mm.
 
-Each rigid part of the arm carries its own frame, which moves with it. Saying "the elbow motor is 112.6&nbsp;mm
-from the shoulder" only means something once you say *in whose frame*. The
+Each rigid part of the arm carries its own frame, which moves with it. Saying "the elbow sits at
+(−112.6, −28.0, 0)&nbsp;mm" only means something once you say *in whose frame*: here, the upper arm's. The
 [Frames and transforms](../../concepts/frames-and-transforms.md) primer has the maths; this chapter needs
 only the idea.
 
@@ -69,14 +69,16 @@ uv run python lesson/code/read_chain.py
 **Explain.**
 
 - Five bodies, one per arm joint, each nested in the one above: base → shoulder → upper arm → lower arm →
-  wrist → gripper. The gripper's own jaw joint moves only the moving jaw, not the TCP, so forward
+  wrist → gripper. The `base` body sits at the world origin with no rotation, so the base frame and the
+  model's world frame are the same, and the chain starts at `shoulder`. The gripper's own jaw joint moves only the moving jaw, not the TCP, so forward
   kinematics needs the five arm joints only.
 - Every joint turns about the *z* axis **of its own body's frame**. The model makes them different in the
   world by rotating each body's frame (its `quat`) so that its *z* axis points the way the motor turns. Your
   code can therefore treat every joint the same way: a rotation about local *z*.
 - Every offset is non-zero in at least two directions. The arm is not a neat planar stick figure; that is
   why you read the offsets from the model instead of measuring them with a ruler.
-- The TCP is 98.1&nbsp;mm below the gripper body's origin, in that body's frame. Forget that offset and your
+- The TCP is 98.1&nbsp;mm along the gripper body's −*z* axis and 12.0&nbsp;mm along its *x* axis: 98.9&nbsp;mm from
+  the body's origin in all. Forget that offset and your
   forward kinematics is off by about 10&nbsp;cm: chapter&nbsp;2 measures it.
 - The ranges are the joint limits in degrees. Zero is the middle of each motor's range (LeRobot's
   "new calibration", [P0 chapter 2](../p0_setup/02-meet-the-so101.md)); `wrist_roll` is slightly off-centre.
