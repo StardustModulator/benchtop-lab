@@ -23,6 +23,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
+
 from benchtop_sim import BenchtopEnv
 from benchtop_sim.experts import make_expert
 from benchtop_sim.experts.obstacle import ObstaclePlaceExpert

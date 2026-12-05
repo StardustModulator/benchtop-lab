@@ -90,8 +90,8 @@ def coverage(policy: str, suite: str, episodes: Sequence[EpisodeRecord]) -> Mode
     """
     if not episodes:
         raise ValueError(f"{policy}/{suite} has no episodes.")
-    routes = {route: 0 for route in ROUTES}
-    failed = {route: 0 for route in (*ROUTES, "none")}
+    routes = dict.fromkeys(ROUTES, 0)
+    failed = dict.fromkeys((*ROUTES, "none"), 0)
     contact: list[int] = []
     for episode in episodes:
         route = episode.metrics.route
@@ -136,7 +136,9 @@ def from_results(results: Results, suite: str | None = None) -> list[ModeCoverag
     ]
     if not found:
         known = sorted({run.suite_id for record in results.policies for run in record.suites})
-        raise ValueError(f"No policy was graded on suite {wanted!r}. Suites in this file: {', '.join(known)}.")
+        raise ValueError(
+            f"No policy was graded on suite {wanted!r}. Suites in this file: {', '.join(known)}."
+        )
     return found
 
 

@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any, Final
 
 import numpy as np
+
 from benchtop_core.stats.intervals import wilson_interval
 from benchtop_grade.report.charts import Datum, Legend, interval_chart
 
@@ -97,6 +98,7 @@ def run_episode(env: Any, policy: Any, seed: int, *, track: bool = False) -> Epi
 def measure(seeds: tuple[int, ...] = SEEDS, weights: tuple[float, ...] = WEIGHTS) -> dict[str, Any]:
     """Run every blend weight on every seed, and the three tracked paths; return the record."""
     import mujoco
+
     from benchtop_sim import BenchtopEnv, EnvConfig, ObstaclePlaceTask
 
     blends = _blends_module()

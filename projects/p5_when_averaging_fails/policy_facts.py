@@ -21,7 +21,6 @@ source = inspect.getsource(ACT.forward)
 zero_latent = "torch.zeros([batch_size, self.config.latent_dim]" in source and "self.training" in source
 
 
-
 def row(name: str, value: object, meaning: str) -> None:
     """One aligned line: the setting, its value and what it means."""
     print(f"  {name:<20} {value!s:<8} {meaning}")
@@ -34,7 +33,9 @@ row("n_action_steps", act.n_action_steps, "actions executed before the next call
 row("use_vae", act.use_vae, "train with the variational (CVAE) encoder")
 row("latent_dim", act.latent_dim, "size of the latent z")
 row("kl_weight", act.kl_weight, "weight of the KL term in the loss")
-print(f"  latent at inference  {'zeros' if zero_latent else 'other'}    z when the policy acts (not training)")
+print(
+    f"  latent at inference  {'zeros' if zero_latent else 'other'}    z when the policy acts (not training)"
+)
 print("Diffusion Policy")
 row("n_obs_steps", diffusion.n_obs_steps, "observations the policy sees per call")
 row("horizon", diffusion.horizon, "actions denoised per call")
