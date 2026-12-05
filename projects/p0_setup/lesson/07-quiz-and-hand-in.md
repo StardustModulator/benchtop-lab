@@ -90,10 +90,10 @@ projects/p0_setup/
 | | Tour quiz | ≥ 80 % | `outputs/quiz.json` |
 | | The doctor report and the dataset are present | | `outputs/` |
 | Merit | Pass, plus LeRobot's replay log | present | `outputs/replay.log` |
-| | Reflection `replay` | ≥ 60 words | `reflections.md` |
+| | Reflection `replay` | ≥ 60&nbsp;words | `reflections.md` |
 | Distinction | Merit, plus the tour quiz | 100 % | `outputs/quiz.json` |
 | | `benchtop data check` score | ≥ 90 / 100 | `outputs/reach-teleop/` |
-| | Reflection `contract` | ≥ 150 words | `reflections.md` |
+| | Reflection `contract` | ≥ 150&nbsp;words | `reflections.md` |
 
 The rubric behind this table is
 [`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p0_setup/rubric.yaml).

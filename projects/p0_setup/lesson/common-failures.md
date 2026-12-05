@@ -83,8 +83,8 @@ again: five episodes take a few minutes.
 
 ## `lerobot-replay` prints a warning at every step
 
-*Seen while writing this lesson.* Ninety-one lines of `Control loop is running slower (3.8 Hz) than the
-target FPS (30 Hz)`.
+*Seen while writing this lesson.* Ninety-one lines of `Control loop is running slower (3.8&nbsp;Hz) than the
+target FPS (30&nbsp;Hz)`.
 
 **Cause.** Drawing two camera images per step without a GPU takes about a quarter of a second (chapter 6).
 

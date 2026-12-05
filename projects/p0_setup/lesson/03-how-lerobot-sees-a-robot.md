@@ -78,7 +78,7 @@ ls outputs/envhub/reach
 LICENSE  NOTICE  README.md  _vendor  benchtop_export.json  env.py  requirements.txt
 ```
 
-The folder is self-contained (about 20 MB, mostly the arm's 3D meshes in `_vendor/`): it carries its own copy
+The folder is self-contained (about 20&nbsp;MB, mostly the arm's 3D meshes in `_vendor/`): it carries its own copy
 of the simulator, so LeRobot can load it without Benchtop Lab installed. `README.md` is the task card;
 `benchtop_export.json` lists a checksum for every file.
 

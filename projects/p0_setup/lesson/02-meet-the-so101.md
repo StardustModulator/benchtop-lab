@@ -109,8 +109,8 @@ info:        {'is_success': False, 'stage': ''}
 - For `reach`, the seven environment-state numbers are the red target's position in metres (x forward,
   y left, z up from the arm's base) and its orientation as a four-number quaternion.
 - `info["is_success"]` is reported at every step. An episode ends on the **first** step where the task's
-  success condition holds; for `reach`, the gripper tip has stayed within 2 cm of the target's centre for
-  0.5 s.
+  success condition holds; for `reach`, the gripper tip has stayed within 2&nbsp;cm of the target's centre for
+  0.5&nbsp;s.
 
 **Answer now:** quiz questions 1–4 are about this chapter. Next:
 [How LeRobot sees a robot](03-how-lerobot-sees-a-robot.md).
