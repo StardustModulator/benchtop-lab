@@ -252,9 +252,11 @@ class Rubric(VersionedModel):
             `salt`. Changing it changes every exam seed, so earlier results no longer verify.
         policies: Names of the policies this project grades together (`--policy NAME=PATH`), primary first.
             Empty means one unnamed policy, called `policy`.
-        policy_inputs: What the graded policy may observe.
+        policy_inputs: What the graded policy may observe; at least one when there are suites, none
+            otherwise.
         image_size: Camera image size as `[height, width]` in pixels.
-        suites: The suites to run, at least one.
+        suites: The suites to run. Empty for a checks-only project such as P0, which grades no policy, only
+            its `checks`, artifacts and reflections (ADR-052).
         grades: Criteria for Pass, Merit and Distinction.
         artifacts: Files and comparisons the learner produces.
         reflections: Questions the learner answers in writing.
@@ -267,12 +269,12 @@ class Rubric(VersionedModel):
     task: TaskName | None = None
     exam_salt: Salt | None = None
     policies: list[PolicyName] = Field(default_factory=list)
-    policy_inputs: Annotated[list[PolicyInput], Field(min_length=1)]
+    policy_inputs: list[PolicyInput] = Field(default_factory=list)
     image_size: tuple[Annotated[int, Field(ge=16, le=1024)], Annotated[int, Field(ge=16, le=1024)]] = (
         128,
         128,
     )
-    suites: Annotated[list[Suite], Field(min_length=1)]
+    suites: list[Suite] = Field(default_factory=list)
     grades: GradeCriteria
     artifacts: list[ArtifactSpec] = Field(default_factory=list)
     reflections: list[Reflection] = Field(default_factory=list)
@@ -282,6 +284,11 @@ class Rubric(VersionedModel):
     def salt(self) -> str:
         """The exam salt suites are graded with: `exam_salt`, or the project id when it is not set."""
         return self.exam_salt if self.exam_salt is not None else self.project
+
+    @property
+    def grades_policy(self) -> bool:
+        """Whether grading runs a policy: `False` for a checks-only rubric, which has no suites."""
+        return bool(self.suites)
 
     @property
     def primary_policy(self) -> str:
@@ -308,7 +315,7 @@ class Rubric(VersionedModel):
 
     @model_validator(mode="after")
     def _check_references(self) -> Self:
-        problems = self._duplicate_problems()
+        problems = self._duplicate_problems() + self._policy_shape_problems()
         problems += [
             (
                 ("suites", i, "task"),
@@ -352,6 +359,18 @@ class Rubric(VersionedModel):
             ((name,), f"{name} lists {', '.join(dupes)} more than once")
             for name, ids in groups
             if (dupes := _duplicates(ids))
+        ]
+
+    def _policy_shape_problems(self) -> list[tuple[Location, str]]:
+        if self.suites:
+            if self.policy_inputs:
+                return []
+            return [(("policy_inputs",), "a rubric with suites needs at least one policy input")]
+        reason = "the rubric has no suites, so it grades no policy (a checks-only project)"
+        return [
+            ((name,), f"must be empty: {reason}")
+            for name, value in (("policy_inputs", self.policy_inputs), ("policies", self.policies))
+            if value
         ]
 
     def _criterion_problems(self, criterion: Criterion) -> list[tuple[Location, str]]:

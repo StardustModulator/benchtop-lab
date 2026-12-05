@@ -790,7 +790,7 @@
       "type": "array"
     },
     "policy_inputs": {
-      "description": "What the graded policy may observe.",
+      "description": "What the graded policy may observe; at least one when there are suites, none otherwise.",
       "items": {
         "enum": [
           "state",
@@ -801,7 +801,6 @@
         ],
         "type": "string"
       },
-      "minItems": 1,
       "title": "Policy Inputs",
       "type": "array"
     },
@@ -829,11 +828,10 @@
       "type": "array"
     },
     "suites": {
-      "description": "The suites to run, at least one.",
+      "description": "The suites to run. Empty for a checks-only project such as P0, which grades no policy, only its `checks`, artifacts and reflections (ADR-052).",
       "items": {
         "$ref": "#/$defs/Suite"
       },
-      "minItems": 1,
       "title": "Suites",
       "type": "array"
     },
@@ -886,8 +884,6 @@
     "schema_version",
     "project",
     "title",
-    "policy_inputs",
-    "suites",
     "grades"
   ],
   "title": "Rubric",

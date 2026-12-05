@@ -64,6 +64,7 @@ __all__ = [
     "env_config_for",
     "find_rubric",
     "grade",
+    "require_policy_rubric",
     "seed_list_sha256",
     "select_suites",
     "task_versions",
@@ -151,6 +152,23 @@ def find_rubric(project: str | Path, root: Path | None = None) -> Path:
         f"There is no project {text!r}: no {RUBRIC_FILE} at that path or under {projects}.",
         cause="The name is misspelled, or the command runs outside the Benchtop Lab folder.",
         fix="Pass the project folder that holds rubric.yaml: `benchtop grade projects/p3_first_policy`.",
+    )
+
+
+def require_policy_rubric(rubric: Rubric, rubric_path: Path) -> None:
+    """Refuse a checks-only rubric (no suites, ADR-052), which this grader cannot run yet.
+
+    Raises:
+        BenchtopError: If the rubric has no suites.
+    """
+    if rubric.grades_policy:
+        return
+    raise BenchtopError(
+        f"{rubric.project} grades no policy: {rubric_path} has no suites, only checks, artifacts "
+        "and reflections.",
+        cause="Checks-only projects such as P0 are graded from the files you hand in, not from a policy run, "
+        "and this version of `benchtop grade` cannot grade them yet.",
+        fix="Compare your hand-in with the rubric table on the project's hand-in page.",
     )
 
 
