@@ -50,7 +50,7 @@ Work in this folder. Your code goes in `starter/p1/`; runs go to `outputs/` and 
 | `starter/p1/kinematics.py` | `fk(q_deg)`, `jacobian(q_deg)` | Pass (`fk_max_error_mm` < 1; `jacobian()` is not checked on its own, your `ik()` uses it) |
 | `starter/p1/ik.py` | `ik(target_m, start_deg, rotation=None)` | Pass (`ik_median_error_mm` < 5, `ik_within_1cm` ≥ 0.95) |
 | `starter/p1/expert.py` | `PickLiftFSM` | Pass (`nominal`), Merit (`mass`, `friction`) |
-| `checks.json` | the project's checker, from your `fk()` and `ik()` | Pass |
+| `checks.json` | `uv run python tools/check_kinematics.py`: the project's checker, from your `fk()` and `ik()` | Pass |
 | `reflections.md` | section `failure_modes` | Distinction |
 
 The grade criteria are in [`rubric.yaml`](rubric.yaml); every threshold is calibrated against measured
@@ -66,5 +66,9 @@ references (ADR-047, `baselines/calibration/thresholds.json`).
 | `rubric.yaml` | What is graded and the thresholds |
 | `practice.yaml` | Your practice runs on validation seeds: nominal, action noise and latency (chapters 5 and 7) |
 | `evidence/` | The measured runs the lesson's numbers come from, and `noise-sweep.yaml`, which reproduces chapter&nbsp;7's recorded sweep |
-| `tools/` | `make_figures.py`, which redraws the figures; a test keeps them in step |
+| `starter/` | Your package `p1/` with numbered TODOs, its tests (`uv run pytest starter/tests -q`) and a README |
+| `solution/` | The reference hand-in, for instructors: a finished `p1/`, its `checks.json` and a failure analysis |
+| `reference/` | The reference hand-in's recorded checker output, practice run and Distinction grade (`results.json`) |
+| `tools/` | `check_kinematics.py`, the checker that writes `checks.json`; `make_figures.py`, which redraws the figures |
+| `conftest.py` | Keeps `starter/tests` out of the repository's own test run (they fail until you finish the TODOs) |
 | `tests/` | Checks that the rubric, lesson, programs and evidence stay consistent |

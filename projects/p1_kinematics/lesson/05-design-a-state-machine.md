@@ -251,7 +251,8 @@ calls:
 - `act(obs, info)` once per step: return the six joint targets, a NumPy array, in LeRobot units.
 
 Start with the five states and no retry. Get it to pick up the cube for one seed, then for ten in a row,
-before you add the retry and the timeouts.
+before you add the retry and the timeouts. `uv run pytest starter/tests/test_expert.py -q` checks the
+grader's contract (six finite targets, a `reset` that forgets) and plays three validation seeds.
 
 **Iterate on practice seeds, not on the exam.** `practice.yaml` in the project folder runs your expert on
 30 **validation** seeds per suite (the `val` split, kept for you to experiment with), nominal and under
