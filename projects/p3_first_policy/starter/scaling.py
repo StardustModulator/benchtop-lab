@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 from benchtop_core.errors import BenchtopError
-from benchtop_lab.scaling import BASELINE, DEFAULT_SIZES, PLOT, RECORD, run_experiment
+from benchtop_lab.scaling import BASELINE, DEFAULT_SIZES, PLOT, RECORD, Recipe, run_experiment
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -41,6 +41,13 @@ def _parser() -> argparse.ArgumentParser:
         "--no-baseline",
         action="store_true",
         help=f"do not grade chapter 2's policy ({BASELINE}) as the largest point",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        metavar="N",
+        help="worker processes for each practice grade (default: the grader's; try 2 if memory is short)",
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="check the predictions and print the plan; run nothing"
@@ -67,6 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         run_experiment(
             project,
             args.sizes,
+            recipe=Recipe(grade_workers=args.workers),
             baseline=None if args.no_baseline else BASELINE,
             dry_run=args.dry_run,
             say=lambda line: print(line, flush=True),
