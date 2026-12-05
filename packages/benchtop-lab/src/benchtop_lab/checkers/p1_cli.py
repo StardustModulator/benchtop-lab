@@ -112,7 +112,7 @@ def main(project: Path, argv: Sequence[str] | None = None, *, console: Console |
     )
     with out.status("Measuring\N{HORIZONTAL ELLIPSIS}") if out.is_terminal else nullcontext():
         measurement = measure(learner)
-    print_measurement(out, measurement, rubric)
+    print_measurement(out, measurement, rubric, heading="Measured from your code")
     print_criteria(out, check_criteria(rubric, measurement), heading="Pass bars for your kinematics")
     write_checks(measurement.values, checks_file)
     out.print()

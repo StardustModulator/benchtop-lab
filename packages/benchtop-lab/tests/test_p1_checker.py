@@ -143,8 +143,6 @@ def test_ik_that_stays_home_is_measured_not_trusted() -> None:
 
 def test_ik_errors_are_measured_with_mujoco_not_the_learners_fk() -> None:
     # An ik() that is right for a wrong fk() (here: one that forgot the tool offset) misses the real TCP.
-    data = mujoco.MjData(MODEL)
-
     def ik_for_the_wrist(target_m: FloatArray, start_deg: FloatArray) -> FloatArray:
         result = DampedLeastSquaresIK(CHAIN).solve(
             IKTarget(target_m + np.array([0.0, 0.0, 0.0989])), np.radians(start_deg)
@@ -156,7 +154,6 @@ def test_ik_errors_are_measured_with_mujoco_not_the_learners_fk() -> None:
     assert median.value > 10.0
     assert within.value is not None
     assert within.value < 1.0
-    del data
 
 
 def test_every_ik_answer_failing_gives_no_values() -> None:
@@ -307,6 +304,7 @@ def test_main_writes_checks_json_and_shows_the_bars(tmp_path: Path) -> None:
         "ik_within_1cm",
     }
     assert "Pass bars for your kinematics" in text
+    assert "Measured from your code" in text
     assert text.count("✓ met") == 3
     assert "\x1b[" not in text
     assert f"PYTHONPATH={folder} uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM" in text
