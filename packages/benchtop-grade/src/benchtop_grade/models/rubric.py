@@ -388,8 +388,15 @@ class Rubric(VersionedModel):
         return [] if ref in known else [((kind,), f"unknown {kind} `{ref}` (known: {_known(known)})")]
 
     def _metric_problems(self, criterion: MetricCriterion) -> list[tuple[Location, str]]:
-        named = [criterion.policy] if criterion.policy else []
-        problems: list[tuple[Location, str]] = [(("policy",), msg) for msg in self._policy_problems(named)]
+        if criterion.policies is not None:
+            problems: list[tuple[Location, str]] = [
+                (("policies", index), msg)
+                for index, name in enumerate(criterion.policies)
+                for msg in self._policy_problems([name])
+            ]
+        else:
+            named = [criterion.policy] if criterion.policy else []
+            problems = [(("policy",), msg) for msg in self._policy_problems(named)]
         suites = {suite.id: suite for suite in self.suites}
         for index, suite_id in enumerate(criterion.suite_ids):
             loc: Location = ("suite",) if criterion.suite is not None else ("suites", index)

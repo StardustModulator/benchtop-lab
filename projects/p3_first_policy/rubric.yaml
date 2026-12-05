@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P3 · Your first policy (PLAN §5.3 P3, ADR-048, ADR-055). Two CPU policies on pick_place from state plus
+# object poses: an MLP (`mlp`) and ACT (`act`). Grade both in one run:
+#   benchtop grade . --policy mlp=PATH --policy act=PATH
+# The Pass bar is calibrated (baselines/calibration/thresholds.json, `p3_first_policy.cpu_policy_nominal`):
+# the better of the two Wilson lower bounds on the 100 exam seeds must be at least 0.30 (39 successes).
+# The exam salt is the project id, the same seeds the bar was measured on. ACT-state's GPU bars (0.60 and
+# 0.80) are not graded here: they wait for a GPU recipe and stay provisional (ADR-051).
+#
+# The scaling checks are written to checks.json by the project's scaling script (S48) from
+# outputs/scaling.json: `scaling_sizes` counts the dataset sizes (25, 50 and 100 demonstrations at least)
+# that were trained and practice-graded, `scaling_predicted` those whose prediction was saved before their
+# grade ran.
+schema_version: 1
+project: p3_first_policy
+title: "Your first policy"
+task: pick_place
+policies: [mlp, act]
+policy_inputs: [state, environment_state]
+
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+  - {id: practice, split: val, episodes: 30}
+
+checks:
+  - id: scaling_sizes
+    description: "Dataset sizes of the scaling experiment (25, 50 and 100 demonstrations at least) that were trained and practice-graded."
+  - id: scaling_predicted
+    description: "Of those sizes, the ones whose predicted success was saved before their grade ran."
+
+artifacts:
+  - id: comparison
+    kind: comparison
+    policies: [mlp, act]
+    suites: [nominal]
+    description: "The MLP and ACT policies on the same 100 exam seeds, with the 95% interval of their difference."
+  - id: scaling_plot
+    kind: image
+    path: outputs/scaling.svg
+    description: "Practice success against the number of demonstrations, with 95% intervals and your predictions."
+  - id: scaling_results
+    kind: file
+    path: outputs/scaling.json
+    description: "The scaling experiment's runs: dataset size, prediction, successes and interval per size."
+
+reflections:
+  - id: exam_comparison
+    prompt: >-
+      Compare your two policies on the exam: their successes and 95% intervals, whether the interval of
+      their difference excludes zero, and where their stage funnels and failure categories differ. Name one
+      cause in the training setup (the data, the chunking or the input normalization) that could explain
+      the difference, and say how you would test it.
+  - id: scaling_prediction
+    prompt: >-
+      Before you train on 25, 50 and 100 demonstrations, predict the MLP's practice success (out of 30) at
+      each size and say why. Write this section first, and do not edit it after the runs: your report card
+      shows it next to what happened.
+  - id: scaling_explanation
+    prompt: >-
+      Explain your scaling result. Compare it with your prediction, say which differences between sizes the
+      95% intervals can and cannot support, and relate what you see to compounding error and covariate shift:
+      would more clean demonstrations, noise-injected demonstrations or a different policy help most, and
+      what experiment would show it?
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.30, policies: [mlp, act], aggregate: max}
+  merit:
+    - {artifact: comparison}
+    - {artifact: scaling_plot}
+    - {artifact: scaling_results}
+    - {check: scaling_sizes, op: ">=", value: 3}
+    - {check: scaling_predicted, op: ">=", value: 3}
+    - {reflection: scaling_prediction, min_words: 40}
+    - {reflection: exam_comparison, min_words: 80}
+  distinction:
+    - {reflection: scaling_explanation, min_words: 200}

@@ -28,7 +28,7 @@ import shlex
 import subprocess
 import sys
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
@@ -40,6 +40,9 @@ EPISODES: Final = 100
 """P3's largest dataset (its scaling experiment uses 25, 50 and 100 demonstrations)."""
 DATASET: Final = Path("outputs/benchtop/baselines/data/pick_place-state-100")
 REPO_ID: Final = "local/pick_place-state-100"
+P3_DATASET: Final = Path("projects/p3_first_policy/outputs/demos-noise")
+"""P3's 400 noise-injected demonstrations (ADR-048), recorded as its lesson's chapter 1 does."""
+P3_REPO_ID: Final = "local/pick_place-noise-400"
 CHECKPOINTS: Final = Path("outputs/benchtop/baselines")
 RECORDS: Final = Path("baselines/training")
 BUDGET_MINUTES: Final = 45.0
@@ -69,6 +72,9 @@ class Recipe:
             machine's cores on purpose: with every core in use, any other busy process stalls each step at
             torch's thread barrier (S37: ACT 3.2× slower with 8 threads than with 4 at load average ~5).
         rationale: Why these numbers, in one or two sentences.
+        dataset: The dataset it trains on by default, relative to the repository.
+        repo_id: That dataset's repo id.
+        episodes: Episodes in that dataset (its timing record must have this many).
     """
 
     name: str
@@ -81,6 +87,9 @@ class Recipe:
     num_workers: int = 2
     threads: int = 4
     rationale: str = ""
+    dataset: Path = DATASET
+    repo_id: str = REPO_ID
+    episodes: int = EPISODES
 
     @property
     def samples(self) -> int:
@@ -130,6 +139,57 @@ RECIPES: Final[dict[str, Recipe]] = {
             "Spike B's act_tiny (ADR-022): 4.3M parameters, chunks of 50; 20k steps × batch 8 = 160k "
             "samples, about six passes over 100 demonstrations. Object poses are normalised like the state."
         ),
+    ),
+    "mlp_p3": Recipe(
+        name="mlp_p3",
+        title="P3's MLP: 30-step chunks on noise-injected demonstrations",
+        policy=(
+            "--policy.type=benchtop_mlp",
+            PLUGIN_FLAG,
+            "--policy.hidden_dims=[256,256,256]",
+            "--policy.chunk_size=30",
+            "--policy.n_action_steps=30",
+            "--policy.loss=mse",
+            "--policy.optimizer_lr=0.001",
+        ),
+        steps=20_000,
+        batch_size=256,
+        threads=2,
+        rationale=(
+            "P3's CPU reference (ADR-048): `mlp_bc` predicting 30-step chunks, trained on 400 demonstrations "
+            "recorded with `benchtop demo --noise 1.0`; 5.1M samples, about 49 passes over ~105k frames."
+        ),
+        dataset=P3_DATASET,
+        repo_id=P3_REPO_ID,
+        episodes=400,
+    ),
+    "act_p3": Recipe(
+        name="act_p3",
+        title="P3's ACT-state: 30-step chunks on noise-injected demonstrations",
+        policy=(
+            "--policy.type=act",
+            "--policy.dim_model=256",
+            "--policy.dim_feedforward=1024",
+            "--policy.n_encoder_layers=2",
+            "--policy.n_vae_encoder_layers=2",
+            "--policy.chunk_size=30",
+            "--policy.n_action_steps=30",
+            "--policy.optimizer_lr=0.0001",
+            '--policy.normalization_mapping={"VISUAL": "MEAN_STD", "STATE": "MEAN_STD", "ENV": "MEAN_STD", '
+            '"ACTION": "MEAN_STD"}',
+        ),
+        steps=8_000,
+        batch_size=32,
+        threads=1,
+        rationale=(
+            "`act_state`'s architecture with S38's tuned loop (ADR-048): lr 1e-4, 8k steps × batch 32 = "
+            "256k samples, chunks of 30 played in full, on the same 400 noise-injected demonstrations as "
+            "`mlp_p3`. One thread: on a busy machine more threads stalled each step (S47: 1.3-1.6 s/step "
+            "with 4, 0.2-0.35 with 1)."
+        ),
+        dataset=P3_DATASET,
+        repo_id=P3_REPO_ID,
+        episodes=400,
     ),
 }
 
@@ -359,18 +419,41 @@ def replace_table(page: str, table: str, markers: tuple[str, str] = (TABLE_START
 # --- side effects below ---------------------------------------------------------------------------------
 
 
-def dataset_facts(root: Path, repo_id: str) -> dict[str, Any]:
+def record_hint(recipe: Recipe, root: Path) -> str:
+    """The command that records `recipe`'s default dataset: P3's lesson command or this tool's `data`."""
+    if recipe.dataset == P3_DATASET:
+        return (
+            "cd projects/p3_first_policy && uv run benchtop demo pick_place --cameras none "
+            f"--episodes {recipe.episodes} --noise 1.0 --max-attempts 1000 --out outputs/demos-noise "
+            f"--repo-id {recipe.repo_id}   (P3 chapter 1)"
+        )
+    return f"uv run python tools/train_baselines.py data --out {root}"
+
+
+def run_name(recipe: Recipe, default_seed: int) -> str:
+    """The recipe's name, plus `-s<seed>` when it trains with another seed than its own.
+
+    A rerun with another seed then gets its own checkpoint folder and timing record instead of
+    overwriting the committed reference record.
+    """
+    return recipe.name if recipe.seed == default_seed else f"{recipe.name}-s{recipe.seed}"
+
+
+def dataset_facts(root: Path, repo_id: str, hint: str | None = None) -> dict[str, Any]:
     """Repo id, episodes and frames from the dataset's `meta/info.json`.
+
+    Args:
+        root: The dataset folder.
+        repo_id: Its repo id.
+        hint: The command that records it, for the error message (default: this tool's `data`).
 
     Raises:
         SystemExit: If the folder is not a LeRobotDataset.
     """
     info_path = root / "meta" / "info.json"
     if not info_path.is_file():
-        raise SystemExit(
-            f"No dataset at {root} (missing meta/info.json). Record it first: "
-            f"uv run python tools/train_baselines.py data --out {root}"
-        )
+        command = hint or f"uv run python tools/train_baselines.py data --out {root}"
+        raise SystemExit(f"No dataset at {root} (missing meta/info.json). Record it first: {command}")
     info = json.loads(info_path.read_text())
     return {"repo_id": repo_id, "episodes": int(info["total_episodes"]), "frames": int(info["total_frames"])}
 
@@ -407,7 +490,14 @@ def run_training(
             f"{run_dir} already exists (LeRobot will not resume into it). Delete it or pass --out."
         )
     out.mkdir(parents=True, exist_ok=True)
-    facts = dataset_facts(dataset, repo_id)
+    facts = dataset_facts(dataset, repo_id, record_hint(recipe, dataset))
+    default = dataset.resolve() == (REPO / recipe.dataset).resolve()
+    if default and facts["episodes"] != recipe.episodes:
+        raise SystemExit(
+            f"{dataset} has {facts['episodes']} episodes but `{recipe.name}` trains on {recipe.episodes}, "
+            f"so its timing record would not be comparable. Record the right dataset: "
+            f"{record_hint(recipe, dataset)}"
+        )
     argv = train_argv(recipe, dataset, run_dir, repo_id=repo_id, steps=steps)
     env = {
         **os.environ,
@@ -488,12 +578,13 @@ def main(argv: list[str] | None = None) -> int:
     train = sub.add_parser("train", help="train a recipe and write its timing record")
     for p in (show, train):
         p.add_argument("recipe", choices=sorted(RECIPES))
-        p.add_argument("--dataset", type=Path, default=None, help=f"default: {DATASET}")
-        p.add_argument("--repo-id", default=REPO_ID)
+        p.add_argument("--dataset", type=Path, default=None, help="default: the recipe's dataset")
+        p.add_argument("--repo-id", default=None, help="default: the recipe's dataset's repo id")
         p.add_argument(
             "--steps", type=positive, default=None, help="override the recipe's steps (smoke runs)"
         )
         p.add_argument("--threads", type=positive, default=None, help="override the recipe's CPU threads")
+        p.add_argument("--seed", type=int, default=None, help="override the recipe's training seed")
     train.add_argument("--out", type=Path, default=None, help="default: outputs/benchtop/baselines/<recipe>")
     train.add_argument("--record", type=Path, default=None, help="default: baselines/training/<recipe>.json")
     args = parser.parse_args(argv)
@@ -513,16 +604,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Wrote {len(records)} runs into {page_path}")
         return 0
     recipe = RECIPES[args.recipe]
-    dataset = (args.dataset or REPO / DATASET).resolve()
+    if args.seed is not None:
+        recipe = replace(recipe, seed=args.seed)
+    dataset = (args.dataset or REPO / recipe.dataset).resolve()
+    repo_id = args.repo_id or recipe.repo_id
     if args.command == "command":
         out = REPO / CHECKPOINTS / recipe.name / "run"
-        argv = _relative(train_argv(recipe, dataset, out, repo_id=args.repo_id, steps=args.steps))
+        argv = _relative(train_argv(recipe, dataset, out, repo_id=repo_id, steps=args.steps))
         print(shell_command(argv, args.threads or recipe.threads))
         return 0
-    out = (args.out or REPO / CHECKPOINTS / recipe.name).resolve()
-    record_path = (args.record or records_dir / f"{recipe.name}.json").resolve()
+    name = run_name(recipe, RECIPES[args.recipe].seed)
+    out = (args.out or REPO / CHECKPOINTS / name).resolve()
+    record_path = (args.record or records_dir / f"{name}.json").resolve()
     threads = args.threads or recipe.threads
-    record = run_training(recipe, dataset, args.repo_id, out, steps=args.steps, threads=threads)
+    record = run_training(recipe, dataset, repo_id, out, steps=args.steps, threads=threads)
     record_path.parent.mkdir(parents=True, exist_ok=True)
     record_path.write_text(json.dumps(asdict(record), indent=2) + "\n")
     verdict = "within" if record.within_budget else "OVER"

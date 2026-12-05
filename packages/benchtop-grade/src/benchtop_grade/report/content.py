@@ -187,8 +187,9 @@ class CriterionRow:
     """One rubric criterion: its level, a description, whether it was met and the grader's sentence.
 
     Attributes:
-        threshold: `(suite, value, policy)` for a lower-bound threshold on one suite and the policy it
-            measures, which the success chart draws on that policy's row.
+        thresholds: `(suite, value, policy)` for a lower-bound threshold on one suite, once per policy it
+            measures, which the success chart draws on that policy's row. Empty for any other criterion,
+            and for the mean over several policies (no single row has to clear it).
     """
 
     level: str
@@ -196,7 +197,7 @@ class CriterionRow:
     met: bool
     text: str
     detail: str
-    threshold: tuple[str, float, str] | None = None
+    thresholds: tuple[tuple[str, float, str], ...] = ()
 
 
 @dataclass(frozen=True)
