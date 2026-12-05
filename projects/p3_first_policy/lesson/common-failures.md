@@ -97,13 +97,35 @@ which Pass is measured on, did not run. That is the point of practice runs.
 **Fix.** Nothing to fix while you iterate: read the success count and interval of `practice`. Grade the
 exam once, with both policies, when you are done.
 
-### `no value for scaling_sizes in checks.json`
+### `not measured: outputs/scaling.json does not exist`
 
-**Cause.** The two Merit checks of the scaling experiment come from `checks.json`, which the scaling script
-writes from your grades (chapter 7). It does not exist until the experiment has run.
+**Cause.** The grader measures the two Merit checks of the scaling experiment, `scaling_sizes` and
+`scaling_predicted`, from `outputs/scaling.json`, which the scaling script writes (chapter 7). It does not
+exist until the script has run.
 
-**Fix.** Run the scaling experiment, or, until the script is in your copy, see the note in
-[chapter 7](07-scaling-experiment.md#run-it).
+**Fix.** Run `uv run python starter/scaling.py` in the project folder
+([chapter 7](07-scaling-experiment.md#run-it)), then grade again.
+
+### `scaling_sizes` or `scaling_predicted` counts fewer sizes than you ran
+
+**Cause.** The grader counts a size only when the files bear it out: its practice grade in `outputs/scaling/`
+graded that size's checkpoint with all 30 practice seeds, and the checkpoint was trained on a dataset with
+that many demonstrations. A prediction counts only when it was in `reflections.md` before the grade ran and
+still says the same number. The table under *Measured from your hand-in* names the sizes that counted; the
+usual causes are a deleted `outputs/scaling/` folder, a size re-graded with `--episodes`, or a prediction
+edited after the run.
+
+**Fix.** Keep `outputs/scaling/` until you have graded, and leave `scaling_prediction` as it was. To redo a
+size, delete its `demos-N`, `mlp-N` and `grade-N` folders and run the script again; it asks for nothing
+else.
+
+### The scaling script stops with `exists but holds no finished checkpoint`
+
+**Cause.** A training run was interrupted, and `lerobot-train` will not write into a folder that already
+exists. The same happens to a recording: `exists but is not a dataset of N demonstrations`.
+
+**Fix.** Delete the folder the message names (it says how) and run the script again: finished sizes are
+kept.
 
 ## Policy failures in the report
 

@@ -19,7 +19,7 @@ training loss can still fail half the time.
 <dt>Time</dt><dd>6–9&nbsp;hours, of which about 3½&nbsp;hours is computing you can leave running, plus about 2¼&nbsp;hours if the hand-in grade films failures (measured on a shared 8-core machine; a 4-core laptop may need longer)</dd>
 <dt>Compute</dt><dd>A CPU with 4 or more cores and 8&nbsp;GB of memory; no GPU</dd>
 <dt>Prerequisites</dt><dd><a href="../p0_setup/">P0</a> (install, datasets); Python; the idea of a loss function</dd>
-<dt>You hand in</dt><dd>two checkpoints (graded by <code>benchtop grade</code>) · outputs/scaling.svg · outputs/scaling.json · checks.json · reflections.md</dd>
+<dt>You hand in</dt><dd>two checkpoints (graded by <code>benchtop grade</code>) · outputs/scaling.svg · outputs/scaling.json · reflections.md</dd>
 <dt>Graded on</dt><dd>The better policy's success lower bound ≥ 0.30 on 100 exam seeds of <code>pick_place</code></dd>
 </dl>
 
@@ -81,7 +81,7 @@ Pass, Distinction needs Merit.
 | Pass | The better of your two policies reaches a Wilson 95% lower bound ≥ 0.30 on the 100 exam seeds of `pick_place` (39 or more successes) | `benchtop grade` |
 | Merit | Pass, plus both policies compared on the same exam seeds, with the interval of their difference | `benchtop grade`, both policies in one run |
 | | Your reading of that comparison: intervals, funnels, failure categories, a likely cause (≥ 80&nbsp;words) | `reflections.md`, section `exam_comparison` |
-| | The scaling experiment: at least 3 dataset sizes (25, 50 and 100 demonstrations) trained and practice-graded, each prediction saved before its run | `outputs/scaling.json` and `checks.json` |
+| | The scaling experiment: at least 3 dataset sizes (25, 50 and 100 demonstrations) trained and practice-graded, each prediction saved before its run | `outputs/scaling.json` and the runs it names in `outputs/scaling/` |
 | | The scaling plot | `outputs/scaling.svg` |
 | | Your predictions, written before the runs (≥ 40&nbsp;words) | `reflections.md`, section `scaling_prediction` |
 | Distinction | Merit, plus a written explanation of the scaling result (≥ 200&nbsp;words) | `reflections.md`, section `scaling_explanation` |
@@ -93,11 +93,12 @@ training runs of the same recipe with other seeds are in
 [`baselines/calibration/p3-seeds.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/calibration/p3-seeds.json).
 There is no success bar beyond Pass on a CPU: Merit and Distinction reward the experiment and the reasoning.
 
-!!! note "Starter code comes with the project's second part"
+!!! note "Starter code"
 
-    This lesson, the rubric and the reference evidence are complete. The starter code, the reference solution
-    and the scaling script that writes Merit's `outputs/scaling.json`, `outputs/scaling.svg` and
-    `checks.json` arrive next; until then chapter 7 shows the experiment's commands by hand.
+    The project folder's `starter/` holds a `reflections.md` template with the three headings the grader
+    looks for, and `scaling.py`, the script that runs chapter 7's experiment and writes Merit's
+    `outputs/scaling.json` and `outputs/scaling.svg`. The grader measures the two scaling checks from those
+    files and the runs they name. Everything else you do with the commands the chapters show.
 
 !!! info "ACT from state on a GPU (optional, provisional)"
 
