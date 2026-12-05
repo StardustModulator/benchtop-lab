@@ -305,7 +305,7 @@ Template for each entry (newest first):
 
 ### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,
-  544dc66 with hooks skipped), resumed 12:06–
+  544dc66 with hooks skipped), resumed 12:06–15:55, then landing
 - Branch / PR: `session/S45-p2-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-053 (next free).
 - Done:
   - **Lesson** `projects/p2_demonstrations/lesson/`: index (spec rows, objectives mapped to criteria, grade
@@ -347,7 +347,9 @@ Template for each entry (newest first):
   (tables scroll in their wrapper, code blocks scroll, status glyphs kept); both figures checked light and
   dark (self-contained SVG, `prefers-color-scheme`, title and description, Okabe–Ito series with line style
   as a second cue). No axe/pa11y in the dev group, so no automated a11y run (as in S41).
-- Tests: (gate pending)
+- Tests: full gate green at 6951ac9: 5948 passed, coverage 96.28%, ruff/mypy (520 files)/import-linter
+  clean, mkdocs strict and `tools/check_site.py` clean (78 pages); slow: the P2 reference re-recording 1/1
+  (46 s); the earlier head 2568719 was also green (5935 passed).
 - Dependencies: none added.
 - Next: S46 · P2 (b): starter (trim function), checker, exam dataset, e2e.
 - Notes for next session: S46 follows ADR-053's Consequences list. Chapter 4 says the checker will
