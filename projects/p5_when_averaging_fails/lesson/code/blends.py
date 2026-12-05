@@ -1,32 +1,39 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Three scripted stand-ins for a trained policy on `obstacle_place`, for P5's chapters 2 and 3.
+r"""Three scripted stand-ins for a trained policy on `obstacle_place`, for P5's chapters 2 and 3.
 
 Each runs Benchtop Lab's scripted expert twice, once committed to the left end of the wall and once to the
 right, on the same observation, and mixes their two commands:
 
-- `AverageOfTwo`: the plain average, step by step. With demonstrations that go each way half the time, this is
-  the action a policy trained with a squared-error loss is pushed towards wherever the two routes disagree.
+- `AverageOfTwo`: the plain average, step by step. With demonstrations that go each way half the time,
+  this is the action a policy trained with a squared-error loss is pushed towards wherever the two routes
+  disagree.
 - `LeftOnly`: always the left route. A policy that has collapsed onto one of the two modes.
 - `Blend(weight)`: `weight` times the left command plus `1 - weight` times the right one.
 
 Grade them with the practice rubric, from the project folder:
 
-    PYTHONPATH=lesson/code uv run benchtop grade practice.yaml -p diffusion=blends:LeftOnly -p act=blends:AverageOfTwo
+    PYTHONPATH=lesson/code uv run benchtop grade practice.yaml \
+        -p diffusion=blends:LeftOnly -p act=blends:AverageOfTwo
 
-They read the object and wall poses (`environment_state`), like the expert; a trained policy reads the cameras.
+They read the object and wall poses (`environment_state`), like the expert; a trained policy reads the
+cameras.
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
+import numpy.typing as npt
 
-from benchtop_sim import BenchtopEnv
 from benchtop_sim.experts import make_expert
 from benchtop_sim.experts.obstacle import ObstaclePlaceExpert
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from benchtop_sim import BenchtopEnv
 
 
 class Blend:
@@ -60,7 +67,7 @@ class Blend:
         for expert in self._bound():
             expert.reset(obs, info)
 
-    def act(self, obs: Mapping[str, Any], info: Mapping[str, Any]) -> np.ndarray:
+    def act(self, obs: Mapping[str, Any], info: Mapping[str, Any]) -> npt.NDArray[np.float32]:
         """The weighted mix of the two experts' joint targets for this step."""
         left, right = (np.asarray(expert.act(obs, info), dtype=np.float64) for expert in self._bound())
         return (self.weight * left + (1.0 - self.weight) * right).astype(np.float32)
