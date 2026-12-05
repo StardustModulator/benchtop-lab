@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P6 grades one fine-tuned SmolVLA on `sort` (PLAN §5.3 P6): it sees the two cameras, the joint state and
+# the instruction, never the object poses. `nominal` words every episode with the training templates;
+# `held_out` replays the same exam scenes, naming the same cubes, with paraphrases the policy never saw.
+# The Pass and Merit bars are the S40 measurement rubric's (baselines/calibration/rubrics/p6-exam100.yaml,
+# thresholds smolvla_nominal, instruction_success_min and wrong_object_rate). All three are PROVISIONAL
+# until a reference run on a T4 is adopted (ADR-051, decision D2); tests/test_p6_rubric.py keeps the files
+# in step. "Every instruction" means every cube named, however it was worded: group_by named_object.
+schema_version: 1
+project: p6_language_in_the_loop
+title: "Language in the loop"
+task: sort
+policies: [smolvla]
+policy_inputs: [state, front, wrist, language]
+image_size: [128, 128]
+
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+  - {id: held_out, split: exam, episodes: 100, instructions: held_out}
+
+reflections:
+  - id: predictions
+    prompt: >-
+      Before you grade, write down your predictions as numbers: the policy's success on each of the four
+      colours with the training wordings, its wrong-object rate, which colour (if any) it will confuse with
+      which, and how much success it will lose on the held-out paraphrases. Then, after grading, read the
+      confusion matrix on your report card and say which predictions held and which did not.
+  - id: paraphrases
+    prompt: >-
+      Analyse the held-out suite. Compare the nominal and held_out confusion matrices cell by cell, give
+      both success rates with their intervals and say whether the drop is real or could be noise. Pick
+      at least three failed held-out episodes from the report card, quote their instructions, and say what
+      the policy did instead (which cube, or nothing). Then explain, from how SmolVLA turns the words into
+      tokens and how little wording variety the demonstrations had, why the paraphrases cost what they did,
+      and propose one change to the data or the fine-tuning that you expect would shrink the gap.
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.5, policy: smolvla}
+  merit:
+    - suite: nominal
+      metric: success_rate
+      op: ">="
+      value: 0.4
+      aggregate: min
+      group_by: named_object
+      policy: smolvla
+    - {suite: nominal, metric: wrong_object_rate, op: "<=", value: 0.1, policy: smolvla}
+    - {reflection: predictions, min_words: 80}
+  distinction:
+    - {reflection: paraphrases, min_words: 250}
