@@ -54,6 +54,7 @@ class WorkerSpec:
     stages: tuple[str, ...]
     suite_id: str = ""
     videos: VideoPlan | None = None
+    instructions: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,7 +92,7 @@ def _worker_init(spec: WorkerSpec) -> None:
     """Build this process's environment and bind the policy. Close the environment if binding fails."""
     if _SLOT.state is not None:
         _worker_close()
-    env = build_env(spec.task, spec.config, spec.perturbation)
+    env = build_env(spec.task, spec.config, spec.perturbation, instructions=spec.instructions)
     try:
         spec.adapter.bind(env)
     except BaseException:

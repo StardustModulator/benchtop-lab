@@ -18,6 +18,7 @@ from benchtop_core.schema import Location, StrictModel, VersionedModel, raise_pr
 from benchtop_grade.models._common import (
     DEFAULT_POLICY,
     Identifier,
+    InstructionSet,
     PerturbationSpec,
     PolicyName,
     ProjectId,
@@ -72,6 +73,9 @@ class Suite(StrictModel):
         episodes: Number of episodes (default 100 for CPU projects; PLAN §7.2, provisional).
         perturbation: Perturbation applied to every episode, if any.
         region: Workspace region the objects are placed in.
+        instructions: `sort` only: word every episode with the `train` templates or the `held_out`
+            paraphrases (P6 Distinction). `None` uses the task's default, the training templates. The scenes
+            and the named cubes do not depend on it, so two suites on the same seeds differ only in wording.
     """
 
     id: Identifier
@@ -80,6 +84,7 @@ class Suite(StrictModel):
     episodes: Annotated[int, Field(ge=1, le=10_000)] = 100
     perturbation: PerturbationSpec | None = None
     region: Region = "in_distribution"
+    instructions: InstructionSet | None = None
 
 
 class _Artifact(StrictModel):
@@ -328,6 +333,15 @@ class Rubric(VersionedModel):
             suite.task or self.task for suite in self.suites
         }:
             problems.append((("policy_inputs",), "`language` is only given to policies on the `sort` task"))
+        problems += [
+            (
+                ("suites", i, "instructions"),
+                f"suite `{suite.id}` sets `instructions`, which only the `sort` task has, "
+                f"not `{suite.task or self.task}`",
+            )
+            for i, suite in enumerate(self.suites)
+            if suite.instructions is not None and (suite.task or self.task) != "sort"
+        ]
         levels = (
             ("pass", self.grades.pass_),
             ("merit", self.grades.merit),

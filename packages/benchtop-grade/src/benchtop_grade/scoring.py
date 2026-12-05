@@ -155,7 +155,13 @@ def route_shares(episodes: Sequence[EpisodeRecord]) -> dict[str, float] | None:
 def _groups(episodes: Sequence[EpisodeRecord], group_by: str) -> dict[str, list[EpisodeRecord]]:
     groups: dict[str, list[EpisodeRecord]] = {}
     for episode in episodes:
-        key = episode.instruction if group_by == "instruction" else episode.metrics.route
+        match group_by:
+            case "instruction":
+                key = episode.instruction
+            case "named_object":
+                key = episode.named_object
+            case _:
+                key = episode.metrics.route
         groups.setdefault(key or "none", []).append(episode)
     return dict(sorted(groups.items()))
 

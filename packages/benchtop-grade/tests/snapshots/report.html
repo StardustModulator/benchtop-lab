@@ -392,6 +392,9 @@ tbody th { font-weight: 500; }
 td.n, th.n { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
 .ci { color: var(--color-text-muted); }
 .level-tag { font-family: var(--font-mono); font-size: var(--fs-micro); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--grade-color); font-weight: 500; white-space: nowrap; }
+table.confusion caption { caption-side: top; text-align: left; padding: var(--space-2) var(--space-3); font-size: var(--fs-micro); color: var(--color-text-muted); }
+table.confusion td.hit { font-weight: 600; background: color-mix(in srgb, var(--color-success) var(--tint), var(--color-surface-raised)); }
+table.confusion td.miss { background: color-mix(in srgb, var(--color-danger) var(--tint), var(--color-surface-raised)); }
 .status { white-space: nowrap; font-weight: 500; }
 .status.met { color: var(--color-success); }
 .status.unmet { color: var(--color-danger); }
