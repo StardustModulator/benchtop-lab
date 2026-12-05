@@ -69,6 +69,7 @@ _FALLBACKS: Final = "\n".join(
 )
 """Metric-matched local fallbacks (as in docs/assets/stylesheets/fonts.css), so text does not jump."""
 _SPAN: Final = re.compile(r"`([^`]+)`")
+_LIST_ITEM: Final = re.compile(r"(?:[-*+]|\d+[.)])\s")
 _LEVEL_MARK: Final = {"pass": "P", "merit": "M", "distinction": "D"}
 _SECTIONS: Final = (
     ("criteria", "Grade and criteria"),
@@ -301,7 +302,19 @@ def _charts(view: ReportView) -> dict[str, object]:
 
 
 def _paragraphs(text: str) -> list[str]:
-    return [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    """Split Markdown prose into paragraphs, reflowing soft line breaks as Markdown does.
+
+    A single newline inside a paragraph is a space (the learner's editor wrapped the line), except before a
+    list item, which keeps its own line.
+    """
+    paragraphs = []
+    for part in re.split(r"\n\s*\n", text):
+        lines = [line.strip() for line in part.strip().splitlines() if line.strip()]
+        if lines:
+            paragraphs.append(
+                lines[0] + "".join(("\n" if _LIST_ITEM.match(line) else " ") + line for line in lines[1:])
+            )
+    return paragraphs
 
 
 def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: int = POSTER_BUDGET) -> str:

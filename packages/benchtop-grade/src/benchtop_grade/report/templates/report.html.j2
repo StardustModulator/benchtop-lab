@@ -267,7 +267,7 @@
   <p class="eyebrow" id="reflection-{{ r.id }}">{{ r.id }}{% if r.answer %} · {{ r.words }} words{% endif %}</p>
   {%- if r.prompt %}<p class="prompt">{{ r.prompt }}</p>{% endif %}
   {%- if r.answer %}
-  <blockquote>{% for paragraph in paragraphs(r.answer) %}<p>{{ paragraph }}</p>{% endfor %}</blockquote>
+  <blockquote>{% for paragraph in paragraphs(r.answer) %}<p>{{ paragraph | spans }}</p>{% endfor %}</blockquote>
   {%- elif not v.reflections_note %}
   <p class="muted">Not answered in reflections.md.</p>
   {%- endif %}
