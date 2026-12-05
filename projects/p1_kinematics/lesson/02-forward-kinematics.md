@@ -83,7 +83,11 @@ Open `starter/p1/kinematics.py` and complete `fk(q_deg)`:
   function that computes frames for you. Matrix helpers such as `mju_quat2Mat` are fine.
 
 Extend `first_link.py`'s loop to all five bodies, then apply the TCP site's offset. Convert the degrees to
-radians once, at the top.
+radians once, at the top. The starter's tests check it against MuJoCo:
+
+```bash
+uv run pytest starter/tests/test_kinematics.py -q -k fk
+```
 
 ## How it is checked
 
