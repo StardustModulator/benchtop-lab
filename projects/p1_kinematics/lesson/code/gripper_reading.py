@@ -15,12 +15,15 @@ for _ in range(30):
     obs, _, _, _, info = env.step(command)
 print(f"closed on air:  gripper reads {round(float(obs['agent_pos'][5]), 1) + 0.0:5.1f} (commanded 0)")
 
-# 2. Let the built-in expert grasp the cube, and read the gripper once the lift begins.
+# 2. Let the built-in expert grasp the cube, and read the gripper once the task reports `lift`
+#    (the cube held at least 5 cm up). An episode lasts at most 300 steps.
 obs, info = env.reset(seed=0)
 expert = make_expert(env)
 expert.reset(obs, info)
 action = obs["agent_pos"]
-while info["stage"] != "lift":  # the task's stage: reach, grasp, lift, hold
+for _ in range(300):
+    if info["stage"] == "lift":  # the task's stage: reach, grasp, lift, hold
+        break
     action = expert.act(obs, info)
     obs, _, _, _, info = env.step(action)
 print(f"closed on cube: gripper reads {obs['agent_pos'][5]:5.1f} (commanded {action[5]:.0f})")

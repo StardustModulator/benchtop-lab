@@ -1,0 +1,18 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Practice rubric for developing your expert (lesson chapter 5): 30 validation seeds, nominal and under
+# action noise. The `val` split is yours to experiment on; rubric.yaml grades on the exam seeds. Its one
+# criterion only makes the file a valid rubric; nothing here counts towards the grade.
+schema_version: 1
+project: p1_kinematics
+title: "Kinematics and a scripted expert: practice on validation seeds"
+task: pick_lift
+policy_inputs: [state, environment_state]
+suites:
+  - {id: practice, split: val, episodes: 30}
+  - {id: practice_noise, split: val, episodes: 30, perturbation: {family: action_noise, severity: 2}}
+grades:
+  pass:
+    - {suite: practice, metric: success_rate, op: ">=", value: 0.0}
