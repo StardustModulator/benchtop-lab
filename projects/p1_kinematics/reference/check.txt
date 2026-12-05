@@ -1,7 +1,7 @@
 P1 kinematics checker · solution/p1 against MuJoCo
 fk() on 1,000 configurations, ik() on 200 targets from the home pose; this takes a few seconds to a minute.
 
-Measured from your hand-in
+Measured from your code
 Check                         Value   From
 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 fk_max_error_mm      2.87043e-13 mm   largest of 1,000 configurations against MuJoCo (median 8.4e-14 mm; worst
@@ -18,4 +18,5 @@ Pass    check ik_median_error_mm   ✓ met    0.0454859 mm < 5 mm
 Pass    check ik_within_1cm        ✓ met    1 ≥ 0.95
 
 Wrote: solution/checks.json (3 of 3 checks)
-Next:  PYTHONPATH=starter uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM --out outputs/grade
+Next:  grade your expert (chapter 6):
+PYTHONPATH=solution uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM --out outputs/grade --submission solution

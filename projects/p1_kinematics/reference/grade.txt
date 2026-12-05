@@ -23,9 +23,9 @@ Merit         success_lb95 on mass       ✓ met    lower bound of the 95% inter
                                                   100/100 successes)
 Merit         success_lb95 on friction   ✓ met    lower bound of the 95% interval of the success rate: 0.96 ≥ 0.70
                                                   (friction 100/100 successes)
-Distinction   reflection failure_modes   ✓ met    484 words ≥ 200
+Distinction   reflection failure_modes   ✓ met    618 words ≥ 200
 
 Grade: ✓ Distinction
 Results: outputs/reference-solution/results.json
 Report:  outputs/reference-solution/report.html
-Verify:  benchtop grade rubric.yaml --verify outputs/reference-solution/results.json --submission solution
+Verify:  PYTHONPATH=solution benchtop grade rubric.yaml --verify outputs/reference-solution/results.json --submission solution -p p1.expert:PickLiftFSM

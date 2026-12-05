@@ -247,13 +247,17 @@ def test_ascii_terminals_get_plain_stand_ins() -> None:
     assert _Look(Console(file=Utf8Stream())).signed(-0.25) == "\N{MINUS SIGN}0.25"
 
 
-def test_verify_runs_code_named_in_results_only_when_asked(project: Path, tmp_path: Path) -> None:
+def test_verify_runs_code_named_in_results_only_when_asked(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("COLUMNS", "60")  # narrower than the hint, which must still print on one line
     code = "benchtop_grade.adapters:hold_position"
     graded = _run("grade", "p0", "-p", code, "--no-videos", "--workers", "1")
     assert graded.exit_code == 0
     path = str(tmp_path / "outputs/benchtop/grade/p0_cli/results.json")
     hint = f"--verify outputs/benchtop/grade/p0_cli/results.json -p {code}"
-    assert hint in " ".join(graded.output.split())  # the printed hint can run the code
+    verify = next(line for line in graded.output.splitlines() if line.startswith("Verify:"))
+    assert verify.endswith(hint)  # one unwrapped line that can be copied and still runs the code
     refused = _run("grade", "p0", "--verify", path)
     assert refused.exit_code == 1
     assert "Verifying" in refused.output  # the static checks are still shown
