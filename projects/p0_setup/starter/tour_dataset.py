@@ -33,6 +33,8 @@ print("frame 0 keys:", sorted(frame))
 
 # TODO 3: print the front camera image of frame 0: its shape, its dtype and its smallest and largest value.
 #   Predict first (chapter 5): the simulator gave 128 x 128 x 3 bytes. What will LeRobot give you?
+#   Hint: frame["observation.images.front"] is a PyTorch tensor; it has .shape and .dtype, and
+#   float(image.min()) and float(image.max()) turn its smallest and largest value into plain numbers.
 
 print("task:", frame["task"])
 print("video files:", sorted(str(p.relative_to(meta.root)) for p in meta.root.glob("videos/**/*.mp4")))

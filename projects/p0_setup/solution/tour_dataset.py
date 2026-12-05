@@ -12,7 +12,7 @@ meta = dataset.meta
 print("episodes:", meta.total_episodes, "| frames:", meta.total_frames, "| fps:", meta.fps)
 print("robot_type:", meta.robot_type)
 for name, feature in meta.features.items():
-    print(f"  {name:<28} {feature['dtype']:<8} {tuple(feature['shape'])}")
+    print(f"  {name:<30} {feature['dtype']:<8} {tuple(feature['shape'])}")
 print("action names:", meta.features["action"]["names"])
 print("episode lengths:", [int(n) for n in meta.episodes["length"]])
 stats = meta.stats["observation.state"]

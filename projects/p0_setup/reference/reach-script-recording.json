@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "repo_id": "local/p0-reach",
+  "config": {
+    "kind": "benchtop-teleop",
+    "config_version": 1,
+    "benchtop_sim": "0.1.0.dev0",
+    "task": "reach",
+    "cameras": [
+      "front",
+      "wrist"
+    ],
+    "image_size": [
+      128,
+      128
+    ],
+    "video": true,
+    "success_only": true,
+    "region": "in_distribution",
+    "first_seed": 0,
+    "episode_seconds": 60.0,
+    "repo_id": "local/p0-reach"
+  },
+  "episodes": [
+    {
+      "seed": 0,
+      "task": "Touch the red sphere with the gripper tip and hold it there.",
+      "outcome": "success",
+      "success": true,
+      "frames": 92,
+      "initial_joints": {
+        "shoulder_pan.pos": 1.063181,
+        "shoulder_lift.pos": -61.54208,
+        "elbow_flex.pos": 60.670582,
+        "wrist_flex.pos": 34.538597,
+        "wrist_roll.pos": 1.940962,
+        "gripper.pos": 31.623463
+      },
+      "initial_objects": {
+        "target": {
+          "pos": [
+            0.242448,
+            -0.08225,
+            0.0454
+          ],
+          "quat": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "metrics": {
+        "final_object_error_m": 0.001101553190541639,
+        "min_distance_m": 0.001100143594357554,
+        "path_length_m": 0.17920234456196255,
+        "joint_jerk": 13684.27344764599,
+        "success": 1.0,
+        "stage_reached": 2.0,
+        "time_to_success": 3.066666666666667
+      },
+      "route": null,
+      "error": null,
+      "ended_by": "success",
+      "input": "script"
+    },
+    {
+      "seed": 1,
+      "task": "Reach the red target and hold.",
+      "outcome": "success",
+      "success": true,
+      "frames": 126,
+      "initial_joints": {
+        "shoulder_pan.pos": -0.145413,
+        "shoulder_lift.pos": -59.396469,
+        "elbow_flex.pos": 58.470516,
+        "wrist_flex.pos": 33.352348,
+        "wrist_roll.pos": 0.677135,
+        "gripper.pos": 28.240833
+      },
+      "initial_objects": {
+        "target": {
+          "pos": [
+            0.181883,
+            0.083556,
+            0.054144
+          ],
+          "quat": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "metrics": {
+        "final_object_error_m": 0.0008446826714577722,
+        "min_distance_m": 0.00025702187176026236,
+        "path_length_m": 0.2526712083443213,
+        "joint_jerk": 16886.06020088086,
+        "success": 1.0,
+        "stage_reached": 2.0,
+        "time_to_success": 4.2
+      },
+      "route": null,
+      "error": null,
+      "ended_by": "success",
+      "input": "script"
+    },
+    {
+      "seed": 2,
+      "task": "Move the gripper tip into the red ball and keep it still.",
+      "outcome": "success",
+      "success": true,
+      "frames": 70,
+      "initial_joints": {
+        "shoulder_pan.pos": 2.557929,
+        "shoulder_lift.pos": -61.68512,
+        "elbow_flex.pos": 60.344734,
+        "wrist_flex.pos": 36.955772,
+        "wrist_roll.pos": 2.459788,
+        "gripper.pos": 31.194704
+      },
+      "initial_objects": {
+        "target": {
+          "pos": [
+            0.179273,
+            -0.016574,
+            0.073635
+          ],
+          "quat": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "metrics": {
+        "final_object_error_m": 0.0008381885408966879,
+        "min_distance_m": 0.0007899997386322268,
+        "path_length_m": 0.1352179835639346,
+        "joint_jerk": 17105.70246763238,
+        "success": 1.0,
+        "stage_reached": 2.0,
+        "time_to_success": 2.3333333333333335
+      },
+      "route": null,
+      "error": null,
+      "ended_by": "success",
+      "input": "script"
+    },
+    {
+      "seed": 3,
+      "task": "Reach the red target and hold.",
+      "outcome": "success",
+      "success": true,
+      "frames": 103,
+      "initial_joints": {
+        "shoulder_pan.pos": -2.397984,
+        "shoulder_lift.pos": -59.204918,
+        "elbow_flex.pos": 60.173302,
+        "wrist_flex.pos": 37.482731,
+        "wrist_roll.pos": 1.728688,
+        "gripper.pos": 30.058685
+      },
+      "initial_objects": {
+        "target": {
+          "pos": [
+            0.165201,
+            0.026881,
+            0.040163
+          ],
+          "quat": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "metrics": {
+        "final_object_error_m": 0.018002534831644882,
+        "min_distance_m": 0.017922149755648008,
+        "path_length_m": 0.17639318245399102,
+        "joint_jerk": 17814.76089934428,
+        "success": 1.0,
+        "stage_reached": 2.0,
+        "time_to_success": 3.433333333333333
+      },
+      "route": null,
+      "error": null,
+      "ended_by": "success",
+      "input": "script"
+    },
+    {
+      "seed": 4,
+      "task": "Move the gripper tip into the red ball and keep it still.",
+      "outcome": "success",
+      "success": true,
+      "frames": 50,
+      "initial_joints": {
+        "shoulder_pan.pos": 2.864788,
+        "shoulder_lift.pos": -57.102261,
+        "elbow_flex.pos": 59.503399,
+        "wrist_flex.pos": 35.442398,
+        "wrist_roll.pos": 1.442237,
+        "gripper.pos": 27.164099
+      },
+      "initial_objects": {
+        "target": {
+          "pos": [
+            0.238927,
+            -0.010757,
+            0.04268
+          ],
+          "quat": [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "metrics": {
+        "final_object_error_m": 0.0011244898166629482,
+        "min_distance_m": 0.001082969884091751,
+        "path_length_m": 0.09754780197727889,
+        "joint_jerk": 22446.159533278904,
+        "success": 1.0,
+        "stage_reached": 2.0,
+        "time_to_success": 1.6666666666666667
+      },
+      "route": null,
+      "error": null,
+      "ended_by": "success",
+      "input": "script"
+    }
+  ],
+  "discarded": [],
+  "complete": true,
+  "checkpoint": 1,
+  "files": {
+    "data/chunk-000/file-000.parquet": 40510,
+    "meta/episodes/chunk-000/file-000.parquet": 65957,
+    "meta/info.json": 4047,
+    "meta/stats.json": 15280,
+    "meta/tasks.parquet": 2362,
+    "videos/observation.images.front/chunk-000/file-000.mp4": 391646,
+    "videos/observation.images.wrist/chunk-000/file-000.mp4": 288818
+  }
+}

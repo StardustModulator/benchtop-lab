@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "results": [
+    {
+      "id": "python",
+      "title": "Python",
+      "status": "pass",
+      "required": true,
+      "summary": "3.12.16",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "os",
+      "title": "Operating system",
+      "status": "pass",
+      "required": false,
+      "summary": "Linux 6.12.113+ (x86_64)",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "cpu",
+      "title": "CPU",
+      "status": "pass",
+      "required": false,
+      "summary": "8 logical CPUs",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "ram",
+      "title": "Memory",
+      "status": "pass",
+      "required": false,
+      "summary": "15.6 GiB",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "disk",
+      "title": "Disk space",
+      "status": "pass",
+      "required": true,
+      "summary": "44.4 GiB free in the current folder",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "mujoco",
+      "title": "MuJoCo",
+      "status": "pass",
+      "required": true,
+      "summary": "4.0.1",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "mujoco-render",
+      "title": "Offscreen rendering",
+      "status": "pass",
+      "required": true,
+      "summary": "MUJOCO_GL unset (platform default); 64×64 test scene rendered",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "lerobot",
+      "title": "LeRobot",
+      "status": "pass",
+      "required": true,
+      "summary": "0.7.0 (supported: >=0.7,<0.8)",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "torch",
+      "title": "PyTorch",
+      "status": "pass",
+      "required": true,
+      "summary": "2.15.0+cu132; device: CPU (no GPU found; the core projects are sized for CPU)",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "ffmpeg",
+      "title": "ffmpeg",
+      "status": "pass",
+      "required": false,
+      "summary": "available",
+      "fix": null,
+      "detail": null
+    },
+    {
+      "id": "hf-login",
+      "title": "Hugging Face login",
+      "status": "skip",
+      "required": false,
+      "summary": "not logged in; optional, public datasets and models need no account",
+      "fix": "only for private or gated repositories: hf auth login",
+      "detail": null
+    }
+  ],
+  "fingerprint": {
+    "schema_version": 1,
+    "os": "Linux",
+    "os_release": "6.12.113+",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "cpu": "",
+    "cpu_count": 8,
+    "ram_gb": 15.6,
+    "torch_device": "cpu",
+    "gpu": null,
+    "mujoco_gl": null,
+    "packages": {
+      "benchtop-core": "0.1.0.dev0",
+      "benchtop-sim": "0.1.0.dev0",
+      "benchtop-grade": "0.1.0.dev0",
+      "benchtop-data": "0.1.0.dev0",
+      "benchtop-real": "0.1.0.dev0",
+      "benchtop-lab": "0.1.0.dev0",
+      "lerobot": "0.7.0",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "mujoco": "4.0.1",
+      "gymnasium": "1.4.0",
+      "numpy": "2.2.6"
+    },
+    "git_commit": "0b1da5ed9e870b6a90722190aafbda409ca78292"
+  }
+}

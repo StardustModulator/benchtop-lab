@@ -31,7 +31,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 import pytest
 
@@ -69,7 +69,11 @@ def _run(argv: Sequence[str], cwd: Path, log: Path | None = None, timeout: float
 
 
 class _Typist:
-    """Types keys into a program running on a pseudo-terminal, one key per control step."""
+    """Types keys into a program running on a pseudo-terminal, one key per control step.
+
+    A context manager: on the way out (a failed assertion included) the program is killed if it still runs
+    and the terminal is closed, so a failing test leaves nothing behind.
+    """
 
     def __init__(self, argv: Sequence[str], cwd: Path) -> None:
         import pty
@@ -128,13 +132,17 @@ class _Typist:
         self.last = None
 
     def finish(self, timeout: float) -> int:
-        try:
-            return self.proc.wait(timeout=timeout)
-        finally:
-            if self.proc.poll() is None:
-                self.proc.kill()
-            os.close(self.master)
-            os.close(self.slave)
+        return self.proc.wait(timeout=timeout)
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self.proc.poll() is None:
+            self.proc.kill()
+            self.proc.wait(timeout=30)
+        os.close(self.master)
+        os.close(self.slave)
 
     @property
     def text(self) -> str:
@@ -151,20 +159,21 @@ def _record_by_keyboard(hand_in: Path) -> str:
     finally:
         env.close()
     argv = [sys.executable, "-m", "benchtop_lab", "teleop", "reach", "--out", "outputs/reach-teleop"]
-    typist = _Typist([*argv, "--repo-id", "local/p0-reach", "--no-viewer", "--cameras", CAMERAS], hand_in)
-    typist.wait_for("Input", timeout=300)
-    time.sleep(1.0)
-    for line in lines:
-        if line.startswith("wait"):
-            typist.idle(int(line.split()[1]))
-        elif line and not line.startswith("#"):
-            typist.press(line)
-    code = typist.finish(timeout=600)
-    assert code == 0, typist.text[-3000:]
-    return typist.text
+    argv += ["--repo-id", "local/p0-reach", "--no-viewer", "--cameras", CAMERAS]
+    with _Typist(argv, hand_in) as typist:
+        typist.wait_for("Input", timeout=300)
+        time.sleep(1.0)
+        for line in lines:
+            if line.startswith("wait"):
+                typist.idle(int(line.split()[1]))
+            elif line and not line.startswith("#"):
+                typist.press(line)
+        code = typist.finish(timeout=600)
+        assert code == 0, typist.text[-3000:]
+        return typist.text
 
 
-def test_the_reference_solution_earns_distinction(tmp_path: Path) -> None:
+def test_the_solution_with_keyboard_episodes_earns_distinction(tmp_path: Path) -> None:
     hand_in = tmp_path / "hand-in"
     (hand_in / "outputs").mkdir(parents=True)
     benchtop = [sys.executable, "-m", "benchtop_lab"]

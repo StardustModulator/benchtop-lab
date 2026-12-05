@@ -36,7 +36,7 @@ artifacts:
   - id: teleop_dataset
     kind: dataset
     path: outputs/reach-teleop
-    description: "Five keyboard-teleoperated episodes of `reach`, recorded with `benchtop teleop`."
+    description: "Five episodes of `reach` recorded with `benchtop teleop` (keyboard, gamepad or key script)."
   - id: replay_log
     kind: file
     path: outputs/replay.log

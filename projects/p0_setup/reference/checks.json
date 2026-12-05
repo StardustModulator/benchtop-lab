@@ -1,0 +1,9 @@
+{
+  "dataset_by_hand": 0,
+  "dataset_episodes": 5,
+  "dataset_errors": 0,
+  "dataset_score": 97,
+  "doctor_failures": 0,
+  "quiz_score": 100,
+  "replay_steps": 92
+}
