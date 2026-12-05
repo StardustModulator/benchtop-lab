@@ -94,6 +94,10 @@ extra_javascript:
 hooks:
   - tools/docs_hooks.py
 
+# Lessons live in projects/<project>/lesson/ and are added to the site by the hook above.
+watch:
+  - projects
+
 plugins:
   - search:
       lang: en
@@ -185,11 +189,23 @@ nav:
       - SO-101 conventions: start/conventions.md
   - Projects:
       - projects/index.md
+      - P0 · Setup and tour:
+          - projects/p0_setup/index.md
+          - 1. Install and check: projects/p0_setup/01-install.md
+          - 2. Meet the SO-101: projects/p0_setup/02-meet-the-so101.md
+          - 3. How LeRobot sees a robot: projects/p0_setup/03-how-lerobot-sees-a-robot.md
+          - 4. Record demonstrations: projects/p0_setup/04-record-five-demonstrations.md
+          - 5. Look inside the dataset: projects/p0_setup/05-look-inside-the-dataset.md
+          - 6. Replay an episode: projects/p0_setup/06-replay-an-episode.md
+          - 7. Quiz and hand-in: projects/p0_setup/07-quiz-and-hand-in.md
+          - Common failures: projects/p0_setup/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
       - Comparing two policies: concepts/comparing-policies.md
       - Failure taxonomy: concepts/failure-taxonomy.md
+      - The observation–action contract: concepts/observation-action-contract.md
+      - LeRobotDataset v3: concepts/lerobot-dataset.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md

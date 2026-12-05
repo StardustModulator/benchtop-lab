@@ -146,14 +146,16 @@ def test_nav_has_the_planned_sections_in_order(config: dict[str, Any]) -> None:
 def test_every_nav_entry_exists_and_every_page_is_in_the_nav(config: dict[str, Any]) -> None:
     listed = nav_files(config["nav"])
     assert len(listed) == len(set(listed)), "a page is listed twice"
+    lessons = {uri for uri in docs_hooks.lesson_files() if uri.endswith(".md")}
     for name in listed:
-        assert (DOCS / name).is_file(), f"nav entry {name} has no file"
+        assert (DOCS / name).is_file() or name in lessons, f"nav entry {name} has no file"
     # `exclude_docs` keeps assets/ and the launch drafts out of the site, so they are not nav pages either.
     pages = {
         p.relative_to(DOCS).as_posix()
         for p in DOCS.rglob("*.md")
         if "assets" not in p.parts and p.relative_to(DOCS).parts[0] != "launch"
     }
+    pages |= lessons
     assert pages == set(listed), f"pages missing from the nav: {sorted(pages - set(listed))}"
 
 
@@ -687,3 +689,79 @@ def test_task_markers_render_cards_and_reject_unknown_tasks() -> None:
     assert docs_hooks.on_page_markdown("plain page") == "plain page"
     with pytest.raises(RuntimeError, match="not a registered task"):
         docs_hooks.on_page_markdown("<!-- benchtop:task-card nope -->")
+
+
+# -- Project lessons served from projects/<project>/lesson/ --------------------------------------------------
+
+
+def _write(path: Path, text: str = "x") -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_lesson_files_map_each_lesson_to_its_project_on_the_site(tmp_path: Path) -> None:
+    page = _write(tmp_path / "projects/p9_demo/lesson/01-intro.md")
+    image = _write(tmp_path / "projects/p9_demo/lesson/img/arm.svg")
+    _write(tmp_path / "projects/p9_demo/lesson/.draft.md")
+    _write(tmp_path / "projects/p9_demo/lesson/__pycache__/x.pyc")
+    _write(tmp_path / "projects/p9_demo/README.md")
+    assert docs_hooks.lesson_files(tmp_path) == {
+        "projects/p9_demo/01-intro.md": page,
+        "projects/p9_demo/img/arm.svg": image,
+    }
+
+
+def test_the_real_p0_lesson_is_served() -> None:
+    files = docs_hooks.lesson_files()
+    assert files["projects/p0_setup/index.md"] == ROOT / "projects/p0_setup/lesson/index.md"
+
+
+def test_lesson_edit_links_resolve_to_the_project_folder_on_github(config: dict[str, Any]) -> None:
+    from urllib.parse import urljoin
+
+    edit = docs_hooks.lesson_edit_uri("projects/p0_setup/02-meet-the-so101.md")
+    url = urljoin(f"{REPO_URL}/", config["edit_uri"] + edit)
+    assert url == f"{REPO_URL}/edit/main/projects/p0_setup/lesson/02-meet-the-so101.md"
+
+
+def test_a_lesson_page_that_shadows_a_docs_page_stops_the_build() -> None:
+    class Files:
+        def get_file_from_path(self, path: str) -> object:
+            return object()
+
+    with pytest.raises(RuntimeError, match="keep lesson pages in the project folder"):
+        docs_hooks.on_files(Files(), config={})
+
+
+QUIZ = """
+questions:
+  - id: q01
+    chapter: 02-meet
+    text: "Which joint
+      is index 3?"
+    choices: {a: "`elbow_flex`", b: "`wrist_flex`"}
+"""
+
+
+def test_the_quiz_marker_renders_numbered_questions_with_chapter_links(tmp_path: Path) -> None:
+    _write(tmp_path / "projects/p9_demo/quiz.yaml", QUIZ)
+    out = docs_hooks.render_quiz_markers("A\n<!-- benchtop:quiz projects/p9_demo/quiz.yaml -->\nB", tmp_path)
+    assert '<div class="quiz" markdown>' in out
+    assert "1. Which joint is index 3? " in out
+    assert "`q01` · [chapter 2](02-meet.md)" in out
+    assert "    - **a** · `elbow_flex`\n    - **b** · `wrist_flex`" in out
+    assert out.startswith("A\n")
+    assert out.endswith("\nB")
+
+
+def test_a_quiz_marker_without_questions_stops_the_build(tmp_path: Path) -> None:
+    _write(tmp_path / "projects/p9_demo/quiz.yaml", "title: no questions\n")
+    with pytest.raises(RuntimeError, match="has no `questions`"):
+        docs_hooks.render_quiz_markers("<!-- benchtop:quiz projects/p9_demo/quiz.yaml -->", tmp_path)
+
+
+def test_text_without_a_quiz_marker_is_unchanged() -> None:
+    assert docs_hooks.render_quiz_markers("<!-- benchtop:quiz ../../etc/passwd -->") == (
+        "<!-- benchtop:quiz ../../etc/passwd -->"
+    )

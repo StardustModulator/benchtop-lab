@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: CC-BY-4.0
+#
+# Answers to the P0 tour quiz (quiz.yaml). Answer the quiz first: the explanations are the useful part.
+schema_version: 1
+project: p0_setup
+answers:
+  q01:
+    answer: b
+    why: >-
+      The order is shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper, counting from 0,
+      so index 3 is wrist_flex. The order never changes, in arrays, datasets and policies.
+  q02:
+    answer: b
+    why: >-
+      The "new calibration" puts zero at the middle of each arm joint's range, so 0 degrees is mid-range and
+      the joint can move both ways from it.
+  q03:
+    answer: c
+    why: "The gripper is a percentage of its opening: 0 is closed and 100 is open. It is not an angle."
+  q04:
+    answer: b
+    why: >-
+      An action is six absolute targets, one per joint in the fixed order, in degrees (gripper 0–100),
+      at 30 fps. A target is where the joint should go, not how far to move.
+  q05:
+    answer: a
+    why: >-
+      A teleoperator is whatever produces the robot's actions while a person is in control: a leader arm, a
+      gamepad, a keyboard mapping, or a key script. A policy produces actions too, but it is not called a
+      teleoperator.
+  q06:
+    answer: b
+    why: >-
+      LeRobot's `keyboard` teleoperator reports which keys are pressed. Turning "move left" into six joint
+      targets needs inverse kinematics, which `benchtop teleop` does with the arm's model.
+  q07:
+    answer: b
+    why: >-
+      Only successful episodes are saved unless you pass --keep-failures. An attempt that fails still uses up
+      its seed, so the next attempt gets a new scene.
+  q08:
+    answer: c
+    why: >-
+      LeRobotDataset decodes the video and returns PyTorch tensors in channel-first order (3 × H × W),
+      as float32 scaled to [0, 1], which is what policies are trained on.
+  q09:
+    answer: c
+    why: >-
+      Version 3 stores each camera as MP4 files under videos/<feature>/chunk-000/file-000.mp4, many
+      episodes per file; the Parquet tables hold the numbers and point into the videos by timestamp.
+  q10:
+    answer: b
+    why: >-
+      Replay is open loop: it sends the recorded joint targets and never looks at the scene. The sim robot
+      resets without your episode's seed, so the target is placed somewhere else.

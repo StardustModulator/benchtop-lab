@@ -1,0 +1,67 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P0 grades no policy (ADR-052): no suites, only the checks, artifacts and reflections below.
+# The check values are written to checks.json by the project's checker from outputs/doctor.json,
+# the dataset in outputs/reach-teleop and outputs/quiz.json (PLAN §5.3 P0).
+schema_version: 1
+project: p0_setup
+title: "Setup and tour"
+
+checks:
+  - id: doctor_failures
+    description: "Required checks of `benchtop doctor` that failed, read from outputs/doctor.json."
+  - id: dataset_episodes
+    description: "Episodes in the keyboard-teleoperation dataset of `reach`."
+  - id: dataset_errors
+    description: "Error-level findings of `benchtop data check` on that dataset (schema, units, timing)."
+  - id: dataset_score
+    description: "Score of `benchtop data check` on that dataset, out of 100."
+    unit: "/100"
+  - id: quiz_score
+    description: "Share of the ten tour-quiz answers that are right."
+    unit: "%"
+
+artifacts:
+  - id: doctor_report
+    kind: file
+    path: outputs/doctor.json
+    description: "`benchtop doctor --json` on the machine you did the project on."
+  - id: teleop_dataset
+    kind: dataset
+    path: outputs/reach-teleop
+    description: "Five keyboard-teleoperated episodes of `reach`, recorded with `benchtop teleop`."
+  - id: replay_log
+    kind: file
+    path: outputs/replay.log
+    description: "LeRobot's own log of `lerobot-replay --robot.type=sim` replaying episode 0."
+
+reflections:
+  - id: replay
+    prompt: >-
+      You replayed episode 0 of your dataset on LeRobot's simulated robot. Did the gripper reach the red
+      target? Say what you predicted, what happened, and why the recorded actions alone could not
+      guarantee the same outcome.
+  - id: contract
+    prompt: >-
+      Follow one frame of your dataset from the simulator to the file and back: name what is in
+      `observation.state`, `action` and the two camera features, with their units, shapes and types, and
+      explain which of them a real SO-101 follower would produce in exactly the same form and which would
+      differ.
+
+grades:
+  pass:
+    - {check: doctor_failures, op: "<=", value: 0}
+    - {check: dataset_episodes, op: ">=", value: 5}
+    - {check: dataset_errors, op: "<=", value: 0}
+    - {check: quiz_score, op: ">=", value: 80}
+    - {artifact: doctor_report}
+    - {artifact: teleop_dataset}
+  merit:
+    - {artifact: replay_log}
+    - {reflection: replay, min_words: 60}
+  distinction:
+    - {check: quiz_score, op: ">=", value: 100}
+    - {check: dataset_score, op: ">=", value: 90}
+    - {reflection: contract, min_words: 150}
