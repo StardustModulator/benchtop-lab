@@ -351,9 +351,11 @@ Template for each entry (newest first):
   chart CSS (SVG user units, as in the report card).
 - UI: strict build and `tools/check_site.py` clean (80 pages); figures checked at 1280 and 375 px, light and
   dark (the axis-title overlap on the loss chart fixed). No axe tooling in the dev group.
-- Tests: full gate green at c075cd8: 5963 passed, coverage 96.28%, ruff/mypy (519 files)/import-linter
+- Tests: full gate green at c075cd8 (5963 passed, 96.28%), and again after rebasing onto S42's merge (one squashed
+  commit; conflicts in `report/view.py`, PROGRESS and DECISIONS resolved, ADR renumbered 053 → 054): 6030
+  passed, coverage 96.33%, ruff/mypy (519 files)/import-linter
   clean, mkdocs strict and `check_site` clean; slow tests of the grader, the grade CLI, projects/ and
-  `train_baselines`: 13/13; render tests of the grader: 4/4.
+  `train_baselines`: 14/14; render tests of the grader: 4/4.
 - Dependencies: none added.
 - Next: S48 · P3 (b): starter code, scaling script, solution, e2e.
 - Blockers: none.
