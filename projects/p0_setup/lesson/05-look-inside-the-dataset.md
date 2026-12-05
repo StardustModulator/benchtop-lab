@@ -60,7 +60,17 @@ print("state min:", stats["min"].round(1).tolist())
 print("state max:", stats["max"].round(1).tolist())
 frame = dataset[0]
 print("frame 0 keys:", sorted(frame))
-print("front image:", tuple(frame["observation.images.front"].shape), frame["observation.images.front"].dtype)
+image = frame["observation.images.front"]
+print(
+    "front image:",
+    tuple(image.shape),
+    image.dtype,
+    "values",
+    round(float(image.min()), 2),
+    "to",
+    round(float(image.max()), 2),
+)
+print("task:", frame["task"])
 print("video files:", sorted(str(p.relative_to(meta.root)) for p in meta.root.glob("videos/**/*.mp4")))
 ```
 
@@ -86,7 +96,8 @@ episode lengths: [92, 126, 70, 103, 50]
 state min: [-30.6, -100.1, 57.2, -17.8, 0.7, 27.2]
 state max: [22.1, -33.4, 89.9, 89.7, 2.5, 31.6]
 frame 0 keys: ['action', 'episode_index', 'frame_index', 'index', 'observation.environment_state', 'observation.images.front', 'observation.images.wrist', 'observation.state', 'task', 'task_index', 'timestamp']
-front image: (3, 128, 128) torch.float32
+front image: (3, 128, 128) torch.float32 values 0.0 to 0.95
+task: Touch the red sphere with the gripper tip and hold it there.
 video files: ['videos/observation.images.front/chunk-000/file-000.mp4', 'videos/observation.images.wrist/chunk-000/file-000.mp4']
 ```
 
@@ -97,15 +108,15 @@ video files: ['videos/observation.images.front/chunk-000/file-000.mp4', 'videos/
   `action` is what was sent at that frame, with the six joint names attached.
 - The image comes back as **3 × 128 × 128 `float32`**, not 128 × 128 × 3 bytes: LeRobot decodes the video,
   puts the colour channel first (the order PyTorch's image layers expect) and scales values to 0–1 (this
-  frame's brightest pixel is 0.95). Same picture, different layout. Code that expects one layout and is handed the
+  frame runs from 0.0 to 0.95). Same picture, different layout. Code that expects one layout and is handed the
   other often runs without an error, which is what makes the mix-up dangerous.
 - The **statistics** in `meta/stats.json` are what training uses to *normalise* inputs (rescale every
   feature to a similar range). They also show what the demonstrations covered: the wrist roll stayed between
-  0.7° and 2.5° because nobody pressed Q or E, and the gripper between 27 % and 32 %, because `reach` never
+  0.7° and 2.5° because nobody pressed Q or E, and the gripper between 27&nbsp;% and 32&nbsp;%, because `reach` never
   needs it. A policy trained on this data has never seen the gripper close.
 - `shoulder_lift` went to −100.1°, a tenth of a degree past its −100° limit. Limits apply to **targets**; the
   **state** is measured, and a joint pressed against its stop can read slightly beyond it.
-- The task instruction of frame 0 is `"Touch the red sphere with the gripper tip and hold it there."`. Each
+- The task instruction of frame 0 is *Touch the red sphere with the gripper tip and hold it there.* Each
   `reach` episode gets one of three phrasings, which is why `info.json` counts three tasks.
 
 ## Ask the dataset doctor
@@ -120,6 +131,7 @@ uv run benchtop data check outputs/reach-teleop
 ```text
 Dataset doctor  outputs/reach-teleop
 5 episodes · 441 frames · 30 fps · so_follower · LeRobotDataset v3.0
+D11 judges coverage of the reach task's in_distribution region (from meta/benchtop/recording.json).
 
  Check   Name                      Status      Weight   Points lost
  ──────────────────────────────────────────────────────────────────
@@ -132,15 +144,24 @@ Dataset doctor  outputs/reach-teleop
  D7      Action smoothness         ▲ warned        10           2.7
  D8      Gripper chatter           ✓ passed        10           0.0
  D9      Success labels            – skipped       15             –
- ⋮
+ D10     Strategy consistency      – skipped       10             –
+ D11     Workspace coverage        ✓ passed        10           0.0
+ D12     Start-pose diversity      ✓ passed         5           0.0
+ D13     Camera stability          – skipped       10             –
+ D14     Exposure and blur         – skipped       10             –
+ D15     Frozen frames             – skipped       10             –
  D16     Statistics sanity         ✓ passed        10           0.0
  D17     Calibration fingerprint   – skipped       10             –
+
+Skipped (left out of the score)
+ ⋮
 
 Findings
   ▲ warning  D7 · Episodes jerkier than the rest
     Episode 2
     episode 2 is much jerkier than the others: jitter index up to 0.132 against a median below 0.005 (the
     others are smooth).
+    ⋮
 
 ✓ Score 97/100: 0 errors, 1 warning, 0 info. Passes --fail-on error.
 ```
@@ -148,7 +169,9 @@ Findings
 **Explain.** No errors, so the dataset is valid; that is the Pass condition. One **warning**: episode 2's
 actions jitter more than the others'. A warning costs points but never fails a dataset, and 97 is above the
 Distinction bar of 90. Checks are **skipped**, not failed, when the dataset cannot answer them: five episodes
-are too few to compare strategies (D10), and the camera checks only run when frames are decoded. If your
+are too few to compare strategies (D10) or calibrations (D17), the dataset has no success-label
+column (D9), and the camera checks D13–D15 only run when frames are decoded. The lines marked ⋮ are cut
+here; the full output gives the reason for each skip and a *Fix:* line for each finding. If your
 score is below 90, the findings say which episodes to look at, and re-recording a shaky one is a good habit.
 
 !!! tip "Watch it"

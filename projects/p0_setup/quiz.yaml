@@ -14,61 +14,61 @@ questions:
       a: "`elbow_flex`"
       b: "`wrist_flex`"
       c: "`wrist_roll`"
-      d: "`gripper`"
+      d: "`shoulder_lift`"
 
   - id: q02
     chapter: 02-meet-the-so101
     text: "Your dataset says `shoulder_pan.pos` is 0.0. Where is the shoulder pan joint?"
     choices:
-      a: "At its mechanical end stop, where the motor's encoder starts counting."
-      b: "At the middle of its range of motion."
-      c: "Wherever it was when the simulation started."
-      d: "Pointing straight up."
+      a: "At one end of its travel, where the motor's encoder count starts."
+      b: "Wherever it happened to be when the simulation was reset."
+      c: "Turned 90° from the home pose, facing the robot's left."
+      d: "At the middle of its range, where the calibration puts zero."
 
   - id: q03
     chapter: 02-meet-the-so101
     text: "What does `gripper.pos = 100` mean?"
     choices:
-      a: "The gripper is fully closed."
-      b: "The gripper is turned 100 degrees."
+      a: "The gripper is fully closed on an object."
+      b: "The gripper jaw is rotated 100 degrees."
       c: "The gripper is fully open."
-      d: "The gripper is squeezing with full force."
+      d: "The gripper is squeezing with its full force."
 
   - id: q04
     chapter: 02-meet-the-so101
     text: "What is one action for the SO-101, in simulation and on the real arm?"
     choices:
-      a: "Six joint velocities, in degrees per second."
-      b: "Six absolute joint position targets, sent 30 times a second."
-      c: "A gripper position in metres and an orientation."
-      d: "Six changes to the current joint positions."
+      a: "Six absolute joint position targets, sent 30 times a second."
+      b: "Six joint velocities in degrees per second, sent 30 times a second."
+      c: "Six changes to the current joint positions, sent 30 times a second."
+      d: "A gripper-tip position in metres plus an opening, sent 30 times a second."
 
   - id: q05
     chapter: 03-how-lerobot-sees-a-robot
     text: "In LeRobot's vocabulary, what is a teleoperator?"
     choices:
-      a: "A device or program that produces actions for a robot, such as a leader arm or a keyboard."
-      b: "The person who records a dataset."
-      c: "A trained policy that controls the robot."
-      d: "The script that uploads a dataset to the Hugging Face Hub."
+      a: "The person who sits at the computer while a dataset is recorded."
+      b: "A trained neural network that chooses each of the robot's actions from what its cameras and joints report."
+      c: "A device or program that produces the robot's actions while a person is in control."
+      d: "The command that sends a recorded dataset to the Hugging Face Hub."
 
   - id: q06
-    chapter: 03-how-lerobot-sees-a-robot
-    text: "Why does `benchtop teleop` exist when LeRobot already has a `keyboard` teleoperator?"
+    chapter: 04-record-five-demonstrations
+    text: "Why does P0 record with `benchtop teleop` rather than LeRobot's `keyboard` teleoperator?"
     choices:
-      a: "LeRobot's keyboard teleoperator only works on macOS."
-      b: "LeRobot's keyboard teleoperator emits key presses, not SO-101 joint targets, so it cannot drive the arm."
-      c: "LeRobot cannot record datasets from a simulation."
-      d: "The keyboard teleoperator records at 10 fps."
+      a: "LeRobot's keyboard teleoperator only runs on macOS."
+      b: "LeRobot cannot record datasets from a simulated robot at all."
+      c: "LeRobot's keyboard teleoperator records at 10 fps, not 30 fps."
+      d: "It reports key presses, and turning them into SO-101 joint targets needs inverse kinematics."
 
   - id: q07
     chapter: 04-record-five-demonstrations
     text: "By default, which episodes does `benchtop teleop` save into the dataset?"
     choices:
-      a: "Every episode, successful or not."
-      b: "Only the episodes in which the task succeeded."
-      c: "Only the last five episodes."
-      d: "Only the episodes you mark with the S key."
+      a: "Only the episodes in which the task succeeded."
+      b: "Every episode, whether it succeeded or ran out of time."
+      c: "Only the episodes you end yourself with Enter."
+      d: "Only episodes that finish within 30 seconds."
 
   - id: q08
     chapter: 05-look-inside-the-dataset
@@ -76,19 +76,19 @@ questions:
       The simulator gives each camera image as 128 × 128 × 3 bytes (uint8). What does
       `LeRobotDataset(...)[i]["observation.images.front"]` give you?
     choices:
-      a: "The same 128 × 128 × 3 uint8 array."
-      b: "A path to a PNG file."
-      c: "A 3 × 128 × 128 float32 tensor with values between 0 and 1."
-      d: "A 128 × 128 grey-scale image."
+      a: "The same 128 × 128 × 3 array of uint8 bytes."
+      b: "A 3 × 128 × 128 float32 tensor with values between 0 and 1."
+      c: "A 128 × 128 × 3 float32 tensor with values between 0 and 255."
+      d: "A 128 × 128 grey-scale image as uint8 bytes."
 
   - id: q09
     chapter: 05-look-inside-the-dataset
-    text: "Where does a LeRobotDataset v3 keep the camera frames?"
+    text: "In the dataset you recorded (with the default video settings), where are the camera frames?"
     choices:
-      a: "As one PNG per frame, under images/."
-      b: "Inside the Parquet table, as raw bytes in every row."
-      c: "In MP4 files under videos/, one file holding many episodes, per camera."
-      d: "Only on the Hugging Face Hub."
+      a: "In `meta/stats.json`, as the pixels of each frame."
+      b: "In `data/chunk-000/file-000.parquet`, one image per row."
+      c: "In one MP4 file per episode and camera, under `videos/episode_000000/`."
+      d: "In MP4 files under `videos/`, one per camera, holding the episodes back to back."
 
   - id: q10
     chapter: 06-replay-an-episode
@@ -96,7 +96,7 @@ questions:
       You replay episode 0 with `lerobot-replay --robot.type=sim`. Why can the arm repeat the motion exactly
       and still miss the red target?
     choices:
-      a: "Replay sends only every other action."
-      b: "The simulated robot starts a new, unseeded episode, so the target is somewhere else; replay never looks at it."
-      c: "Replay converts the actions to radians."
-      d: "The sim robot runs at a different frame rate from the dataset."
+      a: "Replay converts the recorded degrees to radians before sending them."
+      b: "The sim robot manages only about 3.6 steps a second, so every recorded action reaches the arm too late."
+      c: "The sim robot starts a new, unseeded episode, so the target is elsewhere; replay never adapts to it."
+      d: "Replay skips every other recorded action to keep up with 30 fps."

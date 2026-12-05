@@ -21,11 +21,13 @@ Thirty times a second the policy receives an **observation** and returns an **ac
 
 ```mermaid
 sequenceDiagram
+  accTitle: One control step
+  accDescr: The robot sends an observation to the policy, the policy returns six joint position targets, and the robot moves for one thirtieth of a second and reports success.
   participant E as Robot (simulated or real)
   participant P as Policy
   E->>P: observation (joint positions, camera images, …)
   P->>E: action (six joint position targets)
-  Note over E: moves for 1/30 s, then reports success
+  Note over E: moves for 1/30 s, then reports is_success
 ```
 
 ## The same numbers under three names
@@ -43,7 +45,7 @@ are in degrees with zero at mid-range; the gripper runs from 0 (closed) to 100 (
 
 ## What the contract rules out
 
-- **Wrong units.** A policy that sends radians to an arm expecting degrees moves less than 2 % of the way
+- **Wrong units.** A policy that sends radians to an arm expecting degrees moves less than 2&nbsp;% of the way
   and fails silently. The units are declared once (`semantics: so101-joint-degrees-v1`) and travel with
   every feature LeRobot describes.
 - **Wrong order.** Swapping two joints in an array gives a valid-looking but nonsensical action. Names travel

@@ -45,6 +45,9 @@ def test_pass_is_plan_5_3s_doctor_dataset_and_quiz(rubric: Rubric) -> None:
 def test_merit_and_distinction_add_the_replay_and_the_written_analysis(rubric: Rubric) -> None:
     merit = _criteria(rubric, "merit")
     assert {c.artifact for c in merit if isinstance(c, ArtifactCriterion)} == {"replay_log"}
+    assert {(c.check, c.op, c.value) for c in merit if isinstance(c, CheckCriterion)} == {
+        ("replay_steps", ">=", 1)
+    }
     assert {(c.reflection, c.min_words) for c in merit if isinstance(c, ReflectionCriterion)} == {
         ("replay", 60)
     }
@@ -52,6 +55,7 @@ def test_merit_and_distinction_add_the_replay_and_the_written_analysis(rubric: R
     assert {(c.check, c.value) for c in distinction if isinstance(c, CheckCriterion)} == {
         ("quiz_score", 100),
         ("dataset_score", 90),
+        ("dataset_by_hand", 5),
     }
     assert {(c.reflection, c.min_words) for c in distinction if isinstance(c, ReflectionCriterion)} == {
         ("contract", 150)
@@ -62,7 +66,8 @@ def test_every_artifact_lives_in_the_ignored_outputs_folder(rubric: Rubric) -> N
     for artifact in rubric.artifacts:
         path = getattr(artifact, "path", "")
         assert path.startswith("outputs/"), artifact.id
-    assert "/projects/*/outputs/" in (PROJECT.parents[1] / ".gitignore").read_text(encoding="utf-8")
+    ignored = (PROJECT.parents[1] / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert {"/projects/*/outputs/", "/projects/*/reflections.md", "/projects/*/checks.json"} <= set(ignored)
 
 
 def test_the_lesson_names_every_artifact_check_and_reflection(rubric: Rubric) -> None:

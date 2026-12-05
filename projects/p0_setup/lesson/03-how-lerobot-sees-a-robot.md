@@ -18,7 +18,9 @@ simulated SO-101 one of them.
 ## Four building blocks
 
 ```mermaid
-flowchart LR
+flowchart TB
+  accTitle: LeRobot's four building blocks
+  accDescr: A teleoperator or a policy sends actions to the robot; the robot sends observations to the policy and, with the actions, 30 times a second to a dataset; the dataset trains the policy.
   T["Teleoperator<br/>leader arm, keyboard,<br/>key script"] -- actions --> R["Robot<br/>SO-101 follower,<br/>real or simulated"]
   P["Policy<br/>a trained network"] -- actions --> R
   R -- observations --> P
@@ -88,4 +90,4 @@ of the simulator, so LeRobot can load it without Benchtop Lab installed. `README
     `./outputs/envhub/reach`, a typo stops with an error instead of downloading somebody else's code. The
     [LeRobot commands guide](../../guides/lerobot-commands.md) explains the flags you will pass with it.
 
-**Answer now:** quiz questions 5 and 6. Next: [Record five demonstrations](04-record-five-demonstrations.md).
+**Answer now:** quiz question 5. Next: [Record five demonstrations](04-record-five-demonstrations.md).

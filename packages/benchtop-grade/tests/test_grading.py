@@ -402,3 +402,25 @@ def test_summary_cells_cannot_become_spreadsheet_formulas(tmp_path: Path) -> Non
 
     text = write_summary([BatchEntry("=cmd()", error="-1 +2")], tmp_path).read_text()
     assert text.splitlines()[1] == "'=cmd(),not graded,,,'-1 +2"
+
+
+CHECKS_ONLY = {
+    "project": "p0_lib",
+    "title": "Checks only",
+    "checks": [{"id": "quiz_score", "description": "Right answers.", "unit": "%"}],
+    "grades": {"pass": [{"check": "quiz_score", "op": ">=", "value": 80}]},
+}
+
+
+def test_grade_and_grade_batch_refuse_a_checks_only_rubric_before_doing_anything(tmp_path: Path) -> None:
+    from benchtop_grade.batch import grade_batch
+    from benchtop_grade.models import Rubric
+
+    rubric = Rubric.model_validate(CHECKS_ONLY)
+    path = tmp_path / "rubric.yaml"
+    with pytest.raises(BenchtopError, match="p0_lib grades no policy"):
+        grade(rubric, path, [], Submission(), run_dir=tmp_path / "run")
+    with pytest.raises(BenchtopError, match="p0_lib grades no policy"):
+        grade_batch(rubric, path, tmp_path / "subs", tmp_path / "out")
+    assert not (tmp_path / "run").exists()
+    assert not (tmp_path / "out").exists()

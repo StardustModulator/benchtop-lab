@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.errors import BenchtopError
-from benchtop_grade.grading import GradeOptions, grade
+from benchtop_grade.grading import GradeOptions, grade, require_policy_rubric
 from benchtop_grade.models import DEFAULT_POLICY
 from benchtop_grade.policy_spec import load_policy
 from benchtop_grade.submission import find_pickles, read_submission
@@ -194,6 +194,7 @@ def grade_batch(
         BenchtopError: If the folders cannot be used. A submission's own problem is recorded in its entry.
         KeyboardInterrupt: If interrupted; rerunning resumes each submission where it stopped.
     """
+    require_policy_rubric(rubric, rubric_path)
     options = options or GradeOptions()
     folders = find_submissions(submissions)
     if out.resolve().is_relative_to(submissions.resolve()):

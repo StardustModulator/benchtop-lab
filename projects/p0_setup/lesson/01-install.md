@@ -27,10 +27,15 @@ uv sync --all-packages --all-groups --extra cpu
 export UV_NO_SYNC=1
 ```
 
+`--extra cpu` installs the CPU-only build of PyTorch, a download of a few hundred megabytes instead of
+several gigabytes. `UV_NO_SYNC=1` stops `uv run` from re-installing the default (GPU) build on its own; it
+lasts only for this terminal, so put the `export` line in your shell's start-up file (`~/.bashrc` or
+`~/.zshrc`) or type it again in every new terminal.
+
 Three words you will meet from here on:
 
-- **MuJoCo** is the physics simulator. It computes how the arm's joints, the table and objects move and
-  collide, 30 control steps per simulated second.
+- **MuJoCo** is the physics simulator. It computes, in small time steps, how the arm's joints, the table and
+  objects move and collide; the environment built on it takes a new action 30 times per simulated second.
 - **Offscreen rendering** means drawing camera images into memory rather than into a window, so the
   simulator can make images on a laptop with no display attached, or on a server.
 - **LeRobot** is Hugging Face's open-source library for robot learning: it defines how robots, datasets and
@@ -75,6 +80,9 @@ Benchtop Lab doctor
 ✓ Ready: 10 passed, 1 skipped.
 ```
 
+That machine had PyTorch's default build installed (`+cu132`, built for NVIDIA GPUs, falling back to the
+CPU); with `--extra cpu` you will see a version ending in `+cpu`. Both pass.
+
 **Explain.** None fail. PyTorch passes with "device: CPU" because P0–P3 and P7 are sized for a CPU. Six of the
 checks are **required**: Python, disk space, MuJoCo, offscreen rendering, LeRobot and PyTorch. If any of those
 fails, the command exits with status 1 and prints a fix under the table. The others (CPU, memory, ffmpeg,
@@ -93,6 +101,12 @@ It holds one entry per check (`id`, `title`, `status`, `required`, `summary`, `f
 **fingerprint** of your environment: package versions, operating system and hardware, the details someone
 needs to reproduce your results. It contains no user name, token or file from your home folder; open it and
 check before you share it.
+
+!!! tip "One rule for `MUJOCO_GL`"
+
+    On Linux without a display, rendering needs `MUJOCO_GL=egl` (or `osmesa`); the commands in this lesson set
+    it on the line that needs it. If the doctor's fix line suggests a value, `export` it once in your
+    terminal instead. On macOS, leave `MUJOCO_GL` unset and drop it from the commands.
 
 !!! note "On your own computer"
 

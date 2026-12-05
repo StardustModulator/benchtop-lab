@@ -38,11 +38,12 @@ Write your answers into `outputs/quiz.json`, one lowercase letter per question i
 }
 ```
 
-(Those letters are placeholders, not the answers.) Pass needs 8 right (80 %); Distinction needs all 10. The
+(Those letters are placeholders, not the answers.) Pass needs 8 right (80&nbsp;%); Distinction needs all 10. The
 key, with an explanation for every answer, is in
 [`quiz-key.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p0_setup/quiz-key.yaml).
 Read it after you have answered: Benchtop Lab runs on the honour system, and the explanations teach more than
-the letters.
+the letters. (Instructors who want to grade the quiz blind keep their own copy of the key and hand out the
+repository without it.)
 
 ## The reflections
 
@@ -87,12 +88,14 @@ projects/p0_setup/
 | Pass | Required `benchtop doctor` checks that failed | 0 | `outputs/doctor.json` |
 | | Episodes in your dataset | ≥ 5 | `outputs/reach-teleop/` |
 | | Error-level findings of `benchtop data check` | 0 | `outputs/reach-teleop/` |
-| | Tour quiz | ≥ 80 % | `outputs/quiz.json` |
+| | Tour quiz | ≥ 80&nbsp;% | `outputs/quiz.json` |
 | | The doctor report and the dataset are present | | `outputs/` |
 | Merit | Pass, plus LeRobot's replay log | present | `outputs/replay.log` |
+| | Actions the replay sent, from the log's cadence summary | ≥ 1 | `outputs/replay.log` |
 | | Reflection `replay` | ≥ 60&nbsp;words | `reflections.md` |
-| Distinction | Merit, plus the tour quiz | 100 % | `outputs/quiz.json` |
+| Distinction | Merit, plus the tour quiz | 100&nbsp;% | `outputs/quiz.json` |
 | | `benchtop data check` score | ≥ 90 / 100 | `outputs/reach-teleop/` |
+| | Episodes driven by a person (keyboard or gamepad) | ≥ 5 | `meta/benchtop/recording.json` in the dataset |
 | | Reflection `contract` | ≥ 150&nbsp;words | `reflections.md` |
 
 The rubric behind this table is

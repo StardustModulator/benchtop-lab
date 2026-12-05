@@ -23,10 +23,17 @@ always gives the same scene. The [task card](../../reference/tasks/reach.md) has
 
 ## Why not LeRobot's keyboard teleoperator?
 
-LeRobot ships a `keyboard` teleoperator, but it reports which keys are pressed, not six joint targets. To
-turn "move the gripper 5&nbsp;mm left" into joint angles, something has to solve the arm's **inverse kinematics**
-(the inverse of "joint angles → gripper position"; you will write one in P1). `benchtop teleop` does that:
-the keys move a target for the gripper, and a solver finds the joint targets that put the tip there, at 30&nbsp;fps.
+LeRobot ships a `keyboard` teleoperator, but it reports which keys are pressed, not six joint targets, and its
+end-effector variant, `keyboard_ee`, emits gripper moves that a joint-space SO-101 simulation cannot take
+directly. To turn "move the gripper 5&nbsp;mm left" into joint angles, something has to solve the arm's
+**inverse kinematics** (the inverse of "joint angles → gripper position"; you will write one in P1).
+`benchtop teleop` does that: the keys move a target for the gripper, and a solver finds the joint targets
+that put the tip there, at 30&nbsp;fps.
+
+There are two ways to record. **Drive it yourself with the keyboard**: that is the deliverable, and
+Distinction asks for five episodes you drove. If your terminal cannot pass keys through (a notebook, some
+remote shells), **replay a key script** instead: it earns Pass and Merit. Use one or the other, because each
+writes its own folder and the hand-in is `outputs/reach-teleop/`.
 
 ## Drive with the keyboard
 
@@ -44,21 +51,24 @@ the target is held, the 60&nbsp;s limit runs out, or you stop it.
 | A / D or ← / → | gripper left / right (as the robot sees it) |
 | R / F | gripper up / down |
 | T / G | tilt the tip down / up |
+| Q / E | roll the wrist |
 | O / C | open / close the gripper |
+| H | back to the pose the episode started in |
 | - / = | finer / coarser steps |
 | Enter or Space | start an episode; end it early |
 | Backspace or X | discard the episode |
 | Esc | quit (saved episodes stay) |
 
-The [teleoperation guide](../../guides/teleop.md) lists every key. Two habits make better data: move in
+The [teleoperation guide](../../guides/teleop.md) has the details. Two habits make better data: move in
 smooth bursts rather than tapping, and come to rest inside the target rather than sweeping through it, because
-the hold only counts while the tip stays inside.
+the hold only counts while the tip stays inside. Expect a few attempts per episode at first; failed attempts
+are not saved.
 
-## No keyboard? Use a key script
+## Or replay a key script
 
-If your terminal cannot pass keys through (a notebook, some remote shells), or you want a recording you can
-repeat exactly, replay key presses from a file. Benchtop can write the presses a careful person would type for
-each seed:
+A key script is a text file of key presses, read one line per control step: `d` presses D once, a blank or
+`wait 90` lets 90&nbsp;steps pass with no key, and `#` starts a comment. Benchtop can write the presses a careful
+person would type for each seed:
 
 ```python
 from pathlib import Path
@@ -73,23 +83,23 @@ Path("outputs/reach-keys.txt").write_text("\n".join(lines) + "\n")
 print(len(lines), "lines")
 ```
 
-It prints `418 lines`: one line per control step, such as `d` (one press of D) or `wait 90`.
+It prints `418 lines`, which stand for 863 control steps once the `wait` lines are counted out.
 
 !!! question "Predict"
 
     Every episode ends with the arm resting in the target, and the success condition needs 15&nbsp;steps of
     holding. Will the five episodes have the same number of frames?
 
-**Run.** The examples in this project were recorded with the script, so you can compare your numbers:
+**Run.** The script records into its own folder, so it never mixes with your keyboard episodes:
 
 ```bash
 MUJOCO_GL=egl uv run benchtop teleop reach --keys-from outputs/reach-keys.txt \
-  --out outputs/reach-teleop --repo-id local/p0-reach
+  --out outputs/reach-script --repo-id local/p0-reach
 ```
 
 ```text
 benchtop teleop · reach
-  Dataset   outputs/reach-teleop (local/p0-reach)
+  Dataset   outputs/reach-script (local/p0-reach)
   Episodes  5 · successful episodes only · 60 s limit each
   Seeds     train, from 0 · region in_distribution
   Cameras   front, wrist · 128×128 px · MP4 video
@@ -99,14 +109,18 @@ benchtop teleop · reach
   seed      2  succeeded          70 frames  saved
   seed      3  succeeded         103 frames  saved
   seed      4  succeeded          50 frames  saved
-✓ Saved 5 episodes (441 frames) to outputs/reach-teleop
+✓ Saved 5 episodes (441 frames) to outputs/reach-script
   Seeds used  5
   Successful  5 of the saved episodes
   Left out    none
 ```
 
-It took about two minutes on a laptop-class CPU. The last line it prints is a `lerobot-train` command for
-this dataset: ignore it until P3.
+It took about two minutes on the reference machine (8 CPUs, no GPU). The last line it prints is a
+`lerobot-train` command for this dataset: ignore it until P3.
+
+If this is your hand-in (no keyboard), move it into place: `mv outputs/reach-script outputs/reach-teleop`.
+The outputs shown in chapters 5 and 6 come from this scripted recording; with episodes you drove yourself,
+the lengths, statistics and score will differ, and that is expected.
 
 **Explain.** No: each episode lasts as long as it takes to get there plus the 15-step hold, from 50&nbsp;frames
 (1.7&nbsp;s) for a target close to the start to 126 (4.2&nbsp;s) for a far one. The episode **ends itself** on the first
@@ -122,5 +136,5 @@ step the hold is complete, so a dataset never contains seconds of the arm idling
   `discarded`) and the input used (`keyboard`, `gamepad` or `script`).
 - If you stop half-way (Esc or Ctrl-C), run the same command again: it continues from the next seed.
 
-**Keep:** `outputs/reach-teleop/`. **Answer now:** quiz question 7. Next:
+**Keep:** `outputs/reach-teleop/`. **Answer now:** quiz questions 6 and 7. Next:
 [Look inside the dataset](05-look-inside-the-dataset.md).

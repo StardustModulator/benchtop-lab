@@ -138,6 +138,8 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 minversion = "8.3"
 testpaths = ["packages", "projects", "tests"]
+# pytest's defaults plus `outputs`: learners' project outputs hold datasets and exported tasks, never tests.
+norecursedirs = ["*.egg", ".*", "_darcs", "build", "CVS", "dist", "node_modules", "venv", "{arch}", "outputs"]
 # Repository scripts in tools/ are imported by their module name in tests/ (e.g. `import check_site`), and so
 # are the LeRobot test plugins in tests/plugins/ (e.g. `import benchtop_scripted_keys`).
 pythonpath = ["tools", "tests/plugins"]

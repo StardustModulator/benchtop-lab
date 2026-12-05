@@ -169,7 +169,11 @@ def render_quiz(path: Path) -> str:
         raise RuntimeError(message)
     blocks = []
     for number, question in enumerate(questions, start=1):
-        chapter = str(question["chapter"])
+        chapter = str(question.get("chapter", "")) if isinstance(question, dict) else ""
+        if not re.fullmatch(r"\d+-[a-z0-9-]+", chapter) or not isinstance(question.get("choices"), dict):
+            name = question.get("id", number) if isinstance(question, dict) else number
+            message = f"{path}: question {name} needs `chapter` (e.g. 02-meet-the-so101) and `choices`."
+            raise RuntimeError(message)
         label = f"chapter {int(chapter.split('-', 1)[0])}"
         choices = "\n".join(f"    - **{key}** · {text}" for key, text in question["choices"].items())
         text = " ".join(str(question["text"]).split())

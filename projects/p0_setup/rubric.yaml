@@ -4,7 +4,8 @@
 #
 # P0 grades no policy (ADR-052): no suites, only the checks, artifacts and reflections below.
 # The check values are written to checks.json by the project's checker from outputs/doctor.json,
-# the dataset in outputs/reach-teleop and outputs/quiz.json (PLAN §5.3 P0).
+# the dataset in outputs/reach-teleop (with its recording log), outputs/replay.log and
+# outputs/quiz.json (PLAN §5.3 P0).
 schema_version: 1
 project: p0_setup
 title: "Setup and tour"
@@ -13,7 +14,9 @@ checks:
   - id: doctor_failures
     description: "Required checks of `benchtop doctor` that failed, read from outputs/doctor.json."
   - id: dataset_episodes
-    description: "Episodes in the keyboard-teleoperation dataset of `reach`."
+    description: "Episodes in the teleoperation dataset of `reach`."
+  - id: dataset_by_hand
+    description: "Episodes of that dataset driven by a person (keyboard or gamepad input in its recording log)."
   - id: dataset_errors
     description: "Error-level findings of `benchtop data check` on that dataset (schema, units, timing)."
   - id: dataset_score
@@ -22,6 +25,8 @@ checks:
   - id: quiz_score
     description: "Share of the ten tour-quiz answers that are right."
     unit: "%"
+  - id: replay_steps
+    description: "Actions `lerobot-replay` sent, read from the cadence summary in outputs/replay.log."
 
 artifacts:
   - id: doctor_report
@@ -60,8 +65,10 @@ grades:
     - {artifact: teleop_dataset}
   merit:
     - {artifact: replay_log}
+    - {check: replay_steps, op: ">=", value: 1}
     - {reflection: replay, min_words: 60}
   distinction:
     - {check: quiz_score, op: ">=", value: 100}
     - {check: dataset_score, op: ">=", value: 90}
+    - {check: dataset_by_hand, op: ">=", value: 5}
     - {reflection: contract, min_words: 150}

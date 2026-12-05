@@ -31,7 +31,8 @@ MUJOCO_GL=egl uv run lerobot-replay \
 
 - `--robot.env.trust_remote_code=true` lets LeRobot run the exported `env.py`. Only pass it for code you
   trust: here, the folder you exported yourself.
-- `make_env_kwargs` sets the camera size to the dataset's 128 × 128.
+- `make_env_kwargs` renders 128 × 128 images, the dataset's size. Replay records nothing, so a smaller size
+  would also do.
 - `--play_sounds=false` turns off LeRobot's spoken announcements.
 - `2>&1 | tee outputs/replay.log` shows LeRobot's log and saves it for the hand-in.
 
@@ -61,10 +62,40 @@ INFO ... le_timer.py:617 Cadence summary — whole run · target 30 Hz (33.3 ms 
    actions whatever the observations say. Replaying actions replays a motion, not an outcome. A policy exists
    to close that loop, choosing each action from what it currently sees.
 2. **It ran at about 3.6&nbsp;steps per second, not 30.** Each `send` advances the physics one step and draws
-   both cameras. On this computer, which has no GPU, a step took 0.1&nbsp;ms without cameras and 264&nbsp;ms with
-   both: the drawing is nearly all of the 279&nbsp;ms. LeRobot warns at every slow step because on a real arm a
-   late action is a jerky motion. A simulation simply waits for each step, so the motion is the same, only
-   slower to watch.
+   both cameras. On this computer, which has no GPU, a step took 0.1&nbsp;ms without cameras and 272&nbsp;ms with
+   both (measured below): the drawing is nearly all of the 279&nbsp;ms. LeRobot warns at every slow step
+   because on a real arm a late action is a jerky motion. A simulation simply waits for each step, so the
+   motion is the same, only slower to watch.
+
+To check the first point yourself, search the log; on the reference run this prints nothing:
+
+```bash
+grep "Sim episode ended" outputs/replay.log
+```
+
+??? example "How the step times were measured"
+
+    Save as `outputs/step_time.py` and run `MUJOCO_GL=egl uv run python outputs/step_time.py`:
+
+    ```python
+    import time
+
+    from benchtop_sim import BenchtopEnv, EnvConfig, ReachTask
+
+    for cams in ((), ("front", "wrist")):
+        env = BenchtopEnv(ReachTask(), EnvConfig(cameras=cams))
+        obs, _ = env.reset(seed=0)
+        start = time.perf_counter()
+        for _ in range(30):
+            env.step(obs["agent_pos"])
+        print(cams, f"{(time.perf_counter() - start) / 30 * 1000:.1f} ms/step")
+        env.close()
+    ```
+
+    ```text
+    () 0.1 ms/step
+    ('front', 'wrist') 271.9 ms/step
+    ```
 
 If, by chance, the new target lands where episode 0's did, your replay may end early with a success; a
 different scene each run is exactly the point.

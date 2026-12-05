@@ -6,12 +6,12 @@ By the end of this project you will have a working robot-learning stack, five te
 the `reach` task that you recorded yourself, and a clear picture of the numbers that flow between a robot, a
 dataset and a policy.
 
-| | |
+| Budget | |
 | --- | --- |
-| Time | About 1 hour |
+| Time | 2–3&nbsp;hours, of which under 1&nbsp;hour is computing |
 | Compute | Any laptop; no GPU |
 | Prerequisites | Basic Python and a terminal; no robotics |
-| Graded on | `benchtop doctor` passes, a valid 5-episode dataset, tour quiz ≥ 80 % |
+| Graded on | `benchtop doctor` passes, a valid 5-episode dataset, tour quiz ≥ 80&nbsp;% |
 
 ## Learning objectives
 
@@ -39,14 +39,15 @@ on the site; on GitHub, use the list above.
 
 ## Deliverables
 
-Work in this folder; everything you produce goes to `outputs/`, which git ignores.
+Work in this folder. What you produce goes to `outputs/`, your written answers to `reflections.md`; git
+ignores both (and the `checks.json` the grader reads).
 
 | File | From | Graded for |
 | --- | --- | --- |
 | `outputs/doctor.json` | `benchtop doctor --json` | Pass |
 | `outputs/reach-teleop/` | `benchtop teleop reach` | Pass; its doctor score for Distinction |
 | `outputs/replay.log` | `lerobot-replay --robot.type=sim` | Merit |
-| `outputs/quiz.json` | [`quiz.yaml`](quiz.yaml) | Pass (≥ 80 %), Distinction (100 %) |
+| `outputs/quiz.json` | [`quiz.yaml`](quiz.yaml) | Pass (≥ 80&nbsp;%), Distinction (100&nbsp;%) |
 | `reflections.md` | sections `replay` and `contract` | Merit, Distinction |
 
 The grade criteria are in [`rubric.yaml`](rubric.yaml). P0 grades no policy (ADR-052), so the rubric has no
