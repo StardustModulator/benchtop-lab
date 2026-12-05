@@ -7,9 +7,11 @@ sheet with the design tokens of the report card in light and dark (`prefers-colo
 fonts or external references. It has a `viewBox` and scales down in narrow windows (never past its 760-unit
 design width). The x axis is logarithmic, so each doubling of the data is the same step; the y axis spans the
 whole range of a rate.
-Measured points are blue circles with their 95% Wilson interval; predictions are orange diamonds beside them,
-labelled with the predicted count. The two differ by shape and line style as well as colour, every point is
-labelled, and `<title>`/`<desc>` state the numbers for screen readers.
+Measured points are blue circles with their 95% Wilson interval, labelled with the count above the interval;
+predictions are orange diamonds beside them, labelled with the predicted count. Labels have a halo of the
+background colour, so a line passing behind one never runs through its digits. The two differ by shape and
+line style as well as colour, every point is labelled, and `<title>`/`<desc>` state the numbers for screen
+readers.
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ fill:var(--text)}
 .title{font-family:"Instrument Serif","Iowan Old Style",Charter,Georgia,serif;font-size:26px}
 .eyebrow,.num,.tick{font-family:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
 font-variant-numeric:tabular-nums}
+.num{paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 .eyebrow{font-size:12px;letter-spacing:.08em;fill:var(--muted)}
 .tick,.muted,.note{fill:var(--muted)}
 .tick{font-size:13px}.note{font-size:13px}
@@ -155,7 +158,7 @@ def scaling_svg(record: ScalingRecord) -> str:
             f'M{x - 5:.1f} {high:.1f}h10"/>'
         )
         parts.append(f'<circle class="measured" cx="{x:.1f}" cy="{sy(run.rate):.1f}" r="5.5"/>')
-        parts.append(_text(x - 12, sy(run.rate) + 4.5, f"{run.successes}/{run.episodes}", "num", "end"))
+        parts.append(_text(x, high - 9, f"{run.successes}/{run.episodes}", "num", "middle"))
         if run.prediction is not None:
             y = sy(run.prediction / run.episodes)
             parts.append(_diamond(x + OFFSET, y))
