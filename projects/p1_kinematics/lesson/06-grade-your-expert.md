@@ -126,7 +126,8 @@ reads whatever `checks.json` holds, and a stale file grades old code.
     Benchtop Lab's reference solution stops each IK solve as soon as the tool-centre point is within
     0.1&nbsp;mm of the target. Will its median error be close to 0.1&nbsp;mm, well below it, or above it?
 
-**Run.** The reference solution, measured with `--package-dir solution` and recorded in
+**Run.** The reference solution, measured with
+`uv run python tools/check_kinematics.py --package-dir solution --out solution/checks.json` and recorded in
 `reference/check.txt`:
 
 ```text

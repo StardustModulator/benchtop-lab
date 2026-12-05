@@ -2218,12 +2218,15 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   hand-in's `checks.json` and never consults `CHECKERS`. The lesson also promises the starter's own tests
   (chapter 3), which fail on the unfinished starter by design.
 - Decision:
-  1. **The checker is `benchtop_lab.checkers.p1_kinematics`**, typed and unit-tested like the package, run by
-     learners as `uv run python tools/check_kinematics.py` from the project folder (a three-line script). It
-     is not registered in `CHECKERS`. It imports `p1.kinematics.fk` and `p1.ik.ik` from `--package-dir`
-     (default `starter`), so no `PYTHONPATH` is needed, prints the measurement and the three Pass bars with
-     the grade's own criterion evaluation, and writes `checks.json` (empty when nothing could be measured, so
-     a stale value never survives; exit 1 then).
+  1. **The checker is `benchtop_lab.checkers.p1_kinematics`** (the measurement, pure) with its command line
+     in `benchtop_lab.checkers.p1_cli`, typed and unit-tested like the package, run by learners as
+     `uv run python tools/check_kinematics.py` from the project folder (a three-line script). It is not
+     registered in `CHECKERS`. It imports `p1.kinematics.fk` and `p1.ik.ik` from `--package-dir` (default
+     the project's `starter/`, whatever the working directory), so no `PYTHONPATH` is needed, prints the
+     measurement and the three Pass bars with the grade's own criterion evaluation, and writes `checks.json`
+     (default the project's). The file is always rewritten: empty, with exit 1, when the package does not
+     load or nothing could be measured, so a stale value never survives. Its next-step commands repeat the
+     options the learner used and are printed unwrapped so they can be copied.
   2. **Protocol = the calibration's** (`tools/calibrate_kinematics.py`): the same 1,000 configurations
      (seed 38) and 200 targets (seed 39) from the home pose. A test proves the arrays are identical and
      that Benchtop Lab's reference solvers reproduce the calibration record through the checker.
@@ -2239,7 +2242,15 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      TODO (1–6) names its chapter.
   5. **The solution is a complete hand-in** (`solution/p1/`, `checks.json`, `reflections.md`), and
      `reference/` records its checker output, practice run and official Distinction grade (`results.json`);
-     a slow test re-runs a sample of those episodes with `--verify`.
+     a slow test re-runs a sample of those episodes with `--verify`. Every number in the model failure
+     analysis comes from a committed record: `tools/failure_evidence.py` replays each failed `noise` episode
+     outside the grader (float32 actions, as graded), and a test checks that each replay ends at the graded
+     stage and step and that the analysis quotes `reference/failure-evidence.txt`.
+  6. **The grader's printed `Verify:` hint works for code policies.** `--verify` and `--batch` never run
+     Python code that only a results file or a submission names (unchanged), so the hint after grading a
+     `module:object` policy now repeats its `-p` option and the `PYTHONPATH` it was imported from
+     (`benchtop_grade.policy_spec.is_code`, additive), and the refusal names both ways forward instead of
+     only `--batch`.
 - Alternatives: registering P1 in `CHECKERS` (rejected: it would break that registry's never-runs-code
   promise and has no effect on a policy rubric); a `benchtop` subcommand (rejected: one project's tool
   does not belong in the CLI's surface); trusting the learner's `fk()` to score their `ik()` (rejected: a

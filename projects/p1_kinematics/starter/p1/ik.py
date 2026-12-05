@@ -61,6 +61,7 @@ def ik(target_m: npt.ArrayLike, start_deg: npt.ArrayLike, rotation: npt.ArrayLik
     # RESTARTS more from rng.uniform(LOWER_DEG, UPPER_DEG), and return the best q you found.
     # TODO 5 (chapter 5): when `wanted` is given, stack the weighted rotation error under the position error
     # and the weighted rotation Jacobian (each joint's z axis, from frames()) under the position Jacobian,
-    # and also require the orientation error to fall below ROTATION_TOLERANCE_RAD.
+    # and also require the orientation error to fall below ROTATION_TOLERANCE_RAD. Compare attempts by
+    # position error + ROTATION_WEIGHT * rotation angle, the same weighting the step uses.
     del target, start, wanted, rng
     raise NotImplementedError("TODO 3: complete ik() in p1/ik.py (lesson chapter 4)")
