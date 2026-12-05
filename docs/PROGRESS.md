@@ -371,7 +371,8 @@ Template for each entry (newest first):
   ADR-054, so `origin/main` (a1f636b) was merged again: S45's ADR is now **ADR-055** (README, rubric, its
   test and this entry renumbered); concepts/projects indexes and nav keep P1 and P2; ADR-055's stale "drop
   the refusal" clause now notes ADR-053 already did it. Too little time was left for a full gate plus CI, so
-  the merge commit was pushed with ruff, mypy, P2/teleop/docs tests and the strict docs build only.
+  the merge commit was pushed after ruff, mypy, import-linter, the strict docs build and the default pytest
+  with coverage (6,088 passed, 96.33 %) on 5799edb; slow and render were not re-run after this merge.
   **Resume from**: run the full gate on the branch head (expect ~1 h; run the slow suite in the background
   with a 2 h timeout), then `/workspace/projects/benchtop-lab-runner/land-pr.sh` for PR #56 (if main moved
   again, take the next free ADR number). Once it lands, set the tables to 48/70 and M7 4/10 and this heading
