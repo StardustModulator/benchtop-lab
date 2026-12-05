@@ -1,0 +1,11 @@
+Original frame saved to:
+    outputs/image_transforms/p4_act_vision-train/original_frame.png.
+Combined transforms examples saved to:
+    outputs/image_transforms/p4_act_vision-train/all
+Individual transforms examples saved to:
+    outputs/image_transforms/p4_act_vision-train/brightness
+    outputs/image_transforms/p4_act_vision-train/contrast
+    outputs/image_transforms/p4_act_vision-train/saturation
+    outputs/image_transforms/p4_act_vision-train/hue
+    outputs/image_transforms/p4_act_vision-train/sharpness
+    outputs/image_transforms/p4_act_vision-train/affine

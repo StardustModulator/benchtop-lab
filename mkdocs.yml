@@ -220,6 +220,15 @@ nav:
           - 7. The scaling experiment: projects/p3_first_policy/07-scaling-experiment.md
           - 8. Hand-in: projects/p3_first_policy/08-hand-in.md
           - Common failures: projects/p3_first_policy/common-failures.md
+      - P4 · Seeing is believing:
+          - projects/p4_seeing_is_believing/index.md
+          - 1. From state to pixels: projects/p4_seeing_is_believing/01-from-state-to-pixels.md
+          - 2. How a policy sees: projects/p4_seeing_is_believing/02-how-a-policy-sees.md
+          - 3. Augmentation: projects/p4_seeing_is_believing/03-augmentation.md
+          - 4. Train on a free GPU: projects/p4_seeing_is_believing/04-train-on-a-gpu.md
+          - 5. Shortcuts and robustness: projects/p4_seeing_is_believing/05-shortcuts-and-robustness.md
+          - 6. Grade and hand in: projects/p4_seeing_is_believing/06-grade-and-hand-in.md
+          - Common failures: projects/p4_seeing_is_believing/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
@@ -232,6 +241,8 @@ nav:
       - Behaviour cloning and compounding error: concepts/behaviour-cloning.md
       - Action chunking: concepts/action-chunking.md
       - Normalization statistics: concepts/normalization.md
+      - Visual encoders and image normalisation: concepts/visual-encoders.md
+      - Shortcut learning and out-of-distribution tests: concepts/shortcut-learning.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md

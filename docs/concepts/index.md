@@ -23,5 +23,7 @@ lesson that uses it.
 | [Behaviour cloning and compounding error](behaviour-cloning.md) | P3, P7 | Available |
 | [Action chunking](action-chunking.md) | P3, P4, P5 | Available |
 | [Normalization statistics](normalization.md) | P3, P7 | Available |
+| [Visual encoders and image normalisation](visual-encoders.md) | P4, P5, P6 | Available |
+| [Shortcut learning and out-of-distribution tests](shortcut-learning.md) | P4, and every vision project | Available |
 | Multimodal demonstrations | P5 | Planned |
 | The sim-to-real gap | P8 | Planned |

@@ -1,0 +1,22 @@
+benchtop demo · pick_place
+  Dataset   /tmp/s49/recorded (local/p4_act_vision)
+  Episodes  10 · successful episodes only
+  Seeds     train 0–29, at most 30 tried
+  Cameras   front, wrist · 128×128 px (height × width) · MP4 video
+  Region    in_distribution
+  seed      0  success       264 frames  saved  1/10
+  seed      1  success       260 frames  saved  2/10
+  seed      2  success       260 frames  saved  3/10
+  seed      3  success       261 frames  saved  4/10
+  seed      4  success       259 frames  saved  5/10
+  seed      5  success       260 frames  saved  6/10
+  seed      6  success       267 frames  saved  7/10
+  seed      7  success       261 frames  saved  8/10
+  seed      8  success       260 frames  saved  9/10
+  seed      9  failure       450 frames  left out  9/10
+  seed     10  success       260 frames  saved  10/10
+✓ Saved 10 episodes (2,612 frames) to /tmp/s49/recorded
+  Seeds tried  11
+  Successful   10 of the saved episodes
+  Left out     1 timed out (this run: seeds 9) · 0 expert errors
+  Train        lerobot-train --policy.type=act --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/p4_act_vision --dataset.root=/tmp/s49/recorded --output_dir=outputs/train/recorded-act

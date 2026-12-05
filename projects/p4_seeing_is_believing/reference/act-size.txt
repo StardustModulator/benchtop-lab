@@ -1,0 +1,3 @@
+whole policy      51.6 M parameters
+ResNet-18 trunk   11.2 M
+one 128x128 image -> feature map (512, 4, 4) = 16 tokens of 512 numbers after projection
