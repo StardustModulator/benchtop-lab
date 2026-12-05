@@ -1,0 +1,52 @@
+Grading p3_first_policy · Your first policy
+mlp         outputs/train/mlp/checkpoints/last/pretrained_model
+act         outputs/train/act/checkpoints/last/pretrained_model
+run folder  outputs/reference-grade
+
+Measured from your hand-in
+Check               Value   From
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+scaling_sizes           3   Sizes trained and practice-graded, from outputs/scaling.json and the files it names: 25, 50,
+                            100.
+scaling_predicted       3   Sizes predicted in the scaling_prediction section of reflections.md before their grade: 25,
+                            50, 100.
+•  nominal  pick_place  54/100 succeeded  rate 0.5400  95% Wilson interval [0.4426, 0.6344]
+•  practice  pick_place  14/30 succeeded  rate 0.4667  95% Wilson interval [0.3023, 0.6386]
+•  nominal  pick_place  26/100 succeeded  rate 0.2600  95% Wilson interval [0.1840, 0.3537]
+•  practice  pick_place  5/30 succeeded  rate 0.1667  95% Wilson interval [0.0734, 0.3356]
+
+Suites
+Policy   Suite      Successes   Rate   95% interval
+───────────────────────────────────────────────────
+mlp      nominal       54/100   0.54   [0.44, 0.63]
+mlp      practice       14/30   0.47   [0.30, 0.64]
+act      nominal       26/100   0.26   [0.18, 0.35]
+act      practice        5/30   0.17   [0.07, 0.34]
+
+Comparisons
+Suite      Difference   A − B     95% interval   Verdict
+────────────────────────────────────────────────────────────────
+nominal    mlp − act    +0.28   [+0.14, +0.40]   ✓ mlp is better
+practice   mlp − act    +0.30   [+0.06, +0.50]   ✓ mlp is better
+Policies differ only when the interval of the difference excludes zero (Newcombe, 95%).
+
+Criteria
+Level         Criterion                                   Status   Detail
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Pass          success_lb95 on nominal (max of mlp, act)   ✓ met    max lower bound of the 95% interval of the success
+                                                                   rate over 2 policies (mlp/nominal 0.44, act/nominal
+                                                                   0.18): 0.44 ≥ 0.30 (mlp/nominal 54/100, act/nominal
+                                                                   26/100 successes)
+Merit         artifact comparison                         ✓ met    mlp and act compared on the same seeds of nominal
+Merit         artifact scaling_plot                       ✓ met    found outputs/scaling.svg
+Merit         artifact scaling_results                    ✓ met    found outputs/scaling.json
+Merit         check scaling_sizes                         ✓ met    3 ≥ 3
+Merit         check scaling_predicted                     ✓ met    3 ≥ 3
+Merit         reflection scaling_prediction               ✓ met    97 words ≥ 40
+Merit         reflection exam_comparison                  ✓ met    199 words ≥ 80
+Distinction   reflection scaling_explanation              ✓ met    348 words ≥ 200
+
+Grade: ✓ Distinction
+Results: outputs/reference-grade/results.json
+Report:  outputs/reference-grade/report.html
+Verify:  benchtop grade . --verify outputs/reference-grade/results.json

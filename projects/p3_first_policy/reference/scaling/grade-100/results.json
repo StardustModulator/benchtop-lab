@@ -1,0 +1,809 @@
+{
+  "schema_version": 1,
+  "project": "p3_first_policy",
+  "rubric_sha256": "774c7dc162bd80b5f9783c30988bd844d62efe9a8ba309e5eb74482dba680819",
+  "created_at_utc": "2026-12-05T17:07:43.776936Z",
+  "benchtop_version": "0.1.0.dev0",
+  "sim_version": "0.1.0.dev0",
+  "task_versions": {
+    "pick_place": 1
+  },
+  "exam_salt": "p3_first_policy",
+  "seed_list_sha256": "faf4bc5e93911ec8dc0609eb6eb3d2aa1753a1c38b4b4b8eda5ac163e5dcbe0a",
+  "official": false,
+  "fingerprint": {
+    "schema_version": 1,
+    "os": "Linux",
+    "os_release": "6.12.113+",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "cpu": "",
+    "cpu_count": 8,
+    "ram_gb": 15.6,
+    "torch_device": "cpu",
+    "gpu": null,
+    "mujoco_gl": null,
+    "packages": {
+      "benchtop-core": "0.1.0.dev0",
+      "benchtop-sim": "0.1.0.dev0",
+      "benchtop-grade": "0.1.0.dev0",
+      "benchtop-data": "0.1.0.dev0",
+      "benchtop-real": "0.1.0.dev0",
+      "benchtop-lab": "0.1.0.dev0",
+      "lerobot": "0.7.0",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "mujoco": "4.0.1",
+      "gymnasium": "1.4.0",
+      "numpy": "2.2.6"
+    },
+    "git_commit": "1b219becaf28584b273f559551784f9a85e8288b"
+  },
+  "policies": [
+    {
+      "id": "mlp",
+      "kind": "lerobot_checkpoint",
+      "ref": "outputs/scaling/mlp-100/checkpoints/020000/pretrained_model",
+      "checkpoint_sha256": "75561cccd83daa17ab526c4b745ff35665ff9ef1f939fab94e8611e47ed968b2",
+      "config_summary": {
+        "policy_type": "benchtop_mlp",
+        "inputs": [
+          "observation.state",
+          "observation.environment_state"
+        ],
+        "device": "cpu",
+        "n_action_steps": 30
+      },
+      "suites": [
+        {
+          "suite_id": "practice",
+          "task": "pick_place",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": null,
+          "n": 30,
+          "successes": 10,
+          "rate": 0.3333333333333333,
+          "lb95": 0.19230498083676142,
+          "ub95": 0.5121994835545616,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 13
+            },
+            {
+              "stage": "transport",
+              "entered": 10
+            },
+            {
+              "stage": "place",
+              "entered": 10
+            },
+            {
+              "stage": "release",
+              "entered": 10
+            }
+          ],
+          "taxonomy_counts": {
+            "missed_grasp": 7,
+            "dropped_in_transport": 1,
+            "jitter": 11,
+            "unstable_grasp": 1
+          },
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 276,
+              "metrics": {
+                "time_to_success": 9.2,
+                "path_length_m": 0.7730408444874287,
+                "joint_jerk": 27167.632491193166,
+                "max_contact_force": 128.8301046873263,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.005076579052433247,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 250,
+              "metrics": {
+                "time_to_success": 8.333333333333334,
+                "path_length_m": 0.5917453706889271,
+                "joint_jerk": 28565.671246525402,
+                "max_contact_force": 97.85423633937933,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.013875689917619703,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000002,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.5258408530793413,
+                "joint_jerk": 48751.389542478864,
+                "max_contact_force": 108.82297714447262,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.14403103287712163,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 248,
+              "metrics": {
+                "time_to_success": 8.266666666666667,
+                "path_length_m": 0.689002706496252,
+                "joint_jerk": 28600.440065731374,
+                "max_contact_force": 89.82559737457892,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.016212051226654697,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 253,
+              "metrics": {
+                "time_to_success": 8.433333333333334,
+                "path_length_m": 0.6558666236576116,
+                "joint_jerk": 28252.849455289754,
+                "max_contact_force": 99.23273102066007,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.01686459288689371,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and place it in the box."
+            },
+            {
+              "seed": 1000000005,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "dropped_in_transport",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.9051220556527351,
+                "joint_jerk": 29586.10525249361,
+                "max_contact_force": 94.66467198045572,
+                "collisions_with_obstacle": null,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08862980378119417,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000006,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.4216029094908718,
+                "joint_jerk": 43197.31598536828,
+                "max_contact_force": 62.28973954199271,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.13968278570636652,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000007,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.5458086496377816,
+                "joint_jerk": 50229.596162678055,
+                "max_contact_force": 109.55496518138563,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.24487959418399674,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 308,
+              "metrics": {
+                "time_to_success": 10.266666666666667,
+                "path_length_m": 0.7351161849814175,
+                "joint_jerk": 34722.54799934268,
+                "max_contact_force": 94.64961719176993,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.005213947902890115,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000009,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.4223263572669,
+                "joint_jerk": 44525.26781024165,
+                "max_contact_force": 58.15803481702194,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.1933513185161638,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 251,
+              "metrics": {
+                "time_to_success": 8.366666666666667,
+                "path_length_m": 0.6913582431394057,
+                "joint_jerk": 34600.022647708516,
+                "max_contact_force": 147.65268739721432,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.012430688374380012,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 195,
+              "metrics": {
+                "time_to_success": 6.5,
+                "path_length_m": 0.7830163700161848,
+                "joint_jerk": 36817.213907354126,
+                "max_contact_force": 73.00655757925577,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.016519464771260626,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and place it in the box."
+            },
+            {
+              "seed": 1000000012,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "unstable_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.4113816855208445,
+                "joint_jerk": 36838.968567519165,
+                "max_contact_force": 145.089155082887,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.08796536585938905,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000013,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.0943759953816854,
+                "joint_jerk": 31803.04183176667,
+                "max_contact_force": 20.93465596304192,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.2649504729881601,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000014,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.627736379989846,
+                "joint_jerk": 47210.160416300496,
+                "max_contact_force": 100.75596935347193,
+                "collisions_with_obstacle": null,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.19426606422872894,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000015,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.976051912619355,
+                "joint_jerk": 34822.71791983138,
+                "max_contact_force": 106.5054919400829,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.1783389116561105,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000016,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.1323867675529442,
+                "joint_jerk": 40987.528064386104,
+                "max_contact_force": 61.02157947073457,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.24888925855001603,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000017,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.6002725898608556,
+                "joint_jerk": 50960.54118249397,
+                "max_contact_force": 38.171321025812276,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.17622550314718682,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and place it in the box."
+            },
+            {
+              "seed": 1000000018,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.3861288176966797,
+                "joint_jerk": 38187.36118445888,
+                "max_contact_force": 0.3290887946342033,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.14463208740823877,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000019,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.9257772733164636,
+                "joint_jerk": 39058.140961289195,
+                "max_contact_force": 47.57936724184539,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.16544721071112392,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 254,
+              "metrics": {
+                "time_to_success": 8.466666666666667,
+                "path_length_m": 0.49405186501986703,
+                "joint_jerk": 26368.239909024654,
+                "max_contact_force": 92.3996632328946,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.013340982990616208,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000021,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.2231740397939368,
+                "joint_jerk": 39393.61289218598,
+                "max_contact_force": 25.43122195463066,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.17142743845309796,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000022,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.2897119790060227,
+                "joint_jerk": 39669.634602989914,
+                "max_contact_force": 23.986134858712468,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.14642290509754688,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000023,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.808304142196947,
+                "joint_jerk": 45868.38878775792,
+                "max_contact_force": 77.14223435726107,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.19038653269378594,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000024,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.5298677045946523,
+                "joint_jerk": 44828.04688021318,
+                "max_contact_force": 26.80432592428442,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.1212321561787012,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 252,
+              "metrics": {
+                "time_to_success": 8.4,
+                "path_length_m": 0.7366119096033676,
+                "joint_jerk": 29279.049330203597,
+                "max_contact_force": 116.47167715410603,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.014438125265545089,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000026,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.2876126235913428,
+                "joint_jerk": 49442.46106030772,
+                "max_contact_force": 46.55579704543241,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.14873789350905678,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Put the red cube in the box."
+            },
+            {
+              "seed": 1000000027,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "jitter",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 1.0786223775388188,
+                "joint_jerk": 40415.62156442008,
+                "max_contact_force": 104.72534976114584,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.07871457577783138,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and place it in the box."
+            },
+            {
+              "seed": 1000000028,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.9509457603342926,
+                "joint_jerk": 37206.771652381765,
+                "max_contact_force": 7.082510807652087,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.14494393386062404,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "release",
+              "failure_category": null,
+              "steps": 218,
+              "metrics": {
+                "time_to_success": 7.266666666666667,
+                "path_length_m": 0.6244433577925774,
+                "joint_jerk": 26732.20108822894,
+                "max_contact_force": 142.48897807070267,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.014509043822915962,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Move the red cube into the box."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "comparisons": [],
+  "grade": {
+    "level": "fail",
+    "criteria": [
+      {
+        "level": "pass",
+        "criterion": {
+          "suite": "nominal",
+          "suites": null,
+          "metric": "success_lb95",
+          "op": ">=",
+          "value": 0.3,
+          "aggregate": "max",
+          "group_by": null,
+          "policy": null,
+          "policies": [
+            "mlp",
+            "act"
+          ]
+        },
+        "met": false,
+        "observed": null,
+        "detail": "suite `nominal` was not run for policy `mlp`"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "artifact": "comparison"
+        },
+        "met": false,
+        "observed": null,
+        "detail": "the comparison needs `act` graded in the same run (--policy NAME=PATH)"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "artifact": "scaling_plot"
+        },
+        "met": true,
+        "observed": null,
+        "detail": "found `outputs/scaling.svg`"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "artifact": "scaling_results"
+        },
+        "met": true,
+        "observed": null,
+        "detail": "found `outputs/scaling.json`"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "check": "scaling_sizes",
+          "op": ">=",
+          "value": 3.0
+        },
+        "met": false,
+        "observed": null,
+        "detail": "no value for `scaling_sizes` in checks.json"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "check": "scaling_predicted",
+          "op": ">=",
+          "value": 3.0
+        },
+        "met": false,
+        "observed": null,
+        "detail": "no value for `scaling_predicted` in checks.json"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "reflection": "scaling_prediction",
+          "min_words": 40
+        },
+        "met": true,
+        "observed": 97.0,
+        "detail": "97 words ≥ 40"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "reflection": "exam_comparison",
+          "min_words": 80
+        },
+        "met": false,
+        "observed": null,
+        "detail": "no answer to `exam_comparison` (a `## exam_comparison` section in reflections.md)"
+      },
+      {
+        "level": "distinction",
+        "criterion": {
+          "reflection": "scaling_explanation",
+          "min_words": 200
+        },
+        "met": false,
+        "observed": null,
+        "detail": "no answer to `scaling_explanation` (a `## scaling_explanation` section in reflections.md)"
+      }
+    ]
+  }
+}

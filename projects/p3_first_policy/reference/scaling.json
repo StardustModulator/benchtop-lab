@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "project": "p3_first_policy",
+  "task": "pick_place",
+  "suite": "practice",
+  "runs": [
+    {
+      "demonstrations": 25,
+      "prediction": 3,
+      "predicted_at_utc": "2026-12-05T16:46:39.301488Z",
+      "dataset": "outputs/scaling/demos-25",
+      "checkpoint": "outputs/scaling/mlp-25/checkpoints/last/pretrained_model",
+      "results": "outputs/scaling/grade-25/results.json",
+      "steps": 20000,
+      "batch_size": 256,
+      "frames": 6510,
+      "successes": 3,
+      "episodes": 30,
+      "rate": 0.1,
+      "low": 0.03459988874733419,
+      "high": 0.25621082579184085,
+      "graded_at_utc": "2026-12-05T16:47:41.009550Z"
+    },
+    {
+      "demonstrations": 50,
+      "prediction": 6,
+      "predicted_at_utc": "2026-12-05T16:47:49.325690Z",
+      "dataset": "outputs/scaling/demos-50",
+      "checkpoint": "outputs/scaling/mlp-50/checkpoints/last/pretrained_model",
+      "results": "outputs/scaling/grade-50/results.json",
+      "steps": 20000,
+      "batch_size": 256,
+      "frames": 13053,
+      "successes": 3,
+      "episodes": 30,
+      "rate": 0.1,
+      "low": 0.03459988874733419,
+      "high": 0.25621082579184085,
+      "graded_at_utc": "2026-12-05T17:07:00.213515Z"
+    },
+    {
+      "demonstrations": 100,
+      "prediction": 9,
+      "predicted_at_utc": "2026-12-05T17:07:08.470519Z",
+      "dataset": "outputs/scaling/demos-100",
+      "checkpoint": "outputs/scaling/mlp-100/checkpoints/last/pretrained_model",
+      "results": "outputs/scaling/grade-100/results.json",
+      "steps": 20000,
+      "batch_size": 256,
+      "frames": 26088,
+      "successes": 10,
+      "episodes": 30,
+      "rate": 0.3333333333333333,
+      "low": 0.19230498083676142,
+      "high": 0.5121994835545616,
+      "graded_at_utc": "2026-12-05T17:07:43.776936Z"
+    }
+  ]
+}
