@@ -49,8 +49,8 @@ the jaw tips where a cube sits when it is grasped. "Where is the gripper?" alway
 
 !!! question "Predict"
 
-    The arm has five motors before the gripper. How many bodies do you expect between the base and the
-    gripper, and do you expect the joints to turn about different axes (some about *x*, some about *y*)?
+    The arm has five motors before the gripper. How many bodies do you expect after the base, up to and
+    including the gripper, and do you expect the joints to turn about different axes (some about *x*, some about *y*)?
 
 **Run.** From the project folder:
 
@@ -70,8 +70,8 @@ uv run python lesson/code/read_chain.py
 
 - Five bodies, one per arm joint, each nested in the one above: base → shoulder → upper arm → lower arm →
   wrist → gripper. The `base` body sits at the world origin with no rotation, so the base frame and the
-  model's world frame are the same, and the chain starts at `shoulder`. The gripper's own jaw joint moves only the moving jaw, not the TCP, so forward
-  kinematics needs the five arm joints only.
+  model's world frame are the same, and the chain starts at `shoulder`. The gripper's own jaw joint moves
+  only the moving jaw, not the TCP, so forward kinematics needs the five arm joints only.
 - Every joint turns about the *z* axis **of its own body's frame**. The model makes them different in the
   world by rotating each body's frame (its `quat`) so that its *z* axis points the way the motor turns. Your
   code can therefore treat every joint the same way: a rotation about local *z*.

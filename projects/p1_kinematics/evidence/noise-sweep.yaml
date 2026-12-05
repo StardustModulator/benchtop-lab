@@ -2,9 +2,10 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# A practice rubric for lesson chapter 7: a pick_lift expert under every severity of action noise and of
-# latency, on the same 100 exam seeds per suite as rubric.yaml (same project, so the same exam salt).
-# It grades nothing that counts; its one criterion only makes the file a valid rubric.
+# Reproduces the run lesson chapter 7 quotes (noise-sweep.json): Benchtop Lab's built-in pick_lift expert
+# under every severity of action noise and of latency, on the same 100 exam seeds per suite as rubric.yaml
+# (same project, so the same exam salt). Learners sweep their own expert with ../practice.yaml, on
+# validation seeds, never with this file. Its one criterion only makes the file a valid rubric.
 schema_version: 1
 project: p1_kinematics
 title: "Kinematics and a scripted expert: noise and latency sweep"
