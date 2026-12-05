@@ -41,38 +41,48 @@ timestamp. The [LeRobotDataset v3 primer](../../concepts/lerobot-dataset.md) exp
     The simulator gave each camera image as 128 × 128 × 3 bytes. When you index the dataset,
     `dataset[0]["observation.images.front"]`, what shape and type will you get?
 
-**Run.** Save this as `outputs/tour_dataset.py`. (Not `inspect.py`: see
-[Common failures](common-failures.md#importerror-cannot-import-name-hfapi).)
+**Run.** Copy the starter script into `outputs/` (keep its name: a script called `inspect.py` breaks
+Python, see [Common failures](common-failures.md#importerror-cannot-import-name-hfapi)):
 
-```python
-from lerobot.datasets import LeRobotDataset
-
-dataset = LeRobotDataset("local/p0-reach", root="outputs/reach-teleop")
-meta = dataset.meta
-print("episodes:", meta.total_episodes, "| frames:", meta.total_frames, "| fps:", meta.fps)
-print("robot_type:", meta.robot_type)
-for name, feature in meta.features.items():
-    print(f"  {name:<28} {feature['dtype']:<8} {tuple(feature['shape'])}")
-print("action names:", meta.features["action"]["names"])
-print("episode lengths:", [int(n) for n in meta.episodes["length"]])
-stats = meta.stats["observation.state"]
-print("state min:", stats["min"].round(1).tolist())
-print("state max:", stats["max"].round(1).tolist())
-frame = dataset[0]
-print("frame 0 keys:", sorted(frame))
-image = frame["observation.images.front"]
-print(
-    "front image:",
-    tuple(image.shape),
-    image.dtype,
-    "values",
-    round(float(image.min()), 2),
-    "to",
-    round(float(image.max()), 2),
-)
-print("task:", frame["task"])
-print("video files:", sorted(str(p.relative_to(meta.root)) for p in meta.root.glob("videos/**/*.mp4")))
+```bash
+cp starter/tour_dataset.py outputs/tour_dataset.py
 ```
+
+It opens the dataset and prints its size, robot type, statistics and task. Complete its three `TODO`s, using
+the hints in the file: print each feature's name, type and shape; the length of every episode; and the shape,
+type and value range of frame 0's front image (that is the prediction above).
+
+??? success "The finished script (also in `solution/tour_dataset.py`)"
+
+    ```python
+    from lerobot.datasets import LeRobotDataset
+
+    dataset = LeRobotDataset("local/p0-reach", root="outputs/reach-teleop")
+    meta = dataset.meta
+    print("episodes:", meta.total_episodes, "| frames:", meta.total_frames, "| fps:", meta.fps)
+    print("robot_type:", meta.robot_type)
+    for name, feature in meta.features.items():
+        print(f"  {name:<28} {feature['dtype']:<8} {tuple(feature['shape'])}")
+    print("action names:", meta.features["action"]["names"])
+    print("episode lengths:", [int(n) for n in meta.episodes["length"]])
+    stats = meta.stats["observation.state"]
+    print("state min:", stats["min"].round(1).tolist())
+    print("state max:", stats["max"].round(1).tolist())
+    frame = dataset[0]
+    print("frame 0 keys:", sorted(frame))
+    image = frame["observation.images.front"]
+    print(
+        "front image:",
+        tuple(image.shape),
+        image.dtype,
+        "values",
+        round(float(image.min()), 2),
+        "to",
+        round(float(image.max()), 2),
+    )
+    print("task:", frame["task"])
+    print("video files:", sorted(str(p.relative_to(meta.root)) for p in meta.root.glob("videos/**/*.mp4")))
+    ```
 
 ```bash
 uv run python outputs/tour_dataset.py

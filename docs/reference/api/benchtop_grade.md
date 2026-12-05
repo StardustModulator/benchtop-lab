@@ -126,6 +126,10 @@ ReplayAdapter` works; each class is documented once, in the module that defines 
     options:
       heading_level: 3
 
+::: benchtop_grade.quiz
+    options:
+      heading_level: 3
+
 ::: benchtop_grade.policy_spec
     options:
       heading_level: 3

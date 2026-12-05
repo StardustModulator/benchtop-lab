@@ -21,24 +21,30 @@ and rerun the step rather than guessing.
 
 <!-- benchtop:quiz projects/p0_setup/quiz.yaml -->
 
-Write your answers into `outputs/quiz.json`, one lowercase letter per question id:
+Write your answers into `outputs/quiz.json`, one lowercase letter per question id. The starter has every id
+with a blank answer:
+
+```bash
+cp starter/quiz.json outputs/quiz.json
+```
 
 ```json
 {
-  "q01": "a",
-  "q02": "a",
-  "q03": "a",
-  "q04": "a",
-  "q05": "a",
-  "q06": "a",
-  "q07": "a",
-  "q08": "a",
-  "q09": "a",
-  "q10": "a"
+  "q01": "",
+  "q02": "",
+  "q03": "",
+  "q04": "",
+  "q05": "",
+  "q06": "",
+  "q07": "",
+  "q08": "",
+  "q09": "",
+  "q10": ""
 }
 ```
 
-(Those letters are placeholders, not the answers.) Pass needs 8 right (80&nbsp;%); Distinction needs all 10. The
+Fill in each blank with one letter, `"b"` say. A blank, a letter the question does not offer or two letters
+at once count as wrong. Pass needs 8 right (80&nbsp;%); Distinction needs all 10. The
 key, with an explanation for every answer, is in
 [`quiz-key.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p0_setup/quiz-key.yaml).
 Read it after you have answered: Benchtop Lab runs on the honour system, and the explanations teach more than
@@ -47,7 +53,12 @@ repository without it.)
 
 ## The reflections
 
-Write `reflections.md` in the project folder with one section per reflection, headed by its id:
+Write `reflections.md` in the project folder with one section per reflection, headed by its id. The starter
+has both headings, with each prompt in a comment (`<!-- … -->`) that the grader ignores:
+
+```bash
+cp starter/reflections.md reflections.md
+```
 
 ```markdown
 ## replay
@@ -103,11 +114,74 @@ The rubric behind this table is
 P0 grades no policy, so it has no exam episodes and no confidence intervals: every criterion is a count, a
 score or a file.
 
-!!! note "Automatic checking"
+## Grade your hand-in
 
-    The checker that reads these files and writes the grade, with a report card like every later project's,
-    comes with P0's starter code. Until then, `benchtop grade p0` says that it cannot grade P0 yet; check
-    your hand-in against the table above.
+!!! question "Predict"
+
+    The outputs in these chapters come from the key-script recording of chapter 4, with every quiz answer
+    right and both reflections written. Which grade will that hand-in earn?
+
+**Run.** From the project folder:
+
+```bash
+uv run benchtop grade .
+```
+
+`benchtop grade` measures every check from your files (it runs the dataset doctor on your dataset, reads the
+recording log, scores `outputs/quiz.json` against the key, and reads the cadence summary at the end of
+`outputs/replay.log`), saves those numbers as `checks.json` in the run folder, and grades them. On the
+reference hand-in it printed:
+
+```text
+Grading p0_setup · Setup and tour
+hand-in     .
+run folder  outputs/benchtop/grade/p0_setup
+
+Measured from your hand-in
+Check                Value   From
+─────────────────────────────────────────────────────────────────────────────────
+doctor_failures          0   0 of 6 required checks failed in outputs/doctor.json
+dataset_episodes         5   5 episodes in outputs/reach-teleop
+dataset_by_hand          0   0 of 5 episodes by hand (5 script)
+dataset_errors           0   0 error-level findings
+dataset_score      97 /100   benchtop data check scored 97/100
+quiz_score           100 %   10 of 10 right
+replay_steps            92   92 actions sent, from the cadence summary
+
+Criteria
+Level         Criterion                 Status      Detail
+──────────────────────────────────────────────────────────────────────────────
+Pass          check doctor_failures     ✓ met       0 ≤ 0
+Pass          check dataset_episodes    ✓ met       5 ≥ 5
+Pass          check dataset_errors      ✓ met       0 ≤ 0
+Pass          check quiz_score          ✓ met       100 % ≥ 80 %
+Pass          artifact doctor_report    ✓ met       found outputs/doctor.json
+Pass          artifact teleop_dataset   ✓ met       found outputs/reach-teleop
+Merit         artifact replay_log       ✓ met       found outputs/replay.log
+Merit         check replay_steps        ✓ met       92 ≥ 1
+Merit         reflection replay         ✓ met       105 words ≥ 60
+Distinction   check quiz_score          ✓ met       100 % ≥ 100 %
+Distinction   check dataset_score       ✓ met       97 /100 ≥ 90 /100
+Distinction   check dataset_by_hand     ✕ not met   0 not ≥ 5
+Distinction   reflection contract       ✓ met       246 words ≥ 150
+
+Grade: ✓ Merit
+Results: outputs/benchtop/grade/p0_setup/results.json
+Report:  outputs/benchtop/grade/p0_setup/report.html
+Verify:  benchtop grade . --verify outputs/benchtop/grade/p0_setup/results.json
+```
+
+It took under a minute on the reference machine, most of it the dataset doctor. `report.html` is the report
+card, the same kind every later project produces; open it in a browser.
+
+**Explain.** Merit, not Distinction: everything is met except `dataset_by_hand`, because a program typed the
+key script, and the recording log says so (`5 script`). Distinction asks for five episodes that you drove
+yourself, with the keyboard or a gamepad, so record them in `outputs/reach-teleop` as chapter 4 shows. A
+criterion that is not met always says why in its detail; a value the checker could not measure (a missing
+file, say) shows as `none` in the first table, with the command that makes it.
+
+The `Verify` line re-checks a saved result later: that the rubric has not changed and that the recorded
+criteria still give the recorded grade.
 
 ## What's next
 
