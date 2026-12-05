@@ -16,16 +16,23 @@ run grades all of it and writes the report card.
 
 ## What goes where
 
-Everything lives in the project folder; git ignores `outputs/`, `reflections.md` and `checks.json`.
+Everything lives in the project folder; git ignores `outputs/` and `reflections.md`.
 
 | File | From | Graded for |
 | --- | --- | --- |
 | `outputs/train/mlp/checkpoints/last/pretrained_model` | chapter 2 | Pass (the better of the two), Merit (the comparison) |
 | `outputs/train/act/checkpoints/last/pretrained_model` | chapter 5 | Pass (the better of the two), Merit (the comparison) |
-| `outputs/scaling.json` | chapter 7 | Merit |
-| `outputs/scaling.svg` | chapter 7 | Merit |
-| `checks.json` | chapter 7 (`scaling_sizes`, `scaling_predicted`) | Merit |
+| `outputs/scaling.json` | chapter 7, written by the scaling script | Merit (`scaling_sizes`, `scaling_predicted`) |
+| `outputs/scaling.svg` | chapter 7, written by the scaling script | Merit |
+| `outputs/scaling/` | chapter 7: each size's demonstrations, checkpoint and practice grade | Merit (the evidence behind `scaling.json`) |
 | `reflections.md` | sections `exam_comparison`, `scaling_prediction` and `scaling_explanation` | Merit, Distinction |
+
+The grader *measures* the two scaling checks from these files rather than taking your word for them:
+`scaling_sizes` counts the sizes in `outputs/scaling.json` whose practice grade in `outputs/scaling/` really
+graded that size's checkpoint, trained on a dataset of that many demonstrations; `scaling_predicted` counts
+those whose prediction was in `reflections.md` before the grade ran and still says the same number. So keep
+`outputs/scaling/` until you have graded, and do not edit the numbers in `scaling.json` by hand: a number
+that the files do not bear out counts for nothing.
 
 ## The reflections
 
@@ -107,7 +114,7 @@ The report card is `outputs/benchtop/grade/p3_first_policy/report.html`; open it
     (chapter 4), and (4) proposes a concrete next experiment with the number of episodes it needs.
 
     `scaling_predicted` counts the sizes whose prediction was in `reflections.md` when the scaling script
-    started that size's grade. It shows the learner followed the order, not that the prediction was
+    started that size's grade, and still says the same number at hand-in. It shows the learner followed the order, not that the prediction was
     written blind: the file is the learner's own, and nothing stops someone from editing it after seeing a
     result. Read the predictions next to the results; implausibly exact predictions are worth a
     conversation.
