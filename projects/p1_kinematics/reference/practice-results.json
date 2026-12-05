@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "p1_kinematics",
   "rubric_sha256": "ec4b09e028260784319f9320c6c29b247760b00613ff31fa14f535e41b9a7e05",
-  "created_at_utc": "2026-12-05T14:36:18.316743Z",
+  "created_at_utc": "2026-12-05T17:40:52.624394Z",
   "benchtop_version": "0.1.0.dev0",
   "sim_version": "0.1.0.dev0",
   "task_versions": {
@@ -38,7 +38,7 @@
       "gymnasium": "1.4.0",
       "numpy": "2.2.6"
     },
-    "git_commit": "9b738cc78434ef2c3a35deac69444fa58781d35c"
+    "git_commit": "68ad2de1f7fe9f21cd0989e806a1b562f54e8453"
   },
   "policies": [
     {
@@ -4520,7 +4520,8 @@
           "value": 0.92,
           "aggregate": null,
           "group_by": null,
-          "policy": null
+          "policy": null,
+          "policies": null
         },
         "met": true,
         "observed": 1.0,

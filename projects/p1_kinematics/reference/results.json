@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "p1_kinematics",
   "rubric_sha256": "816573833b61f546d08bbc33c8fd72dc5852af0d3ea2acd239e0ecbd29e5217c",
-  "created_at_utc": "2026-12-05T14:35:13.699093Z",
+  "created_at_utc": "2026-12-05T17:14:46.278997Z",
   "benchtop_version": "0.1.0.dev0",
   "sim_version": "0.1.0.dev0",
   "task_versions": {
@@ -38,7 +38,7 @@
       "gymnasium": "1.4.0",
       "numpy": "2.2.6"
     },
-    "git_commit": "9b738cc78434ef2c3a35deac69444fa58781d35c"
+    "git_commit": "68ad2de1f7fe9f21cd0989e806a1b562f54e8453"
   },
   "policies": [
     {
@@ -8244,7 +8244,8 @@
           "value": 0.85,
           "aggregate": null,
           "group_by": null,
-          "policy": null
+          "policy": null,
+          "policies": null
         },
         "met": true,
         "observed": 0.9630065017930143,
@@ -8260,7 +8261,8 @@
           "value": 0.7,
           "aggregate": null,
           "group_by": null,
-          "policy": null
+          "policy": null,
+          "policies": null
         },
         "met": true,
         "observed": 0.9630065017930143,
@@ -8276,7 +8278,8 @@
           "value": 0.7,
           "aggregate": null,
           "group_by": null,
-          "policy": null
+          "policy": null,
+          "policies": null
         },
         "met": true,
         "observed": 0.9630065017930143,
@@ -8289,8 +8292,8 @@
           "min_words": 200
         },
         "met": true,
-        "observed": 484.0,
-        "detail": "484 words ≥ 200"
+        "observed": 618.0,
+        "detail": "618 words ≥ 200"
       }
     ]
   }

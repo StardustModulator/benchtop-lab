@@ -265,7 +265,8 @@ def print_results(
     console.print(f"[muted]Results:[/muted] {escape(str(path))}")
     if report is not None:
         console.print(f"[muted]Report:[/muted]  {escape(str(report))}")
-    console.print(f"[muted]Verify:[/muted]  {escape(command)}")
+    # Never wrapped: a command broken across lines cannot be copied and run.
+    console.print(f"[muted]Verify:[/muted]  {escape(command)}", soft_wrap=True)
 
 
 def print_measurement(

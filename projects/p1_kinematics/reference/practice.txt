@@ -22,4 +22,4 @@ Pass    success_rate on nominal   ✓ met    success rate: 1.00 ≥ 0.92 (nomina
 Grade: ✓ Pass
 Results: outputs/practice-solution/results.json
 Report:  outputs/practice-solution/report.html
-Verify:  benchtop grade practice.yaml --verify outputs/practice-solution/results.json
+Verify:  PYTHONPATH=solution benchtop grade practice.yaml --verify outputs/practice-solution/results.json -p p1.expert:PickLiftFSM
