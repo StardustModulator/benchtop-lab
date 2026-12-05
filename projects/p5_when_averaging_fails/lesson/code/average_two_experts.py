@@ -9,9 +9,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from blends import AverageOfTwo, Blend, LeftOnly
+
 from benchtop_sim import BenchtopEnv, EnvConfig, ObstaclePlaceTask
 from benchtop_sim.route import route_name
-from blends import AverageOfTwo, Blend, LeftOnly
 
 env = BenchtopEnv(ObstaclePlaceTask(), EnvConfig(cameras=(), environment_state=True))
 policies = {"left only": LeftOnly(), "right only": Blend(0.0), "average": AverageOfTwo()}
@@ -28,5 +29,5 @@ for seed in range(5):
         metrics = info["metrics"]
         route = route_name(float(metrics["route"]))
         wall = int(metrics["collisions_with_obstacle"])
-        print(f"{seed:>4}  {name:<10}  {str(info['is_success']):<7}  {route:<5}  {wall:>13}")
+        print(f"{seed:>4}  {name:<10}  {info['is_success']!s:<7}  {route:<5}  {wall:>13}")
 env.close()
