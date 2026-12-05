@@ -1,0 +1,20 @@
+episodes: 5 | frames: 441 | fps: 30
+robot_type: so_follower
+  observation.state              float32  (6,)
+  observation.environment_state  float32  (7,)
+  observation.images.front       video    (128, 128, 3)
+  observation.images.wrist       video    (128, 128, 3)
+  action                         float32  (6,)
+  timestamp                      float32  (1,)
+  frame_index                    int64    (1,)
+  episode_index                  int64    (1,)
+  index                          int64    (1,)
+  task_index                     int64    (1,)
+action names: ['shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos']
+episode lengths: [92, 126, 70, 103, 50]
+state min: [-30.6, -100.1, 57.2, -17.8, 0.7, 27.2]
+state max: [22.1, -33.4, 89.9, 89.7, 2.5, 31.6]
+frame 0 keys: ['action', 'episode_index', 'frame_index', 'index', 'observation.environment_state', 'observation.images.front', 'observation.images.wrist', 'observation.state', 'task', 'task_index', 'timestamp']
+front image: (3, 128, 128) torch.float32 values 0.0 to 0.95
+task: Touch the red sphere with the gripper tip and hold it there.
+video files: ['videos/observation.images.front/chunk-000/file-000.mp4', 'videos/observation.images.wrist/chunk-000/file-000.mp4']

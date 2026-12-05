@@ -60,6 +60,10 @@ cd projects/p0_setup
 mkdir -p outputs
 ```
 
+Two folders beside the lesson help: `starter/` holds what you start from (the chapter 5 script with three
+`TODO`s, a blank quiz and the reflection headings), and `solution/` holds a finished version of each. The
+honour system applies: try first, and open `solution/` to check your work or when you are stuck.
+
 ## How P0 is graded
 
 P0 grades no policy: there is nothing to train yet. It checks that your machine works, that your dataset is

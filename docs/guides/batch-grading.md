@@ -45,7 +45,10 @@ submissions/
     ...
 ```
 
-Folder names become the rows of `grades.csv`; folders whose name starts with `.` are skipped.
+Folder names become the rows of `grades.csv`; folders whose name starts with `.` are skipped. For a project
+that grades no policy (P0) there is no `policy/` folder: each submission holds the project's `outputs/` and
+`reflections.md`, and the project's checker measures the checks from those files (each submission's own
+`checks.json` is ignored); the measured values are saved in `OUT/<student>/checks.json`.
 
 ## Build the image
 

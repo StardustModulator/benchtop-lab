@@ -256,8 +256,9 @@ The rubric behind this table is
 
     The checker that reads these files and writes the grade, with a report card, will come with P2's
     starter code, as will the exam dataset. It runs the dataset doctor on your datasets itself; the saved
-    report is part of the hand-in, not the measurement. Until then, `benchtop grade .` (run in the project
-    folder) says that it cannot grade P2 yet; check your hand-in against the table above.
+    report is part of the hand-in, not the measurement. Until then, `benchtop grade .` (run in the
+    project folder) finds no `checks.json` from a checker and marks every check "not met"; check your
+    hand-in against the table above.
 
 ## What's next
 

@@ -41,56 +41,68 @@ timestamp. The [LeRobotDataset v3 primer](../../concepts/lerobot-dataset.md) exp
     The simulator gave each camera image as 128 × 128 × 3 bytes. When you index the dataset,
     `dataset[0]["observation.images.front"]`, what shape and type will you get?
 
-**Run.** Save this as `outputs/tour_dataset.py`. (Not `inspect.py`: see
-[Common failures](common-failures.md#importerror-cannot-import-name-hfapi).)
+**Run.** Copy the starter script into `outputs/` (keep its name: a script called `inspect.py` breaks
+Python, see [Common failures](common-failures.md#importerror-cannot-import-name-hfapi)):
 
-```python
-from lerobot.datasets import LeRobotDataset
-
-dataset = LeRobotDataset("local/p0-reach", root="outputs/reach-teleop")
-meta = dataset.meta
-print("episodes:", meta.total_episodes, "| frames:", meta.total_frames, "| fps:", meta.fps)
-print("robot_type:", meta.robot_type)
-for name, feature in meta.features.items():
-    print(f"  {name:<28} {feature['dtype']:<8} {tuple(feature['shape'])}")
-print("action names:", meta.features["action"]["names"])
-print("episode lengths:", [int(n) for n in meta.episodes["length"]])
-stats = meta.stats["observation.state"]
-print("state min:", stats["min"].round(1).tolist())
-print("state max:", stats["max"].round(1).tolist())
-frame = dataset[0]
-print("frame 0 keys:", sorted(frame))
-image = frame["observation.images.front"]
-print(
-    "front image:",
-    tuple(image.shape),
-    image.dtype,
-    "values",
-    round(float(image.min()), 2),
-    "to",
-    round(float(image.max()), 2),
-)
-print("task:", frame["task"])
-print("video files:", sorted(str(p.relative_to(meta.root)) for p in meta.root.glob("videos/**/*.mp4")))
+```bash
+cp starter/tour_dataset.py outputs/tour_dataset.py
 ```
+
+It opens the dataset and prints its size, robot type, statistics and task. A **feature** is one named column
+that every frame of the dataset has (the joint readings, a camera, the action). Complete its three `TODO`s,
+using the hints in the file: print each feature's name, type and shape; the length of every episode; and the shape,
+type and value range of frame 0's front image (that is the prediction above).
+
+??? success "The finished script (also in `solution/tour_dataset.py`)"
+
+    ```python
+    from lerobot.datasets import LeRobotDataset
+
+    dataset = LeRobotDataset("local/p0-reach", root="outputs/reach-teleop")
+    meta = dataset.meta
+    print("episodes:", meta.total_episodes, "| frames:", meta.total_frames, "| fps:", meta.fps)
+    print("robot_type:", meta.robot_type)
+    for name, feature in meta.features.items():
+        print(f"  {name:<30} {feature['dtype']:<8} {tuple(feature['shape'])}")
+    print("action names:", meta.features["action"]["names"])
+    print("episode lengths:", [int(n) for n in meta.episodes["length"]])
+    stats = meta.stats["observation.state"]
+    print("state min:", stats["min"].round(1).tolist())
+    print("state max:", stats["max"].round(1).tolist())
+    frame = dataset[0]
+    print("frame 0 keys:", sorted(frame))
+    image = frame["observation.images.front"]
+    print(
+        "front image:",
+        tuple(image.shape),
+        image.dtype,
+        "values",
+        round(float(image.min()), 2),
+        "to",
+        round(float(image.max()), 2),
+    )
+    print("task:", frame["task"])
+    print("video files:", sorted(str(p.relative_to(meta.root)) for p in meta.root.glob("videos/**/*.mp4")))
+    ```
 
 ```bash
 uv run python outputs/tour_dataset.py
 ```
 
+<!-- benchtop:output reference/tour_dataset.txt -->
 ```text
 episodes: 5 | frames: 441 | fps: 30
 robot_type: so_follower
-  observation.state            float32  (6,)
-  observation.environment_state float32  (7,)
-  observation.images.front     video    (128, 128, 3)
-  observation.images.wrist     video    (128, 128, 3)
-  action                       float32  (6,)
-  timestamp                    float32  (1,)
-  frame_index                  int64    (1,)
-  episode_index                int64    (1,)
-  index                        int64    (1,)
-  task_index                   int64    (1,)
+  observation.state              float32  (6,)
+  observation.environment_state  float32  (7,)
+  observation.images.front       video    (128, 128, 3)
+  observation.images.wrist       video    (128, 128, 3)
+  action                         float32  (6,)
+  timestamp                      float32  (1,)
+  frame_index                    int64    (1,)
+  episode_index                  int64    (1,)
+  index                          int64    (1,)
+  task_index                     int64    (1,)
 action names: ['shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos']
 episode lengths: [92, 126, 70, 103, 50]
 state min: [-30.6, -100.1, 57.2, -17.8, 0.7, 27.2]
@@ -128,6 +140,7 @@ properly in P2; for now, it is your proof that the schema is valid.
 uv run benchtop data check outputs/reach-teleop
 ```
 
+<!-- benchtop:output reference/data-check.txt -->
 ```text
 Dataset doctor  outputs/reach-teleop
 5 episodes · 441 frames · 30 fps · so_follower · LeRobotDataset v3.0

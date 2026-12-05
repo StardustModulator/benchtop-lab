@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# P2 grades no policy (ADR-052): no suites, only the checks, artifacts and reflections below (ADR-053).
+# P2 grades no policy (ADR-052): no suites, only the checks, artifacts and reflections below (ADR-054).
 # The check values are written to checks.json by the project's checker, which runs the dataset doctor on
 # the two datasets in outputs/ itself (the saved report is evidence, not the measurement) and reads
 # outputs/diagnosis.yaml (PLAN §5.3 P2). The Pass bars on the expert

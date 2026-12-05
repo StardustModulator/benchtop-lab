@@ -39,6 +39,8 @@
     <h1>{{ v.title }}</h1>
     {%- if v.headline %}
     <p class="dek"><code>{{ v.headline.policy }}</code> succeeded on <strong class="num">{{ v.headline.successes }} of {{ v.headline.n }}</strong> <code>{{ v.headline.suite_id }}</code> episodes: a success rate of <strong class="num">{{ fmt.number(v.headline.rate) }}</strong>, with a 95% interval of <span class="num">{{ fmt.interval(v.headline.low, v.headline.high) }}</span>.</p>
+    {%- elif v.checks_only %}
+    <p class="dek">{{ checks_only_note }}</p>
     {%- endif %}
   </div>
   <section class="grade-card level-{{ v.level }}" aria-labelledby="grade-label">
@@ -96,6 +98,7 @@
 </div>
 </section>
 
+{%- if not v.checks_only %}
 <section class="section" id="success" aria-labelledby="success-h">
 {{ section_head("success") }}
 <div class="prose">
@@ -125,6 +128,7 @@
 </table>
 </div>
 </section>
+{%- endif %}
 
 {%- if v.comparisons %}
 <section class="section" id="comparisons" aria-labelledby="comparisons-h">
@@ -196,6 +200,7 @@
 </section>
 {%- endif %}
 
+{%- if not v.checks_only %}
 <section class="section" id="failures" aria-labelledby="failures-h">
 {{ section_head("failures") }}
 {%- if v.taxonomy %}
@@ -251,6 +256,7 @@
 <div class="prose"><p>No episode failed.</p></div>
 {%- endif %}
 </section>
+{%- endif %}
 
 {%- if show_reflections %}
 <section class="section" id="reflections" aria-labelledby="reflections-h">
@@ -259,9 +265,9 @@
 {%- for r in v.reflections %}
 <article class="reflection" aria-labelledby="reflection-{{ r.id }}">
   <p class="eyebrow" id="reflection-{{ r.id }}">{{ r.id }}{% if r.answer %} · {{ r.words }} words{% endif %}</p>
-  {%- if r.prompt %}<p class="prompt">{{ r.prompt }}</p>{% endif %}
+  {%- if r.prompt %}<p class="prompt">{{ r.prompt | spans }}</p>{% endif %}
   {%- if r.answer %}
-  <blockquote>{% for paragraph in paragraphs(r.answer) %}<p>{{ paragraph }}</p>{% endfor %}</blockquote>
+  <blockquote>{% for paragraph in paragraphs(r.answer) %}<p>{{ paragraph | spans }}</p>{% endfor %}</blockquote>
   {%- elif not v.reflections_note %}
   <p class="muted">Not answered in reflections.md.</p>
   {%- endif %}

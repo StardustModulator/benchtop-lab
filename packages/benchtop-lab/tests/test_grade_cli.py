@@ -273,13 +273,66 @@ grades:
 """
 
 
-@pytest.mark.parametrize(
-    "args", [("grade", "p0", "-p", "expert"), ("grade", "p0", "--batch", "subs")], ids=["one", "batch"]
-)
-def test_a_checks_only_rubric_is_refused_with_a_next_step(project: Path, args: tuple[str, ...]) -> None:
+def test_a_checks_only_rubric_is_graded_from_checks_json_without_a_policy(
+    project: Path, tmp_path: Path
+) -> None:
     (project / "rubric.yaml").write_text(CHECKS_ONLY)
-    (project.parent.parent / "subs").mkdir()
-    result = _run(*args, "--no-videos")
-    assert result.exit_code == 1
-    assert "p0_cli grades no policy" in result.output
+    (project / "checks.json").write_text('{"quiz_score": 90}')
+    result = _run("grade", "p0")
+    assert result.exit_code == 0, result.output
+    assert "hand-in" in result.output
+    assert "Suites" not in result.output
+    assert "Measured from your hand-in" not in result.output  # p0_cli has no checker
+    assert "Grade: ✓ Pass" in result.output
+    run = tmp_path / "outputs" / "benchtop" / "grade" / "p0_cli"
+    assert (run / "report.html").is_file()
+    verified = _run("grade", "p0", "--verify", str(run / "results.json"))
+    assert verified.exit_code == 0, verified.output
+    assert "no episodes to re-run" in verified.output
+    assert "Verified" in verified.output
+
+
+def test_a_registered_checker_measures_the_hand_in_and_writes_checks_json(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from benchtop_lab import checkers
+    from benchtop_lab.checkers import Measured, Measurement
+
+    calls: list[tuple[str, str]] = []
+
+    def measure(folder: Path, hand_in: Path) -> Measurement:
+        calls.append((folder.name, hand_in.name))
+        return Measurement((Measured("quiz_score", 100.0, "10 of 10 right"),))
+
+    monkeypatch.setitem(checkers.CHECKERS, "p0_cli", measure)
+    (project / "rubric.yaml").write_text(CHECKS_ONLY)
+    (project / "checks.json").write_text('{"quiz_score": 0}')  # a hand-written value is not trusted
+    result = _run("grade", "p0", "--out", "run")
+    assert result.exit_code == 0, result.output
+    assert re.search(r"quiz_score\s+100 %\s+10 of 10 right", result.output)
+    assert json.loads((tmp_path / "run" / "checks.json").read_text()) == {"quiz_score": 100}
+    assert "Grade: ✓ Pass" in result.output
+    (tmp_path / "subs" / "ana").mkdir(parents=True)
+    batch = _run("grade", "p0", "--batch", "subs", "--out", "graded")
+    assert batch.exit_code == 0, batch.output
+    assert json.loads((tmp_path / "graded" / "ana" / "checks.json").read_text()) == {"quiz_score": 100}
+    assert calls == [("p0_cli", "p0_cli"), ("p0_cli", "ana")]
+
+
+@pytest.mark.parametrize(
+    ("args", "code", "message"),
+    [
+        (("-p", "expert"), 2, "p0_cli grades no policy, so --policy has nothing to grade."),
+        (("--episodes", "3"), 2, "p0_cli grades no policy, so --episodes has nothing to change."),
+        (("--suites", "nominal"), 2, "p0_cli grades no policy, so --suites has nothing to change."),
+    ],
+    ids=["policy", "episodes", "suites"],
+)
+def test_a_checks_only_grade_refuses_policy_options_with_a_next_step(
+    project: Path, args: tuple[str, ...], code: int, message: str
+) -> None:
+    (project / "rubric.yaml").write_text(CHECKS_ONLY)
+    result = _run("grade", "p0", *args)
+    assert result.exit_code == code
+    assert message in result.output
     assert "Next:" in result.output

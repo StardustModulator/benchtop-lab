@@ -1,0 +1,46 @@
+
+Dataset doctor  outputs/reach-teleop
+5 episodes · 441 frames · 30 fps · so_follower · LeRobotDataset v3.0
+D11 judges coverage of the reach task's in_distribution region (from meta/benchtop/recording.json).
+
+
+ Check   Name                      Status      Weight   Points lost
+ ──────────────────────────────────────────────────────────────────
+ D1      Schema and features       ✓ passed        20           0.0
+ D2      FPS and timestamps        ✓ passed        15           0.0
+ D3      Episode length outliers   ✓ passed        10           0.0
+ D4      Idle frames               ✓ passed        10           0.0
+ D5      Joint limits and units    ✓ passed        20           0.0
+ D6      Action–state lag          ✓ passed        15           0.0
+ D7      Action smoothness         ▲ warned        10           2.7
+ D8      Gripper chatter           ✓ passed        10           0.0
+ D9      Success labels            – skipped       15             –
+ D10     Strategy consistency      – skipped       10             –
+ D11     Workspace coverage        ✓ passed        10           0.0
+ D12     Start-pose diversity      ✓ passed         5           0.0
+ D13     Camera stability          – skipped       10             –
+ D14     Exposure and blur         – skipped       10             –
+ D15     Frozen frames             – skipped       10             –
+ D16     Statistics sanity         ✓ passed        10           0.0
+ D17     Calibration fingerprint   – skipped       10             –
+
+Skipped (left out of the score)
+  D9: the dataset has no success labels: no next.success column and no annotations file (see D9 for the
+  annotations format)
+  D10: comparing strategies needs at least 6 episodes of 10 finite frames or more (the dataset has 5)
+  D13: camera frames were not read; load the dataset with video=True, e.g. diagnose(path, video=True)
+  D14: camera frames were not read; load the dataset with video=True, e.g. diagnose(path, video=True)
+  D15: camera frames were not read; load the dataset with video=True, e.g. diagnose(path, video=True)
+  D17: comparing calibrations needs at least 10 episodes or a reference fingerprint
+  (calibration_reference=...)
+
+Findings
+  ▲ warning  D7 · Episodes jerkier than the rest
+    Episode 2
+    episode 2 is much jerkier than the others: jitter index up to 0.132 against a median below 0.005 (the
+    others are smooth).
+    Fix: watch these episodes' videos: a hurried or shaky take, or a different operator; re-record or delete
+    them so the demonstrations agree.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d7
+
+✓ Score 97/100: 0 errors, 1 warning, 0 info. Passes --fail-on error.

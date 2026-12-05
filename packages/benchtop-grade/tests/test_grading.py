@@ -30,6 +30,8 @@ from benchtop_grade.verify import policy_targets, static_findings, verify
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from benchtop_grade.models import Rubric
+
 RUBRIC = """\
 schema_version: 1
 project: p0_grading
@@ -412,15 +414,104 @@ CHECKS_ONLY = {
 }
 
 
-def test_grade_and_grade_batch_refuse_a_checks_only_rubric_before_doing_anything(tmp_path: Path) -> None:
-    from benchtop_grade.batch import grade_batch
+def _checks_only(tmp_path: Path) -> tuple[Rubric, Path]:
+    import yaml
+
     from benchtop_grade.models import Rubric
 
-    rubric = Rubric.model_validate(CHECKS_ONLY)
     path = tmp_path / "rubric.yaml"
-    with pytest.raises(BenchtopError, match="p0_lib grades no policy"):
-        grade(rubric, path, [], Submission(), run_dir=tmp_path / "run")
-    with pytest.raises(BenchtopError, match="p0_lib grades no policy"):
-        grade_batch(rubric, path, tmp_path / "subs", tmp_path / "out")
+    path.write_text(yaml.safe_dump({"schema_version": 1, **CHECKS_ONLY}), encoding="utf-8")
+    return Rubric.model_validate(CHECKS_ONLY), path
+
+
+def test_a_checks_only_rubric_is_graded_from_the_hand_in_without_running_anything(tmp_path: Path) -> None:
+    rubric, path = _checks_only(tmp_path)
+    passed = grade(rubric, path, [], Submission(checks={"quiz_score": 90.0}), run_dir=tmp_path / "run")
+    results = load_results(passed.path)
+    assert results.checks_only
+    assert results.policies == []
+    assert results.task_versions == {}
+    assert results.official
+    assert results.primary_suites == []
+    assert results.grade.level == "pass"
+    assert results.grade.criteria[0].observed == 90.0
+    assert static_findings(results, rubric, path) == []
+    failed = grade(rubric, path, [], Submission(checks={"quiz_score": 70.0}), run_dir=tmp_path / "again")
+    assert failed.results.grade.level == "fail"
+    missing = grade(rubric, path, [], Submission(), run_dir=tmp_path / "none")
+    assert missing.results.grade.criteria[0].detail == "no value for `quiz_score` in checks.json"
+    unmeasured = Submission(check_notes={"quiz_score": "no outputs/quiz.json: copy starter/quiz.json"})
+    noted = grade(rubric, path, [], unmeasured, run_dir=tmp_path / "noted")
+    assert (
+        noted.results.grade.criteria[0].detail == "not measured: no outputs/quiz.json: copy starter/quiz.json"
+    )
+    assert passed.reports is not None
+    markdown = passed.reports.markdown.read_text(encoding="utf-8")
+    html = passed.reports.html.read_text(encoding="utf-8")
+    assert "This project grades no policy" in markdown
+    assert "## Success by suite" not in markdown
+    assert "Failure" not in markdown
+    assert "Intervals are 95% Wilson" not in markdown
+    assert "This project grades no policy" in html
+    assert 'id="success"' not in html
+    assert 'id="gallery"' not in html
+    assert 'id="failures"' not in html
+    assert 'id="criteria"' in html
+
+
+def test_a_checks_only_grade_refuses_policies_and_practice_options(project: Path, tmp_path: Path) -> None:
+    rubric, path = _checks_only(tmp_path)
+    policy = _policies(project)[0]
+    with pytest.raises(BenchtopError, match="p0_lib grades no policy, but 1 policy was given"):
+        grade(rubric, path, [policy], Submission(), run_dir=tmp_path / "run")
+    for options, flag in (
+        (GradeOptions(episodes=5), "--episodes"),
+        (GradeOptions(suites=("nominal",)), "--suites"),
+        (GradeOptions(suites=("nominal",), episodes=5), "--suites and --episodes"),
+    ):
+        with pytest.raises(BenchtopError, match=f"so {flag} has nothing to change"):
+            grade(rubric, path, [], Submission(), run_dir=tmp_path / "run", options=options)
     assert not (tmp_path / "run").exists()
-    assert not (tmp_path / "out").exists()
+
+
+def test_grade_batch_measures_each_checks_only_submission_with_the_checker(tmp_path: Path) -> None:
+    from dataclasses import dataclass
+
+    from benchtop_grade.batch import grade_batch
+    from benchtop_grade.documents import load_results
+    from benchtop_grade.submission import read_checks
+
+    @dataclass(frozen=True)
+    class Measured:
+        values: dict[str, float]
+        notes: dict[str, str]
+
+    rubric, path = _checks_only(tmp_path)
+    subs = tmp_path / "subs"
+    for name, score in (("ana", 100.0), ("ben", 50.0)):
+        (subs / name).mkdir(parents=True)
+        (subs / name / "score.txt").write_text(str(score))
+        (subs / name / "checks.json").write_text('{"quiz_score": 100}')  # ignored: the checker measures
+    seen: list[str] = []
+
+    def measure(folder: Path) -> Measured:
+        seen.append(folder.name)
+        score = float((folder / "score.txt").read_text())
+        return Measured({"quiz_score": score}, {"quiz_score": f"{score:g} from score.txt"})
+
+    entries = grade_batch(rubric, path, subs, tmp_path / "out", measure=measure)
+    assert seen == ["ana", "ben"]
+    assert [(entry.name, entry.level) for entry in entries] == [("ana", "pass"), ("ben", "fail")]
+    assert read_checks(tmp_path / "out" / "ben" / "checks.json") == {"quiz_score": 50.0}
+    details = [c.detail for c in load_results(tmp_path / "out" / "ben" / "results.json").grade.criteria]
+    assert "50\N{NO-BREAK SPACE}% not ≥ 80\N{NO-BREAK SPACE}%: 50 from score.txt" in details  # says why
+
+    # A broken checks.json in a submission is never read when the project has a checker (ADR-053).
+    (subs / "ana" / "checks.json").write_text('{"quiz_score": "x"}')
+    again = grade_batch(rubric, path, subs, tmp_path / "again", measure=measure)
+    assert [(entry.level, entry.error) for entry in again] == [("pass", None), ("fail", None)]
+    (subs / "ana" / "checks.json").write_text('{"quiz_score": 100}')
+    unmeasured = grade_batch(rubric, path, subs, tmp_path / "plain")
+    assert [entry.level for entry in unmeasured] == ["pass", "pass"]
+    with pytest.raises(BenchtopError, match="--episodes has nothing to change"):
+        grade_batch(rubric, path, subs, tmp_path / "x", options=GradeOptions(episodes=3))

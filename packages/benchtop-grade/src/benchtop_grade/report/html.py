@@ -23,7 +23,7 @@ from PIL import Image, UnidentifiedImageError
 
 from benchtop_grade.report import _format as fmt
 from benchtop_grade.report.charts import Bar, BarGroup, Datum, Legend, bar_chart, interval_chart
-from benchtop_grade.report.content import target_text
+from benchtop_grade.report.content import CHECKS_ONLY_NOTE, target_text
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -69,6 +69,7 @@ _FALLBACKS: Final = "\n".join(
 )
 """Metric-matched local fallbacks (as in docs/assets/stylesheets/fonts.css), so text does not jump."""
 _SPAN: Final = re.compile(r"`([^`]+)`")
+_LIST_ITEM: Final = re.compile(r"(?:[-*+]|\d+[.)])\s")
 _LEVEL_MARK: Final = {"pass": "P", "merit": "M", "distinction": "D"}
 _SECTIONS: Final = (
     ("criteria", "Grade and criteria"),
@@ -81,6 +82,9 @@ _SECTIONS: Final = (
     ("reflections", "Reflections"),
     ("reproduce", "Reproduce this run"),
 )
+
+_POLICY_SECTIONS: Final = frozenset({"success", "comparisons", "robustness", "stages", "failures", "gallery"})
+"""Sections about policy runs, which a checks-only report card (ADR-052) leaves out."""
 
 
 def _assets() -> resources.abc.Traversable:
@@ -298,7 +302,19 @@ def _charts(view: ReportView) -> dict[str, object]:
 
 
 def _paragraphs(text: str) -> list[str]:
-    return [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    """Split Markdown prose into paragraphs, reflowing soft line breaks as Markdown does.
+
+    A single newline inside a paragraph is a space (the learner's editor wrapped the line), except before a
+    list item, which keeps its own line.
+    """
+    paragraphs = []
+    for part in re.split(r"\n\s*\n", text):
+        lines = [line.strip() for line in part.strip().splitlines() if line.strip()]
+        if lines:
+            paragraphs.append(
+                lines[0] + "".join(("\n" if _LIST_ITEM.match(line) else " ") + line for line in lines[1:])
+            )
+    return paragraphs
 
 
 def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: int = POSTER_BUDGET) -> str:
@@ -315,7 +331,8 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
     sections = [
         (key, title)
         for key, title in _SECTIONS
-        if (key != "comparisons" or view.comparisons)
+        if (key not in _POLICY_SECTIONS or not view.checks_only)
+        and (key != "comparisons" or view.comparisons)
         and (key != "robustness" or view.robustness)
         and (key != "stages" or view.funnels)
         and (key != "reflections" or view.reflections or view.reflections_note)
@@ -333,7 +350,8 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
         fmt=fmt,
         fonts=Markup(_font_css() if embed_fonts else _FALLBACKS),  # noqa: S704 (our own asset)
         css=Markup((_assets() / "report.css").read_text(encoding="utf-8")),  # noqa: S704 (our own asset)
-        charts=_charts(view),
+        charts={} if view.checks_only else _charts(view),
+        checks_only_note=CHECKS_ONLY_NOTE,
         sections=sections,
         section_number={key: index for index, (key, _) in enumerate(sections, start=1)},
         section_title=dict(sections),

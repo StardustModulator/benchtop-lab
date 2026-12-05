@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "project": "p0_setup",
+  "rubric_sha256": "4df336e2ea10f23ee4293d7ddae6dea16b3d87395b0d8d72b79744498325e4e8",
+  "created_at_utc": "2026-12-05T07:17:56.463360Z",
+  "benchtop_version": "0.1.0.dev0",
+  "sim_version": "0.1.0.dev0",
+  "task_versions": {},
+  "exam_salt": "p0_setup",
+  "seed_list_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+  "official": true,
+  "fingerprint": {
+    "schema_version": 1,
+    "os": "Linux",
+    "os_release": "6.12.113+",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "cpu": "",
+    "cpu_count": 8,
+    "ram_gb": 15.6,
+    "torch_device": null,
+    "gpu": null,
+    "mujoco_gl": null,
+    "packages": {
+      "benchtop-core": "0.1.0.dev0",
+      "benchtop-sim": "0.1.0.dev0",
+      "benchtop-grade": "0.1.0.dev0",
+      "benchtop-data": "0.1.0.dev0",
+      "benchtop-real": "0.1.0.dev0",
+      "benchtop-lab": "0.1.0.dev0",
+      "lerobot": "0.7.0",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "mujoco": "4.0.1",
+      "gymnasium": "1.4.0",
+      "numpy": "2.2.6"
+    },
+    "git_commit": "a5d4b24b8465f253c52a39e0c764afbe9224e90f"
+  },
+  "policies": [],
+  "comparisons": [],
+  "grade": {
+    "level": "merit",
+    "criteria": [
+      {
+        "level": "pass",
+        "criterion": {
+          "check": "doctor_failures",
+          "op": "<=",
+          "value": 0.0
+        },
+        "met": true,
+        "observed": 0.0,
+        "detail": "0 ≤ 0"
+      },
+      {
+        "level": "pass",
+        "criterion": {
+          "check": "dataset_episodes",
+          "op": ">=",
+          "value": 5.0
+        },
+        "met": true,
+        "observed": 5.0,
+        "detail": "5 ≥ 5"
+      },
+      {
+        "level": "pass",
+        "criterion": {
+          "check": "dataset_errors",
+          "op": "<=",
+          "value": 0.0
+        },
+        "met": true,
+        "observed": 0.0,
+        "detail": "0 ≤ 0"
+      },
+      {
+        "level": "pass",
+        "criterion": {
+          "check": "quiz_score",
+          "op": ">=",
+          "value": 80.0
+        },
+        "met": true,
+        "observed": 100.0,
+        "detail": "100 % ≥ 80 %"
+      },
+      {
+        "level": "pass",
+        "criterion": {
+          "artifact": "doctor_report"
+        },
+        "met": true,
+        "observed": null,
+        "detail": "found `outputs/doctor.json`"
+      },
+      {
+        "level": "pass",
+        "criterion": {
+          "artifact": "teleop_dataset"
+        },
+        "met": true,
+        "observed": null,
+        "detail": "found `outputs/reach-teleop`"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "artifact": "replay_log"
+        },
+        "met": true,
+        "observed": null,
+        "detail": "found `outputs/replay.log`"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "check": "replay_steps",
+          "op": ">=",
+          "value": 1.0
+        },
+        "met": true,
+        "observed": 92.0,
+        "detail": "92 ≥ 1"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "reflection": "replay",
+          "min_words": 60
+        },
+        "met": true,
+        "observed": 111.0,
+        "detail": "111 words ≥ 60"
+      },
+      {
+        "level": "distinction",
+        "criterion": {
+          "check": "quiz_score",
+          "op": ">=",
+          "value": 100.0
+        },
+        "met": true,
+        "observed": 100.0,
+        "detail": "100 % ≥ 100 %"
+      },
+      {
+        "level": "distinction",
+        "criterion": {
+          "check": "dataset_score",
+          "op": ">=",
+          "value": 90.0
+        },
+        "met": true,
+        "observed": 97.0,
+        "detail": "97/100 ≥ 90/100"
+      },
+      {
+        "level": "distinction",
+        "criterion": {
+          "check": "dataset_by_hand",
+          "op": ">=",
+          "value": 5.0
+        },
+        "met": false,
+        "observed": 0.0,
+        "detail": "0 not ≥ 5: 0 of 5 episodes by hand (5 script)"
+      },
+      {
+        "level": "distinction",
+        "criterion": {
+          "reflection": "contract",
+          "min_words": 150
+        },
+        "met": true,
+        "observed": 246.0,
+        "detail": "246 words ≥ 150"
+      }
+    ]
+  }
+}

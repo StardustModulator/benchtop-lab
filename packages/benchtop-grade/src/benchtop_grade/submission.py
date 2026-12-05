@@ -25,6 +25,7 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.errors import BenchtopError
+from benchtop_grade.documents import write_text_atomic
 from benchtop_grade.models import ComparisonArtifact, DatasetArtifact, ImageArtifact, VideoArtifact
 from benchtop_grade.scoring import Submission
 
@@ -43,10 +44,12 @@ __all__ = [
     "parse_reflections",
     "read_checks",
     "read_submission",
+    "write_checks",
 ]
 
 REFLECTIONS_FILE: Final = "reflections.md"
 CHECKS_FILE: Final = "checks.json"
+_COMMENT: Final = re.compile(r"<!--.*?-->", re.S)
 PICKLE_SUFFIXES: Final = frozenset({".pkl", ".pickle", ".pt", ".pth", ".bin", ".ckpt", ".joblib", ".dill"})
 """Suffixes of files that need `pickle` to load (PyTorch `.pt`/`.pth`/`.bin`, joblib, dill). Loading one runs
 whatever code it carries, so `--batch` refuses a submission that contains any."""
@@ -89,7 +92,8 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
     r"""Split `reflections.md` into answers: each `## <id>` heading starts the answer to that reflection.
 
     The first word of the heading is the id; anything after it (a title) is ignored. Text before the first
-    heading and headings inside fenced code blocks are not answers.
+    heading and headings inside fenced code blocks are not answers, and HTML comments (`<!-- ... -->`,
+    which Markdown does not show, such as a starter file's instructions) are not part of any answer.
 
     Args:
         text: The Markdown file's text.
@@ -104,7 +108,10 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
     Examples:
         >>> parse_reflections("# Notes\n## why_scaling Why?\nMore demos help.\n")
         {'why_scaling': 'More demos help.'}
+        >>> parse_reflections("## why\n<!-- At least 60 words. -->\n")
+        {'why': ''}
     """
+    text = _COMMENT.sub("", text)
     answers: dict[str, list[str]] = {}
     current: list[str] | None = None
     fence: str | None = None
@@ -168,6 +175,27 @@ def read_checks(path: Path) -> dict[str, float]:
     return values
 
 
+def write_checks(checks: Mapping[str, float], path: Path) -> Path:
+    """Write check values as `checks.json` (the format `read_checks` reads), keys sorted.
+
+    Args:
+        checks: Check id → its measured number.
+        path: The file to write; its folder is created if needed.
+
+    Returns:
+        The path written.
+
+    Raises:
+        ValueError: If a value is not a finite number.
+    """
+    if bad := sorted(key for key, value in checks.items() if not math.isfinite(value)):
+        msg = f"checks {', '.join(bad)} are not finite numbers"
+        raise ValueError(msg)
+    data = {key: int(value) if float(value).is_integer() else value for key, value in sorted(checks.items())}
+    write_text_atomic(json.dumps(data, indent=2) + "\n", path)
+    return path
+
+
 def _refuse_constant(name: str) -> float:
     msg = f"{name} is not a number a check can have"
     raise ValueError(msg)
@@ -229,12 +257,15 @@ def artifact_problem(folder: Path, artifact: ArtifactSpec) -> str | None:  # noq
     return None
 
 
-def read_submission(folder: Path, rubric: Rubric) -> Submission:
+def read_submission(folder: Path, rubric: Rubric, *, read_checks_file: bool = True) -> Submission:
     """Read a submission folder: every artifact's status, the reflection answers and the check values.
 
     Args:
         folder: The submission folder (the project folder when a learner grades their own work).
         rubric: The rubric, for the artifact paths.
+        read_checks_file: Read `checks.json`. A project with a checker measures its checks instead, so
+            its submission's own `checks.json` is not read at all (a leftover or broken one cannot fail the
+            grade).
 
     Returns:
         The submission.
@@ -247,7 +278,7 @@ def read_submission(folder: Path, rubric: Rubric) -> Submission:
     return Submission(
         artifacts={artifact.id: artifact_problem(folder, artifact) for artifact in rubric.artifacts},
         reflections=reflections,
-        checks=read_checks(folder / CHECKS_FILE),
+        checks=read_checks(folder / CHECKS_FILE) if read_checks_file else {},
     )
 
 

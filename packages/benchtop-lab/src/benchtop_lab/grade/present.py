@@ -28,11 +28,13 @@ if TYPE_CHECKING:
     from benchtop_grade.batch import BatchEntry
     from benchtop_grade.models import Criterion, CriterionResult, Results, Rubric
     from benchtop_grade.verify import VerifyReport
+    from benchtop_lab.checkers import Measurement
 
 __all__ = [
     "GRADE_LOOK",
     "criterion_label",
     "print_batch",
+    "print_measurement",
     "print_plan",
     "print_results",
     "print_verify",
@@ -231,8 +233,9 @@ def print_results(
         report: The HTML report card, if one was written.
     """
     look = _Look(console)
-    _heading(console, "Suites")
-    console.print(_suite_table(look, results))
+    if not results.checks_only:
+        _heading(console, "Suites")
+        console.print(_suite_table(look, results))
     if results.comparisons:
         _heading(console, "Comparisons")
         console.print(_comparison_table(look, results))
@@ -247,6 +250,29 @@ def print_results(
     if report is not None:
         console.print(f"[muted]Report:[/muted]  {escape(str(report))}")
     console.print(f"[muted]Verify:[/muted]  {escape(command)}")
+
+
+def print_measurement(console: Console, measurement: Measurement, rubric: Rubric) -> None:
+    """Print the checks a project's checker measured from the hand-in, with where each came from.
+
+    Args:
+        console: Where to print.
+        measurement: What the checker measured.
+        rubric: The rubric, for each check's unit.
+    """
+    look = _Look(console)
+    units = {check.id: check.unit for check in rubric.checks}
+    _heading(console, "Measured from your hand-in")
+    table = look.table(("Check", False), ("Value", True), ("From", False))
+    for item in measurement.checks:
+        if item.value is None:
+            value = f"[warning]{look.glyph('warning')} none[/warning]"
+        else:
+            unit = units.get(item.check) or ""
+            gap = " " if unit and not unit.startswith("/") else ""  # "97/100", but "100 %"
+            value = escape(look(f"{item.value:g}{gap}{unit}"))
+        table.add_row(escape(item.check), value, escape(look(item.detail.replace("`", ""))))
+    console.print(table)
 
 
 def _plural(count: int, noun: str) -> str:
@@ -289,6 +315,11 @@ def print_verify(
             f"Re-ran {_plural(len(report.checks), 'episode')} (sample seed {sample_seed}); {matched} match "
             f"their record [muted]({rule})[/muted]."
         )
+    elif results.checks_only:
+        console.print(
+            "[muted]This run graded no policy, so there are no episodes to re-run: static checks only. "
+            "The checks were measured from the hand-in when it was graded.[/muted]"
+        )
     elif report.stale:
         console.print("[muted]No episode was re-run: a task changed since this run.[/muted]")
     elif loaded:
@@ -301,9 +332,13 @@ def print_verify(
         return
     console.print()
     level = GRADE_LOOK[results.grade.level][2]
-    regrade = f"benchtop grade {results.project} --policy NAME=PATH --out <new folder>"
+    regrade = (
+        f"benchtop grade {results.project} --out <new folder>"
+        if results.checks_only
+        else f"benchtop grade {results.project} --policy NAME=PATH --out <new folder>"
+    )
     if report.verified:
-        what = "stands" if report.checks else "is consistent (static checks only; no episode re-run)"
+        what = "stands" if report.checks else "is consistent (static checks only; no episode was re-run)"
         console.print(
             f"[success]{look.glyph('success')} Verified[/success]: the recorded grade {level} {what}."
         )

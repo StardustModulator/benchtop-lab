@@ -80,11 +80,14 @@ class Submission:
             is wrong (missing, empty, wrong type). Comparison artifacts are judged from the results instead.
         reflections: Reflection id → the learner's answer.
         checks: Check id → its measured value.
+        check_notes: Check id → where a project checker measured its value, or why it could not; a criterion
+            on that check that is not met quotes it, so the learner sees the cause and not a bare number.
     """
 
     artifacts: Mapping[str, str | None] = field(default_factory=dict)
     reflections: Mapping[str, str] = field(default_factory=dict)
     checks: Mapping[str, float] = field(default_factory=dict)
+    check_notes: Mapping[str, str] = field(default_factory=dict)
 
 
 def count_words(text: str) -> int:
@@ -320,14 +323,18 @@ def _evaluate_check(
     level: GradeLevel, criterion: CheckCriterion, rubric: Rubric, submission: Submission
 ) -> CriterionResult:
     value = submission.checks.get(criterion.check)
+    note = submission.check_notes.get(criterion.check)
     if value is None:
-        detail = f"no value for `{criterion.check}` in checks.json"
+        detail = f"not measured: {note}" if note else f"no value for `{criterion.check}` in checks.json"
         return CriterionResult(level=level, criterion=criterion, met=False, detail=detail)
     spec = next(check for check in rubric.checks if check.id == criterion.check)
-    unit = f"\N{NO-BREAK SPACE}{spec.unit}" if spec.unit else ""
+    gap = "" if (spec.unit or "").startswith("/") else "\N{NO-BREAK SPACE}"  # "97/100", but "100 %"
+    unit = f"{gap}{spec.unit}" if spec.unit else ""
     met = compare(value, criterion.op, criterion.value)
     symbol = _SYMBOLS[criterion.op] if met else f"not {_SYMBOLS[criterion.op]}"
     detail = f"{value:g}{unit} {symbol} {criterion.value:g}{unit}"
+    if note and not met:
+        detail = f"{detail}: {note}"
     return CriterionResult(level=level, criterion=criterion, met=met, observed=value, detail=detail)
 
 

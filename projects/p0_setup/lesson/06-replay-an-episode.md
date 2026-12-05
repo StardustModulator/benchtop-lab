@@ -43,6 +43,7 @@ MUJOCO_GL=egl uv run lerobot-replay \
 
 **Run.** The interesting lines of the log (LeRobot prints a lot more):
 
+<!-- benchtop:output reference/replay.log -->
 ```text
 INFO ... envhub.py:302 EnvHub reach declares ['action_names', 'control_mode', 'fps', 'robot_type', 'semantics', 'state_names'] in LEROBOT_SIM
 INFO ... utils.py:151 Replaying episode

@@ -306,15 +306,16 @@ reflections:
 ```
 
 A project that grades no policy (P0) has a **checks-only** rubric: no `suites`, no `policy_inputs` or
-`policies`, and criteria on `checks`, `artifacts` and `reflections` only; the learner's `checks.json` carries
-the measured values (ADR-052).
+`policies`, and criteria on `checks`, `artifacts` and `reflections` only (ADR-052). Its check values come from
+the project's checker in `benchtop_lab.checkers`, which measures them from the hand-in's files (or, for a
+project without one, from the learner's `checks.json`); its `results.json` lists no policies (ADR-053).
 
 ### 5.2 `results.json` (validated by `benchtop_grade.models.Results`; JSON Schema published in docs)
 
 ```mermaid
 erDiagram
     RESULTS ||--|| FINGERPRINT : has
-    RESULTS ||--|{ POLICY : evaluates
+    RESULTS ||--o{ POLICY : evaluates
     POLICY ||--o{ SUITE_RESULT : produces
     SUITE_RESULT ||--o{ EPISODE : contains
     RESULTS ||--o{ COMPARISON : reports

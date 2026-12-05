@@ -2057,7 +2057,55 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: no existing rubric, results file or command changes behaviour. The quiz key sits beside the
   quiz in `quiz-key.yaml` (the honour system, as for solutions). No new dependencies.
 
-## ADR-053 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
+## ADR-053 · Grading checks-only rubrics: measured checks, results with no policy, and P0's by-hand evidence
+- Status: Accepted — 2026-12-05 (S42)
+- Context: ADR-052 let P0's rubric have no suites and made `benchtop grade` refuse it until a checker existed.
+  P0's checks (doctor failures, episodes, by-hand episodes, dataset errors and score, quiz score, replay steps)
+  are facts about files the learner hands in, so a hand-written `checks.json` would be self-reported, and the
+  `Results` model required at least one policy. MILESTONES also asks that P0's solution earn Distinction,
+  which needs five episodes driven by a person.
+- Decision:
+  1. **Results with no policy.** `Results.policies` may be empty; then `task_versions` and `comparisons` must
+     be empty too (`Results.checks_only`, `Results.primary_suites`). The JSON Schema relaxes `minItems`; every
+     existing results file still validates (schema version unchanged). `grade()` grades a rubric with no suites
+     from the submission alone (official, `seed_list_sha256` of the empty seed list) and refuses policies,
+     `--suites` and `--episodes` (`require_checks_only_options`); `require_policy_rubric` is removed.
+  2. **Measured, not reported.** A project may register a *checker* in `benchtop_lab.checkers`
+     (`(project folder, hand-in folder) → Measurement`), which reads files only and never runs hand-in code.
+     When one exists, `benchtop grade` (and `--batch`, through `grade_batch(measure=...)`) measures the checks,
+     prints each value with where it came from, writes them to the run folder's `checks.json`, and ignores the
+     hand-in's own `checks.json`. Projects without a checker keep reading `checks.json` (P8's real evaluation
+     writes it). P0's checker runs the dataset doctor exactly as `benchtop data check` does with its defaults,
+     so the learner sees the same score; a dataset whose recording log names another task counts 0 episodes,
+     and by-hand episodes count only when the log lists as many episodes as the dataset holds. Without a
+     recording log naming `reach`, no episode counts (only the log says which task they are of).
+  3. **Quizzes are a grader concept.** `benchtop_grade.quiz` validates `quiz.yaml` and `quiz-key.yaml`
+     (unique ids, the key answers exactly the questions with one of their choices) and scores an answers file;
+     a blank, an unknown letter or several letters count as wrong.
+  4. **Reflections ignore HTML comments**, so a starter `reflections.md` can carry each prompt as a comment
+     without the prompt counting as the answer.
+  5. **The report card** of a run with no policy keeps the headline, criteria (with Checks / Files /
+     Reflections met), reflections and reproduction sections and drops success, comparisons, robustness,
+     stages, failures and the gallery.
+  6. **By-hand evidence in CI.** The P0 end-to-end test types the key script into `benchtop teleop` through a
+     pseudo-terminal, one key per control step, so the keyboard path is exercised end to end and the log says
+     `keyboard`. The lesson's own reference outputs (a key script) earn Merit, and chapter 7 says why. The
+     checker cannot tell who pressed the keys: the files it reads are the learner's, so measuring raises the
+     cost of misreporting without ruling it out, and P0 stays on the honour system (as the quiz key does).
+  7. **Notes in the criteria.** A checker returns, with each value, where it came from or why it has none
+     (`MeasuredChecks.notes`, `Submission.check_notes`); a check criterion that is not met quotes it, and one
+     that could not be measured reads "not measured: …" instead of pointing at a `checks.json` that is not
+     read. With a checker, the submission's own `checks.json` is not read at all (`read_submission(...,
+     read_checks_file=False)`), so a leftover or broken one cannot fail the grade.
+  8. **Recorded reference outputs.** `projects/<p>/reference/` keeps the outputs a lesson quotes; each quoted
+     block is marked `<!-- benchtop:output reference/<file> -->` and tested against its file.
+- Alternatives: trusting `checks.json` (rejected: self-reported numbers for a graded project); a P0-only
+  command (rejected in ADR-052); a person-recorded reference dataset committed to the repository (rejected:
+  binary data that cannot be regenerated, and it would not test the keyboard path).
+- Consequences: `benchtop grade p0` works; the grader's public API changes (`require_policy_rubric` removed,
+  `Results.policies` may be empty), recorded for other sessions. No new dependencies.
+
+## ADR-054 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
 - Status: Accepted — 2026-12-05 (S45)
 - Context: PLAN §5.3 grades P2 on a dataset-doctor score ≥ 90 with zero errors, workspace coverage ≥ 80 % of
   the training region's grid cells and a 3/3 planted-problem diagnosis, and lists two deliverables: a

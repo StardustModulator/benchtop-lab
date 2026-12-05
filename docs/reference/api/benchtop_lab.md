@@ -53,6 +53,21 @@ description: API reference for the benchtop_lab package (command line and consol
     options:
       heading_level: 3
 
+## Project checkers
+
+A checks-only project (P0) has a checker that measures its `checks` from the learner's files (the doctor
+report, the dataset, the quiz answers, the replay log) instead of reading a hand-written `checks.json`. Those
+files are still the learner's own, so this raises the cost of misreporting rather than ruling it out: like
+the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../guides/grading.md)).
+
+::: benchtop_lab.checkers
+    options:
+      heading_level: 3
+
+::: benchtop_lab.checkers.p0_setup
+    options:
+      heading_level: 3
+
 ## Debugging clinic
 
 `benchtop clinic` generates project P7's cases ([Debugging clinic cases](../clinic.md)). `faults` lists the

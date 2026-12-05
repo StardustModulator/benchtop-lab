@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P2's rubric.yaml is checks-only (ADR-052, ADR-053); its Pass bars are the calibrated thresholds."""
+"""P2's rubric.yaml is checks-only (ADR-052, ADR-054); its Pass bars are the calibrated thresholds."""
 
 from __future__ import annotations
 

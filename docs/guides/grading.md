@@ -79,10 +79,21 @@ Criteria that are not about episodes read files in the project folder (or the fo
 | File | Holds | Example |
 | --- | --- | --- |
 | `reflections.md` | One `## <id>` section per reflection; the first word of the heading is the reflection's id | `## scaling_explanation` then your answer |
-| `checks.json` | One number per project check, written by the project's own tests | `{"fk_error_mm": 0.42}` |
+| `checks.json` | One number per project check, written by the project's own tools | `{"fk_error_mm": 0.42}` |
 | Artifact paths | The files the rubric's `artifacts` list, at those paths | `outputs/scaling.png` |
 
 An artifact counts only if it is a real file of its type: an empty file, or a `.png` that is not a PNG, does not.
+
+### Projects that grade no policy
+
+P0 grades no policy: its rubric has no suites, only checks, files and reflections (a *checks-only* rubric).
+Run `benchtop grade p0` (or `benchtop grade .` in its folder) without `--policy`. Its checker measures each
+check from your files (the doctor report, the dataset and its recording log, the quiz answers, the replay
+log) instead of reading a `checks.json` you wrote, prints what it measured and where from, saves the numbers
+as `checks.json` in the run folder, and writes the usual report card without the episode sections.
+`--policy`, `--suites` and `--episodes` are refused, since there is nothing to run; `--verify` checks the
+rubric and the recorded criteria. The checker reads files you made, so it catches mistakes and makes
+misreporting harder, but it cannot see who pressed the keys: P0 runs on the honour system, like every quiz key.
 
 ## Compare two policies
 
