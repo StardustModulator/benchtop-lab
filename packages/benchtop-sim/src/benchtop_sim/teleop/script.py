@@ -7,6 +7,10 @@ target sphere is (`environment_state`), and writes the jog keys between them at 
 by the episode keys. Replayed by `benchtop teleop --keys-from`, it records one successful episode per seed
 without a person at the keyboard, exactly as if the keys had been typed.
 
+`pick_place_key_script` does the same for `pick_place` at the normal step, the way a person would: one
+attempt per seed, each replayed through the teleop controller first so that a failed attempt is discarded
+(`x`), with an optional pause after Enter on some seeds. The P2 lesson's teleoperation numbers come from it.
+
 Examples:
     >>> from benchtop_sim import BenchtopEnv, EnvConfig, ReachTask
     >>> env = BenchtopEnv(ReachTask(), EnvConfig(cameras=(), environment_state=True))
@@ -127,6 +131,10 @@ def pick_place_key_script(
             "`pause_steps` at least 0."
         )
     attempts = 2 * episodes + 10 if max_attempts is None else max_attempts
+    if attempts < episodes:
+        raise ValueError(
+            f"pick_place_key_script: `max_attempts` ({attempts}) must be at least `episodes` ({episodes})."
+        )
     chain = so101_chain(env.model)
     lines = [
         "# pick_place by keyboard, imitating a person: one attempt per seed, failed attempts discarded"

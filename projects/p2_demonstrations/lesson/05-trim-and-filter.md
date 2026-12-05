@@ -101,8 +101,17 @@ source:
 - **Discard rather than pause.** If you lose track mid-episode, press Backspace and take the next seed,
   instead of holding still while you think.
 
-Re-recording five or ten episodes costs a few minutes. Every hour spent on the data is repaid in every
-policy trained on it.
+To record again, move the old dataset aside (recording into an existing folder resumes it, and with ten
+episodes saved there is nothing left to do), record a fresh one, and check it:
+
+```bash
+mv outputs/pick_place-teleop outputs/pick_place-teleop-first
+uv run benchtop teleop pick_place --episodes 10 --cameras none --out outputs/pick_place-teleop
+uv run benchtop data check outputs/pick_place-teleop
+```
+
+A second session is quicker than the first, because the keys are familiar by then. Every hour spent on the
+data is repaid in every policy trained on it.
 
 !!! note "What Distinction asks"
 

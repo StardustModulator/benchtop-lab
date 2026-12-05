@@ -62,14 +62,19 @@ uv run benchtop teleop pick_place --episodes 10 --cameras none --out outputs/pic
 ```
 
 `--cameras none` records state only, like the expert's dataset; MuJoCo's viewer window still shows you the
-arm. Expect to spend 30–60 minutes on it the first time: squaring the jaws to the cube takes practice.
+arm. Keys are read in the **terminal**, not the viewer: if the keys do nothing, click the terminal window.
+On macOS the viewer needs `mjpython` (see [Teleoperate the arm](../../guides/teleop.md)). Budget 30–60
+minutes the first time (an estimate, not a measurement): squaring the jaws to the cube takes practice.
 
 The run below was recorded without a person at the keyboard, by a **key script** (a file of key presses,
 one line per control step, given with `--keys-from`) that imitates one: it holds still for 1.5&nbsp;s after
 Enter on every third seed, as you might while you find the cube on screen. The script comes from
 `benchtop_sim.teleop.script.pick_place_key_script(env, 10, pause_every=3)`, and the run's numbers are
-recorded in `projects/p2_demonstrations/reference/runs.json`, which a test re-records. Your own run will
-differ in its numbers, not in its shape.
+recorded in `projects/p2_demonstrations/reference/runs.json`, which a test re-records. Its command adds
+`--keys-from outputs/pick_place-keys.txt`, hence the `Input` line. A script moves faster and more evenly
+than a person: expect your episodes to be longer (often 15–40&nbsp;s rather than 6–10&nbsp;s, again an
+estimate), your discards more frequent, and perhaps findings the script never triggers, such as D8 if you
+tap O and C back and forth, or D7 for jerky jogging.
 
 ```text
 benchtop teleop · pick_place

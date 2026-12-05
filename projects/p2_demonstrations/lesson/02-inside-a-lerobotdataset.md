@@ -18,7 +18,7 @@ that matters for training: when a policy draws a frame, what exactly does it get
 
 A **LeRobotDataset v3** keeps two tables. The **episode table** (`meta/episodes/`) has one row per episode:
 its length and where its frames are. The **frame table** (`data/`) has one row per frame, every episode back
-to back. Both are split into Parquet files, so that a dataset of a million frames never has to be read whole.
+to back. Both are split into Parquet files (a compressed, column-by-column table format), so that a dataset of a million frames never has to be read whole.
 The [LeRobotDataset v3 primer](../../concepts/lerobot-dataset.md) has the full layout.
 
 !!! question "Predict"
@@ -87,7 +87,7 @@ file-002.parquet  file-005.parquet  file-008.parquet
   LeRobot would also start a new file when one grows past its size limit. Training reads them all the same
   way; the episode table's `data/file_index` says which file holds which episode.
 - **`observation.environment_state`** is the 14 numbers of the cube's and the box's poses (position in
-  metres, orientation as a quaternion). A policy does not get them in P4's vision setting, but the doctor uses
+  metres, orientation as a quaternion, four numbers that encode a 3D rotation). A policy does not get them in P4's vision setting, but the doctor uses
   them in chapter 4 to see where the cube started.
 
 ## What a policy samples

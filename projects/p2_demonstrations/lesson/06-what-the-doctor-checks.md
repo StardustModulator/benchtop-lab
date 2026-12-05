@@ -114,12 +114,12 @@ print(ran, round(penalty, 2), round(lost, 1), int(100 - lost))
 ```
 
 **Explain.** The checks that ran hold 155 units of weight. D4's warning cost 0.52 of its 10, which is
-3.4 points of 100; 96.6 rounds down to 96. Two consequences are worth remembering:
+3.4 points of 100; 96.6 rounds down to 96. Three consequences are worth remembering:
 
 - **One habit in every episode costs a whole check.** If all ten episodes had paused, D4 would have lost
   its entire share: 6.5 points, a score of 93. Gripper chatter in every episode on top would cost D8's
-  share too, and the score would fall to 87. Both are still above P2's bar of 90 or close to it, which is
-  why Distinction asks for no idle starts as well as a score (chapter 5).
+  share too, and the score would fall to 87. The first passes P2's bar of 90 and the second nearly does,
+  which is why Distinction asks for no idle starts as well as a score (chapter 5).
 - **A problem of the whole dataset costs little.** A warning that names no episodes, such as every cube
   starting in the same place, costs only the fifth: 1.3 points here. The score underweights such problems,
   so read the findings, not just the number (chapter 7 shows a dataset that scores 95 with three).

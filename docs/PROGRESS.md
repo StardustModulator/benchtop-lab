@@ -329,14 +329,22 @@ Template for each entry (newest first):
     region), ship the trim function (keeping the recording log) and an exam with a text-identified problem.
 - Reviews: `reviewer` CHANGES REQUIRED (3 must: ch1/ch3 camera contradiction; teleop numbers not recorded;
   PROGRESS missing) and `curriculum-reviewer` revise (4 must: ACT chunk size; ACT averaging/latent; ungraded
-  objectives; teleop numbers), all fixed with the should-fix items and nits in the resumed run.
-- UI: strict build clean; chapters 6 and 7 checked at 375 px light and dark (tables scroll in their wrapper,
-  code blocks scroll, status glyphs kept), 1280 px shots taken.
+  objectives; teleop numbers), all fixed in the resumed run. Second pass: `reviewer` (1 must: the blind
+  draw could hang on an old folder and miss D17 without its reference) and `curriculum-reviewer` (3 must:
+  "every objective graded" overclaimed; the same hang; the coverage grid and the averaged path shown only as
+  arrays), all fixed: a safer blind draw that gives every draw the same side files, honest objective
+  mapping, and two figures (`tools/p2_figures.py`, drawn from `reference/runs.json` and the data, tested);
+  plus the should-fixes (D10's advice no longer says ACT's latent picks a mode, teleop platform basics,
+  re-record commands, a "not met" guide for markers, ADR-053's side-file and exam-secrecy limits).
+- UI: strict build and `tools/check_site.py` clean; chapters 6 and 7 checked at 375 px light and dark
+  (tables scroll in their wrapper, code blocks scroll, status glyphs kept); both figures checked light and
+  dark (self-contained SVG, `prefers-color-scheme`, title and description, Okabe–Ito series with line style
+  as a second cue). No axe/pa11y in the dev group, so no automated a11y run (as in S41).
 - Tests: (gate pending)
 - Dependencies: none added.
 - Next: S46 · P2 (b): starter (trim function), checker, exam dataset, e2e.
-- Notes for next session: S46 follows ADR-053's Consequences list. The checker should also expose the
-  coverage fraction (chapter 4 promises the report card shows it). `reference/runs.json` is rewritten with
+- Notes for next session: S46 follows ADR-053's Consequences list. Chapter 4 says the checker will
+  compute the coverage fraction; showing it on the report card would help learners. `reference/runs.json` is rewritten with
   `BENCHTOP_UPDATE_REFERENCE=1 uv run pytest projects/p2_demonstrations/tests/test_p2_reference.py -m slow`.
 - Usage: first run stopped by the usage limit; resumed.
 

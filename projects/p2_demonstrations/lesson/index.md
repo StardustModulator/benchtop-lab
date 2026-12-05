@@ -83,10 +83,11 @@ cumulative: Merit needs Pass, Distinction needs Merit.
 | | No teleoperated episode that starts with more than 1&nbsp;s of stillness: trimmed or recorded away | chapter 5 |
 | | A reflection on what each planted problem would cost a policy (≥ 150&nbsp;words) | `reflections.md`, section `costs` |
 
-Every objective above is graded. Recording (1) is the two datasets; reading a dataset's files (2) and
-trimming (4) meet at Distinction, where the dataset you hand in must have no idle starts; coverage (3) is a
-Pass bar and consistency (3) the `consistency` reflection; the diagnosis (5) is a Pass bar and its
-explanation the `costs` reflection.
+How the objectives are assessed: recording (1) through the two datasets; coverage (3) as a Pass bar and
+consistency (3) in the `consistency` reflection; the diagnosis (5) as a Pass bar and its explanation in
+the `costs` reflection, which also asks how you would fix each problem (trim, filter or re-record: 4).
+Distinction's idle-free teleoperated dataset is where you apply trimming (4), or record cleanly instead.
+Reading a dataset's files (2) is taught and practised in chapters 2 and 5 but not graded on its own.
 
 The exact rules are in [`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p2_demonstrations/rubric.yaml).
 The Pass bars on the expert dataset are calibrated, not provisional: the scripted expert's own 100 episodes

@@ -22,7 +22,8 @@ before a policy learns it.
 4. Trim idle frames and filter failed or odd episodes, and say what each one would cost a policy.
 5. Diagnose a dataset with three planted problems using the dataset doctor, and explain each one.
 
-Each objective is graded: the lesson's index maps them to the criteria under "How P2 is graded".
+The lesson's index says how each objective is assessed, under "How P2 is graded"; objective 2 is
+practised but not graded on its own.
 
 ## The lesson
 

@@ -37,8 +37,8 @@ checks:
     unit: "/100"
   - id: teleop_idle_episodes
     description: >-
-      Episodes of the teleoperated dataset that start with more than 1 s of stillness (the doctor's D4);
-      0 once the pauses are trimmed or recorded away.
+      Episodes of the teleoperated dataset that D4 names as idle (still for more than 1 s at the start or
+      the end, or never moving); 0 once the pauses are trimmed or recorded away.
 
 artifacts:
   - id: expert_dataset

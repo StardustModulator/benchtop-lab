@@ -77,7 +77,7 @@ benchtop demo · pick_place
   Train        lerobot-train --policy.type=act --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/pick_place-demo --dataset.root=outputs/pick_place-expert --output_dir=outputs/train/pick_place-expert-act
 ```
 
-It took about a minute on the 8-core CPU machine this lesson was recorded on.
+It took roughly a minute (not timed precisely) on the 8-core CPU machine this lesson was recorded on.
 
 **Explain.**
 

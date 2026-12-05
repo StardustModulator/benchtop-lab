@@ -217,6 +217,10 @@ what a reader (you, a teacher, a reviewer) should find in a strong answer:
   at in the data to confirm it; the behaviour a policy would learn from it, concretely; and a fix that
   fits it: trim, filter, recompute, re-record or relabel, with what that fix costs.
 
+For a teacher marking by hand, an answer does **not** meet the bar, whatever its length, if it quotes no
+numbers from the learner's own runs, names a problem without the behaviour a policy would learn from it,
+or proposes no fix (or a fix that would not remove the problem, such as filtering a dataset-wide one).
+
 ## What you hand in
 
 ```text

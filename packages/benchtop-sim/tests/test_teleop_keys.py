@@ -269,6 +269,8 @@ def test_pick_place_key_script_refuses_what_it_cannot_script() -> None:
         for wrong in (reach, no_poses):
             with pytest.raises(ValueError, match="pick_place"):
                 pick_place_key_script(wrong, 1)
+        with pytest.raises(ValueError, match="must be at least `episodes`"):
+            pick_place_key_script(env, 2, max_attempts=1)
         with pytest.raises(ValueError, match="at least 1"):
             pick_place_key_script(env, 0)
         with pytest.raises(ValueError, match="outlasts"):

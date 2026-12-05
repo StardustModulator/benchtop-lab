@@ -111,7 +111,7 @@ coverage: 9 of 9 cells = 1.00
   distance and angle, so the near ring is smaller than the far one: each near cell holds 9.4&nbsp;% of the
   area, each far cell 12.8&nbsp;%. An even spread of 100 starts would put about 9 in the near, middle cell;
   it got 3. Random starts are lumpy, and D11 knows it: it warns only when a row, column or cell holds so
-  few starts for its size that chance becomes improbable over the whole grid. Here it did not warn.
+  few starts for its size that chance alone is an unlikely explanation. Here it did not warn.
 - **Coverage is a property of the starts, not of the policy.** It says the data *could* teach every part
   of the region, not that a policy learns it. P3 measures the second.
 - **This script is the measurement P2 grades.** The doctor's D11 judges the same grid, but it prints a
@@ -134,7 +134,7 @@ front or the side) are each fine. Mixed in one dataset, they can be worse than e
 The reason is in how behaviour cloning trains. For each frame, the policy is pushed to make its predicted
 action close to the recorded one, on average over the dataset. When the same observation appears with two
 different recorded actions, the prediction that is closest *on average* (in squared error, the usual
-regression loss and the default of P3's MLP) is their **mean**, which lies between them. A policy that can
+regression loss and the default of P3's MLP, a plain multi-layer neural network) is their **mean**, which lies between them. A policy that can
 represent only one action per observation learns that in-between action, which no demonstrator ever took.
 The [Averaging contradictory demonstrations](../../concepts/averaging-demonstrations.md) primer works
 through it, and what changes with other losses.

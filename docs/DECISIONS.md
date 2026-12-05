@@ -2110,5 +2110,10 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   is not `in_distribution`, so coverage is always measured over the training region; ship the trimming
   function chapter 5 promises (it must keep the recording log, so a trimmed dataset is still gradable);
   generate the exam dataset with at least one problem whose finding's text, not only its check id, identifies
-  it (a D2 or D5-style problem), with an annotations file if a planted problem needs one; and drop the refusal
-  for P2 along with P0's.
+  it (a D2 or D5-style problem), with an annotations file if a planted problem needs one; give the exam
+  dataset the same side files whatever is planted (a calibration reference for D17 and an annotations file, as
+  chapter 7's blind draw does), since a file that exists only for one problem gives it away; and drop the
+  refusal for P2 along with P0's. Known limit: `benchtop data broken` is deterministic and open source, so a
+  determined learner can generate every triple of problems and match the exam, and the checker must ship its
+  answer key; S46 should let an instructor generate private variants (another `--seed` and choice of
+  problems), and the honest-practice framing stays the main safeguard.
