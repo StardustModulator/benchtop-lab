@@ -9,6 +9,7 @@ against `baselines/calibration/p1-kinematics.json`, so a re-measured run that ch
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -149,3 +150,38 @@ def test_chapter_4_quotes_the_calibration_record() -> None:
     one = solvers["dls_one_attempt"]
     assert f"{round(100 * (1 - one['within_1cm']))}&nbsp;%" in text
     assert f"{200 - one['converged']} solves stalled" in text
+
+
+def test_chapter_5_quotes_the_recorded_practice_run() -> None:
+    suites = _suites("practice-reference.json")
+    counts = [suites[s]["successes"] for s in ("nominal", "noise1", "noise2", "noise3")]
+    latency = [suites[f"latency{n}"]["successes"] for n in (1, 2, 3)]
+    quoted = ", ".join(map(str, counts)) + " and " + ", ".join(map(str, latency)) + " of 30"
+    assert quoted in _chapter(5).replace("\n", " ")
+    assert {s["split"] for s in suites.values()} == {"val"}
+    assert {s["episodes"] for s in suites.values()} == {30}
+
+
+def test_the_millimetres_per_degree_range_matches_the_recorded_jacobian_run() -> None:
+    record = (LESSON / "code" / "jacobian.txt").read_text(encoding="utf-8")
+    values = [
+        float(v)
+        for joint in ("shoulder_pan", "shoulder_lift", "elbow_flex")
+        for v in re.findall(rf"{joint} (\d+\.\d)", record)
+    ]
+    quoted = f"{math.floor(min(values))}–{math.floor(max(values))}&nbsp;mm"
+    for number in (3, 7):
+        assert quoted in _chapter(number).replace("\n", " "), f"chapter {number} should say {quoted}"
+
+
+CHECKER_PLACEHOLDER = "The checker and the one command that runs\n    it come with P1's starter code"
+
+
+def test_the_checker_placeholder_is_replaced_once_the_starter_exists() -> None:
+    """Until S44 ships `starter/`, chapter 6 says the checker comes with it; then it must show the command."""
+    chapter = _chapter(6)
+    if not (PROJECT / "starter").is_dir():
+        assert CHECKER_PLACEHOLDER in chapter
+        return
+    assert CHECKER_PLACEHOLDER not in chapter, "show the command that writes checks.json in chapter 6"
+    assert re.search(r"```bash\n[^`]*checks\.json", chapter), "chapter 6 must run the command that writes it"

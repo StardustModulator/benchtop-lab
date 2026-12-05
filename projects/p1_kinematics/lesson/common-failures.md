@@ -12,7 +12,7 @@ P1 · Troubleshooting
 
 Each entry is a symptom you can see, its usual cause and the fix. Entries marked *measured* come from the
 lesson's own programs and grading runs; those marked *seen while writing this lesson* happened on the
-reference machine.
+reference machine; those marked *expected* follow from how the pieces work but have not been recorded yet.
 { .lead }
 
 ## FK is off by about 10&nbsp;cm { #fk-is-off-by-about-10-cm }
@@ -61,15 +61,15 @@ coordinates that `mj_jacSite` reads.
 
 *Measured* (chapter&nbsp;4). The median error is tiny but `ik_within_1cm` is about 0.88, below the 0.95 bar.
 
-**Cause.** No restarts. A single damped least-squares solve from the home pose stalls with a joint pressed
-against its limit on about one target in eight.
+**Cause.** No restarts. A single damped least-squares solve from the home pose stalls short of the tolerance
+on about one target in eight (26 of 200).
 
 **Fix.** When a solve ends above the tolerance, restart from random angles inside the limits (drawn from a
 seeded `numpy.random.Generator`) and keep the best result.
 
 ## IK jumps wildly near a stretched arm { #ik-jumps-wildly-near-a-stretched-arm }
 
-The solver's steps grow huge or the angles swing from limit to limit when the target is near the edge of the
+*Expected* (chapter&nbsp;3's condition number of 225 at the stretched pose). The solver's steps grow huge or the angles swing from limit to limit when the target is near the edge of the
 workspace.
 
 **Cause.** No damping ($\lambda = 0$, the plain pseudo-inverse). Near a singularity (chapter&nbsp;3, the
@@ -109,7 +109,7 @@ Benchtop Lab's *built-in* expert (`expert:<task>`), so the grader read `PickLift
 
 ## Results change with the number of workers { #results-change-with-the-number-of-workers }
 
-The same expert scores differently with `--workers 1` and the default, or a seed succeeds alone and fails in
+*Expected.* The same expert scores differently with `--workers 1` and the default, or a seed succeeds alone and fails in
 a full run.
 
 **Cause.** State left over from the previous episode. One `PickLiftFSM` object plays every episode a worker
@@ -121,7 +121,7 @@ test: run seeds 0, 1, 2 in that order and in reverse, and compare the actions of
 
 ## The gripper barely opens { #the-gripper-barely-opens }
 
-The jaws stay almost shut when your expert means them to be open.
+*Expected.* The jaws stay almost shut when your expert means them to be open.
 
 **Cause.** A gripper command in the wrong units: 1.0 meant as "fully open" on a 0–1 scale, or an angle in
 radians. The gripper takes 0 (closed) to 100 (open), so 1.0 is closed to within 1&nbsp;%.
@@ -130,7 +130,7 @@ radians. The gripper takes 0 (closed) to 100 (open), so 1.0 is closed to within 
 
 ## The arm knocks the cube away { #the-arm-knocks-the-cube-away }
 
-The arm sweeps through the cube on its way down, or the cube shoots off at the first step of a state.
+*Expected.* The arm sweeps through the cube on its way down, or the cube shoots off at the first step of a state.
 
 **Cause.** The state sends its final joint target at once. The servo moves as fast as it can, and the path
 between two joint poses is not a straight line for the gripper.
@@ -138,12 +138,49 @@ between two joint poses is not a straight line for the gripper.
 **Fix.** Interpolate the joint targets over 30–45 steps (minimum-jerk or linear), and approach from directly
 above: first to a pre-grasp pose 6&nbsp;cm over the cube, then straight down.
 
+## The wrist flips over on the way down { #the-wrist-flips-over-on-the-way-down }
+
+*Expected* (chapter&nbsp;5). The gripper rolls half a turn, or the wrist swings through a large angle, between
+the pre-grasp pose and the grasp, and the jaws arrive late or knock the cube.
+
+**Cause.** The pre-grasp and the grasp were solved from different starts and landed on different branches:
+the same TCP pose can be reached with the wrist one way up or the other.
+
+**Fix.** Solve the grasp from all zeros (the middle of the limits), then solve the pre-grasp and the lift
+starting from the grasp solution, so all three poses lie on one branch. Print the three solutions: their
+`wrist_flex` and `wrist_roll` should differ by a few degrees, not by tens.
+
+## The jaws close along the cube's diagonal { #the-jaws-close-along-the-cubes-diagonal }
+
+*Expected* (chapter&nbsp;5). The jaws touch the cube's corners and push it aside instead of pinching two faces.
+
+**Cause.** The jaw heading is off by 45°, or by the cube's yaw with the wrong sign: the yaw was read from the
+quaternion incorrectly, or the jaw axis was aligned with an edge instead of a face normal.
+
+**Fix.** Recompute the yaw as $2 \operatorname{atan2}(z, w)$ from `environment_state` (chapter&nbsp;5's
+80° example is a check), take it modulo 90°, and print your solved TCP frame's *z* column next to the face
+normal you asked for: they should agree within a few degrees.
+
+## The state machine never leaves Close { #the-state-machine-never-leaves-close }
+
+*Expected* (chapter&nbsp;5). Episodes time out with the gripper shut on the cube and the arm still at the
+grasp pose.
+
+**Cause.** The "settled" test is too strict: under action noise the gripper reading keeps moving by a little
+every step, so a test that waits for it to stop entirely never fires.
+
+**Fix.** Call it settled when it changes by less than about half a unit a step for a few steps, and give
+Close a timeout (the built-in expert spends 25 steps closing and squeezing) after which it decides from the
+reading as it is.
+
 ## Grasps miss under action noise { #grasps-miss-under-action-noise }
 
-*Measured* (chapter&nbsp;7). The built-in expert misses 7, 15 and 40 grasps in 100 at noise severities 1, 2 and 3.
+*Measured* (chapter&nbsp;7). The built-in expert misses 7, 15 and 40 grasps in 100 at noise severities 1, 2
+and 3.
 
-**Cause.** An open-loop plan closes the jaws on schedule; noise of about a degree moves the TCP by several
-millimetres, and nothing checks before or after closing.
+**Cause.** An open-loop plan closes the jaws on schedule; noise of about a degree can move the TCP by a few
+millimetres (an estimate, chapter&nbsp;7), and nothing checks before or after closing.
 
 **Fix.** Check that the TCP is at the grasp point before closing, and read the gripper after closing: near
-0 means you missed, so open and try again. Then measure whether it helped, with the `noise` suite.
+0 means you missed, so open and try again. Then measure whether it helped with the noise suites of
+`practice.yaml`, on validation seeds, not with the graded `noise` suite.

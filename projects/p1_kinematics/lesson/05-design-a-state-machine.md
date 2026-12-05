@@ -106,7 +106,7 @@ A reliable grasp of a small cube from above then needs three things:
 3. **The right height.** The built-in expert pinches with the TCP 8&nbsp;mm above the table, a little below
    the cube's centre, so the fingertips grip the lower half of the cube.
 
-The cube only ever starts in a band in front of the arm, 17–26&nbsp;cm from the base and at most 35° to
+In P1's suites the cube always starts in a band in front of the arm, 17–26&nbsp;cm from the base and at most 35° to
 either side, chosen so that a grasp from straight above is within reach.
 
 A position-only `ik()` cannot guarantee 1 and 2: five joints place the TCP but leave its orientation to
@@ -121,7 +121,8 @@ frame along the way, and keep `fk()` as the position part of it. Then stack a ro
 position error in the same damped least-squares step:
 
 - the rotation error is $e_R = \tfrac{1}{2} \sum_{i} r_i \times r_i^\ast$, where $r_i$ and $r_i^\ast$ are the
-  current and wanted columns (it is zero when they agree, and points along the axis to turn about);
+  current and wanted columns (it is zero when they agree, and points along the axis to turn about; it is
+  also zero, wrongly, for a half-turn error, which is one more reason to start from all zeros below);
 - the rotation Jacobian $J_R$ has, in column $j$, the world direction of joint $j$'s axis: the *z* column of
   that joint's frame from the helper;
 - weight the rotation rows with $w = 0.1$&nbsp;m per radian, so a radian of orientation error counts like
@@ -173,6 +174,17 @@ stateDiagram-v2
   Hold --> [*]
 ```
 
+The same machine as a table. The targets and step counts are the built-in expert's, a tested starting
+point; the "leave when" conditions are yours to design, and the thresholds in them are suggestions.
+
+| State | Arm target (IK pose, top-down grasp rotation) | Gripper | Leave when | Built-in expert |
+| --- | --- | ---: | --- | --- |
+| Approach | 6&nbsp;cm above the grasp point | 50 | every arm joint within about 1° of its target → Descend | 45 steps, then 5 to settle |
+| Descend | the grasp point: the cube's *x*, *y*, TCP 8&nbsp;mm above the table | 50 | arrived → Close; too long → Approach | 30 steps, then 8 |
+| Close | unchanged | 0 | the reading stops changing (under about 0.5 a step for a few steps): above about 5 → Lift, near 0 → open and Approach | 15 steps, then 10 to squeeze |
+| Lift | 7&nbsp;cm above the grasp point | 0 | arrived → Hold | 45 steps |
+| Hold | unchanged | 0 | never: the episode ends after 1&nbsp;s held | — |
+
 Two rules make a state machine robust:
 
 - **Transition on what you observe, not on a timer alone.** "The joints have arrived" means every arm joint
@@ -214,8 +226,8 @@ uv run python lesson/code/gripper_reading.py
 ```
 
 **Explain.** On air the gripper reaches what it was told, 0. On the cube it stalls at 17.4 (a jaw angle of
-about 9°), because the cube is in the way: the servo keeps pushing (that push is the grip force) but cannot
-get further. That gap is your grasp sensor: after closing, a reading that settles near 0 means the jaws missed, so open and try
+about 9°), because the cube is in the way: the servo keeps pushing (that push is the grip force) but
+cannot get further. That gap is your grasp sensor: after closing, a reading that settles near 0 means the jaws missed, so open and try
 again; a reading well above 0 means you are holding something. The same check works on the real SO-101,
 whose servos report their position the same way. (Notice the command: the built-in expert also sends 0
 while holding, and lets the stalled servo do the squeezing. The program reads the gripper once the task
@@ -226,8 +238,8 @@ reports `lift`, when the cube is already held 5&nbsp;cm up: 51&nbsp;mm in this r
 In `starter/p1/expert.py`, complete the class `PickLiftFSM`. The grader creates it with no arguments, then
 calls:
 
-- `bind(env)` once, before the first episode: build what you need from `env.model` (your kinematics read
-  the arm from the model file, so you may not need it at all);
+- `bind(env)` once per grading worker, before its first episode: build what you need from `env.model` (your
+  kinematics read the arm from the model file, so you may not need it at all);
 - `reset(obs, info)` at the start of every episode: forget **everything** from the previous episode. One
   object plays all the episodes a grading worker runs, so leftover state makes results depend on the order
   of the seeds;
@@ -237,13 +249,16 @@ Start with the five states and no retry. Get it to pick up the cube for one seed
 before you add the retry and the timeouts.
 
 **Iterate on practice seeds, not on the exam.** `practice.yaml` in the project folder runs your expert on
-30 **validation** seeds (the `val` split, kept for you to experiment with), nominal and under action noise,
-and films every failure:
+30 **validation** seeds per suite (the `val` split, kept for you to experiment with), nominal and under
+action noise and latency at three severities, and films every failure:
 
 ```bash
 PYTHONPATH=starter uv run benchtop grade practice.yaml -p p1.expert:PickLiftFSM --out outputs/practice
 ```
 
 Open `outputs/practice/report.html` to watch the failures; add `--no-videos` when you only want the numbers.
+The run ends with a grade line: its one criterion is the nominal rate an exam Pass needs (a rate of at least 0.92: 28 of 30),
+so "Pass" there is a practice target, not your P1 grade. Benchtop Lab's own expert scores 30, 29, 24, 11
+and 30, 30, 30 of 30 on these suites (nominal, noise 1–3, latency 1–3).
 Grade on the exam seeds (chapter&nbsp;6) once you are happy, so the exam stays a test your expert has never
 been tuned on.

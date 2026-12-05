@@ -31,7 +31,7 @@ $$
 \Delta\theta = J^\top \left( J J^\top + \lambda^2 I \right)^{-1} e ,
 $$
 
-where $\lambda$ is a small **damping** constant (try 0.01 to 0.05, in metres). Without damping
+where $\lambda$ is a small **damping** constant (try 0.01 to 0.05, in metres per radian, the units of the singular values). Without damping
 ($\lambda = 0$) this is the pseudo-inverse step, which takes the smallest joint move that fixes the error
 exactly; near a singularity it asks for enormous moves, because it divides by a nearly-zero singular value.
 The damping trades a little accuracy per step for steps that stay small, so the solver walks past
@@ -88,7 +88,7 @@ uv run python ../../tools/calibrate_kinematics.py --out outputs/p1-kinematics.js
     "max_mm": 0.09464,
     "within_1cm": 1.0,
     "converged": 200,
-    "seconds": 1.09
+    "seconds": 0.83
    },
    "mink": {
     "count": 200,
@@ -97,7 +97,7 @@ uv run python ../../tools/calibrate_kinematics.py --out outputs/p1-kinematics.js
     "max_mm": 0.09457,
     "within_1cm": 1.0,
     "converged": 200,
-    "seconds": 0.95
+    "seconds": 0.63
    },
    "dls_one_attempt": {
     "count": 200,
@@ -106,31 +106,34 @@ uv run python ../../tools/calibrate_kinematics.py --out outputs/p1-kinematics.js
     "max_mm": 147.7,
     "within_1cm": 0.88,
     "converged": 174,
-    "seconds": 0.69
+    "seconds": 0.56
    }
 …
 ```
 
-(The end of the JSON it prints; the same numbers, recorded when the thresholds were calibrated, are in
+(The end of the JSON it prints, as recorded when the thresholds were calibrated in
 [`p1-kinematics.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/calibration/p1-kinematics.json).
-Each solver needs about a second for all 200 targets; `seconds` varies by machine, the errors do not.)
+Your errors will match; your `seconds`, the time each solver took for all 200 targets, will not, because it
+depends on the machine.)
 
 **Explain.**
 
 - With restarts, DLS reaches every target to under 0.1&nbsp;mm, its stopping tolerance. mink does the same.
 - With **one attempt**, the median is still tiny (most targets are easy) but 12&nbsp;% end more than 1&nbsp;cm
   away, and the worst by 15&nbsp;cm: 26 solves stalled. That is 88&nbsp;%, below the 95&nbsp;% bar. Those
-  solves did not crash or diverge; they stopped with a joint pressed against its limit. Restarts are what
+  solves did not crash or diverge; they stalled, the step no longer reducing the error before it reached the
+  tolerance, as a solver does when clipping holds a joint at its limit or it settles in a local minimum. Restarts are what
   turn a solver that usually works into one that passes.
 - This is why P1 grades the share within 1&nbsp;cm and not the median: the median of a solver that silently
   gives up 12&nbsp;% of the time looks perfect.
 
 ## Your turn: `ik()`
 
-In `starter/p1/ik.py`, complete `ik(target_m, start_deg)`:
+In `starter/p1/ik.py`, complete `ik(target_m, start_deg, rotation=None)`. Leave `rotation` unused for now:
+chapter&nbsp;5 adds the orientation target.
 
 - **Input:** a target position in metres in the base frame, shape `(3,)`, and five start angles in degrees.
-- **Output:** five joint angles in degrees, inside the joint limits, whose `fk()` is as close to the target
+- **Output:** a NumPy array of five joint angles in degrees, shape `(5,)`, inside the joint limits, whose `fk()` is as close to the target
   as you could get. Always return your best attempt, even when it is not within tolerance.
 - **Use:** your own `fk()` and `jacobian()`, the DLS step, clipping to the limits, a tolerance of 0.1&nbsp;mm,
   an iteration cap, and restarts from random starts drawn from a `numpy.random.Generator` with a fixed seed
@@ -144,7 +147,8 @@ stops and returns its closest attempt instead of looping forever.
 [mink](https://github.com/kevinzakka/mink) solves the same problem as a small **quadratic program** at each
 step: it minimises the error while treating the joint limits as hard constraints, instead of clipping
 afterwards. On these targets it is as accurate as DLS with restarts, as the table shows. It is installed with
-the development tools (`uv sync --all-packages --all-groups`), as the optional extra `benchtop-sim[mink]`:
+the development tools (`uv sync --all-packages --all-groups --extra cpu`, the
+[install guide](../../start/install.md)'s command with the CPU build of PyTorch), as the optional extra `benchtop-sim[mink]`:
 one of its own dependencies, the QP solver interface `qpsolvers`, is licensed under the LGPL, so Benchtop Lab
 keeps it out of the default install.
 
