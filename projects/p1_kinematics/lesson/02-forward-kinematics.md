@@ -17,7 +17,7 @@ millimetre.
 
 ## One link is one transform
 
-A **homogeneous transform** is a 4 × 4 matrix that packs a rotation $R$ (3 × 3) and a translation $p$
+A **homogeneous transform** is a 4&nbsp;×&nbsp;4 matrix that packs a rotation $R$ (3&nbsp;×&nbsp;3) and a translation $p$
 (3 numbers) together, so that moving a point from a child frame into its parent frame is one matrix product:
 
 $$
@@ -66,8 +66,8 @@ uv run python lesson/code/first_link.py
 --8<-- "projects/p1_kinematics/lesson/code/first_link.txt"
 ```
 
-**Explain.** They agree to the last printed digit, and the rotations agree to about 10⁻¹⁶, which is floating
-point rounding, not a modelling difference. MuJoCo does exactly this product; there is no hidden physics in
+**Explain.** They agree to the last printed digit, and the rotations agree to better than 10⁻¹², the size of
+floating-point rounding, not of a modelling difference. MuJoCo does exactly this product; there is no hidden physics in
 kinematics. `mujoco.mju_quat2Mat` turns the MJCF's `w x y z` quaternion into a rotation matrix, so you never
 have to write that conversion yourself.
 
