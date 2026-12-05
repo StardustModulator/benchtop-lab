@@ -106,6 +106,9 @@ coverage: 9 of 9 cells = 1.00
   few starts for its size that chance becomes improbable over the whole grid. Here it did not warn.
 - **Coverage is a property of the starts, not of the policy.** It says the data *could* teach every part
   of the region, not that a policy learns it. P3 measures the second.
+- **This script is the measurement P2 grades.** The doctor's D11 judges the same grid, but it prints a
+  finding only when something is wrong, not the fraction. P2's checker (part of the starter code, still to
+  come) will compute the fraction the same way; until then, this script is how you know your number.
 
 !!! tip "Your teleoperated dataset too"
 
