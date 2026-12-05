@@ -16,8 +16,8 @@ you will break it on purpose and explain why it broke.
 { .lead }
 
 <dl class="spec">
-<dt>Time</dt><dd>5–7&nbsp;hours, of which under 30&nbsp;minutes is computing</dd>
-<dt>Compute</dt><dd>Any laptop; no GPU</dd>
+<dt>Time</dt><dd>10–14&nbsp;hours: chapters 1–4 about 4–5, chapter 5 about 4–6, chapters 6–7 about 2–3</dd>
+<dt>Compute</dt><dd>Any laptop; no GPU; state-only simulation, no camera rendering until the final graded run</dd>
 <dt>Prerequisites</dt><dd>P0; Python and NumPy arrays; school trigonometry (sine, cosine, vectors)</dd>
 <dt>You hand in</dt><dd>starter/p1/ (your fk, ik and expert) · checks.json · reflections.md · a graded run</dd>
 <dt>Graded on</dt><dd>FK &lt; 1&nbsp;mm, IK 95&nbsp;% within 1&nbsp;cm, expert lower bound ≥ 0.85 on 100 exam seeds</dd>
@@ -27,10 +27,10 @@ you will break it on purpose and explain why it broke.
 
 1. **Implement** forward kinematics for the SO-101 from its MJCF model and **verify** it against MuJoCo to
    under a millimetre.
-2. **Compute** the arm's Jacobian, and **explain** what its singular values say about singular poses and
-   why joint limits matter.
-3. **Implement** inverse kinematics with damped least squares, and **measure** it on 200 targets against
-   mink, a library solver.
+2. **Compute** the arm's Jacobian, use it in your inverse kinematics, and **read** from its singular values
+   when a pose is close to singular.
+3. **Implement** inverse kinematics with damped least squares, and **measure** its accuracy on 200
+   reachable targets.
 4. **Design** a finite-state-machine expert for `pick_lift` and **measure** its success rate with an interval
    on held-out seeds, nominal and under perturbations.
 5. **Diagnose** why a hand-written expert fails under action noise, from the report card's evidence.
@@ -60,7 +60,7 @@ keeps them in step). Your own code goes in the starter package `starter/p1/`:
 | File | You write | Checked by |
 | --- | --- | --- |
 | `starter/p1/kinematics.py` | `fk(q_deg)` and `jacobian(q_deg)` | 1,000 random configurations against MuJoCo |
-| `starter/p1/ik.py` | `ik(target_m, start_deg)` | 200 reachable targets |
+| `starter/p1/ik.py` | `ik(target_m, start_deg, rotation=None)` → five angles in degrees, shape `(5,)` | 200 reachable targets |
 | `starter/p1/expert.py` | the class `PickLiftFSM` | `benchtop grade` on 100 exam seeds per suite |
 
 Angles go in and out in **degrees**, the units LeRobot and the robot use (see

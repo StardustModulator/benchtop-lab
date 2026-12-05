@@ -123,5 +123,12 @@ def test_the_practice_rubric_uses_validation_seeds_and_the_noise_perturbation(ru
     assert practice.policy_inputs == rubric.policy_inputs
     assert {s.split for s in practice.suites} == {"val"}
     noise = next(s for s in rubric.suites if s.id == "noise")
-    practice_noise = next(s for s in practice.suites if s.perturbation)
+    practice_noise = next(s for s in practice.suites if s.id == "noise2")
     assert practice_noise.perturbation == noise.perturbation
+    sweep = load_rubric(PROJECT / "evidence" / "noise-sweep.yaml")
+    perturbations = {s.id: s.perturbation for s in sweep.suites}
+    assert {s.id: s.perturbation for s in practice.suites if s.perturbation} == perturbations
+    # Its one criterion is the nominal rate an exam Pass needs: 92 of 100 clears a lower bound of 0.85.
+    (criterion,) = [c for _, c in practice.grades.by_level()]
+    assert isinstance(criterion, MetricCriterion)
+    assert (criterion.suite, criterion.metric, criterion.value) == ("nominal", "success_rate", 0.92)

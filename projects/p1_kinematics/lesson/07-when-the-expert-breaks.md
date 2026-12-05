@@ -17,8 +17,9 @@ break, then explain why, in numbers. That explanation is your Distinction.
 
 ## Two kinds of trouble
 
-The noise sweep in `evidence/noise-sweep.yaml` runs a `pick_lift` expert on the same 100 exam seeds under
-two perturbations, each at severities 1 to 3:
+The noise sweep in `evidence/noise-sweep.yaml` runs a `pick_lift` expert on the same 100 exam seeds as the
+rubric, under two perturbations, each at severities 1 to 3. It exists to reproduce the recorded run below
+with Benchtop Lab's own expert; your expert gets its own sweep on validation seeds later in this chapter.
 
 - **`action_noise`** adds random noise to every joint target, every step: a standard deviation of
   0.25–0.5° at severity 1, 0.5–1° at 2 and 1–2° at 3. Severity 1 is about how far a hobby servo settles
@@ -32,7 +33,7 @@ two perturbations, each at severities 1 to 3:
     step, without looking again. Write down a success count out of 100 for each of the six suites before
     you run it. Which hurts it more, noise or latency?
 
-**Run.** From the project folder (under a minute):
+**Run.** From the project folder:
 
 ```bash
 uv run benchtop grade evidence/noise-sweep.yaml -p expert --no-videos --out outputs/noise-sweep
@@ -55,6 +56,14 @@ policy   latency3     100/100   1.00   [0.96, 1.00]
 The run's summary, with the stage funnels and failure categories below, is recorded in
 [`evidence/noise-sweep.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p1_kinematics/evidence/noise-sweep.json).
 
+<figure markdown>
+  ![The built-in expert's success rate with 95% intervals: 100 of 100 with no perturbation; under action noise 93, 84 and 48 of 100 at severities 1, 2 and 3; under latency 100 of 100 at every severity.](figures/noise-sweep.svg){ width="720" }
+  <figcaption>The recorded sweep (<code>evidence/noise-sweep.json</code>, with the nominal suite from
+  <code>evidence/reference-expert.json</code>). Each mark is a suite's success rate over 100 exam
+  episodes; the whisker is its 95&nbsp;% Wilson interval. Noise pulls the rate down with severity;
+  latency leaves it untouched.</figcaption>
+</figure>
+
 **Explain.**
 
 Latency does nothing to it, and noise takes it from 93 to 48. Look at *where* the noisy episodes failed:
@@ -65,17 +74,20 @@ Latency does nothing to it, and noise takes it from 93 to 48. Look at *where* th
 | `noise2` | 100 | 85 | 85 | 84 | missed grasp 15, dropped in transport 1 |
 | `noise3` | 100 | 60 | 56 | 48 | missed grasp 40, unstable grasp 7, timeout 3, dropped in transport 2 |
 
-Every episode reached the cube; the losses happen at the pinch. A **missed grasp** means the jaws closed
-but the cube was not between them ([failure taxonomy](../../concepts/failure-taxonomy.md)). Now connect it
-to chapter&nbsp;3: one degree at a shoulder or elbow joint moves the TCP by 3–7&nbsp;mm. Noise of about a
-degree on four joints at once puts the jaws several millimetres from where the plan says, a fresh error
-every step. Two mechanisms fit these numbers: a fingertip
-lands on the cube's top edge instead of beside it, or a jaw nudges the cube out of the pinch as the jaws
-close. The failure videos tell you which (you will film your own below). Either way, the plan cannot notice: it closes on schedule whether the cube is there or not, and lifts whether it
-holds the cube or not.
+Every episode reached the cube, and most losses happen at the pinch: all of them at severities 1 and 2,
+and 40 of the 52 at severity 3, where a further 12 cubes were grasped and then lost. A **missed grasp**
+means the jaws closed but the cube was not between them
+([failure taxonomy](../../concepts/failure-taxonomy.md)). Now connect it to chapter&nbsp;3: one degree at a
+shoulder or elbow joint moves the TCP by 2–7&nbsp;mm. An *estimate*, not a measurement: noise of about a
+degree on four joints at once could put the jaws a few millimetres from where the plan says, a fresh error
+every step, although the servos smooth some of it out before it reaches the fingertips. Measuring how much
+is part of your analysis below. Two mechanisms fit these numbers: a fingertip lands on the cube's top edge
+instead of beside it, or a jaw nudges the cube out of the pinch as the jaws close. The failure videos tell
+you which (you will film your own below). Either way, the plan cannot notice: it closes on schedule whether
+the cube is there or not, and lifts whether it holds the cube or not.
 
-Latency, by contrast, is the same plan played back one to three steps (33–100&nbsp;ms) later. Nothing in an open-loop plan
-depends on *when* it sees the world, because after the first step it never looks again.
+Latency, by contrast, is the same plan played back one to three steps (33–100&nbsp;ms) later. Nothing in an
+open-loop plan depends on *when* it sees the world, because after the first step it never looks again.
 
 ## Why hand-written experts break
 
@@ -97,12 +109,17 @@ does it now overshoot? That is a measurement, not a foregone conclusion.
 
 ## Run the sweep on your expert
 
+`practice.yaml` (chapter&nbsp;5) runs the same sweep, action noise and latency at severities 1 to 3, on
+30 **validation** seeds per suite, so the exam seeds stay unseen by your tuning:
+
 ```bash
-PYTHONPATH=starter uv run benchtop grade evidence/noise-sweep.yaml -p p1.expert:PickLiftFSM --out outputs/noise-sweep-mine
+PYTHONPATH=starter uv run benchtop grade practice.yaml -p p1.expert:PickLiftFSM --out outputs/practice
 ```
 
 The sweep counts for nothing in the grade. It gives you evidence for the analysis below, and the failure
-videos in `outputs/noise-sweep-mine/report.html` show you what each failure looked like.
+videos in `outputs/practice/report.html` show you what each failure looked like. Thirty episodes give wide
+intervals (30 of 30 still leaves the lower bound near 0.89), so read differences of a few episodes as
+noise.
 
 ## The Distinction analysis
 
@@ -117,11 +134,18 @@ suite (severity 2), in at least 200&nbsp;words. Write it in `reflections.md` und
 3. **Explains the mechanism in numbers**: how many degrees of noise, how many millimetres at the TCP, how
    much margin your grasp has.
 4. **Proposes one change** to your state machine that would recover from the most common failure, the
-   measurement that would show it works (which suite, what count would convince you, given the interval),
-   and what the change could break.
+   measurement that would show it works (a suite of `practice.yaml`, and what count would convince you,
+   given the interval), and what the change could break.
 
 If your expert already recovers from most noise failures, analyse the ones that remain, and the latency
 suites from the sweep.
+
+!!! note "For instructors: marking the analysis"
+
+    The grader only counts words. The four points above are the marking guide: an analysis earns
+    Distinction when it does all four, with point&nbsp;1's numbers matching the submitted report card and
+    point&nbsp;3's millimetres derived from the learner's own `jacobian()` or `fk()`, not quoted from this
+    page.
 
 ## Hand in
 
@@ -129,8 +153,14 @@ suites from the sweep.
 | --- | --- | --- |
 | `fk()`, `jacobian()`, `ik()` and `PickLiftFSM` | `starter/p1/` | everything below |
 | Your kinematics measured | `checks.json`, written by the project's checker | Pass |
-| A graded run of your expert, with videos | `PYTHONPATH=starter uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM` | Pass, Merit |
+| A graded run of your expert, with videos | `outputs/grade/` (`results.json`, `report.html`, videos), from `PYTHONPATH=starter uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM --out outputs/grade` | Pass, Merit |
 | Your failure analysis | `reflections.md`, section `failure_modes` | Distinction |
+
+`outputs/` is ignored by git, so hand in the folder itself (a zip of `starter/p1/`, `checks.json`,
+`reflections.md` and `outputs/grade/`), not just a commit. An instructor can check a hand-in in two
+commands: `PYTHONPATH=starter uv run benchtop grade rubric.yaml --verify outputs/grade/results.json` checks the task versions, the seeds
+and the grade and re-runs a sample of episodes; `grep -rnE "benchtop_sim\.(kinematics|ik|experts)"
+starter/p1/` should print nothing (chapter&nbsp;5's honour rule).
 
 `reflections.md` is plain Markdown; each answer is a second-level heading with the reflection's id, then
 your text:
