@@ -82,8 +82,8 @@ uv run python lesson/code/jacobian.py
 - **The stretched arm is near a singularity** (225): the smallest singular value is 0.002&nbsp;m per radian,
   and its direction (0.25, 0, 0.97) runs along the outstretched arm. With every link in line, no small joint
   motion makes the arm longer. To move the TCP along the arm, the elbow or the wrist must bend first, which a
-  solver that only looks at the local Jacobian does badly. Bending either one by a few degrees is enough to
-  leave the singularity.
+  solver that only looks at the local Jacobian does badly. Bending either one moves the pose away
+  from the singularity, and the smallest singular value grows again.
 - **`wrist_roll` barely moves the TCP**: 0.2&nbsp;mm per degree, because the TCP sits only 12&nbsp;mm off the
   roll axis. Rolling the wrist turns the jaws around the cube; it hardly moves the point between them. Five
   joints control a three-number position, so the arm has spare freedom, and the roll is nearly pure spare.
