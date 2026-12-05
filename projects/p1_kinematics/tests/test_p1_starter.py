@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import itertools
 import json
 import os
 import re
@@ -17,7 +18,7 @@ import pytest
 from benchtop_grade.documents import load_results, load_rubric
 from benchtop_grade.scoring import count_words
 from benchtop_grade.submission import parse_reflections
-from benchtop_lab.checkers.p1_kinematics import load_learner
+from benchtop_lab.checkers.p1_kinematics import load_learner, measure
 
 PROJECT = Path(__file__).resolve().parents[1]
 REPO = PROJECT.parents[1]
@@ -105,9 +106,41 @@ def test_the_solution_leaves_no_todo() -> None:
         assert "NotImplementedError" not in text
 
 
+def _breaks_honour_rule(source: str) -> bool:
+    """Whether code imports benchtop_sim's kinematics, IK or experts, however the import is written."""
+    imported: set[str] = set()
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Import):
+            imported |= {alias.name for alias in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported |= {node.module, *(f"{node.module}.{alias.name}" for alias in node.names)}
+    names = " ".join(imported)
+    return bool(HONOUR_RULE.search(names) or HONOUR_RULE.search(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "from benchtop_sim import kinematics",
+        "from benchtop_sim import so101, ik",
+        "import benchtop_sim.ik as solver",
+        "from benchtop_sim.experts import PickLiftExpert",
+        "import importlib\nimportlib.import_module('benchtop_sim.kinematics')",
+    ],
+)
+def test_the_honour_rule_catches_every_way_to_import_the_answers(source: str) -> None:
+    assert _breaks_honour_rule(source)
+
+
+def test_the_honour_rule_allows_the_simulator_itself() -> None:
+    assert not _breaks_honour_rule(
+        "from benchtop_sim import BenchtopEnv\nfrom benchtop_sim.so101 import HOME"
+    )
+
+
 def test_neither_package_uses_benchtop_labs_own_kinematics_ik_or_experts() -> None:
     for path in [*STARTER.rglob("*.py"), *SOLUTION.rglob("*.py")]:
-        assert not HONOUR_RULE.search(path.read_text(encoding="utf-8")), path
+        assert not _breaks_honour_rule(path.read_text(encoding="utf-8")), path
 
 
 def test_the_starter_fails_with_a_pointer_to_the_lesson() -> None:
@@ -199,8 +232,110 @@ def test_the_recorded_practice_run_is_the_one_the_reflection_quotes() -> None:
     noise3 = re.search(r"noise3\s+(\d+)/30", practice)
     assert noise2
     assert noise3
-    reflection = (SOLUTION / "reflections.md").read_text(encoding="utf-8")
+    reflection = " ".join((SOLUTION / "reflections.md").read_text(encoding="utf-8").split())
     assert f"scores {noise2[1]} and {noise3[1]} of 30" in reflection
+    record = load_results(PROJECT / "reference" / "practice-results.json")
+    suites = {suite.suite_id: suite for suite in record.policies[0].suites}
+    assert (suites["noise2"].successes, suites["noise3"].successes) == (int(noise2[1]), int(noise3[1]))
+    assert suites["nominal"].successes == suites["nominal"].n == 30
+    assert f"interval up to {suites['noise3'].ub95:.2f}" in reflection
+
+
+def _evidence() -> str:
+    return (PROJECT / "reference" / "failure-evidence.txt").read_text(encoding="utf-8")
+
+
+def _trace(seed: int) -> list[str]:
+    """The recorded trace lines of one replayed seed."""
+    lines = _evidence().splitlines()
+    start = lines.index(f"seed {seed}") + 1
+    return list(itertools.takewhile(lambda line: line.startswith("  "), lines[start:]))
+
+
+def test_every_failed_noise_episode_replays_exactly_as_graded() -> None:
+    results = load_results(PROJECT / "reference" / "results.json")
+    noise = next(suite for suite in results.policies[0].suites if suite.suite_id == "noise")
+    failed = {episode.seed: episode.failure_category for episode in noise.episodes if not episode.success}
+    rows = re.findall(
+        r"^\s+(\d+)\s+(\w+)\s+replay matches the grade: (\w+)\s+cube moved\s+([\d.]+) mm", _evidence(), re.M
+    )
+    assert {int(seed): category for seed, category, _, _ in rows} == failed
+    assert all(same == "True" for _, _, same, _ in rows)
+    moved = sorted(float(row[3]) for row in rows)
+    reflection = " ".join((SOLUTION / "reflections.md").read_text(encoding="utf-8").split())
+    assert (
+        f"in {len(moved) - 1} of the {len(moved)} failures the cube had been pushed at least "
+        f"{moved[1]:.1f} mm" in reflection
+    )
+    assert moved[0] < moved[1]  # exactly one failure had the cube pushed less
+
+
+def test_the_reflections_numbers_come_from_the_recorded_evidence() -> None:
+    evidence = _evidence()
+    reflection = " ".join((SOLUTION / "reflections.md").read_text(encoding="utf-8").split())
+    per_degree = re.findall(r"^\s+(\w+)\s+([\d.]+) mm per degree", evidence, re.M)
+    first_four = [value for _, value in per_degree[:4]]
+    assert f"gives {', '.join(first_four[:3])} and {first_four[3]} mm at the TCP per degree" in reflection
+    rss = re.search(r"root-sum-square\): ([\d.]+) mm", evidence)
+    assert rss
+    assert f"{rss[1]} mm root-sum-square" in reflection
+    clearance = re.search(r"fixed jaw ([\d.]+) mm from the cube, moving jaw ([\d.]+) mm", evidence)
+    assert clearance
+    fixed, moving = float(clearance[1]), float(clearance[2])
+    assert f"the fixed jaw is {fixed} mm from the cube and the moving jaw {moving} mm" in reflection
+    assert (
+        f"move the grasp point {(moving - fixed) / 2:.1f} mm (half of {moving} minus {fixed})" in reflection
+    )
+    assert f"about {(moving + fixed) / 2:.0f} mm on each side" in reflection
+
+    missed = _trace(6171956578112714468)  # missed_grasp
+    assert "descend  attempt 1  gripper  50.6  TCP to grasp point  61.9 mm  cube moved   0.1 mm" in missed[1]
+    assert "close    attempt 1  gripper  50.0  TCP to grasp point   1.3 mm  cube moved  26.6 mm" in missed[2]
+    assert "reopen   attempt 1  gripper   0.0" in missed[3]
+    assert "step 288  close    attempt 3" in missed[-2]
+    assert "stage 'reach', success False" in missed[-1]
+    for phrase in ("moved 0.1 mm when the descent began and 26.6 mm", "1.3 mm from the grasp point"):
+        assert phrase in reflection
+    assert "settled at 0.0" in reflection
+    assert "the third close at step 288" in reflection
+
+    dropped = _trace(5384452776497663855)  # dropped_in_transport
+    assert "close    attempt 1  gripper  49.5  TCP to grasp point   2.6 mm  cube moved   4.6 mm" in dropped[2]
+    assert "step  93  lift     attempt 1  gripper  14.9" in dropped[3]
+    assert "step 102  gripper reading fell to 3.9" in dropped[4]
+    assert (
+        "already pushed 4.6 mm, read 14.9 and lifted, but nine steps later the reading fell to 3.9"
+        in reflection
+    )
+
+    timeout = _trace(5812285623445564188)  # timeout_hesitation
+    assert "step  98  lift" in timeout[3]
+    assert "step 105  gripper reading fell" in timeout[4]
+    assert "stage 'grasp', success False" in timeout[-1]
+    assert "slipped out seven steps into the lift" in reflection
+
+
+@pytest.mark.slow
+def test_the_failure_evidence_reproduces() -> None:
+    """The evidence script, run on the solution, prints exactly reference/failure-evidence.txt."""
+    done = subprocess.run(
+        [sys.executable, "tools/failure_evidence.py"],
+        cwd=PROJECT,
+        env={**os.environ, "PYTHONPATH": str(SOLUTION)},
+        capture_output=True,
+        text=True,
+        timeout=600,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    assert done.stdout == _evidence()
+
+
+@pytest.mark.slow
+def test_the_solutions_checks_json_is_what_the_checker_measures() -> None:
+    measured = measure(load_learner(SOLUTION)).values
+    recorded = json.loads((SOLUTION / "checks.json").read_text(encoding="utf-8"))
+    assert measured == pytest.approx(recorded, rel=1e-6)
 
 
 def test_the_recorded_checks_are_the_solutions() -> None:
