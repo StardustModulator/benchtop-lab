@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M7 Projects P0–P4 in progress (S41: P0's lesson, tour quiz and checks-only rubric); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M8 and M9 started early in parallel lanes (S55; S58–S60); M0–M5 complete |
-| Next session | S42 · P0 Setup and tour: (b) quiz checker, starter, e2e |
-| Sessions done | 45 / 70 (S01–S41, S55, S58–S60; + 0 contingency used of ~7) |
-| Percent complete | 64.3% |
-| Estimated sessions remaining | 25 |
-| Estimated build time remaining | ~5 five-hour usage windows (25 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1.2 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M8 and M9 started early in parallel lanes (S55; S58–S60); M0–M5 complete |
+| Next session | S43 · P1 Kinematics and a scripted expert: (a) |
+| Sessions done | 46 / 70 (S01–S42, S55, S58–S60; + 0 contingency used of ~7) |
+| Percent complete | 65.7% |
+| Estimated sessions remaining | 24 |
+| Estimated build time remaining | ~5 five-hour usage windows (24 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -27,7 +27,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
-| M7 Projects P0–P4 | S41–S50 | 1/10 | in progress (S41 done) |
+| M7 Projects P0–P4 | S41–S50 | 2/10 | in progress (S41–S42 done: P0 complete) |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
@@ -294,6 +294,58 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S42 · P0 Setup and tour: (b) quiz checker, starter, e2e — DONE
+- Date (IST): 2026-12-05 10:00 – 11:00 (lane 1, first run, cut off by the usage limit), 12:06 – 13:30 (resume),
+  then landing
+- Branch / PR: `session/S42-p0-checker` → PR, landed by `land-pr.sh` once CI is green. ADR-053 (next free).
+- Done:
+  - **Checks-only grading** (ADR-053): `Results.policies` may be empty (`Results.checks_only`,
+    `primary_suites`; schema relaxed, every existing results file still validates); `grade()`/`grade_batch()`
+    grade a rubric with no suites from the hand-in and refuse policies, `--suites`, `--episodes`
+    (`require_checks_only_options`, exit 2 in the CLI); `require_policy_rubric` removed. The report card of such
+    a run keeps headline, criteria, reflections and reproduction, and drops the episode sections.
+  - **Measured, not reported**: `benchtop_lab.checkers` (`CHECKERS`, `checker_for`, `Measured`,
+    `Measurement` with `values`/`notes`); P0's checker reads `outputs/doctor.json`, the dataset (dataset doctor
+    with `benchtop data check`'s defaults) and its recording log, `outputs/quiz.json` against `quiz-key.yaml`,
+    and the cadence summary of `outputs/replay.log`; it never runs hand-in code. `benchtop grade p0` prints what
+    it measured and from where, writes `checks.json` to the run folder and does not read the hand-in's own
+    (`read_submission(..., read_checks_file=False)`); `--batch` does the same (`grade_batch(measure=...)`,
+    `MeasuredChecks` protocol). Unmet or unmeasured check criteria quote the checker's note
+    (`Submission.check_notes`).
+  - **Quizzes** in the grader: `benchtop_grade.quiz` (quiz and key models, `read_answers`, `score_answers`);
+    repeated ids, deep or huge or non-UTF-8 files refused with a next step. Reflections ignore HTML comments;
+    the report reflows soft line breaks and marks up code spans in answers and prompts.
+  - **Project**: `starter/` (chapter 5 script with three TODOs and hints, blank `quiz.json`, reflection
+    headings with prompts as comments), `solution/` (finished script, answers, model reflections),
+    `reference/` (the outputs chapters 1 and 4–7 quote; each quoted block is marked
+    `<!-- benchtop:output reference/<file> -->` and tested line by line), tests for starter, solution and
+    reference. Chapter 7 shows a real `benchtop grade .` (Merit for the key-script reference, with the
+    by-hand note) and how to re-record by hand for Distinction; honour-system wording throughout.
+  - **End to end** (`projects/p0_setup/tests/test_p0_end_to_end.py`, slow): doctor, five `reach` episodes typed
+    into `benchtop teleop` through a pseudo-terminal (log says `keyboard`), the solution script, EnvHub export
+    and `lerobot-replay`, then `benchtop grade` must award **Distinction** with every criterion met: passed
+    locally in 5 min 21 s with both cameras.
+- Reviews: `reviewer` CHANGES REQUIRED (3 must: checker causes lost in criteria; a broken ignored
+  `checks.json` failed the grade; wrong checker explanations), `curriculum-reviewer` (2 must: the Distinction
+  re-record path recorded nothing; lesson numbers not recorded in the repo). All fixed with their should-fix
+  items and most nits (task check without a log, honest wording, regrade hint, prompt spans, stat labels,
+  typist cleanup, duplicate quiz keys, atomic `checks.json`, exit codes, `97/100`).
+- UI: report card checked at 375 and 1280 px, light and dark (reflection reflow, shorter stat labels).
+- Tests: see the gate line below.
+- Dependencies: none added.
+- Next: S43 · P1 Kinematics and a scripted expert: (a).
+- Blockers: none.
+- Notes for next session:
+  - A project's lesson outputs go in `projects/<p>/reference/` (CC BY 4.0 via REUSE.toml) and each quoted
+    `text` block gets `<!-- benchtop:output reference/<file> -->` above it; copy `test_p0_reference.py`'s
+    matcher (`⋮` lines skip, `...` elides) for P1+.
+  - Projects with measured checks register a checker in `benchtop_lab.checkers.CHECKERS`; its notes reach the
+    criteria details automatically.
+  - Ideas: chapter 1's doctor block and chapter 4's recording block are recorded as JSON
+    (`doctor.json`, `reach-script-recording.json`) but not marked/tested as text; a text capture would let
+    the matcher cover them too.
+- Usage: stopped early due to usage limit? first run yes (resumed), this run no.
 
 ### S41 · P0 Setup and tour: (a) lesson, quiz, rubric — DONE
 - Date (IST): 2026-12-05 05:47 – 08:40 (lane 1), then landing

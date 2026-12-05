@@ -268,9 +268,9 @@ def _hand_in_stats(results: Results) -> tuple[Stat, ...]:
     Distinction) is two criteria, as in the table below.
     """
     kinds = (
-        ("Check criteria met", CheckCriterion, "on numbers measured from the files"),
-        ("File criteria met", ArtifactCriterion, "files present and usable"),
-        ("Reflection criteria met", ReflectionCriterion, "answers long enough"),
+        ("Checks", CheckCriterion, "criteria met on numbers measured from the files"),
+        ("Files", ArtifactCriterion, "criteria met: present and usable"),
+        ("Reflections", ReflectionCriterion, "criteria met: long enough"),
     )
     stats = []
     for label, kind, note in kinds:
