@@ -68,13 +68,13 @@ needs Merit.
 | Grade | You need | Measured by |
 | --- | --- | --- |
 | Pass | No required doctor check failed | `outputs/doctor.json` |
-| | At least 5 episodes in your dataset, with no error-level findings | `benchtop data check` |
+| | At least 5&nbsp;episodes in your dataset, with no error-level findings | `benchtop data check` |
 | | Quiz score ≥ 80 % (8 of 10) | `outputs/quiz.json` |
 | Merit | Pass, plus LeRobot's replay log | `outputs/replay.log` |
-| | A reflection on the replay (≥ 60 words) | `reflections.md`, section `replay` |
+| | A reflection on the replay (≥ 60&nbsp;words) | `reflections.md`, section `replay` |
 | Distinction | Merit, plus a quiz score of 100 % | `outputs/quiz.json` |
 | | A dataset doctor score ≥ 90 / 100 | `benchtop data check` |
-| | A reflection tracing one frame through the data contract (≥ 150 words) | `reflections.md`, section `contract` |
+| | A reflection tracing one frame through the data contract (≥ 150&nbsp;words) | `reflections.md`, section `contract` |
 
 The exact rules are in [`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p0_setup/rubric.yaml).
 These thresholds are not provisional: none depends on a trained policy.

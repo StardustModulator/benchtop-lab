@@ -37,7 +37,7 @@ MUJOCO_GL=egl uv run lerobot-replay \
 
 !!! question "Predict"
 
-    Episode 0 reached and held the target in 92 frames when you recorded it. Replayed, the arm receives
+    Episode 0 reached and held the target in 92&nbsp;frames when you recorded it. Replayed, the arm receives
     exactly the same 92 actions. Will it reach the target again?
 
 **Run.** The interesting lines of the log (LeRobot prints a lot more):
@@ -60,9 +60,9 @@ INFO ... le_timer.py:617 Cadence summary — whole run · target 30 Hz (33.3 ms 
    sphere is somewhere else, and replay never adapts to the scene: it is **open loop**, sending the recorded
    actions whatever the observations say. Replaying actions replays a motion, not an outcome. A policy exists
    to close that loop, choosing each action from what it currently sees.
-2. **It ran at about 3.6 steps per second, not 30.** Each `send` advances the physics one step and draws
-   both cameras. On this computer, which has no GPU, a step took 0.1 ms without cameras and 264 ms with
-   both: the drawing is nearly all of the 279 ms. LeRobot warns at every slow step because on a real arm a
+2. **It ran at about 3.6&nbsp;steps per second, not 30.** Each `send` advances the physics one step and draws
+   both cameras. On this computer, which has no GPU, a step took 0.1&nbsp;ms without cameras and 264&nbsp;ms with
+   both: the drawing is nearly all of the 279&nbsp;ms. LeRobot warns at every slow step because on a real arm a
    late action is a jerky motion. A simulation simply waits for each step, so the motion is the same, only
    slower to watch.
 

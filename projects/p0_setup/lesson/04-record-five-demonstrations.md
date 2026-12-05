@@ -17,16 +17,16 @@ In this chapter you drive the simulated arm to the red target five times and kee
 ## The task: `reach`
 
 `reach` is the simplest Benchtop task: a red sphere appears in front of the arm, and the episode succeeds
-when the gripper tip has stayed within 2 cm of its centre for 0.5 s (15 steps). Each episode gets a
+when the gripper tip has stayed within 2&nbsp;cm of its centre for 0.5&nbsp;s (15&nbsp;steps). Each episode gets a
 **seed**, a number that decides where the target appears and the arm's small starting offset; the same seed
 always gives the same scene. The [task card](../../reference/tasks/reach.md) has the details.
 
 ## Why not LeRobot's keyboard teleoperator?
 
 LeRobot ships a `keyboard` teleoperator, but it reports which keys are pressed, not six joint targets. To
-turn "move the gripper 5 mm left" into joint angles, something has to solve the arm's **inverse kinematics**
+turn "move the gripper 5&nbsp;mm left" into joint angles, something has to solve the arm's **inverse kinematics**
 (the inverse of "joint angles → gripper position"; you will write one in P1). `benchtop teleop` does that:
-the keys move a target for the gripper, and a solver finds the joint targets that put the tip there, at 30 fps.
+the keys move a target for the gripper, and a solver finds the joint targets that put the tip there, at 30&nbsp;fps.
 
 ## Drive with the keyboard
 
@@ -36,7 +36,7 @@ uv run benchtop teleop reach --out outputs/reach-teleop --repo-id local/p0-reach
 
 The command reads the keys of the terminal it runs in (keep that window focused) and opens MuJoCo's viewer
 window when there is a display. Each episode waits, **ready**, until you press Enter; then it records until
-the target is held, the 60 s limit runs out, or you stop it.
+the target is held, the 60&nbsp;s limit runs out, or you stop it.
 
 | Keys | What they do |
 | --- | --- |
@@ -77,7 +77,7 @@ It prints `418 lines`: one line per control step, such as `d` (one press of D) o
 
 !!! question "Predict"
 
-    Every episode ends with the arm resting in the target, and the success condition needs 15 steps of
+    Every episode ends with the arm resting in the target, and the success condition needs 15&nbsp;steps of
     holding. Will the five episodes have the same number of frames?
 
 **Run.** The examples in this project were recorded with the script, so you can compare your numbers:
@@ -108,8 +108,8 @@ benchtop teleop · reach
 It took about two minutes on a laptop-class CPU. The last line it prints is a `lerobot-train` command for
 this dataset: ignore it until P3.
 
-**Explain.** No: each episode lasts as long as it takes to get there plus the 15-step hold, from 50 frames
-(1.7 s) for a target close to the start to 126 (4.2 s) for a far one. The episode **ends itself** on the first
+**Explain.** No: each episode lasts as long as it takes to get there plus the 15-step hold, from 50&nbsp;frames
+(1.7&nbsp;s) for a target close to the start to 126 (4.2&nbsp;s) for a far one. The episode **ends itself** on the first
 step the hold is complete, so a dataset never contains seconds of the arm idling after success.
 
 ## What was saved

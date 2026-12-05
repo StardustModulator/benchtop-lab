@@ -37,7 +37,7 @@ videos/<camera feature>/chunk-000/file-000.mp4    # each camera, many episodes p
 Numbers live in **Parquet**, a compressed column-based table format that pandas and most data tools read.
 Images live in **MP4 video**, which compresses a stream of similar frames far better than one image file per
 frame: the five-episode `reach` dataset of [P0](../projects/p0_setup/05-look-inside-the-dataset.md), 441
-frames from two cameras, is 904 KB in all. Version 3 packs many episodes into each file and finds an
+frames from two cameras, is 904&nbsp;KB in all. Version 3 packs many episodes into each file and finds an
 episode's frames through `meta/episodes/`, so a dataset of thousands of episodes is a few large files rather
 than thousands of small ones, which matters when it is streamed from the Hugging Face Hub.
 

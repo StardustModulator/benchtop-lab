@@ -154,6 +154,6 @@ score is below 90, the findings say which episodes to look at, and re-recording 
 !!! tip "Watch it"
 
     Open `videos/observation.images.front/chunk-000/file-000.mp4` in any video player: all five episodes play
-    back to back, 441 frames at 30 fps, about 15 s.
+    back to back, 441&nbsp;frames at 30&nbsp;fps, about 15&nbsp;s.
 
 **Answer now:** quiz questions 8 and 9. Next: [Replay an episode with LeRobot](06-replay-an-episode.md).
