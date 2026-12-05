@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "description": "P2 lesson reference runs (S45): `benchtop demo pick_place --episodes 100 --cameras none` and `benchtop teleop pick_place --episodes 10 --cameras none --keys-from` a key script from pick_place_key_script(env, 10, pause_every=3); re-recorded by tests/test_p2_reference.py.",
+  "expert": {
+    "episodes": 100,
+    "frames": 25993,
+    "lengths": {
+      "259": 7,
+      "260": 93
+    },
+    "doctor": {
+      "score": 100,
+      "errors": 0,
+      "findings": {}
+    },
+    "coverage": {
+      "3": {
+        "counts": [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "occupied": 2,
+        "cells": 9
+      },
+      "25": {
+        "counts": [
+          [
+            4,
+            0,
+            5
+          ],
+          [
+            1,
+            5,
+            2
+          ],
+          [
+            1,
+            2,
+            5
+          ]
+        ],
+        "occupied": 8,
+        "cells": 9
+      },
+      "100": {
+        "counts": [
+          [
+            11,
+            3,
+            10
+          ],
+          [
+            10,
+            14,
+            11
+          ],
+          [
+            13,
+            11,
+            17
+          ]
+        ],
+        "occupied": 9,
+        "cells": 9
+      }
+    }
+  },
+  "teleop": {
+    "script_steps": 4045,
+    "attempts": [
+      {
+        "seed": 0,
+        "kept": true,
+        "frames": 249
+      },
+      {
+        "seed": 1,
+        "kept": false,
+        "frames": 288,
+        "stage_reached": 1.0
+      },
+      {
+        "seed": 2,
+        "kept": true,
+        "frames": 203
+      },
+      {
+        "seed": 3,
+        "kept": true,
+        "frames": 231
+      },
+      {
+        "seed": 4,
+        "kept": true,
+        "frames": 229
+      },
+      {
+        "seed": 5,
+        "kept": false,
+        "frames": 308,
+        "stage_reached": 0.0
+      },
+      {
+        "seed": 6,
+        "kept": true,
+        "frames": 267
+      },
+      {
+        "seed": 7,
+        "kept": true,
+        "frames": 257
+      },
+      {
+        "seed": 8,
+        "kept": true,
+        "frames": 187
+      },
+      {
+        "seed": 9,
+        "kept": false,
+        "frames": 314,
+        "stage_reached": 1.0
+      },
+      {
+        "seed": 10,
+        "kept": false,
+        "frames": 262,
+        "stage_reached": 1.0
+      },
+      {
+        "seed": 11,
+        "kept": true,
+        "frames": 229
+      },
+      {
+        "seed": 12,
+        "kept": true,
+        "frames": 285
+      },
+      {
+        "seed": 13,
+        "kept": true,
+        "frames": 227
+      }
+    ],
+    "frames": 2364,
+    "doctor": {
+      "score": 96,
+      "errors": 0,
+      "findings": {
+        "D4": [
+          0,
+          2,
+          4,
+          8
+        ]
+      }
+    },
+    "coverage": {
+      "counts": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          3,
+          2
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "occupied": 6,
+      "cells": 9
+    }
+  }
+}

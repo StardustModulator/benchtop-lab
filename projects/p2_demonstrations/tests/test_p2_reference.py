@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ from benchtop_data.coverage import grid_coverage
 from benchtop_data.dataset import load_dataset
 from benchtop_lab.cli import app
 from benchtop_lab.data.workspace import recorded_area
+from benchtop_lab.teleop.inputs import read_key_script
 from benchtop_sim import BenchtopEnv, EnvConfig, PickPlaceTask
 from benchtop_sim.teleop.script import pick_place_key_script
 
@@ -35,13 +37,13 @@ RECORD = PROJECT / "reference" / "runs.json"
 LESSON = PROJECT / "lesson"
 runner = CliRunner()
 
-pytestmark = pytest.mark.slow
-
 
 def _coverage(root: Path, first: int | None = None) -> dict[str, Any]:
     recorded = recorded_area(root)
     positions = start_positions(load_dataset(root))
-    assert recorded is not None and recorded.area is not None and positions is not None
+    assert recorded is not None
+    assert recorded.area is not None
+    assert positions is not None
     _, cube = positions.points("cube")
     settings = DoctorConfig().coverage
     grid = grid_coverage(
@@ -106,7 +108,7 @@ def _record(tmp_path: Path) -> dict[str, Any]:
             "coverage": {str(n): _coverage(expert, n) for n in (3, 25, 100)},
         },
         "teleop": {
-            "script_lines": len(keys),
+            "script_steps": len(read_key_script(script)),
             "attempts": attempts,
             "frames": sum(int(ep["frames"]) for ep in log["episodes"]),
             "doctor": _doctor(teleop),
@@ -115,6 +117,7 @@ def _record(tmp_path: Path) -> dict[str, Any]:
     }
 
 
+@pytest.mark.slow
 def test_the_reference_runs_reproduce_the_record(tmp_path: Path) -> None:
     measured = _record(tmp_path)
     if os.environ.get("BENCHTOP_UPDATE_REFERENCE") == "1":
@@ -123,30 +126,50 @@ def test_the_reference_runs_reproduce_the_record(tmp_path: Path) -> None:
     assert measured == json.loads(RECORD.read_text(encoding="utf-8"))
 
 
+def _page(name: str) -> str:
+    return (LESSON / name).read_text(encoding="utf-8")
+
+
 def test_the_lesson_quotes_the_record() -> None:
     record = json.loads(RECORD.read_text(encoding="utf-8"))
     expert, teleop = record["expert"], record["teleop"]
-    chapter1 = (LESSON / "01-demonstrations-from-the-expert.md").read_text(encoding="utf-8")
+
+    chapter1 = _page("01-demonstrations-from-the-expert.md")
     assert f"Saved 100 episodes ({expert['frames']:,} frames)" in chapter1
-    assert (
-        f"# {{{', '.join(f'{k}: {v}' for k, v in sorted(expert['lengths'].items(), reverse=True))}}}"
-        in chapter1
-    )
+    quoted = re.search(r"# \{(\d+): (\d+), (\d+): (\d+)\}", chapter1)
+    assert quoted is not None
+    pairs = dict(zip(quoted.groups()[::2], (int(v) for v in quoted.groups()[1::2]), strict=True))
+    assert pairs == expert["lengths"]
     assert expert["doctor"] == {"score": 100, "errors": 0, "findings": {}}
-    chapter3 = (LESSON / "03-demonstrations-by-hand.md").read_text(encoding="utf-8")
-    for attempt in teleop["attempts"]:
-        verdict = "succeeded" if attempt["kept"] else "discarded"
-        assert f"seed {attempt['seed']:>6}  {verdict:<9} {attempt['frames']:>9} frames" in chapter3, attempt
+
+    chapter3 = _page("03-demonstrations-by-hand.md")
+    rows = re.findall(r"seed +(\d+) +(succeeded|discarded) +(\d+) frames", chapter3)
+    assert [(int(s), v == "succeeded", int(f)) for s, v, f in rows] == [
+        (a["seed"], a["kept"], a["frames"]) for a in teleop["attempts"]
+    ]
+    assert f"({teleop['script_steps']:,} steps)" in chapter3
     assert f"Saved 10 episodes ({teleop['frames']:,} frames)" in chapter3
     assert f"Score {teleop['doctor']['score']}/100" in chapter3
-    assert teleop["doctor"]["findings"] == {"D4": [0, 2, 4, 8]}
-    stages = sorted(a["stage_reached"] for a in teleop["attempts"] if not a["kept"])
-    assert stages == [0, 1, 1, 1]  # "three times the jaws reached the cube … once they never got within 3 cm"
-    chapter4 = (LESSON / "04-coverage-and-consistency.md").read_text(encoding="utf-8")
-    for n, cover in expert["coverage"].items():
-        assert f"coverage: {cover['occupied']} of 9 cells" in chapter4, n
+    kept = [a for a in teleop["attempts"] if a["kept"]]
+    idle = teleop["doctor"]["findings"]["D4"]
+    assert teleop["doctor"]["findings"] == {"D4": idle}
+    assert f"Episodes {', '.join(map(str, idle))}" in chapter3
+    paused = [kept[i]["seed"] for i in idle]
+    assert f"seeds {', '.join(map(str, paused[:-1]))} and {paused[-1]}" in chapter3
+    lengths = [a["frames"] for a in kept]
+    assert f"from {min(lengths)} to {max(lengths)} frames" in chapter3
+    failed = [a["stage_reached"] for a in teleop["attempts"] if not a["kept"]]
+    # "three times the jaws reached the cube without getting hold of it, once they never got within 3 cm"
+    assert sorted(failed) == [0, 1, 1, 1]
+    assert (len(failed), len(teleop["attempts"])) == (4, 14)
+    assert "Four of fourteen attempts failed" in chapter3
+
+    chapter4 = _page("04-coverage-and-consistency.md")
+    quoted_cover = [int(n) for n in re.findall(r"coverage: (\d+) of 9 cells", chapter4)]
+    assert quoted_cover == [expert["coverage"][n]["occupied"] for n in ("3", "25", "100")]
     assert f"cover {teleop['coverage']['occupied']} of" in chapter4
-    deleted = [a["frames"] for a in teleop["attempts"] if a["kept"]]
-    kept_after_filter = sum(deleted) - sum(deleted[i] for i in (0, 2, 4, 8))
-    chapter5 = (LESSON / "05-trim-and-filter.md").read_text(encoding="utf-8")
+
+    chapter5 = _page("05-trim-and-filter.md")
+    kept_after_filter = sum(lengths) - sum(lengths[i] for i in idle)
     assert f"Frames: {kept_after_filter}" in chapter5
+    assert f"{len(kept) - len(idle)} episodes · {kept_after_filter:,} frames" in chapter5

@@ -61,12 +61,14 @@ uv run benchtop teleop pick_place --episodes 10 --cameras none --out outputs/pic
 ```
 
 `--cameras none` records state only, like the expert's dataset; MuJoCo's viewer window still shows you the
-arm. Expect to spend 20–40 minutes on it.
+arm. Expect to spend 30–60 minutes on it the first time: squaring the jaws to the cube takes practice.
 
 The run below was recorded without a person at the keyboard, by a **key script** (a file of key presses,
 one line per control step, given with `--keys-from`) that imitates one: it holds still for 1.5&nbsp;s after
-Enter on every third seed, as you might while you find the cube on screen. Your own run will differ in
-its numbers, not in its shape.
+Enter on every third seed, as you might while you find the cube on screen. The script comes from
+`benchtop_sim.teleop.script.pick_place_key_script(env, 10, pause_every=3)`, and the run's numbers are
+recorded in `projects/p2_demonstrations/reference/runs.json`, which a test re-records. Your own run will
+differ in its numbers, not in its shape.
 
 ```text
 benchtop teleop · pick_place
@@ -74,7 +76,7 @@ benchtop teleop · pick_place
   Episodes  10 · successful episodes only · 60 s limit each
   Seeds     train, from 0 · region in_distribution
   Cameras   none (state-only dataset)
-  Input     key script outputs/pick_place-keys.txt (4,046 steps)
+  Input     key script outputs/pick_place-keys.txt (4,045 steps)
   seed      0  succeeded         249 frames  saved
   seed      1  discarded         288 frames  left out
   seed      2  succeeded         203 frames  saved
