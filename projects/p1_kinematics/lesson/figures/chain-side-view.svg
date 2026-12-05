@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 470" width="720" height="470" role="img" aria-labelledby="p1-chain-title p1-chain-desc">
+<title id="p1-chain-title">The SO-101&#x27;s kinematic chain at the home pose</title>
+<desc id="p1-chain-desc">Side view of the SO-101 at its home pose (joints 0, -60, 60, 35, 0 degrees), computed from the model file: x forward to the right, z up, the arm&#x27;s left into the page. The chain runs from the base on the table to shoulder_pan (39 mm forward, 62 mm up), shoulder_lift (69, 117), elbow_flex (-14, 197), wrist_flex (121, 202) and wrist_roll (171, 167) to the TCP (258, 121). shoulder_pan turns about the vertical; shoulder_lift, elbow_flex and wrist_flex turn about parallel axes pointing into the page; wrist_roll turns about the gripper&#x27;s long axis.</desc>
+<style>
+  .bg { fill: #F2F1EC; }
+  .rule { stroke: #7E7B74; stroke-width: 1; fill: none; }
+  .grid { stroke: #C5C4C0; stroke-width: 1; }
+  .hatch { stroke: #C5C4C0; stroke-width: 1; }
+  .link { stroke: #1F1F1F; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .joint { fill: #F2F1EC; stroke: #1F1F1F; stroke-width: 2; }
+  .into { stroke: #1F1F1F; stroke-width: 1.5; }
+  .axisline { stroke: #4F4E4A; stroke-width: 1.25; stroke-dasharray: 5 4; fill: none; }
+  .frame { stroke: #3B4FD4; stroke-width: 2; fill: none; }
+  .framehead { fill: #3B4FD4; }
+  .tcp { fill: #D55E00; stroke: #1F1F1F; stroke-width: 1; }
+  .whisker { stroke-width: 2; }
+  .k { fill: #000000; stroke: #000000; }
+  .v { fill: #D55E00; stroke: #D55E00; }
+  .b { fill: #0072B2; stroke: #0072B2; }
+  text { font-family: Geist, "Geist Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; fill: #1F1F1F;
+         font-variant-numeric: tabular-nums lining-nums; }
+  .muted { fill: #4F4E4A; }
+  .mono { font-family: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+  .accent { fill: #3B4FD4; }
+  .label { font-family: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+           fill: #4F4E4A; }
+  @media (prefers-color-scheme: dark) {
+    .bg, .joint { fill: #1F1F1F; }
+    .rule { stroke: #82817D; }
+    .grid, .hatch { stroke: #393939; }
+    .link, .joint, .into, .tcp { stroke: #F2F1EC; }
+    .axisline { stroke: #C5C4C0; }
+    .frame { stroke: #909CE6; }
+    .framehead, .accent { fill: #909CE6; }
+    .k { fill: #F2F1EC; stroke: #F2F1EC; }
+    text { fill: #F2F1EC; }
+    .muted, .label { fill: #C5C4C0; }
+  }
+</style>
+<rect class="bg" x="0" y="0" width="720" height="470"/>
+<line class="rule" x1="24" y1="372.0" x2="696" y2="372.0"/>
+<line class="hatch" x1="40.0" y1="373.0" x2="30.0" y2="383.0"/>
+<line class="hatch" x1="54.0" y1="373.0" x2="44.0" y2="383.0"/>
+<line class="hatch" x1="68.0" y1="373.0" x2="58.0" y2="383.0"/>
+<line class="hatch" x1="82.0" y1="373.0" x2="72.0" y2="383.0"/>
+<line class="hatch" x1="96.0" y1="373.0" x2="86.0" y2="383.0"/>
+<line class="hatch" x1="110.0" y1="373.0" x2="100.0" y2="383.0"/>
+<line class="hatch" x1="124.0" y1="373.0" x2="114.0" y2="383.0"/>
+<line class="hatch" x1="138.0" y1="373.0" x2="128.0" y2="383.0"/>
+<line class="hatch" x1="152.0" y1="373.0" x2="142.0" y2="383.0"/>
+<line class="hatch" x1="166.0" y1="373.0" x2="156.0" y2="383.0"/>
+<line class="hatch" x1="180.0" y1="373.0" x2="170.0" y2="383.0"/>
+<line class="hatch" x1="194.0" y1="373.0" x2="184.0" y2="383.0"/>
+<line class="hatch" x1="208.0" y1="373.0" x2="198.0" y2="383.0"/>
+<line class="hatch" x1="222.0" y1="373.0" x2="212.0" y2="383.0"/>
+<line class="hatch" x1="236.0" y1="373.0" x2="226.0" y2="383.0"/>
+<line class="hatch" x1="250.0" y1="373.0" x2="240.0" y2="383.0"/>
+<line class="hatch" x1="264.0" y1="373.0" x2="254.0" y2="383.0"/>
+<line class="hatch" x1="278.0" y1="373.0" x2="268.0" y2="383.0"/>
+<line class="hatch" x1="292.0" y1="373.0" x2="282.0" y2="383.0"/>
+<line class="hatch" x1="306.0" y1="373.0" x2="296.0" y2="383.0"/>
+<line class="hatch" x1="320.0" y1="373.0" x2="310.0" y2="383.0"/>
+<line class="hatch" x1="334.0" y1="373.0" x2="324.0" y2="383.0"/>
+<line class="hatch" x1="348.0" y1="373.0" x2="338.0" y2="383.0"/>
+<line class="hatch" x1="362.0" y1="373.0" x2="352.0" y2="383.0"/>
+<line class="hatch" x1="376.0" y1="373.0" x2="366.0" y2="383.0"/>
+<line class="hatch" x1="390.0" y1="373.0" x2="380.0" y2="383.0"/>
+<line class="hatch" x1="404.0" y1="373.0" x2="394.0" y2="383.0"/>
+<line class="hatch" x1="418.0" y1="373.0" x2="408.0" y2="383.0"/>
+<line class="hatch" x1="432.0" y1="373.0" x2="422.0" y2="383.0"/>
+<line class="hatch" x1="446.0" y1="373.0" x2="436.0" y2="383.0"/>
+<line class="hatch" x1="460.0" y1="373.0" x2="450.0" y2="383.0"/>
+<line class="hatch" x1="474.0" y1="373.0" x2="464.0" y2="383.0"/>
+<line class="hatch" x1="488.0" y1="373.0" x2="478.0" y2="383.0"/>
+<line class="hatch" x1="502.0" y1="373.0" x2="492.0" y2="383.0"/>
+<line class="hatch" x1="516.0" y1="373.0" x2="506.0" y2="383.0"/>
+<line class="hatch" x1="530.0" y1="373.0" x2="520.0" y2="383.0"/>
+<line class="hatch" x1="544.0" y1="373.0" x2="534.0" y2="383.0"/>
+<line class="hatch" x1="558.0" y1="373.0" x2="548.0" y2="383.0"/>
+<line class="hatch" x1="572.0" y1="373.0" x2="562.0" y2="383.0"/>
+<line class="hatch" x1="586.0" y1="373.0" x2="576.0" y2="383.0"/>
+<line class="hatch" x1="600.0" y1="373.0" x2="590.0" y2="383.0"/>
+<line class="hatch" x1="614.0" y1="373.0" x2="604.0" y2="383.0"/>
+<line class="hatch" x1="628.0" y1="373.0" x2="618.0" y2="383.0"/>
+<line class="hatch" x1="642.0" y1="373.0" x2="632.0" y2="383.0"/>
+<line class="hatch" x1="656.0" y1="373.0" x2="646.0" y2="383.0"/>
+<line class="hatch" x1="670.0" y1="373.0" x2="660.0" y2="383.0"/>
+<line class="hatch" x1="684.0" y1="373.0" x2="674.0" y2="383.0"/>
+<text class="label" x="696.0" y="402.0" text-anchor="end">table</text>
+<line class="axisline" x1="298.1" y1="368.0" x2="298.1" y2="220.2"/>
+<line class="axisline" x1="473.8" y1="85.5" x2="675.2" y2="192.8"/>
+<polyline class="link" points="236.0,372.0 298.1,272.2 346.8,185.4 213.2,56.6 429.0,48.3 509.1,104.3 648.7,178.7"/>
+<circle class="joint" cx="298.1" cy="272.2" r="7"/>
+<circle class="joint" cx="346.8" cy="185.4" r="9.0"/>
+<line class="into" x1="341.2" y1="179.9" x2="352.4" y2="191.0"/>
+<line class="into" x1="341.2" y1="191.0" x2="352.4" y2="179.9"/>
+<circle class="joint" cx="213.2" cy="56.6" r="9.0"/>
+<line class="into" x1="207.6" y1="51.0" x2="218.8" y2="62.2"/>
+<line class="into" x1="207.6" y1="62.2" x2="218.8" y2="51.0"/>
+<circle class="joint" cx="429.0" cy="48.3" r="9.0"/>
+<line class="into" x1="423.5" y1="42.7" x2="434.6" y2="53.8"/>
+<line class="into" x1="423.5" y1="53.8" x2="434.6" y2="42.7"/>
+<circle class="joint" cx="509.1" cy="104.3" r="7"/>
+<polygon class="tcp" points="648.7,170.7 656.7,178.7 648.7,186.7 640.7,178.7"/>
+<text class="mono" x="314.1" y="294.2">shoulder_pan</text>
+<text class="muted" x="314.1" y="310.2">turns about the vertical</text>
+<text class="mono" x="364.8" y="191.4">shoulder_lift</text>
+<text class="muted" x="364.8" y="207.4">axis into the page</text>
+<text class="mono" x="195.2" y="54.6" text-anchor="end">elbow_flex</text>
+<text class="muted" x="195.2" y="70.6" text-anchor="end">axis into the page</text>
+<text class="mono" x="447.0" y="34.3">wrist_flex</text>
+<text class="muted" x="447.0" y="50.3">axis into the page</text>
+<text class="mono" x="523.1" y="80.3">wrist_roll</text>
+<text class="muted" x="523.1" y="96.3">turns about the gripper</text>
+<text class="mono" x="648.7" y="208.7" text-anchor="middle">TCP</text>
+<text class="muted" x="648.7" y="224.7" text-anchor="middle">gripperframe site</text>
+<line class="frame" x1="236.0" y1="372.0" x2="236.0" y2="309.2"/>
+<polygon class="framehead" points="236.0,302.0 239.9,310.1 232.1,310.1"/>
+<line class="frame" x1="236.0" y1="372.0" x2="298.8" y2="372.0"/>
+<polygon class="framehead" points="306.0,372.0 297.9,375.9 297.9,368.1"/>
+<text class="accent" x="226.0" y="308.0" text-anchor="end">z up</text>
+<text class="accent" x="312.0" y="376.0">x forward</text>
+<text class="accent" x="236.0" y="406.0">base frame · y into the page (the arm&#x27;s left)</text>
+<line class="rule" x1="536.0" y1="446.0" x2="696" y2="446.0"/>
+<line class="rule" x1="536.0" y1="441.0" x2="536.0" y2="451.0"/>
+<line class="rule" x1="696.0" y1="441.0" x2="696.0" y2="451.0"/>
+<text class="muted" x="526.0" y="450.0" text-anchor="end">100 mm</text>
+<text class="label" x="24.0" y="32.0">Side view at home, seen from the arm&#x27;s right</text>
+<circle class="joint" cx="32.0" cy="442.0" r="7.0"/>
+<line class="into" x1="27.7" y1="437.7" x2="36.3" y2="446.3"/>
+<line class="into" x1="27.7" y1="446.3" x2="36.3" y2="437.7"/>
+<text class="muted" x="46.0" y="446.0">joint axis into the page</text>
+<line class="axisline" x1="224" y1="442" x2="240" y2="442"/>
+<text class="muted" x="246.0" y="446.0">joint axis in the page</text>
+</svg>

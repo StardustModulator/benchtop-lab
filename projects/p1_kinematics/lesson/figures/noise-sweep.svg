@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 338" width="720" height="338" role="img" aria-labelledby="p1-sweep-title p1-sweep-desc">
+<title id="p1-sweep-title">The built-in expert under action noise and latency</title>
+<desc id="p1-sweep-desc">The built-in open-loop pick_lift expert succeeds in 100 of 100 exam episodes without a perturbation. Under action noise it falls with severity; latency does not affect it. action noise severity 1: 93 of 100; action noise severity 2: 84 of 100; action noise severity 3: 48 of 100; latency severity 1: 100 of 100; latency severity 2: 100 of 100; latency severity 3: 100 of 100. Each mark is the success rate with its 95% Wilson interval.</desc>
+<style>
+  .bg { fill: #F2F1EC; }
+  .rule { stroke: #7E7B74; stroke-width: 1; fill: none; }
+  .grid { stroke: #C5C4C0; stroke-width: 1; }
+  .hatch { stroke: #C5C4C0; stroke-width: 1; }
+  .link { stroke: #1F1F1F; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .joint { fill: #F2F1EC; stroke: #1F1F1F; stroke-width: 2; }
+  .into { stroke: #1F1F1F; stroke-width: 1.5; }
+  .axisline { stroke: #4F4E4A; stroke-width: 1.25; stroke-dasharray: 5 4; fill: none; }
+  .frame { stroke: #3B4FD4; stroke-width: 2; fill: none; }
+  .framehead { fill: #3B4FD4; }
+  .tcp { fill: #D55E00; stroke: #1F1F1F; stroke-width: 1; }
+  .whisker { stroke-width: 2; }
+  .k { fill: #000000; stroke: #000000; }
+  .v { fill: #D55E00; stroke: #D55E00; }
+  .b { fill: #0072B2; stroke: #0072B2; }
+  text { font-family: Geist, "Geist Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px; fill: #1F1F1F;
+         font-variant-numeric: tabular-nums lining-nums; }
+  .muted { fill: #4F4E4A; }
+  .mono { font-family: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+  .accent { fill: #3B4FD4; }
+  .label { font-family: "Geist Mono", "Geist Mono Fallback", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+           fill: #4F4E4A; }
+  @media (prefers-color-scheme: dark) {
+    .bg, .joint { fill: #1F1F1F; }
+    .rule { stroke: #82817D; }
+    .grid, .hatch { stroke: #393939; }
+    .link, .joint, .into, .tcp { stroke: #F2F1EC; }
+    .axisline { stroke: #C5C4C0; }
+    .frame { stroke: #909CE6; }
+    .framehead, .accent { fill: #909CE6; }
+    .k { fill: #F2F1EC; stroke: #F2F1EC; }
+    text { fill: #F2F1EC; }
+    .muted, .label { fill: #C5C4C0; }
+  }
+</style>
+<rect class="bg" x="0" y="0" width="720" height="338"/>
+<text class="label" x="24.0" y="30.0">Success rate, 100 exam episodes per suite</text>
+<text class="label" x="696.0" y="30.0" text-anchor="end">successes · rate [95% interval]</text>
+<line class="grid" x1="200.0" y1="46" x2="200.0" y2="292.0"/>
+<text class="muted" x="200.0" y="310.0" text-anchor="middle">0</text>
+<line class="grid" x1="267.5" y1="46" x2="267.5" y2="292.0"/>
+<text class="muted" x="267.5" y="310.0" text-anchor="middle">0.25</text>
+<line class="grid" x1="335.0" y1="46" x2="335.0" y2="292.0"/>
+<text class="muted" x="335.0" y="310.0" text-anchor="middle">0.5</text>
+<line class="grid" x1="402.5" y1="46" x2="402.5" y2="292.0"/>
+<text class="muted" x="402.5" y="310.0" text-anchor="middle">0.75</text>
+<line class="grid" x1="470.0" y1="46" x2="470.0" y2="292.0"/>
+<text class="muted" x="470.0" y="310.0" text-anchor="middle">1</text>
+<line class="rule" x1="200.0" y1="292.0" x2="470.0" y2="292.0"/>
+<text class="muted" x="335.0" y="330.0" text-anchor="middle">success rate (share of episodes)</text>
+<text class="mono" x="24.0" y="60.0">nominal</text>
+<line class="whisker k" x1="460.0" y1="56.0" x2="470.0" y2="56.0"/>
+<line class="whisker k" x1="460.0" y1="51.0" x2="460.0" y2="61.0"/>
+<line class="whisker k" x1="470.0" y1="51.0" x2="470.0" y2="61.0"/>
+<circle class="k" cx="470.0" cy="56.0" r="5.5"/>
+<text class="mono" x="696.0" y="60.0" text-anchor="end">100/100 · 1.00 [0.96, 1.00]</text>
+<text class="mono" x="24.0" y="102.0">action noise</text>
+<text class="muted" x="184.0" y="102.0" text-anchor="end">severity 1</text>
+<line class="whisker v" x1="432.9" y1="98.0" x2="460.7" y2="98.0"/>
+<line class="whisker v" x1="432.9" y1="93.0" x2="432.9" y2="103.0"/>
+<line class="whisker v" x1="460.7" y1="93.0" x2="460.7" y2="103.0"/>
+<polygon class="v" points="451.1,91.0 458.1,98.0 451.1,105.0 444.1,98.0"/>
+<text class="mono" x="696.0" y="102.0" text-anchor="end">93/100 · 0.93 [0.86, 0.97]</text>
+<text class="muted" x="184.0" y="130.0" text-anchor="end">severity 2</text>
+<line class="whisker v" x1="404.1" y1="126.0" x2="442.7" y2="126.0"/>
+<line class="whisker v" x1="404.1" y1="121.0" x2="404.1" y2="131.0"/>
+<line class="whisker v" x1="442.7" y1="121.0" x2="442.7" y2="131.0"/>
+<polygon class="v" points="426.8,119.0 433.8,126.0 426.8,133.0 419.8,126.0"/>
+<text class="mono" x="696.0" y="130.0" text-anchor="end">84/100 · 0.84 [0.76, 0.90]</text>
+<text class="muted" x="184.0" y="158.0" text-anchor="end">severity 3</text>
+<line class="whisker v" x1="303.8" y1="154.0" x2="355.7" y2="154.0"/>
+<line class="whisker v" x1="303.8" y1="149.0" x2="303.8" y2="159.0"/>
+<line class="whisker v" x1="355.7" y1="149.0" x2="355.7" y2="159.0"/>
+<polygon class="v" points="329.6,147.0 336.6,154.0 329.6,161.0 322.6,154.0"/>
+<text class="mono" x="696.0" y="158.0" text-anchor="end">48/100 · 0.48 [0.38, 0.58]</text>
+<text class="mono" x="24.0" y="200.0">latency</text>
+<text class="muted" x="184.0" y="200.0" text-anchor="end">severity 1</text>
+<line class="whisker b" x1="460.0" y1="196.0" x2="470.0" y2="196.0"/>
+<line class="whisker b" x1="460.0" y1="191.0" x2="460.0" y2="201.0"/>
+<line class="whisker b" x1="470.0" y1="191.0" x2="470.0" y2="201.0"/>
+<rect class="b" x="465.0" y="191.0" width="10" height="10"/>
+<text class="mono" x="696.0" y="200.0" text-anchor="end">100/100 · 1.00 [0.96, 1.00]</text>
+<text class="muted" x="184.0" y="228.0" text-anchor="end">severity 2</text>
+<line class="whisker b" x1="460.0" y1="224.0" x2="470.0" y2="224.0"/>
+<line class="whisker b" x1="460.0" y1="219.0" x2="460.0" y2="229.0"/>
+<line class="whisker b" x1="470.0" y1="219.0" x2="470.0" y2="229.0"/>
+<rect class="b" x="465.0" y="219.0" width="10" height="10"/>
+<text class="mono" x="696.0" y="228.0" text-anchor="end">100/100 · 1.00 [0.96, 1.00]</text>
+<text class="muted" x="184.0" y="256.0" text-anchor="end">severity 3</text>
+<line class="whisker b" x1="460.0" y1="252.0" x2="470.0" y2="252.0"/>
+<line class="whisker b" x1="460.0" y1="247.0" x2="460.0" y2="257.0"/>
+<line class="whisker b" x1="470.0" y1="247.0" x2="470.0" y2="257.0"/>
+<rect class="b" x="465.0" y="247.0" width="10" height="10"/>
+<text class="mono" x="696.0" y="256.0" text-anchor="end">100/100 · 1.00 [0.96, 1.00]</text>
+</svg>

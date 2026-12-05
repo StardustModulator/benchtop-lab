@@ -49,7 +49,7 @@ so you know what the output looks like and what a strong expert scores.
     The built-in expert is planned once from the first observation and then played back step by step. Which
     suites do you expect it to pass? Will the cube's mass matter?
 
-**Run.** From the project folder (about a minute on a laptop):
+**Run.** From the project folder:
 
 ```bash
 uv run benchtop grade rubric.yaml -p expert --no-videos --out outputs/reference
@@ -100,9 +100,9 @@ Verify:  benchtop grade rubric.yaml --verify outputs/reference/results.json
 - The grade is still **Fail**, because the built-in expert is not your work: there is no `checks.json` with
   your kinematics, and no reflection. A rubric grades the whole project, not one number.
 - `noise` is the interesting line: 84/100, measured but not graded. Chapter&nbsp;7 is about it.
-- The run took under a minute on the build machine (8 cores, 7 workers). Without `--no-videos` the grader
-  also films every failure and a sample of successes for the report card, which takes several times longer;
-  keep `--no-videos` while you iterate and film the final run.
+- Without `--no-videos` the grader also films every failure and a sample of successes for the report card,
+  which renders camera images and takes longer; keep `--no-videos` while you iterate and film the final
+  run.
 
 ## Grade your own expert
 
@@ -122,12 +122,21 @@ reached `reach`, `grasp`, `lift` and `hold`), the **failure categories**
 !!! note "Your kinematics in the grade"
 
     The three `check` criteria read `checks.json`, which the project's checker writes after measuring your
-    `fk()` and `ik()` on the protocol of chapters&nbsp;2 and 4. The checker comes with P1's starter code;
-    until you have run it, those criteria show *no value*, as above.
+    `fk()` and `ik()` on the protocol of chapters&nbsp;2 and 4. The checker and the one command that runs
+    it come with P1's starter code (`starter/`, with its own README); until you have run it, those criteria
+    show *no value*, as above.
+
+!!! note "For instructors: what Merit separates"
+
+    The built-in expert scores 100 of 100 under both Merit perturbations, so Merit is not meant to be hard
+    for a sound expert: it follows from a Pass expert that grips firmly and lifts gently. It catches the
+    fragile ones, such as a grip that only just holds or a lift fast enough to fling the cube. Distinction,
+    the analysis of chapter&nbsp;7, is what separates strong work.
 
 ## If your expert falls short
 
 Read the funnel before the rate. Episodes that never reach `grasp` point at the approach and the pinch
 (height, jaw angle, arriving too fast); episodes that reach `grasp` but not `lift` point at the close (not
 waiting for the gripper to settle) or at lifting before the grip is firm. Pick three failed episodes from the
-report, watch their videos, and see what happens before you change any number. [Common failures](common-failures.md) lists the ones seen while writing this lesson.
+report, watch their videos, and see what happens before you change any number.
+[Common failures](common-failures.md) lists the ones seen while writing this lesson.
