@@ -2104,3 +2104,43 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   binary data that cannot be regenerated, and it would not test the keyboard path).
 - Consequences: `benchtop grade p0` works; the grader's public API changes (`require_policy_rubric` removed,
   `Results.policies` may be empty), recorded for other sessions. No new dependencies.
+
+## ADR-054 · P1's rubric, learner contract and recorded lesson evidence
+- Status: Accepted — 2026-12-05 (S43)
+- Context: PLAN §5.3 grades P1 on FK (< 1 mm on 1,000 configurations), IK (median < 5 mm, ≥ 95 % within
+  1 cm on 200 targets), the learner's `pick_lift` expert (lower bound ≥ 0.85 on 100 exam seeds; ≥ 0.70 under
+  `object_mass` and `friction` for Merit) and an analysis of failure modes for Distinction. S38 calibrated
+  every bar (ADR-047) and found no measured expert that fails the Merit perturbations, leaving "a severity
+  that breaks a hand-written expert" to P1's lesson. The lesson (S43) must also name the code the learner
+  writes before the starter exists (S44), and quote only numbers from recorded runs.
+- Decision:
+  1. **Rubric.** `projects/p1_kinematics/rubric.yaml` applies thresholds.json's six calibrated P1 bars
+     unchanged: checks `fk_max_error_mm` < 1, `ik_median_error_mm` < 5, `ik_within_1cm` ≥ 0.95 (a share, 0–1),
+     suite `nominal` (Pass), suites `mass` and `friction` at severity 2 (Merit), all 100 exam seeds. A test
+     keeps the rubric and thresholds.json in step.
+  2. **The breaking perturbation is action noise.** Measured on the exam seeds, the built-in open-loop expert
+     succeeds 93, 84 and 48 times in 100 under `action_noise` severities 1–3 (missed grasps dominate) and
+     100 times under every `latency` severity. The rubric therefore runs a fourth suite, `noise`
+     (`action_noise` severity 2), with **no threshold**: it supplies the report card's evidence (funnel,
+     categories, failure videos) for the Distinction reflection `failure_modes` (≥ 200 words). A threshold
+     would need a measured closed-loop expert; none exists yet, so none is invented.
+  3. **Learner contract** (implemented by S44's starter): package `starter/p1/` with `kinematics.fk(q_deg)`
+     → TCP position `(3,)` in metres in the arm's base frame and `kinematics.jacobian(q_deg)` → `(3, 5)` in
+     metres per radian; `ik.ik(target_m, start_deg, rotation=None)` → five angles in degrees inside the limits
+     (best attempt when not converged; an optional 3 × 3 rotation target for the top-down grasp); and
+     `expert.PickLiftFSM` (`bind`, `reset`, `act`), graded as `PYTHONPATH=starter uv run benchtop grade
+     rubric.yaml -p p1.expert:PickLiftFSM`. Angles cross the interface in degrees (LeRobot units).
+  4. **Recorded evidence beside the project.** `projects/p1_kinematics/evidence/` holds the practice rubric
+     `noise-sweep.yaml` and the summaries of the two runs the lesson quotes (`tools/calibration_evidence.py
+     summarise`); `lesson/code/` holds every program a chapter runs with its recorded output, included into
+     the page with snippets. Tests fail when a program's output or a quoted count drifts from the record.
+- Alternatives: a Distinction bar on the `noise` suite (rejected until a closed-loop expert is measured);
+  `latency` as the breaking perturbation (rejected: the open-loop expert is unaffected at every severity);
+  position-only IK for the expert (rejected: five joints leave the gripper's orientation to chance, and the
+  top-down grasp needs it).
+- Consequences: PLAN §5.2's project anatomy gains `evidence/` (recorded runs a lesson quotes) and
+  `lesson/code/` (runnable lesson programs). The `noise` suite adds 100 cheap state-only episodes to every P1
+  grade. Lesson code blocks that include a file use the brace fence form (`` ``` { .python title=… } ``),
+  because ruff formats Python fences in Markdown and would break the `--8<--` marker. S44 must ship a
+  checker whose protocol matches thresholds.json's descriptions (1,000 configurations; 200 targets from the
+  home pose) and keep the lesson's commands true.
