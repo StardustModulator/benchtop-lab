@@ -472,3 +472,29 @@ def test_a_report_failure_does_not_lose_the_grade(tmp_path: Path, monkeypatch: p
     text = console.export_text()
     assert "The grade is saved, but the report cards could not be written: template exploded" in text
     assert f"benchtop report {path.parent.as_posix()}" in text
+
+
+def test_a_criterion_over_two_policies_draws_its_line_on_both_rows() -> None:
+    from benchtop_grade.models import MetricCriterion
+
+    def html_for(criterion: MetricCriterion) -> str:
+        results = example_results()
+        result = results.grade.criteria[0].model_copy(update={"criterion": criterion})
+        grade = results.grade.model_copy(update={"criteria": [result]})
+        return render_html(build_view(results.model_copy(update={"grade": grade})), embed_fonts=False)
+
+    marks = 'class="threshold level-pass" d="M'
+    one = html_for(MetricCriterion(suite="nominal", metric="success_lb95", op=">=", value=0.3))
+    both = html_for(
+        MetricCriterion(
+            suite="nominal",
+            metric="success_lb95",
+            op=">=",
+            value=0.3,
+            policies=["act_state", "mlp_bc"],
+            aggregate="max",
+        )
+    )
+    assert both.count(marks) == one.count(marks) + 1  # the second policy's row gets the line too
+    assert "for the better of <code>act_state</code>, <code>mlp_bc</code>" in both
+    assert "better policy, <code>act_state</code>, had 18" in both

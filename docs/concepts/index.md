@@ -20,7 +20,8 @@ lesson that uses it.
 | [LeRobotDataset v3](lerobot-dataset.md) | P0, P2, P3 | Available |
 | [Frames and transforms](frames-and-transforms.md) | P1, and every later project | Available |
 | [Jacobians and inverse kinematics](jacobians-and-ik.md) | P1 | Available |
-| Behaviour cloning and compounding error | P3 | Planned |
-| Action chunking | P3 | Planned |
+| [Behaviour cloning and compounding error](behaviour-cloning.md) | P3, P7 | Available |
+| [Action chunking](action-chunking.md) | P3, P4, P5 | Available |
+| [Normalization statistics](normalization.md) | P3, P7 | Available |
 | Multimodal demonstrations | P5 | Planned |
 | The sim-to-real gap | P8 | Planned |

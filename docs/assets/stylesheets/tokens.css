@@ -44,6 +44,10 @@
   --color-distinction: #A2462F;
   --color-focus: #3B4FD4;
 
+  /* Chart series (Okabe–Ito, colour-blind safe), as in the report cards; marks also differ by shape */
+  --series-0: #0072B2; --series-1: #E69F00; --series-2: #009E73; --series-3: #D55E00;
+  --series-4: #CC79A7; --series-5: #56B4E9; --series-6: #F0E442; --series-7: #000000;
+
   /* Callout tint: the status colour at this strength over the page background */
   --tint-strength: 8%;
 
@@ -123,6 +127,7 @@
   --color-danger: #FF8FB3;
   --color-distinction: #EC9F8C;
   --color-focus: #909CE6;
+  --series-7: #F2F1EC;
 
   --tint-strength: 14%;
   --shadow-raised: none;
@@ -147,6 +152,7 @@
     --color-danger: #B3245A;
     --color-distinction: #A2462F;
     --color-focus: #3B4FD4;
+    --series-7: #000000;
     --tint-strength: 8%;
     --shadow-raised: none;
   }

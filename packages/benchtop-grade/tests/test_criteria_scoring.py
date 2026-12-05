@@ -7,11 +7,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from pydantic import ValidationError
 
 from benchtop_core.stats import newcombe_interval, wilson_interval
 from benchtop_grade.models import (
     EpisodeMetrics,
     EpisodeRecord,
+    MetricCriterion,
     PolicyRecord,
     Rubric,
     StageCount,
@@ -380,3 +382,114 @@ def test_levels_are_cumulative() -> None:
 )
 def test_count_words(text: str, words: int) -> None:
     assert count_words(text) == words
+
+
+def _best_of(value: float, aggregate: str = "max", **extra: Any) -> Rubric:
+    criterion = {
+        "suite": "nominal",
+        "metric": "success_lb95",
+        "op": ">=",
+        "value": value,
+        "policies": ["mlp", "act"],
+        "aggregate": aggregate,
+        **extra,
+    }
+    return _rubric(policies=["mlp", "act"], grades={"pass": [criterion]})
+
+
+def test_the_better_of_two_policies_decides_a_max_criterion() -> None:
+    # P3's Pass bar (ADR-055): the better lower bound of the MLP and ACT policies on the exam.
+    rubric = _best_of(0.30)
+    mlp = _policy("mlp", _suite("nominal", _outcomes(54, 100)))
+    act = _policy("act", _suite("nominal", _outcomes(9, 100)))
+    result = evaluate_criterion("pass", rubric.grades.pass_[0], rubric, [mlp, act], Submission())
+    assert result.met is True
+    assert result.observed == pytest.approx(wilson_interval(54, 100).low)
+    assert "max lower bound of the 95% interval of the success rate over 2 policies" in result.detail
+    assert "mlp/nominal 0.44, act/nominal 0.05" in result.detail
+    assert "`mlp/nominal` 54/100, `act/nominal` 9/100 successes" in result.detail
+    # The order of the graded policies does not matter, and the worse policy alone would not pass.
+    swapped = evaluate_criterion("pass", rubric.grades.pass_[0], rubric, [act, mlp], Submission())
+    assert swapped.observed == result.observed
+    worse = _rubric(
+        policies=["mlp", "act"],
+        grades={
+            "pass": [
+                {"suite": "nominal", "metric": "success_lb95", "op": ">=", "value": 0.3, "policy": "act"}
+            ]
+        },
+    )
+    assert evaluate_criterion("pass", worse.grades.pass_[0], worse, [mlp, act], Submission()).met is False
+
+
+def test_a_max_criterion_is_not_met_when_both_policies_fall_short() -> None:
+    # Adversarial: two weak policies do not add up to a pass, 38/100 is just under a 0.30 lower bound.
+    rubric = _best_of(0.30)
+    mlp = _policy("mlp", _suite("nominal", _outcomes(38, 100)))
+    act = _policy("act", _suite("nominal", _outcomes(20, 100)))
+    result = evaluate_criterion("pass", rubric.grades.pass_[0], rubric, [mlp, act], Submission())
+    assert result.met is False
+    assert "0.29 not ≥ 0.30" in result.detail
+
+
+def test_min_and_mean_over_policies() -> None:
+    mlp = _policy("mlp", _suite("nominal", _outcomes(16, 20)))
+    act = _policy("act", _suite("nominal", _outcomes(8, 20, start=50)))
+    low = {"min": 8 / 20, "mean": 12 / 20, "max": 16 / 20}
+    for aggregate, expected in low.items():
+        rubric = _rubric(
+            policies=["mlp", "act"],
+            grades={
+                "pass": [
+                    {
+                        "suite": "nominal",
+                        "metric": "success_rate",
+                        "op": ">=",
+                        "value": 0.5,
+                        "policies": ["mlp", "act"],
+                        "aggregate": aggregate,
+                    }
+                ]
+            },
+        )
+        result = evaluate_criterion("pass", rubric.grades.pass_[0], rubric, [mlp, act], Submission())
+        assert result.observed == pytest.approx(expected), aggregate
+        assert result.met is (expected >= 0.5)
+
+
+def test_a_max_criterion_needs_every_listed_policy_graded() -> None:
+    # Adversarial: handing in only the stronger policy cannot pass a criterion over both.
+    rubric = _best_of(0.30)
+    mlp = _policy("mlp", _suite("nominal", _outcomes(90, 100)))
+    result = evaluate_criterion("pass", rubric.grades.pass_[0], rubric, [mlp], Submission())
+    assert (result.met, result.observed) == (False, None)
+    assert "policy `act` was not graded" in result.detail
+    missing_suite = evaluate_criterion(
+        "pass",
+        rubric.grades.pass_[0],
+        rubric,
+        [mlp, _policy("act", _suite("hard", _outcomes(1, 1)))],
+        Submission(),
+    )
+    assert missing_suite.met is False
+    assert "suite `nominal` was not run for policy `act`" in missing_suite.detail
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [{"suites": ["nominal", "hard"]}, {"suite": "nominal", "group_by": "route"}],
+    ids=["suites", "group_by"],
+)
+def test_a_criterion_over_policies_takes_one_suite_and_no_groups(shape: dict[str, object]) -> None:
+    """`max` over every suite of every policy would be the best single suite, not the better policy."""
+    with pytest.raises(ValidationError, match="cannot be used with `suites` or `group_by`"):
+        MetricCriterion.model_validate(
+            {
+                "metric": "success_rate",
+                "op": ">=",
+                "value": 0.5,
+                "policies": ["mlp", "act"],
+                "aggregate": "max",
+            }
+            | shape
+        )

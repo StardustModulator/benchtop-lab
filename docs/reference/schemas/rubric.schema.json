@@ -463,7 +463,7 @@
             }
           ],
           "default": null,
-          "description": "How to combine several suites or groups into one number: `mean`, `min` or `max`.",
+          "description": "How to combine several suites, groups or policies into one number: `mean`, `min` or `max`.",
           "title": "Aggregate"
         },
         "group_by": {
@@ -497,6 +497,25 @@
           "default": null,
           "description": "Which named policy is measured; defaults to the rubric's first policy.",
           "title": "Policy"
+        },
+        "policies": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Name of a graded policy, as given to `benchtop grade --policy NAME=PATH`.",
+                "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+                "type": "string"
+              },
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Several named policies, each measured, then combined with `aggregate`: `max` means \"the better of them\", e.g. P3's Pass bar on the better of an MLP and an ACT policy. Give at most one of `policy` and `policies`; `policies` needs a single `suite` and no `group_by`.",
+          "title": "Policies"
         }
       },
       "required": [

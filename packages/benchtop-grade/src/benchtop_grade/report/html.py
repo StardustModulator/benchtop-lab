@@ -150,8 +150,7 @@ def _charts(view: ReportView) -> dict[str, object]:
     many = len(names) > 1
     thresholds: dict[tuple[str, str], list[tuple[float, str, str]]] = {}
     for criterion in view.criteria:
-        if criterion.threshold is not None:
-            suite, value, policy = criterion.threshold
+        for suite, value, policy in criterion.thresholds:
             mark = (value, criterion.level, _LEVEL_MARK[criterion.level])
             thresholds.setdefault((suite, policy), []).append(mark)
     success = interval_chart(
@@ -356,7 +355,7 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
         section_number={key: index for index, (key, _) in enumerate(sections, start=1)},
         section_title=dict(sections),
         figure_number=figures,
-        has_thresholds=any(c.threshold is not None for c in view.criteria),
+        has_thresholds=any(c.thresholds for c in view.criteria),
         met=sum(c.met for c in view.criteria),
         posters=[_poster(item.poster_file, budget) for item in view.gallery],
         show_reflections="reflections" in dict(sections),

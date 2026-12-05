@@ -305,6 +305,12 @@ reflections:
   - {id: scaling_explanation, prompt: "Explain why success changed with the number of demos."}
 ```
 
+This is the format's illustration, not P3's real rubric (which is in `projects/p3_first_policy/rubric.yaml`).
+A rubric that grades several named `policies` may measure a metric on more than one of them: a criterion with
+`policies: [mlp, act]` and `aggregate: max` is met when the better of the two meets it (`min`: both must;
+ADR-055). It measures one `suite` per policy; `policies` cannot be combined with `suites` or `group_by`.
+P3's Pass bar is written that way.
+
 A project that grades no policy (P0) has a **checks-only** rubric: no `suites`, no `policy_inputs` or
 `policies`, and criteria on `checks`, `artifacts` and `reflections` only (ADR-052). Its check values come from
 the project's checker in `benchtop_lab.checkers`, which measures them from the hand-in's files (or, for a

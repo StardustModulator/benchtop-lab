@@ -14,8 +14,9 @@ report card: a success rate with a confidence interval, a robustness profile and
 !!! info "Being written, one project at a time (milestones M7–M9)"
 
     [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric, and
-    [P1 · Kinematics and a scripted expert](p1_kinematics/index.md) its lesson and rubric; their starter code
-    and automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
+    [P1 · Kinematics and a scripted expert](p1_kinematics/index.md) and
+    [P3 · Your first policy](p3_first_policy/index.md) their lessons and rubrics; their starter code and
+    automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
     trained policy are confirmed against measured reference runs, and marked provisional until then.
 
 | # | Project | You learn | Graded on | Compute |
@@ -23,7 +24,7 @@ report card: a success rate with a confidence interval, a robustness profile and
 | P0 | [Setup and tour](p0_setup/index.md) | The SO-101, LeRobot conventions, simulated robots | Doctor passes, valid teleoperation dataset, tour quiz | Any laptop |
 | P1 | [Kinematics and a scripted expert](p1_kinematics/index.md) | Frames, forward and inverse kinematics, Jacobians, why a hand-written expert is brittle | FK and IK accuracy, scripted pick success on held-out seeds | Any laptop |
 | P2 | Demonstrations that teach | LeRobotDataset v3, teleoperation, coverage, data quality | Dataset quality gate | CPU |
-| P3 | Your first policy | Behaviour cloning, compounding error, action chunking (ACT) | Held-out success, lower confidence bound | CPU |
+| P3 | [Your first policy](p3_first_policy/index.md) | Behaviour cloning, compounding error, action chunking (ACT) | The better of two policies' lower bound on 100 exam seeds, a scaling experiment | CPU |
 | P4 | Seeing is believing | Vision policies, augmentation, robustness | Nominal and perturbation suites | GPU or free cloud |
 | P5 | When averaging fails | Multimodal demonstrations, Diffusion Policy and ACT | Success and mode coverage | GPU or free cloud |
 | P6 | Language in the loop | Fine-tuning a small vision-language-action model (SmolVLA) | Success per instruction | GPU or free cloud |

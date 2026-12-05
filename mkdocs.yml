@@ -209,6 +209,17 @@ nav:
           - 6. Grade your expert: projects/p1_kinematics/06-grade-your-expert.md
           - 7. When the expert breaks: projects/p1_kinematics/07-when-the-expert-breaks.md
           - Common failures: projects/p1_kinematics/common-failures.md
+      - P3 · Your first policy:
+          - projects/p3_first_policy/index.md
+          - 1. Demonstrations: projects/p3_first_policy/01-demonstrations.md
+          - 2. Train an MLP: projects/p3_first_policy/02-train-an-mlp.md
+          - 3. Grade and read the report: projects/p3_first_policy/03-grade-and-read-the-report.md
+          - 4. Compounding error: projects/p3_first_policy/04-compounding-error.md
+          - 5. Action chunking and ACT: projects/p3_first_policy/05-action-chunking-and-act.md
+          - 6. Compare on the exam: projects/p3_first_policy/06-compare-on-the-exam.md
+          - 7. The scaling experiment: projects/p3_first_policy/07-scaling-experiment.md
+          - 8. Hand-in: projects/p3_first_policy/08-hand-in.md
+          - Common failures: projects/p3_first_policy/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
@@ -218,6 +229,9 @@ nav:
       - LeRobotDataset v3: concepts/lerobot-dataset.md
       - Frames and transforms: concepts/frames-and-transforms.md
       - Jacobians and inverse kinematics: concepts/jacobians-and-ik.md
+      - Behaviour cloning and compounding error: concepts/behaviour-cloning.md
+      - Action chunking: concepts/action-chunking.md
+      - Normalization statistics: concepts/normalization.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md

@@ -182,7 +182,9 @@ def threshold_note(results: Results, rows: Sequence[SuiteRow]) -> str:
         rows: The suite rows of the report.
 
     Returns:
-        One or two sentences, or `""` when no criterion is a lower bound on a single suite.
+        One or two sentences, or `""` when no criterion is a lower bound on a single suite. For a criterion
+        over several policies the sentence is read on the policy the aggregate picks (`max`: the higher lower
+        bound, `min`: the lower one) and names it; a `mean` gets no sentence.
     """
     for result in results.grade.criteria:
         criterion = result.criterion
@@ -190,10 +192,30 @@ def threshold_note(results: Results, rows: Sequence[SuiteRow]) -> str:
             continue
         if criterion.suite is None or criterion.op not in {">=", ">"}:
             continue
-        policy = criterion.policy or results.policies[0].id
-        row = next((row for row in rows if row.suite_id == criterion.suite and row.policy == policy), None)
-        if row is None:
-            continue
+        who = "this run"
+        if criterion.policies is not None:
+            # The aggregate decides which policy the bar is read on: the better (max) or the worse (min).
+            # A mean has no single policy that must clear it, so it gets no sentence.
+            if criterion.aggregate not in {"max", "min"}:
+                continue
+            listed = [
+                row for row in rows if row.suite_id == criterion.suite and row.policy in criterion.policies
+            ]
+            if len(listed) != len(criterion.policies):
+                continue
+            pick = max if criterion.aggregate == "max" else min
+            row = pick(listed, key=lambda row: row.low)
+            who = (
+                f"this run's {'better' if criterion.aggregate == 'max' else 'worse'} policy, `{row.policy}`,"
+            )
+        else:
+            policy = criterion.policy or results.policies[0].id
+            found = next(
+                (row for row in rows if row.suite_id == criterion.suite and row.policy == policy), None
+            )
+            if found is None:
+                continue
+            row = found
         needed = min_successes(row.n, criterion.value)
         if needed is None:
             return (
@@ -203,6 +225,6 @@ def threshold_note(results: Results, rows: Sequence[SuiteRow]) -> str:
         count = f"all {row.n}" if needed == row.n else f"{needed} or more"
         return (
             f"For example, on `{row.suite_id}`'s {row.n} episodes a lower bound of at least "
-            f"{number(criterion.value)} needs {count} successes; this run had {row.successes}."
+            f"{number(criterion.value)} needs {count} successes; {who} had {row.successes}."
         )
     return ""
