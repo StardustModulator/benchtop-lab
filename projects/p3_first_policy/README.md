@@ -49,13 +49,13 @@ on the site; on GitHub, use the list above.
 ## Deliverables
 
 Work in this folder. What you produce goes to `outputs/`, your written answers to `reflections.md`; git
-ignores both (and the `checks.json` the grader reads).
+ignores both.
 
 | File | From | Graded for |
 | --- | --- | --- |
 | `outputs/train/mlp/` | `lerobot-train`, chapter 2 | Pass (the better of the two), Merit |
 | `outputs/train/act/` | `lerobot-train`, chapter 5 | Pass (the better of the two), Merit |
-| `outputs/scaling.json`, `outputs/scaling.svg`, `checks.json` | the scaling experiment, chapter 7 | Merit |
+| `outputs/scaling.json`, `outputs/scaling.svg` | `starter/scaling.py`, chapter 7 | Merit (the grader measures `scaling_sizes` and `scaling_predicted` from them and the runs in `outputs/scaling/`) |
 | `reflections.md` | sections `exam_comparison`, `scaling_prediction` and `scaling_explanation` | Merit, Distinction |
 
 Grade both policies in one run from this folder:
@@ -76,6 +76,9 @@ experiment and the written analysis, with no success bar beyond Pass on a CPU.
 | --- | --- |
 | `lesson/` | The chapters (CC BY 4.0), rendered on the docs site |
 | `rubric.yaml` | What `benchtop grade` runs and the thresholds |
-| `tests/` | Tests that keep the rubric, the lesson and the evidence consistent |
+| `starter/` | Your starting point: `reflections.md` (copy it to this folder) and `scaling.py`, the chapter 7 script |
+| `solution/` | The reference `reflections.md` (instructors; it quotes the reference run's numbers) |
+| `reference/` | The reference run, recorded: the scaling experiment and the official grade that earned Distinction (see its README) |
+| `tests/` | Tests that keep the rubric, the lesson, the starter code and the evidence consistent |
 
 Starter code, the reference solution and the scaling script arrive with the project's second part.
