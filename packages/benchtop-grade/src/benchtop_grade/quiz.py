@@ -12,8 +12,8 @@ quiz-key.yaml    schema_version, project, answers: {<question id>: {answer: <let
 ```
 
 Scoring is deliberately plain: an answer counts when it is the key's letter, ignoring case and surrounding
-spaces. A question left out, answered with something that is not one of its choices, or answered twice
-under different spellings is wrong, and the score says which.
+spaces. A question left out or answered with something that is not one of its choices is wrong, and the
+score says which; an answers file that names a question twice is refused, since it has no single answer.
 """
 
 from __future__ import annotations
@@ -201,6 +201,14 @@ def load_quiz_key(path: Path) -> QuizKey:
     return load_yaml_document(QuizKey, path, what="Quiz key", fix=fix)
 
 
+def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    keys = [key for key, _ in pairs]
+    if repeated := sorted({key for key in keys if keys.count(key) > 1}):
+        msg = f"{', '.join(repeated)} answered more than once"
+        raise ValueError(msg)
+    return dict(pairs)
+
+
 def read_answers(path: Path) -> dict[str, object]:
     """Read a learner's answers file: one JSON object of question id → letter.
 
@@ -212,19 +220,20 @@ def read_answers(path: Path) -> dict[str, object]:
     """
     fix = f'Write {path.name} as one JSON object, one letter per question: {{"q01": "b", "q02": "a", ...}}.'
     try:
-        size = path.stat().st_size
-        if size > MAX_ANSWERS_BYTES:
+        with path.open("rb") as handle:
+            raw = handle.read(MAX_ANSWERS_BYTES + 1)
+        if len(raw) > MAX_ANSWERS_BYTES:
             raise BenchtopError(
-                f"{path} is {size:,} bytes, too large for quiz answers.",
+                f"{path} is more than {MAX_ANSWERS_BYTES:,} bytes, too large for quiz answers.",
                 cause="The file is not an answers file (a dataset or log saved under the wrong name?).",
                 fix=fix,
             )
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
     except FileNotFoundError as error:
         raise BenchtopError(
             f"There are no quiz answers at {path}.", cause="The quiz has not been answered yet.", fix=fix
         ) from error
-    except (OSError, UnicodeDecodeError, ValueError) as error:
+    except (OSError, ValueError, RecursionError) as error:  # UnicodeDecodeError is a ValueError
         raise BenchtopError(
             f"{path} is not a readable JSON file: {error}.",
             cause="A missing comma or quote, a trailing comma, or the file was saved in another format.",

@@ -92,7 +92,8 @@ check from your files (the doctor report, the dataset and its recording log, the
 log) instead of reading a `checks.json` you wrote, prints what it measured and where from, saves the numbers
 as `checks.json` in the run folder, and writes the usual report card without the episode sections.
 `--policy`, `--suites` and `--episodes` are refused, since there is nothing to run; `--verify` checks the
-rubric and the recorded criteria.
+rubric and the recorded criteria. The checker reads files you made, so it catches mistakes and makes
+misreporting harder, but it cannot see who pressed the keys: P0 runs on the honour system, like every quiz key.
 
 ## Compare two policies
 

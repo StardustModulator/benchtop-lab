@@ -24,7 +24,7 @@ import csv
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from benchtop_core.errors import BenchtopError
 from benchtop_grade.grading import GradeOptions, grade, require_checks_only_options
@@ -41,6 +41,7 @@ __all__ = [
     "SUMMARY_FILE",
     "BatchEntry",
     "Measure",
+    "MeasuredChecks",
     "find_submissions",
     "grade_batch",
     "submission_policies",
@@ -48,8 +49,24 @@ __all__ = [
 ]
 
 SUMMARY_FILE: Final = "grades.csv"
-Measure = Callable[[Path], Mapping[str, float]]
-"""A project's checker: a submission folder → its check values (ids of the rubric's `checks`)."""
+
+
+class MeasuredChecks(Protocol):
+    """What a project's checker measured from one submission (`benchtop_lab.checkers.Measurement` is one)."""
+
+    @property
+    def values(self) -> Mapping[str, float]:
+        """Check id → value, for the checks that could be measured (what `checks.json` holds)."""
+        ...
+
+    @property
+    def notes(self) -> Mapping[str, str]:
+        """Check id → where its value came from, or why it has none and how to produce it."""
+        ...
+
+
+Measure = Callable[[Path], MeasuredChecks]
+"""A project's checker: a submission folder → its measured checks (ids of the rubric's `checks`)."""
 
 
 @dataclass(frozen=True)
@@ -160,11 +177,11 @@ def _grade_one(
         if rubric.grades_policy
         else []
     )
-    submission = read_submission(folder, rubric)
+    submission = read_submission(folder, rubric, read_checks_file=measure is None)
     if measure is not None:
-        checks = measure(folder)
-        write_checks(checks, out / folder.name / CHECKS_FILE)
-        submission = replace(submission, checks=checks)
+        measured = measure(folder)
+        write_checks(measured.values, out / folder.name / CHECKS_FILE)
+        submission = replace(submission, checks=measured.values, check_notes=measured.notes)
     outcome = grade(
         rubric,
         rubric_path,

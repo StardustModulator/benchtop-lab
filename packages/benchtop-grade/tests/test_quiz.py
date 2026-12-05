@@ -127,12 +127,19 @@ def test_read_answers_returns_the_object(tmp_path: Path) -> None:
         ('{"q1": "a",}', "is not a readable JSON file"),
         ('["a", "b"]', "holds a JSON list, not an object"),
         ("x" * (MAX_ANSWERS_BYTES + 1), "too large for quiz answers"),
+        ('{"q1": "a", "q2": "b", "q1": "c"}', "q1 answered more than once"),
+        ("[" * 20_000 + "]" * 20_000, "is not a readable JSON file"),
+        (b'{"q1": "\xff"}', "is not a readable JSON file"),
     ],
-    ids=["missing", "syntax", "list", "large"],
+    ids=["missing", "syntax", "list", "large", "duplicate", "nested", "not-utf8"],
 )
-def test_read_answers_explains_a_file_it_cannot_use(tmp_path: Path, text: str | None, message: str) -> None:
+def test_read_answers_explains_a_file_it_cannot_use(
+    tmp_path: Path, text: str | bytes | None, message: str
+) -> None:
     path = tmp_path / "quiz.json"
-    if text is not None:
+    if isinstance(text, bytes):
+        path.write_bytes(text)
+    elif text is not None:
         path.write_text(text)
     with pytest.raises(BenchtopError, match=message) as raised:
         read_answers(path)

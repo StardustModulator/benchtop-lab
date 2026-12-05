@@ -55,8 +55,10 @@ description: API reference for the benchtop_lab package (command line and consol
 
 ## Project checkers
 
-A checks-only project (P0) has a checker that measures its `checks` from the learner's files, so
-`benchtop grade` never trusts a hand-written `checks.json` for it ([Grade your work](../../guides/grading.md)).
+A checks-only project (P0) has a checker that measures its `checks` from the learner's files (the doctor
+report, the dataset, the quiz answers, the replay log) instead of reading a hand-written `checks.json`. Those
+files are still the learner's own, so this raises the cost of misreporting rather than ruling it out: like
+the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../guides/grading.md)).
 
 ::: benchtop_lab.checkers
     options:
