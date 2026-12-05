@@ -14,7 +14,7 @@ import itertools
 import re
 import subprocess
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import numpy.typing as npt
@@ -249,30 +249,66 @@ def test_chapter_6s_score_by_hand_matches_the_doctor() -> None:
     assert f"costs only the fifth: {floor:.1f} points" in text
 
 
-def test_the_blind_practice_script_plants_three_problems_it_does_not_show(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Chapter 7's blind draw: three folder-writable problems from different checks, kept out of sight."""
-    (code,) = [b for b in _blocks(_chapter("07"), "python") if "blind" in b]
+def _blind_script() -> str:
+    (code,) = [b for b in _blocks(_chapter("07"), "python") if "blind-answer" in b]
+    return code
+
+
+def _run_blind(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed: int) -> tuple[list[list[str]], str]:
+    """Run chapter 7's blind script with a seeded generator and a stand-in for the CLI."""
     calls: list[list[str]] = []
 
     def fake_run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
-        calls.append(args)
-        return subprocess.CompletedProcess(args, 0 if len(calls) > 1 else 2, "", "")
+        calls.append([str(a) for a in args])
+        if args[:3] == ["benchtop", "data", "broken"]:
+            meta = Path(args[-1]) / "meta" / "benchtop"
+            meta.mkdir(parents=True)
+            if "recalibrated-arm" in args:
+                (meta / "calibration-reference.json").write_text("{}", encoding="utf-8")
+        return subprocess.CompletedProcess(args, 0, "", "")
 
     monkeypatch.chdir(tmp_path)
-    (tmp_path / "outputs").mkdir()
+    (tmp_path / "outputs").mkdir(exist_ok=True)
     monkeypatch.setattr(subprocess, "run", fake_run)
+    real_rng = np.random.default_rng
+
+    def seeded(*args: Any, **kwargs: Any) -> np.random.Generator:
+        """The script's unseeded draw gets `seed`; the library's own seeded calls are left alone."""
+        return real_rng(*args, **kwargs) if args or kwargs else real_rng(seed)
+
+    monkeypatch.setattr(np.random, "default_rng", seeded)
     printed = io.StringIO()
     with contextlib.redirect_stdout(printed):
-        exec(compile(code, "blind.py", "exec"), {})  # noqa: S102 - the lesson's own example
-    assert len(calls) == 2  # a failed draw is drawn again
-    picked = calls[-1][3:-2]
-    assert calls[-1][:3] == ["benchtop", "data", "broken"]
-    assert calls[-1][-2:] == ["--out", "outputs/blind"]
+        exec(compile(_blind_script(), "blind.py", "exec"), {})  # noqa: S102 - the lesson's own example
+    return calls, printed.getvalue()
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_blind_practice_script_plants_three_problems_it_does_not_show(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, seed: int
+) -> None:
+    """Chapter 7's blind draw: three plantable problems, the same side files every time, nothing shown."""
+    calls, printed = _run_blind(tmp_path, monkeypatch, seed)
+    planted = calls[0]
+    assert planted[:3] == ["benchtop", "data", "broken"]
+    assert planted[-2:] == ["--out", "outputs/blind"]
+    picked = planted[3:-2]
     assert len(picked) == 3
     assert all(PROBLEMS[name].writable for name in picked)
-    assert len({PROBLEMS[name].check_id for name in picked}) == 3
+    broken_dataset(*picked)  # a combination that can be planted
     answer = (tmp_path / "outputs" / "blind-answer.txt").read_text(encoding="utf-8")
     assert answer.split() == sorted(picked)
-    assert not any(name in printed.getvalue() for name in picked)
+    check = calls[-1]
+    assert check[:4] == ["benchtop", "data", "check", "outputs/blind"]
+    assert "--calibration-reference" in check
+    assert (tmp_path / "outputs/blind/meta/benchtop/calibration-reference.json").exists()
+    assert not any(name in printed for name in picked)
+    assert not any(name in " ".join(check) for name in picked)
+
+
+def test_the_blind_practice_script_refuses_an_old_draw(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "outputs" / "blind").mkdir(parents=True)
+    with pytest.raises(SystemExit, match="already exists"):
+        _run_blind(tmp_path, monkeypatch, 0)

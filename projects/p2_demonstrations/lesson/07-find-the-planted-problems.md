@@ -105,35 +105,63 @@ practise blind: ask someone else to plant three problems for you, or let a scrip
 never see their names. Save this as `outputs/blind.py`:
 
 ```python
+import shutil
 import subprocess
+import sys
+import tempfile
+from pathlib import Path
 
 import numpy as np
 
-from benchtop_data.broken import PROBLEMS
+from benchtop_data.broken import PROBLEMS, BrokenDatasetError, broken_dataset
 
+blind = Path("outputs/blind")
+if blind.exists():
+    sys.exit("outputs/blind already exists: delete it first (rm -r outputs/blind outputs/blind-*)")
 rng = np.random.default_rng()  # no seed on purpose: a new draw every time, unknown to you
 writable = [name for name, problem in PROBLEMS.items() if problem.writable]
 while True:
-    picked = list(rng.choice(writable, size=3, replace=False))
-    if len({PROBLEMS[name].check_id for name in picked}) < 3:
-        continue  # at most one problem per check
-    run = subprocess.run(
-        ["benchtop", "data", "broken", *picked, "--out", "outputs/blind"], capture_output=True, text=True
-    )
-    if run.returncode == 0:
+    picked = [str(name) for name in rng.choice(writable, size=3, replace=False)]
+    try:
+        broken_dataset(*picked)  # some problems cannot be planted together: draw again
         break
-with open("outputs/blind-answer.txt", "w") as answer:
-    answer.write("\n".join(sorted(picked)) + "\n")
-print("Wrote outputs/blind with 3 planted problems; the answer is in outputs/blind-answer.txt.")
+    except BrokenDatasetError as error:
+        if error.kind != "combination":
+            raise
+run = subprocess.run(
+    ["benchtop", "data", "broken", *picked, "--out", str(blind)], capture_output=True, text=True
+)
+if run.returncode != 0:
+    sys.exit(run.stdout + run.stderr)
+Path("outputs/blind-answer.txt").write_text("\n".join(sorted(picked)) + "\n")
+
+# Give every draw the same side files, so which ones exist does not give a problem away.
+meta = blind / "meta" / "benchtop"
+reference = meta / "calibration-reference.json"
+if not reference.exists():  # the same reference for every draw: the clean arm's rest pose
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            ["benchtop", "data", "broken", "recalibrated-arm", "--out", f"{tmp}/ref"],
+            capture_output=True,
+            check=True,
+        )
+        shutil.copy(f"{tmp}/ref/meta/benchtop/calibration-reference.json", reference)
+check = ["benchtop", "data", "check", str(blind), "--calibration-reference", str(reference)]
+if (meta / "annotations.json").exists():
+    check += ["--annotations", str(meta / "annotations.json")]
+subprocess.run([*check, "--out", "outputs/blind-doctor"], check=False)
+print("Three problems planted in outputs/blind; the report is in outputs/blind-doctor/.")
 ```
 
 ```bash
 uv run python outputs/blind.py
-uv run benchtop data check outputs/blind
 ```
 
-Write your diagnosis of `outputs/blind`, then open `outputs/blind-answer.txt` and compare. Delete both
-before the next draw (`rm -r outputs/blind outputs/blind-answer.txt`).
+It plants three problems it does not show you, then runs the doctor on them and saves the report in
+`outputs/blind-doctor/`. Every draw gets the same side files (a calibration reference for D17, and the
+annotations when the writer makes them), so nothing outside the findings gives a problem away. Write your
+diagnosis, then open `outputs/blind-answer.txt` and compare. Delete all three before the next draw
+(`rm -r outputs/blind outputs/blind-*`); the script refuses to overwrite them.
 
 Write your diagnosis into `outputs/diagnosis.yaml`, one entry per problem:
 
