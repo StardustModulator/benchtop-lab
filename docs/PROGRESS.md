@@ -50,6 +50,14 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **P2 follow-ups (S45, figures and doctor text).** (1) The P2 SVG figures are shown through `<img>`, so
+  they use the system sans (the page's Geist is out of reach) and follow the OS colour scheme rather than the
+  site's theme toggle; consider light/dark variants with Material's `#only-light`/`#only-dark`. (2) D10's
+  advice changed (no ACT latent claim); regenerate the committed `baselines/datasets/*/doctor-report.*`.
+- **P2 follow-ups (S45).** (1) `benchtop data broken`'s existing-folder error says "resume it with the same
+  settings" and "a new recording", which do not apply to that command; reword it. (2) D11 could report the
+  measured coverage fraction in `doctor-report.json` even when it passes, so learners need no script.
+  (3) The teleop guide could link `pick_place_key_script` for scripted `pick_place` recordings.
 - **Docs and P0 follow-ups (S41).** (1) In headless Chrome every Mermaid diagram on the site (the pre-existing
   API-overview one included) showed as source text, not a drawing; check the self-hosted
   `assets/external/unpkg.com/mermaid@11` load in a real browser and add a render test if it is broken.
@@ -294,6 +302,68 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — PARTIAL (landing only)
+- Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,
+  544dc66 with hooks skipped), resumed 12:06–15:55, then landing
+- Branch / PR: `session/S45-p2-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-054 (S42 took 053).
+- Done:
+  - **Lesson** `projects/p2_demonstrations/lesson/`: index (spec rows, objectives mapped to criteria, grade
+    table) and seven chapters: the expert's 100 `pick_place` episodes (25,993 frames, doctor 100/100); a
+    LeRobotDataset v3 at the level of its files and what a policy samples (chunks, padding); ten episodes by
+    hand (`benchtop teleop`, state-only); coverage (3/25/100 episodes cover 2/8/9 of 9 cells) and
+    consistency (D10, mean vs median, ACT's L1 loss and zero latent at inference); trim vs filter
+    (`lerobot-edit-dataset delete_episodes` measured: 6 episodes, 1,332 frames, the region lost); the 17
+    doctor checks and the score worked by hand (155 0.52 3.4 96); the planted-problem practice (score 95
+    with three warnings), a blind-draw script, the diagnosis format, reflections with a marking guide and
+    the hand-in. Common failures page.
+  - **Rubric** `rubric.yaml` (checks-only, ADR-052/053): Pass = expert ≥ 100 episodes, doctor errors 0,
+    score ≥ 90, coverage ≥ 0.8 (calibrated ids from `thresholds.json`), diagnosis 3/3 with none wrong,
+    expert doctor report; Merit = ≥ 10 successful teleop episodes with no errors + `consistency` ≥ 100
+    words; Distinction = teleop score ≥ 90, **no idle starts** (`teleop_idle_episodes` ≤ 0, the trimming
+    objective) + `costs` ≥ 150 words. Not provisional.
+  - **Reproducible teleop reference**: `benchtop_sim.teleop.script.pick_place_key_script(env, episodes, *,
+    first_seed=0, pause_every=0, pause_steps=PAUSE_STEPS, max_attempts=None)` (additive) writes the key
+    script a person would type, replaying each attempt to discard failures; `reference/runs.json` records
+    both reference runs; a slow test re-records them, a fast test checks every quoted chapter number
+    against the record.
+  - **Primers** *Coverage and consistency* and *Averaging contradictory demonstrations* (mean/median table
+    from `benchtop data broken mixed-strategies`); Concepts and Projects indexes, nav.
+  - **ADR-054**: P2 grading; S46 must re-run the doctor itself, validate `recording.json` (task, kind,
+    region), ship the trim function (keeping the recording log) and an exam with a text-identified problem.
+- Reviews: `reviewer` CHANGES REQUIRED (3 must: ch1/ch3 camera contradiction; teleop numbers not recorded;
+  PROGRESS missing) and `curriculum-reviewer` revise (4 must: ACT chunk size; ACT averaging/latent; ungraded
+  objectives; teleop numbers), all fixed in the resumed run. Second pass: `reviewer` (1 must: the blind
+  draw could hang on an old folder and miss D17 without its reference) and `curriculum-reviewer` (3 must:
+  "every objective graded" overclaimed; the same hang; the coverage grid and the averaged path shown only as
+  arrays), all fixed: a safer blind draw that gives every draw the same side files, honest objective
+  mapping, and two figures (`tools/p2_figures.py`, drawn from `reference/runs.json` and the data, tested);
+  plus the should-fixes (D10's advice no longer says ACT's latent picks a mode, teleop platform basics,
+  re-record commands, a "not met" guide for markers, ADR-054's side-file and exam-secrecy limits). A third,
+  delta-only `reviewer` pass (2 must: the blind draw could still reveal `same-place`; light-mode episode
+  lines under 3:1) was fixed: `same-place` left out of the draw, opacity 0.9, groups named by direction in
+  the legend, footer and legend spacing, a test that re-bins the dots against D11's grid.
+- UI: strict build and `tools/check_site.py` clean; chapters 6 and 7 checked at 375 px light and dark
+  (tables scroll in their wrapper, code blocks scroll, status glyphs kept); both figures checked light and
+  dark (self-contained SVG, `prefers-color-scheme`, title and description, Okabe–Ito series with line style
+  as a second cue). No axe/pa11y in the dev group, so no automated a11y run (as in S41).
+- Tests: full gate green at 6951ac9: 5948 passed, coverage 96.28%, ruff/mypy (520 files)/import-linter
+  clean, mkdocs strict and `tools/check_site.py` clean (78 pages); slow: the P2 reference re-recording 1/1
+  (46 s); the earlier head 2568719 was also green (5935 passed).
+- Dependencies: none added.
+- Next: S46 · P2 (b): starter (trim function), checker, exam dataset, e2e.
+- Notes for next session: S46 follows ADR-054's Consequences list. Chapter 4 says the checker will
+  compute the coverage fraction; showing it on the report card would help learners. `reference/runs.json` is rewritten with
+  `BENCHTOP_UPDATE_REFERENCE=1 uv run pytest projects/p2_demonstrations/tests/test_p2_reference.py -m slow`.
+- **PARTIAL (landing only)**: code, lesson, reviews and the full gate are done (green at 6951ac9). At 15:55
+  main had moved (S42 landed and took ADR-053), so `origin/main` was merged into the branch: S45's ADR is now
+  **ADR-054**; PROGRESS keeps both entries with main's tables (S45 is not counted until it lands); chapter 7's
+  note now says `benchtop grade .` marks every check "not met" (S42 made checks-only rubrics gradable). The
+  merge commit was pushed with P2 tests green but no full gate. **Resume from**: run the full gate on the
+  branch head, then `/workspace/projects/benchtop-lab-runner/land-pr.sh` for PR #56. Once it lands, update
+  the tables (47/70, M7 3/10) and this heading to DONE. ADR-054's last clause ("drop the refusal for P2
+  along with P0's") is already done by S42; reword it when landing.
+- Usage: first run stopped by the usage limit; resumed; second run stopped at the wall-clock cap.
 
 ### S42 · P0 Setup and tour: (b) quiz checker, starter, e2e — DONE
 - Date (IST): 2026-12-05 10:00 – 11:00 (lane 1, first run, cut off by the usage limit), 12:06 – 13:30 (resume),

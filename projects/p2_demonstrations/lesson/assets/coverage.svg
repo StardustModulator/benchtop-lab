@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 526" width="520" height="526" role="img" aria-labelledby="p2-coverage-title p2-coverage-desc">
+<title id="p2-coverage-title">Where the expert&#x27;s cube starts: 3, 25 and 100 episodes</title>
+<desc id="p2-coverage-desc">The cube&#x27;s start positions over the training region (radius 17 to 27 cm from the arm&#x27;s base, 45° either side of straight ahead), split into 3 × 3 cells. The first 3 episodes start in 2 of 9 cells. The first 25 episodes start in 8 of 9 cells. The first 100 episodes start in 9 of 9 cells. With 100 episodes the fullest cell holds 17 starts and the emptiest 3.</desc>
+<style>
+  .bg { fill: #F2F1EC; }
+  .cell { fill: #E6E2DA; stroke: #7E7B74; stroke-width: 1; }
+  .empty { fill: url(#hatch); stroke: #7E7B74; stroke-width: 1; stroke-dasharray: 4 3; }
+  .hatch { stroke: #C5C4C0; stroke-width: 1.5; }
+  .grid { stroke: #C5C4C0; stroke-width: 1; }
+  .axis { stroke: #7E7B74; stroke-width: 1; }
+  .dot { fill: #0072B2; stroke: #F2F1EC; stroke-width: 0.75; }
+  .usual { stroke: #0072B2; }
+  .other { stroke: #D55E00; }
+  .ink { stroke: #1F1F1F; }
+  .thin { fill: none; stroke-width: 1.25; stroke-opacity: 0.9; stroke-linejoin: round; }
+  .bold { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+  .dash { stroke-dasharray: 7 5; }
+  .dash2 { stroke-dasharray: 2 4; }
+  text { font-family: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; fill: #1F1F1F;
+         font-variant-numeric: tabular-nums lining-nums; }
+  .muted { fill: #4F4E4A; }
+  .mono { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+  .count { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; font-weight: 600; paint-order: stroke;
+           stroke: #F2F1EC; stroke-width: 3px; stroke-linejoin: round; }
+  .label { font-family: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; letter-spacing: 0.08em; fill: #4F4E4A; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #1F1F1F; }
+    .cell { fill: #2E2D2B; stroke: #82817D; }
+    .empty { stroke: #82817D; }
+    .hatch, .grid { stroke: #393939; }
+    .axis { stroke: #82817D; }
+    .dot { fill: #56B4E9; stroke: #1F1F1F; }
+    .usual { stroke: #56B4E9; }
+    .other { stroke: #E69F00; }
+    .ink { stroke: #F2F1EC; }
+    .thin { stroke-opacity: 0.7; }
+    text { fill: #F2F1EC; }
+    .muted, .label { fill: #C5C4C0; }
+    .count { stroke: #1F1F1F; }
+  }
+</style>
+<rect class="bg" x="0" y="0" width="520" height="526"/>
+<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line class="hatch" x1="0" y1="0" x2="0" y2="6"/></pattern></defs>
+<text class="label" x="16" y="64">FIRST 3 EPISODES</text>
+<text x="16" y="86">2 of 9 cells</text>
+<text class="muted" x="16" y="106">coverage 0.22</text>
+<path class="empty" d="M432.2 165.3 L452.2 145.3 A172.8 172.8 0 0 0 374.7 100.6 L367.4 127.9 A144.5 144.5 0 0 1 432.2 165.3 Z"/>
+<path class="empty" d="M367.4 127.9 L374.7 100.6 A172.8 172.8 0 0 0 285.3 100.6 L292.6 127.9 A144.5 144.5 0 0 1 367.4 127.9 Z"/>
+<path class="cell" d="M292.6 127.9 L285.3 100.6 A172.8 172.8 0 0 0 207.8 145.3 L227.8 165.3 A144.5 144.5 0 0 1 292.6 127.9 Z"/>
+<path class="empty" d="M452.2 145.3 L472.2 125.3 A201.2 201.2 0 0 0 382.1 73.2 L374.7 100.6 A172.8 172.8 0 0 1 452.2 145.3 Z"/>
+<path class="cell" d="M374.7 100.6 L382.1 73.2 A201.2 201.2 0 0 0 277.9 73.2 L285.3 100.6 A172.8 172.8 0 0 1 374.7 100.6 Z"/>
+<path class="empty" d="M285.3 100.6 L277.9 73.2 A201.2 201.2 0 0 0 187.8 125.3 L207.8 145.3 A172.8 172.8 0 0 1 285.3 100.6 Z"/>
+<path class="empty" d="M472.2 125.3 L492.3 105.2 A229.5 229.5 0 0 0 389.4 45.8 L382.1 73.2 A201.2 201.2 0 0 1 472.2 125.3 Z"/>
+<path class="empty" d="M382.1 73.2 L389.4 45.8 A229.5 229.5 0 0 0 270.6 45.8 L277.9 73.2 A201.2 201.2 0 0 1 382.1 73.2 Z"/>
+<path class="empty" d="M277.9 73.2 L270.6 45.8 A229.5 229.5 0 0 0 167.7 105.2 L187.8 125.3 A201.2 201.2 0 0 1 277.9 73.2 Z"/>
+<circle class="dot" cx="287.3" cy="87.2" r="3"/>
+<circle class="dot" cx="257.0" cy="131.0" r="3"/>
+<circle class="dot" cx="300.4" cy="83.5" r="3"/>
+<text class="count" x="409.3" y="134.6" text-anchor="middle">0</text>
+<text class="count" x="330.0" y="113.3" text-anchor="middle">0</text>
+<text class="count" x="250.7" y="134.6" text-anchor="middle">1</text>
+<text class="count" x="423.5" y="110.1" text-anchor="middle">0</text>
+<text class="count" x="330.0" y="85.0" text-anchor="middle">2</text>
+<text class="count" x="236.5" y="110.1" text-anchor="middle">0</text>
+<text class="count" x="437.7" y="85.5" text-anchor="middle">0</text>
+<text class="count" x="330.0" y="56.7" text-anchor="middle">0</text>
+<text class="count" x="222.3" y="85.5" text-anchor="middle">0</text>
+<text class="label" x="16" y="214">FIRST 25 EPISODES</text>
+<text x="16" y="236">8 of 9 cells</text>
+<text class="muted" x="16" y="256">coverage 0.89</text>
+<path class="cell" d="M432.2 315.3 L452.2 295.3 A172.8 172.8 0 0 0 374.7 250.6 L367.4 277.9 A144.5 144.5 0 0 1 432.2 315.3 Z"/>
+<path class="empty" d="M367.4 277.9 L374.7 250.6 A172.8 172.8 0 0 0 285.3 250.6 L292.6 277.9 A144.5 144.5 0 0 1 367.4 277.9 Z"/>
+<path class="cell" d="M292.6 277.9 L285.3 250.6 A172.8 172.8 0 0 0 207.8 295.3 L227.8 315.3 A144.5 144.5 0 0 1 292.6 277.9 Z"/>
+<path class="cell" d="M452.2 295.3 L472.2 275.3 A201.2 201.2 0 0 0 382.1 223.2 L374.7 250.6 A172.8 172.8 0 0 1 452.2 295.3 Z"/>
+<path class="cell" d="M374.7 250.6 L382.1 223.2 A201.2 201.2 0 0 0 277.9 223.2 L285.3 250.6 A172.8 172.8 0 0 1 374.7 250.6 Z"/>
+<path class="cell" d="M285.3 250.6 L277.9 223.2 A201.2 201.2 0 0 0 187.8 275.3 L207.8 295.3 A172.8 172.8 0 0 1 285.3 250.6 Z"/>
+<path class="cell" d="M472.2 275.3 L492.3 255.2 A229.5 229.5 0 0 0 389.4 195.8 L382.1 223.2 A201.2 201.2 0 0 1 472.2 275.3 Z"/>
+<path class="cell" d="M382.1 223.2 L389.4 195.8 A229.5 229.5 0 0 0 270.6 195.8 L277.9 223.2 A201.2 201.2 0 0 1 382.1 223.2 Z"/>
+<path class="cell" d="M277.9 223.2 L270.6 195.8 A229.5 229.5 0 0 0 167.7 255.2 L187.8 275.3 A201.2 201.2 0 0 1 277.9 223.2 Z"/>
+<circle class="dot" cx="287.3" cy="237.2" r="3"/>
+<circle class="dot" cx="257.0" cy="281.0" r="3"/>
+<circle class="dot" cx="300.4" cy="233.5" r="3"/>
+<circle class="dot" cx="289.3" cy="198.8" r="3"/>
+<circle class="dot" cx="220.1" cy="216.5" r="3"/>
+<circle class="dot" cx="431.1" cy="309.6" r="3"/>
+<circle class="dot" cx="251.2" cy="222.8" r="3"/>
+<circle class="dot" cx="220.9" cy="250.8" r="3"/>
+<circle class="dot" cx="294.4" cy="232.9" r="3"/>
+<circle class="dot" cx="412.7" cy="293.1" r="3"/>
+<circle class="dot" cx="393.9" cy="281.8" r="3"/>
+<circle class="dot" cx="414.5" cy="230.6" r="3"/>
+<circle class="dot" cx="213.4" cy="269.9" r="3"/>
+<circle class="dot" cx="430.7" cy="285.9" r="3"/>
+<circle class="dot" cx="343.9" cy="244.4" r="3"/>
+<circle class="dot" cx="382.8" cy="235.6" r="3"/>
+<circle class="dot" cx="260.0" cy="262.1" r="3"/>
+<circle class="dot" cx="258.3" cy="281.5" r="3"/>
+<circle class="dot" cx="353.5" cy="199.8" r="3"/>
+<circle class="dot" cx="187.4" cy="242.7" r="3"/>
+<circle class="dot" cx="191.3" cy="237.6" r="3"/>
+<circle class="dot" cx="272.6" cy="266.9" r="3"/>
+<circle class="dot" cx="282.0" cy="226.2" r="3"/>
+<circle class="dot" cx="228.3" cy="279.7" r="3"/>
+<circle class="dot" cx="218.5" cy="249.1" r="3"/>
+<text class="count" x="409.3" y="284.6" text-anchor="middle">4</text>
+<text class="count" x="330.0" y="263.3" text-anchor="middle">0</text>
+<text class="count" x="250.7" y="284.6" text-anchor="middle">5</text>
+<text class="count" x="423.5" y="260.1" text-anchor="middle">1</text>
+<text class="count" x="330.0" y="235.0" text-anchor="middle">5</text>
+<text class="count" x="236.5" y="260.1" text-anchor="middle">2</text>
+<text class="count" x="437.7" y="235.5" text-anchor="middle">1</text>
+<text class="count" x="330.0" y="206.7" text-anchor="middle">2</text>
+<text class="count" x="222.3" y="235.5" text-anchor="middle">5</text>
+<text class="label" x="16" y="364">FIRST 100 EPISODES</text>
+<text x="16" y="386">9 of 9 cells</text>
+<text class="muted" x="16" y="406">coverage 1.00</text>
+<path class="cell" d="M432.2 465.3 L452.2 445.3 A172.8 172.8 0 0 0 374.7 400.6 L367.4 427.9 A144.5 144.5 0 0 1 432.2 465.3 Z"/>
+<path class="cell" d="M367.4 427.9 L374.7 400.6 A172.8 172.8 0 0 0 285.3 400.6 L292.6 427.9 A144.5 144.5 0 0 1 367.4 427.9 Z"/>
+<path class="cell" d="M292.6 427.9 L285.3 400.6 A172.8 172.8 0 0 0 207.8 445.3 L227.8 465.3 A144.5 144.5 0 0 1 292.6 427.9 Z"/>
+<path class="cell" d="M452.2 445.3 L472.2 425.3 A201.2 201.2 0 0 0 382.1 373.2 L374.7 400.6 A172.8 172.8 0 0 1 452.2 445.3 Z"/>
+<path class="cell" d="M374.7 400.6 L382.1 373.2 A201.2 201.2 0 0 0 277.9 373.2 L285.3 400.6 A172.8 172.8 0 0 1 374.7 400.6 Z"/>
+<path class="cell" d="M285.3 400.6 L277.9 373.2 A201.2 201.2 0 0 0 187.8 425.3 L207.8 445.3 A172.8 172.8 0 0 1 285.3 400.6 Z"/>
+<path class="cell" d="M472.2 425.3 L492.3 405.2 A229.5 229.5 0 0 0 389.4 345.8 L382.1 373.2 A201.2 201.2 0 0 1 472.2 425.3 Z"/>
+<path class="cell" d="M382.1 373.2 L389.4 345.8 A229.5 229.5 0 0 0 270.6 345.8 L277.9 373.2 A201.2 201.2 0 0 1 382.1 373.2 Z"/>
+<path class="cell" d="M277.9 373.2 L270.6 345.8 A229.5 229.5 0 0 0 167.7 405.2 L187.8 425.3 A201.2 201.2 0 0 1 277.9 373.2 Z"/>
+<circle class="dot" cx="287.3" cy="387.2" r="3"/>
+<circle class="dot" cx="257.0" cy="431.0" r="3"/>
+<circle class="dot" cx="300.4" cy="383.5" r="3"/>
+<circle class="dot" cx="289.3" cy="348.8" r="3"/>
+<circle class="dot" cx="220.1" cy="366.5" r="3"/>
+<circle class="dot" cx="431.1" cy="459.6" r="3"/>
+<circle class="dot" cx="251.2" cy="372.8" r="3"/>
+<circle class="dot" cx="220.9" cy="400.8" r="3"/>
+<circle class="dot" cx="294.4" cy="382.9" r="3"/>
+<circle class="dot" cx="412.7" cy="443.1" r="3"/>
+<circle class="dot" cx="393.9" cy="431.8" r="3"/>
+<circle class="dot" cx="414.5" cy="380.6" r="3"/>
+<circle class="dot" cx="213.4" cy="419.9" r="3"/>
+<circle class="dot" cx="430.7" cy="435.9" r="3"/>
+<circle class="dot" cx="343.9" cy="394.4" r="3"/>
+<circle class="dot" cx="382.8" cy="385.6" r="3"/>
+<circle class="dot" cx="260.0" cy="412.1" r="3"/>
+<circle class="dot" cx="258.3" cy="431.5" r="3"/>
+<circle class="dot" cx="353.5" cy="349.8" r="3"/>
+<circle class="dot" cx="187.4" cy="392.7" r="3"/>
+<circle class="dot" cx="191.3" cy="387.6" r="3"/>
+<circle class="dot" cx="272.6" cy="416.9" r="3"/>
+<circle class="dot" cx="282.0" cy="376.2" r="3"/>
+<circle class="dot" cx="228.3" cy="429.7" r="3"/>
+<circle class="dot" cx="218.5" cy="399.1" r="3"/>
+<circle class="dot" cx="339.9" cy="419.0" r="3"/>
+<circle class="dot" cx="386.6" cy="348.5" r="3"/>
+<circle class="dot" cx="407.9" cy="427.3" r="3"/>
+<circle class="dot" cx="428.3" cy="362.8" r="3"/>
+<circle class="dot" cx="257.1" cy="356.6" r="3"/>
+<circle class="dot" cx="364.1" cy="383.4" r="3"/>
+<circle class="dot" cx="218.9" cy="395.4" r="3"/>
+<circle class="dot" cx="443.6" cy="433.9" r="3"/>
+<circle class="dot" cx="301.0" cy="372.4" r="3"/>
+<circle class="dot" cx="195.3" cy="382.9" r="3"/>
+<circle class="dot" cx="383.2" cy="406.6" r="3"/>
+<circle class="dot" cx="235.1" cy="415.9" r="3"/>
+<circle class="dot" cx="418.2" cy="449.7" r="3"/>
+<circle class="dot" cx="179.7" cy="398.9" r="3"/>
+<circle class="dot" cx="361.2" cy="392.7" r="3"/>
+<circle class="dot" cx="227.6" cy="454.8" r="3"/>
+<circle class="dot" cx="465.1" cy="386.6" r="3"/>
+<circle class="dot" cx="395.1" cy="356.5" r="3"/>
+<circle class="dot" cx="436.4" cy="387.4" r="3"/>
+<circle class="dot" cx="316.7" cy="340.4" r="3"/>
+<circle class="dot" cx="250.4" cy="369.6" r="3"/>
+<circle class="dot" cx="325.2" cy="373.3" r="3"/>
+<circle class="dot" cx="477.2" cy="414.8" r="3"/>
+<circle class="dot" cx="337.1" cy="374.1" r="3"/>
+<circle class="dot" cx="307.6" cy="387.7" r="3"/>
+<circle class="dot" cx="288.9" cy="349.2" r="3"/>
+<circle class="dot" cx="441.3" cy="433.2" r="3"/>
+<circle class="dot" cx="391.3" cy="385.1" r="3"/>
+<circle class="dot" cx="431.7" cy="407.2" r="3"/>
+<circle class="dot" cx="410.7" cy="427.9" r="3"/>
+<circle class="dot" cx="270.8" cy="413.1" r="3"/>
+<circle class="dot" cx="444.2" cy="375.6" r="3"/>
+<circle class="dot" cx="200.5" cy="425.5" r="3"/>
+<circle class="dot" cx="290.4" cy="371.8" r="3"/>
+<circle class="dot" cx="269.2" cy="369.9" r="3"/>
+<circle class="dot" cx="470.6" cy="397.1" r="3"/>
+<circle class="dot" cx="299.3" cy="347.4" r="3"/>
+<circle class="dot" cx="313.2" cy="340.4" r="3"/>
+<circle class="dot" cx="425.8" cy="418.3" r="3"/>
+<circle class="dot" cx="350.9" cy="415.9" r="3"/>
+<circle class="dot" cx="412.5" cy="434.3" r="3"/>
+<circle class="dot" cx="327.5" cy="367.8" r="3"/>
+<circle class="dot" cx="230.1" cy="449.1" r="3"/>
+<circle class="dot" cx="253.3" cy="398.4" r="3"/>
+<circle class="dot" cx="205.7" cy="401.2" r="3"/>
+<circle class="dot" cx="220.2" cy="414.4" r="3"/>
+<circle class="dot" cx="469.6" cy="406.9" r="3"/>
+<circle class="dot" cx="226.3" cy="422.5" r="3"/>
+<circle class="dot" cx="228.4" cy="424.4" r="3"/>
+<circle class="dot" cx="376.6" cy="401.7" r="3"/>
+<circle class="dot" cx="425.5" cy="387.6" r="3"/>
+<circle class="dot" cx="304.2" cy="348.2" r="3"/>
+<circle class="dot" cx="185.2" cy="404.5" r="3"/>
+<circle class="dot" cx="464.0" cy="405.9" r="3"/>
+<circle class="dot" cx="461.8" cy="390.5" r="3"/>
+<circle class="dot" cx="258.8" cy="382.7" r="3"/>
+<circle class="dot" cx="295.7" cy="392.3" r="3"/>
+<circle class="dot" cx="317.3" cy="351.2" r="3"/>
+<circle class="dot" cx="250.4" cy="372.2" r="3"/>
+<circle class="dot" cx="447.2" cy="413.6" r="3"/>
+<circle class="dot" cx="394.2" cy="384.9" r="3"/>
+<circle class="dot" cx="413.6" cy="407.6" r="3"/>
+<circle class="dot" cx="313.8" cy="344.3" r="3"/>
+<circle class="dot" cx="253.4" cy="353.1" r="3"/>
+<circle class="dot" cx="272.6" cy="408.9" r="3"/>
+<circle class="dot" cx="429.4" cy="426.4" r="3"/>
+<circle class="dot" cx="270.7" cy="381.9" r="3"/>
+<circle class="dot" cx="481.9" cy="412.2" r="3"/>
+<circle class="dot" cx="206.9" cy="377.0" r="3"/>
+<circle class="dot" cx="271.6" cy="405.1" r="3"/>
+<circle class="dot" cx="262.8" cy="361.9" r="3"/>
+<circle class="dot" cx="460.7" cy="429.3" r="3"/>
+<circle class="dot" cx="203.7" cy="418.0" r="3"/>
+<circle class="dot" cx="292.1" cy="404.4" r="3"/>
+<circle class="dot" cx="293.2" cy="366.6" r="3"/>
+<text class="count" x="409.3" y="434.6" text-anchor="middle">11</text>
+<text class="count" x="330.0" y="413.3" text-anchor="middle">3</text>
+<text class="count" x="250.7" y="434.6" text-anchor="middle">10</text>
+<text class="count" x="423.5" y="410.1" text-anchor="middle">10</text>
+<text class="count" x="330.0" y="385.0" text-anchor="middle">14</text>
+<text class="count" x="236.5" y="410.1" text-anchor="middle">11</text>
+<text class="count" x="437.7" y="385.5" text-anchor="middle">13</text>
+<text class="count" x="330.0" y="356.7" text-anchor="middle">11</text>
+<text class="count" x="222.3" y="385.5" text-anchor="middle">17</text>
+<text class="muted" x="330.0" y="492" text-anchor="middle">↓ robot base 17&#160;cm below the near edge</text>
+<text class="label" x="227.8" y="514">LEFT</text>
+<text class="label" x="432.2" y="514" text-anchor="end">RIGHT</text>
+</svg>
