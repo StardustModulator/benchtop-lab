@@ -71,8 +71,9 @@ keep only successes instead.
 
 Each check owns a share of the score in proportion to its **weight** (D1 and D5: 20; D2, D6 and D9: 15;
 D12: 5; every other: 10). An error loses the check's whole share and caps the score at 50. A warning loses
-a fifth of the share plus up to four fifths more, in proportion to the fraction of episodes it names.
-Skipped checks are left out, and the result is rounded down.
+a fifth of the share plus up to four fifths more, in proportion to the fraction of episodes it names; a
+warning about the dataset as a whole, which names no episodes, loses only the fifth. Skipped checks are
+left out, and the result is rounded down.
 
 !!! question "Predict"
 
@@ -116,7 +117,12 @@ print(ran, round(penalty, 2), round(lost, 1), int(100 - lost))
 3.4 points of 100; 96.6 rounds down to 96. Two consequences are worth remembering:
 
 - **One habit in every episode costs a whole check.** If all ten episodes had paused, D4 would have lost
-  its entire share: 6.5 points.
+  its entire share: 6.5 points, a score of 93. Gripper chatter in every episode on top would cost D8's
+  share too, and the score would fall to 87. Both are still above P2's bar of 90 or close to it, which is
+  why Distinction asks for no idle starts as well as a score (chapter 5).
+- **A problem of the whole dataset costs little.** A warning that names no episodes, such as every cube
+  starting in the same place, costs only the fifth: 1.3 points here. The score underweights such problems,
+  so read the findings, not just the number (chapter 7 shows a dataset that scores 95 with three).
 - **Splitting a problem into more findings costs nothing extra.** What counts is the fraction of episodes
   a check names, not how many times it complains. And **100 means clean**: any warning keeps the score
   below 100.
@@ -137,7 +143,9 @@ JSON:     outputs/pick_place-expert-doctor/doctor-report.json
 Figure:   outputs/pick_place-expert-doctor/doctor-points.svg
 ```
 
-The grader reads the score and the errors from `doctor-report.json`, so hand in exactly this folder. Open
+Hand in exactly this folder: it is the record of the check you ran. P2's checker (part of the starter code,
+still to come) runs the doctor again on the dataset itself, so the grade never depends on an edited
+report. Open
 `doctor-report.md` to read the same report as a page; it lists the thresholds the doctor used, so a reader
 can repeat your check.
 

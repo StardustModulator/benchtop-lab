@@ -22,6 +22,8 @@ before a policy learns it.
 4. Trim idle frames and filter failed or odd episodes, and say what each one would cost a policy.
 5. Diagnose a dataset with three planted problems using the dataset doctor, and explain each one.
 
+Each objective is graded: the lesson's index maps them to the criteria under "How P2 is graded".
+
 ## The lesson
 
 Read it on the docs site (Projects › P2) or here:
@@ -47,11 +49,11 @@ ignores both (and the `checks.json` the grader reads).
 | `outputs/pick_place-expert/` | `benchtop demo pick_place --episodes 100` | Pass: 100 episodes, doctor ≥ 90, no errors, coverage ≥ 0.8 |
 | `outputs/pick_place-expert-doctor/` | `benchtop data check … --out` | Pass |
 | `outputs/diagnosis.yaml` | your diagnosis of the exam dataset | Pass: 3 of 3 planted problems, none wrong |
-| `outputs/pick_place-teleop/` | `benchtop teleop pick_place` | Merit: 10 episodes, no errors; Distinction: doctor ≥ 90 |
+| `outputs/pick_place-teleop/` | `benchtop teleop pick_place` | Merit: 10 successful episodes, no errors; Distinction: doctor ≥ 90, no idle starts (D4) |
 | `reflections.md` | sections `consistency` and `costs` | Merit, Distinction |
 
 The grade criteria are in [`rubric.yaml`](rubric.yaml). P2 grades no policy (ADR-052): every criterion is a
-count, a score, a file or a reflection. The Pass bars on the expert dataset were calibrated in S38
+count, a score, a file or a reflection. The Pass bars on the expert dataset are calibrated
 (`baselines/calibration/thresholds.json`, ADR-047); the rest of P2's grading is ADR-053.
 
 ## In this folder
@@ -60,4 +62,5 @@ count, a score, a file or a reflection. The Pass bars on the expert dataset were
 | --- | --- |
 | `lesson/` | The chapters (CC BY 4.0), rendered on the docs site |
 | `rubric.yaml` | What is graded and the thresholds |
+| `reference/runs.json` | The reference runs behind the lesson's numbers, re-recorded by a test |
 | `tests/` | Checks that the rubric and the lesson stay consistent |

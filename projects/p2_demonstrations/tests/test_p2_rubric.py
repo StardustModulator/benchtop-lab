@@ -51,7 +51,7 @@ def test_pass_is_plan_5_3s_quality_gate_coverage_and_diagnosis(rubric: Rubric) -
     assert artifacts == {"expert_dataset", "expert_doctor_report", "diagnosis"}
 
 
-def test_merit_adds_teleoperation_and_distinction_its_score_and_the_analysis(rubric: Rubric) -> None:
+def test_merit_adds_teleoperation_and_distinction_its_trimming_and_the_analysis(rubric: Rubric) -> None:
     merit = _criteria(rubric, "merit")
     assert {c.artifact for c in merit if isinstance(c, ArtifactCriterion)} == {"teleop_dataset"}
     assert _checks(rubric, "merit") == {("teleop_episodes", ">=", 10), ("teleop_errors", "<=", 0)}
@@ -59,7 +59,7 @@ def test_merit_adds_teleoperation_and_distinction_its_score_and_the_analysis(rub
         ("consistency", 100)
     }
     distinction = _criteria(rubric, "distinction")
-    assert _checks(rubric, "distinction") == {("teleop_score", ">=", 90)}
+    assert _checks(rubric, "distinction") == {("teleop_score", ">=", 90), ("teleop_idle_episodes", "<=", 0)}
     assert {(c.reflection, c.min_words) for c in distinction if isinstance(c, ReflectionCriterion)} == {
         ("costs", 150)
     }

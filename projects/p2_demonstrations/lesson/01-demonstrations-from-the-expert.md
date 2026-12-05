@@ -95,9 +95,9 @@ It took about a minute on the 8-core CPU machine this lesson was recorded on.
     ```
 
     The expert spends the same time on every stage whatever the layout, so every episode lasts
-    about 8.7&nbsp;s (260 frames at 30&nbsp;fps). No person demonstrates like that. That uniformity is a strength (the data never
-    contradicts itself) and a weakness (it never shows the arm recovering from a mistake, because the expert
-    makes none). P3 comes back to the second half.
+    about 8.7&nbsp;s (260 frames at 30&nbsp;fps). No person demonstrates like that. That uniformity is a
+    strength (the data never contradicts itself) and a weakness (it never shows the arm recovering from a
+    mistake, because the expert makes none). P3 comes back to the second half.
 - **No cameras.** `--cameras none` records a **state-only** dataset: joint angles, actions and the
   objects' poses, but no images. Rendering two cameras is what makes recording slow (without a GPU, well
   over an hour for this dataset instead of one minute), and P3 trains its first policies from state. All of P2

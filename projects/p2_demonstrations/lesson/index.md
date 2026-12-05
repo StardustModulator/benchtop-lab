@@ -18,7 +18,7 @@ find what is wrong with someone else's data before a policy learns it.
 <dl class="spec">
 <dt>Time</dt><dd>4–6&nbsp;hours, of which under 1&nbsp;hour is computing</dd>
 <dt>Compute</dt><dd>Any laptop; no GPU</dd>
-<dt>Prerequisites</dt><dd>P0 · Setup and tour; P1 helps but is not required</dd>
+<dt>Prerequisites</dt><dd><a href="../p0_setup/">P0 · Setup and tour</a>; P1 helps but is not required</dd>
 <dt>You hand in</dt><dd>outputs/pick_place-expert/ · outputs/pick_place-expert-doctor/ · outputs/diagnosis.yaml · outputs/pick_place-teleop/ · reflections.md</dd>
 <dt>Graded on</dt><dd>Doctor score ≥ 90 with no errors, workspace coverage ≥ 80&nbsp;%, three planted problems found</dd>
 </dl>
@@ -75,12 +75,18 @@ cumulative: Merit needs Pass, Distinction needs Merit.
 | --- | --- | --- |
 | Pass | 100 expert episodes of `pick_place` | `outputs/pick_place-expert/` |
 | | Dataset doctor score ≥ 90 / 100, with no error-level findings | `benchtop data check` |
-| | Workspace coverage ≥ 0.8: the cube starts in at least 8 of D11's 9 grid cells | chapter 4 |
+| | Workspace coverage ≥ 0.8: the cube starts in at least 8 of the 9 cells of the doctor's coverage grid | chapter 4 |
 | | The three planted problems of the exam dataset named, and nothing else | `outputs/diagnosis.yaml` |
 | Merit | Pass, plus at least 10 successful teleoperated episodes with no error-level findings | `outputs/pick_place-teleop/` |
 | | A reflection comparing the two datasets (≥ 100&nbsp;words) | `reflections.md`, section `consistency` |
 | Distinction | Merit, plus a doctor score ≥ 90 on your teleoperated dataset | `benchtop data check` |
+| | No teleoperated episode that starts with more than 1&nbsp;s of stillness: trimmed or recorded away | chapter 5 |
 | | A reflection on what each planted problem would cost a policy (≥ 150&nbsp;words) | `reflections.md`, section `costs` |
+
+Every objective above is graded. Recording (1) is the two datasets; reading a dataset's files (2) and
+trimming (4) meet at Distinction, where the dataset you hand in must have no idle starts; coverage (3) is a
+Pass bar and consistency (3) the `consistency` reflection; the diagnosis (5) is a Pass bar and its
+explanation the `costs` reflection.
 
 The exact rules are in [`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p2_demonstrations/rubric.yaml).
 The Pass bars on the expert dataset are calibrated, not provisional: the scripted expert's own 100 episodes

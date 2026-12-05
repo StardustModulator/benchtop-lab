@@ -72,25 +72,29 @@ Findings
 **Explain.**
 
 - **The score rose from 96 to 100, and the dataset no longer earns Merit.** It has 6 episodes, not 10, and
-  1,332 frames instead of 2,364: 44&nbsp;% of your demonstrations gone to fix 7.8&nbsp;% of the frames. A
+  1,332 frames instead of 2,364: 40&nbsp;% of the episodes and 44&nbsp;% of the frames gone, to fix the
+  7.8&nbsp;% of the frames that were still. A
   clean score on less data is not a better dataset. Filtering is the right tool when whole episodes are bad
   (a failure, a second strategy, an episode abandoned halfway), and the wrong one for a pause.
-- **The doctor lost the region.** The first line about D11 is gone ("D11 judges coverage of the pick_place
-  task's in_distribution region"), and two *info* findings took its place. `lerobot-edit-dataset` writes a
-  standard LeRobot dataset and does not copy Benchtop's recording log (`meta/benchtop/recording.json`),
-  which is where the doctor read the task's region from. Without it D11 can only describe the starts, not
-  judge them. Keep the original folder: it is what you hand in, and the edited copy is for training.
+- **The doctor lost the region.** On the original dataset, the doctor's output starts with "D11 judges
+  coverage of the pick_place task's in_distribution region (from meta/benchtop/recording.json)" (chapter 3
+  cut that line from its excerpt). On the copy that line is gone, and two *info* findings took its place.
+  `lerobot-edit-dataset` writes a standard LeRobot dataset and does not copy Benchtop's recording log
+  (`meta/benchtop/recording.json`), which is where the doctor read the task's region from. Without it D11
+  can only describe the starts, not judge them. Keep the original folder: it is what you hand in, and the edited copy is for training.
 
 ## Trimming: cut the still frames
 
 The better fix for a pause keeps the episode and removes only the still frames at its start, leaving
 about one second (a policy should see a moment of the start pose). The doctor's D4 finding says how
-long each pause is; the frames to keep are those from that point on.
+long each pause is: drop the first (pause − 1&nbsp;s) of each episode it names, 0.5&nbsp;s here.
 
 LeRobot 0.7 has no command that cuts frames out of an episode: `lerobot-edit-dataset` deletes, splits and
-merges whole episodes. Trimming means writing a new dataset with fewer frames per episode, and recomputing
-its statistics. P2's starter code has a small function for you to complete that does it; until you have it,
-the fix is at the source:
+merges whole episodes (its `recompute_stats` operation redoes the statistics, but cuts nothing). Trimming
+means writing a new dataset with fewer frames per episode, with the files of chapter 2: the frames, the
+episode table's start and end indices, and the statistics. P2's starter code will have a small function for
+you to complete that does it and keeps Benchtop's recording log. Until you have it, the fix is at the
+source:
 
 - **Press Enter only when you are ready to move.** `benchtop teleop` does not record while it waits for
   Enter; look at the scene first, then start.
@@ -100,12 +104,15 @@ the fix is at the source:
 Re-recording five or ten episodes costs a few minutes. Every hour spent on the data is repaid in every
 policy trained on it.
 
-!!! note "When the score is above the bar"
+!!! note "What Distinction asks"
 
-    Your dataset scores 96, above Distinction's 90, with the warning still in it. That is deliberate: the bar
-    leaves room for a demonstrator who hesitates now and then, as real ones do. A hesitation in every
-    episode would cost all of D4's share (10 of the 155 points of weight that ran: a score of 93); gripper
-    chatter in every episode on top would cost D8's too, and the score would fall to 87. The score tells you where to look, and the findings tell you what it would teach.
+    Your dataset scores 96, above Distinction's score bar of 90, with the warning still in it: the score
+    leaves room for a demonstrator who hesitates now and then, and chapter 6 shows how little a pause in
+    every episode costs. So Distinction also asks that no episode of the teleoperated dataset you hand in
+    starts with more than 1&nbsp;s of stillness: the doctor's D4 must name none. Record again without the
+    pauses, or trim them with the starter code's function; either way, hand in a dataset that still has
+    Benchtop's recording log, which a copy made by `lerobot-edit-dataset` does not.
 
-**You keep:** the original `outputs/pick_place-teleop/` for the hand-in (the filtered copy is not graded).
+**You keep:** `outputs/pick_place-teleop/`, without idle starts if you aim for Distinction (the filtered
+copy is not graded).
 Next: [What the doctor checks](06-what-the-doctor-checks.md).

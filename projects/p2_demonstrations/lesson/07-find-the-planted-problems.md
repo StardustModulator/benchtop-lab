@@ -100,9 +100,40 @@ bill of health.** Read the findings, not just the number.
 ## Diagnose the exam dataset
 
 The exam dataset is like the practice one, except that you do not know which three problems were planted.
-It comes with P2's starter code, together with the checker that grades your diagnosis; until then, practise
-by asking someone else to plant three problems for you, or by planting three at random from the list
-without looking.
+It will come with P2's starter code, together with the checker that grades your diagnosis. Until then,
+practise blind: ask someone else to plant three problems for you, or let a script draw them so that you
+never see their names. Save this as `outputs/blind.py`:
+
+```python
+import subprocess
+
+import numpy as np
+
+from benchtop_data.broken import PROBLEMS
+
+rng = np.random.default_rng()  # no seed on purpose: a new draw every time, unknown to you
+writable = [name for name, problem in PROBLEMS.items() if problem.writable]
+while True:
+    picked = list(rng.choice(writable, size=3, replace=False))
+    if len({PROBLEMS[name].check_id for name in picked}) < 3:
+        continue  # at most one problem per check
+    run = subprocess.run(
+        ["benchtop", "data", "broken", *picked, "--out", "outputs/blind"], capture_output=True, text=True
+    )
+    if run.returncode == 0:
+        break
+with open("outputs/blind-answer.txt", "w") as answer:
+    answer.write("\n".join(sorted(picked)) + "\n")
+print("Wrote outputs/blind with 3 planted problems; the answer is in outputs/blind-answer.txt.")
+```
+
+```bash
+uv run python outputs/blind.py
+uv run benchtop data check outputs/blind
+```
+
+Write your diagnosis of `outputs/blind`, then open `outputs/blind-answer.txt` and compare. Delete both
+before the next draw (`rm -r outputs/blind outputs/blind-answer.txt`).
 
 Write your diagnosis into `outputs/diagnosis.yaml`, one entry per problem:
 
@@ -122,7 +153,8 @@ problems:
 (These are the practice dataset's problems, not the exam's.) Pass needs all three planted problems named
 by their `problem` name, and nothing named that was not planted: listing all eighteen does not work. Two
 problems can be found by the same check (`wrong-fps` and `dropped-frames` are both D2), so read the
-finding's text, not just its check number.
+finding's text, not just its check number. Only the `problem` names are graded; `check` and `episodes`
+are your evidence, and the `costs` reflection below builds on them.
 
 ## The reflections
 
@@ -146,14 +178,23 @@ Write `reflections.md` in the project folder with one section per reflection, he
     in the data pointed to it, what a policy trained on that data would learn from it, and how you would fix
     the dataset.
 
-Quote your own numbers: episode lengths, findings, scores. A word count is only the minimum.
+Quote your own numbers: episode lengths, findings, scores. The grader checks only the word count; this is
+what a reader (you, a teacher, a reviewer) should find in a strong answer:
+
+- **`consistency`**: the lengths of both datasets (range or spread) and the findings that tell them apart;
+  the difference named as speed or as strategy, with D10's verdict as evidence; and what a policy would
+  copy from each: the expert's one timing, your pauses or detours, and the mean (or, for ACT, the median)
+  of anything that contradicts itself.
+- **`costs`**: for each problem, the finding (check, episodes, the number in its text) and what you looked
+  at in the data to confirm it; the behaviour a policy would learn from it, concretely; and a fix that
+  fits it: trim, filter, recompute, re-record or relabel, with what that fix costs.
 
 ## What you hand in
 
 ```text
 projects/p2_demonstrations/
   outputs/pick_place-expert/          # chapter 1: 100 expert episodes
-  outputs/pick_place-teleop/          # chapter 3: at least 10 of yours
+  outputs/pick_place-teleop/          # chapters 3 and 5: at least 10 of yours, no idle starts
   outputs/pick_place-expert-doctor/   # chapter 6: the doctor's report on the expert dataset
   outputs/diagnosis.yaml              # this chapter
   reflections.md                      # this chapter
@@ -171,6 +212,7 @@ projects/p2_demonstrations/
 | | Error-level findings on the teleoperated dataset | 0 | `outputs/pick_place-teleop/` |
 | | Reflection `consistency` | ≥ 100&nbsp;words | `reflections.md` |
 | Distinction | Merit, plus the teleoperated dataset's doctor score | ≥ 90 / 100 | `outputs/pick_place-teleop/` |
+| | Teleoperated episodes with more than 1&nbsp;s of stillness at the start (D4) | 0 | `outputs/pick_place-teleop/` |
 | | Reflection `costs` | ≥ 150&nbsp;words | `reflections.md` |
 
 The rubric behind this table is
@@ -178,9 +220,10 @@ The rubric behind this table is
 
 !!! note "Automatic checking"
 
-    The checker that reads these files and writes the grade, with a report card, comes with P2's starter
-    code, as does the exam dataset. Until then, `benchtop grade` says that it cannot grade P2 yet; check your
-    hand-in against the table above.
+    The checker that reads these files and writes the grade, with a report card, will come with P2's
+    starter code, as will the exam dataset. It runs the dataset doctor on your datasets itself; the saved
+    report is part of the hand-in, not the measurement. Until then, `benchtop grade .` (run in the project
+    folder) says that it cannot grade P2 yet; check your hand-in against the table above.
 
 ## What's next
 

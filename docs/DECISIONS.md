@@ -2069,7 +2069,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Decision:
   1. **Checks-only rubric** (ADR-052) with check ids that S46's checker writes to `checks.json`:
      `dataset_episodes`, `doctor_errors`, `doctor_score`, `workspace_coverage` (a fraction 0–1),
-     `diagnosis_correct`, `diagnosis_wrong`, `teleop_episodes`, `teleop_errors`, `teleop_score`. The three
+     `diagnosis_correct`, `diagnosis_wrong`, `teleop_episodes`, `teleop_errors`, `teleop_score`,
+     `teleop_idle_episodes` (episodes D4 names in the teleoperated dataset). The three
      calibrated bars keep `thresholds.json`'s ids, levels, ops and values; a project test keeps them in step.
   2. **Coverage** is S38's measure: the share of the cells of D11's grid (`DoctorConfig().coverage`, 3 × 3)
      over the task's recorded training region (`benchtop_lab.data.workspace.recorded_area`) that hold at least
@@ -2079,10 +2080,14 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      naming all three planted problems and nothing else (`diagnosis_correct` ≥ 3, `diagnosis_wrong` ≤ 0).
      Problems are named by their `benchtop data broken --list` names (not check ids: D2 has two
      problems, `wrong-fps` and `dropped-frames`, and the name says what was done, not where it showed), each
-     entry also giving `check` and `episodes`. **Merit** (the teleoperation objective): ≥ 10 successful `benchtop teleop` episodes with no doctor errors and a ≥ 100-word `consistency`
-     reflection. **Distinction**: the teleoperated dataset scores ≥ 90 and a ≥ 150-word `costs` reflection
-     on what each planted problem would teach a policy (PLAN §5.2's stretch result plus written analysis).
-     None of these bars depends on a trained policy, so none is provisional.
+     entry also giving `check` and `episodes` (evidence for the learner, not graded). **Merit** (the
+     teleoperation objective): ≥ 10 successful `benchtop teleop` episodes with no doctor errors and a
+     ≥ 100-word `consistency` reflection. **Distinction**: the teleoperated dataset scores ≥ 90 **and**
+     D4 names none of its episodes (`teleop_idle_episodes` ≤ 0: the trimming objective, met by trimming
+     or by recording without pauses; the score alone would pass a pause in every episode at 93), plus a
+     ≥ 150-word `costs` reflection on what each planted problem would teach a policy (PLAN §5.2's stretch
+     result plus written analysis). None of these bars depends on a trained policy, so none is
+     provisional.
   4. **State-only by default.** Both datasets are recorded with `--cameras none`: it matches the calibration
      evidence and P3's CPU path (ADR-048), takes about a minute for 100 expert episodes, and avoids the
      memory that rendering needs (two camera recordings of the reference teleoperation were stopped by the
@@ -2095,5 +2100,15 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   100-episode dataset (rejected: over an hour of rendering without a GPU for checks P2 does not teach);
   grading teleoperation at Pass (rejected: Pass should not depend on keyboard dexterity, and the expert
   dataset already meets the PLAN bars).
-- Consequences: no code or schema changes. S46 must write the checks above (and may add a trimming exercise,
-  which chapter 5 promises), generate the exam dataset, and drop the refusal for P2 along with P0's.
+- Consequences: no grading code or schema changes in S45. S45 adds
+  `benchtop_sim.teleop.script.pick_place_key_script` (additive) so the lesson's teleoperation numbers are
+  reproducible (`projects/p2_demonstrations/reference/runs.json`, re-recorded by a slow test). S46 must: write
+  the checks above by **running the dataset doctor itself** on both datasets (the handed-in
+  `doctor-report.json` is evidence only, since a learner can edit it); read each dataset's
+  `meta/benchtop/recording.json` and refuse a dataset whose `config.task` is not `pick_place`, whose
+  `config.kind` is not `benchtop-demo` (expert) or `benchtop-teleop` (teleoperated), or whose `config.region`
+  is not `in_distribution`, so coverage is always measured over the training region; ship the trimming
+  function chapter 5 promises (it must keep the recording log, so a trimmed dataset is still gradable);
+  generate the exam dataset with at least one problem whose finding's text, not only its check id, identifies
+  it (a D2 or D5-style problem), with an annotations file if a planted problem needs one; and drop the refusal
+  for P2 along with P0's.

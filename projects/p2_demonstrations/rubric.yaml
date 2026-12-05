@@ -3,8 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 # P2 grades no policy (ADR-052): no suites, only the checks, artifacts and reflections below (ADR-053).
-# The check values are written to checks.json by the project's checker from the two datasets in outputs/,
-# their dataset-doctor reports and outputs/diagnosis.yaml (PLAN §5.3 P2). The Pass bars on the expert
+# The check values are written to checks.json by the project's checker, which runs the dataset doctor on
+# the two datasets in outputs/ itself (the saved report is evidence, not the measurement) and reads
+# outputs/diagnosis.yaml (PLAN §5.3 P2). The Pass bars on the expert
 # dataset are the calibrated values in baselines/calibration/thresholds.json (p2_demonstrations), with the
 # same ids; a test keeps the two in step.
 schema_version: 1
@@ -34,6 +35,10 @@ checks:
   - id: teleop_score
     description: "Score of `benchtop data check` on the teleoperated dataset, out of 100."
     unit: "/100"
+  - id: teleop_idle_episodes
+    description: >-
+      Episodes of the teleoperated dataset that start with more than 1 s of stillness (the doctor's D4);
+      0 once the pauses are trimmed or recorded away.
 
 artifacts:
   - id: expert_dataset
@@ -83,4 +88,5 @@ grades:
     - {reflection: consistency, min_words: 100}
   distinction:
     - {check: teleop_score, op: ">=", value: 90}
+    - {check: teleop_idle_episodes, op: "<=", value: 0}
     - {reflection: costs, min_words: 150}

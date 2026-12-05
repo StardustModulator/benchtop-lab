@@ -42,7 +42,8 @@ A pick-and-place that works, in order:
 4. Go **down** until the tip is level with the cube's middle, **close** (C), wait for the jaws to grip,
    then lift (R).
 5. Move over the **box**, lower the cube a little, and **open**. Lift the gripper clear: the episode
-   succeeds once the cube has rested inside the box for a third of a second with nothing touching it.
+   succeeds once the cube has rested inside the box for a third of a second and the arm no longer touches
+   it.
 
 When an attempt goes wrong, press Backspace: the episode is left out and the next seed starts. Only
 successful episodes are saved, as with the expert.
@@ -119,6 +120,10 @@ uv run benchtop data check outputs/pick_place-teleop
 ```text
 Dataset doctor  outputs/pick_place-teleop
 10 episodes · 2,364 frames · 30 fps · so_follower · LeRobotDataset v3.0
+D11 judges coverage of the pick_place task's in_distribution region (from meta/benchtop/recording.json).
+
+ Check   Name                      Status      Weight   Points lost
+ ──────────────────────────────────────────────────────────────────
 ⋮
  D4      Idle frames               ▲ warned        10           3.4
 ⋮
@@ -136,8 +141,8 @@ Findings
 
 The doctor numbers episodes in the dataset, not seeds: episodes 0, 2, 4 and 8 are seeds 0, 3, 6 and 12,
 the four with a pause. Everything else passed, including D10: the demonstrator varied in speed, not in
-strategy. No errors, at least 10 episodes: that is Merit's dataset. A score of 96 already clears
-Distinction's 90, but a person who hesitates in more episodes, or lets the gripper chatter, will not; chapter 5
-is about what to do then.
+strategy. No errors, at least 10 episodes: that is Merit's dataset. A score of 96 clears Distinction's
+score bar of 90, but Distinction also asks for no idle starts, and this run has four; chapter 5 is about
+what to do with them.
 
 **You keep:** `outputs/pick_place-teleop/`. Next: [Coverage and consistency](04-coverage-and-consistency.md).

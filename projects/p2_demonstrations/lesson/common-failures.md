@@ -107,7 +107,8 @@ The practice dataset of chapter 7 scores 95 with three planted problems, among t
 starting from the same layout.
 
 **Cause.** The score weighs problems by how many episodes they touch and by how much each check matters;
-a single warning, even a dataset-wide one, costs at most one check's share.
+a dataset-wide warning, which names no episodes, costs only a fifth of one check's share. The score
+underweights problems of the whole dataset (chapter 6).
 
 **Fix.** Read every finding before you train, not just the score. The score is a gate, the findings are the
 diagnosis.
