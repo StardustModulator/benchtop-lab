@@ -2056,3 +2056,44 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   report card); symlinking lesson folders into `docs/` (rejected: symlinks break on Windows checkouts).
 - Consequences: no existing rubric, results file or command changes behaviour. The quiz key sits beside the
   quiz in `quiz-key.yaml` (the honour system, as for solutions). No new dependencies.
+
+## ADR-053 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
+- Status: Accepted — 2026-12-05 (S45)
+- Context: PLAN §5.3 grades P2 on a dataset-doctor score ≥ 90 with zero errors, workspace coverage ≥ 80 % of
+  the training region's grid cells and a 3/3 planted-problem diagnosis, and lists two deliverables: a
+  100-episode `pick_place` dataset and a "bad" dataset whose three planted problems the learner finds. It does
+  not say how coverage is counted, what a diagnosis answer looks like, how the objective "generate datasets
+  with the scripted expert and with teleop" is graded, or whether the dataset must be rendered ("about 1 h,
+  rendering included"). S38 calibrated the three dataset bars (`thresholds.json`, ADR-047) on the expert's
+  state-only demonstrations.
+- Decision:
+  1. **Checks-only rubric** (ADR-052) with check ids that S46's checker writes to `checks.json`:
+     `dataset_episodes`, `doctor_errors`, `doctor_score`, `workspace_coverage` (a fraction 0–1),
+     `diagnosis_correct`, `diagnosis_wrong`, `teleop_episodes`, `teleop_errors`, `teleop_score`. The three
+     calibrated bars keep `thresholds.json`'s ids, levels, ops and values; a project test keeps them in step.
+  2. **Coverage** is S38's measure: the share of the cells of D11's grid (`DoctorConfig().coverage`, 3 × 3)
+     over the task's recorded training region (`benchtop_lab.data.workspace.recorded_area`) that hold at least
+     one cube start (`benchtop_data.coverage.grid_coverage`). ≥ 0.8 means at least 8 of 9 cells.
+  3. **Pass**: ≥ 100 expert episodes, doctor errors 0, score ≥ 90, coverage ≥ 0.8, the doctor report
+     (`outputs/pick_place-expert-doctor/doctor-report.json`), and a diagnosis in `outputs/diagnosis.yaml`
+     naming all three planted problems and nothing else (`diagnosis_correct` ≥ 3, `diagnosis_wrong` ≤ 0).
+     Problems are named by their `benchtop data broken --list` names (not check ids: D2 has two
+     problems, `wrong-fps` and `dropped-frames`, and the name says what was done, not where it showed), each
+     entry also giving `check` and `episodes`. **Merit** (the teleoperation objective): ≥ 10 successful `benchtop teleop` episodes with no doctor errors and a ≥ 100-word `consistency`
+     reflection. **Distinction**: the teleoperated dataset scores ≥ 90 and a ≥ 150-word `costs` reflection
+     on what each planted problem would teach a policy (PLAN §5.2's stretch result plus written analysis).
+     None of these bars depends on a trained policy, so none is provisional.
+  4. **State-only by default.** Both datasets are recorded with `--cameras none`: it matches the calibration
+     evidence and P3's CPU path (ADR-048), takes about a minute for 100 expert episodes, and avoids the
+     memory that rendering needs (two camera recordings of the reference teleoperation were stopped by the
+     out-of-memory killer on a shared 15 GB machine). Cameras and D13–D15 are P4's subject.
+  5. **The exam dataset and the checker come with S46** (P2 part b), like P0's: three problems from the
+     folder-writable list, chosen so the learner cannot know them in advance. Until then `benchtop grade`
+     refuses P2 with ADR-052's message and the lesson says so.
+- Alternatives: grading the diagnosis by check id (rejected: ambiguous where one check finds several
+  problems, and it reduces the diagnosis to copying the report's check numbers); requiring cameras on the
+  100-episode dataset (rejected: over an hour of rendering without a GPU for checks P2 does not teach);
+  grading teleoperation at Pass (rejected: Pass should not depend on keyboard dexterity, and the expert
+  dataset already meets the PLAN bars).
+- Consequences: no code or schema changes. S46 must write the checks above (and may add a trimming exercise,
+  which chapter 5 promises), generate the exam dataset, and drop the refusal for P2 along with P0's.
