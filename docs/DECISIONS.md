@@ -2208,3 +2208,43 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   official grade of both policies) and the two training records. The lesson's figures are generated from those
   records by `tools/lesson_figures.py` and inlined with the snippets extension, so they follow the site's
   light and dark themes; a test keeps them in step with the records. No new dependencies.
+
+## ADR-056 · P1's kinematics checker runs the learner's code; the starter ships its own tests
+- Status: Accepted — 2026-12-05 (S44)
+- Context: ADR-054 left S44 a checker that writes `checks.json` with `fk_max_error_mm`, `ik_median_error_mm`
+  and `ik_within_1cm`. These are properties of the learner's functions, so they can only be measured by
+  calling them. ADR-053's `benchtop_lab.checkers.CHECKERS` holds file-reading checkers for checks-only
+  rubrics and promises never to run hand-in code; P1's rubric grades a policy, so `benchtop grade` reads the
+  hand-in's `checks.json` and never consults `CHECKERS`. The lesson also promises the starter's own tests
+  (chapter 3), which fail on the unfinished starter by design.
+- Decision:
+  1. **The checker is `benchtop_lab.checkers.p1_kinematics`**, typed and unit-tested like the package, run by
+     learners as `uv run python tools/check_kinematics.py` from the project folder (a three-line script). It
+     is not registered in `CHECKERS`. It imports `p1.kinematics.fk` and `p1.ik.ik` from `--package-dir`
+     (default `starter`), so no `PYTHONPATH` is needed, prints the measurement and the three Pass bars with
+     the grade's own criterion evaluation, and writes `checks.json` (empty when nothing could be measured, so
+     a stale value never survives; exit 1 then).
+  2. **Protocol = the calibration's** (`tools/calibrate_kinematics.py`): the same 1,000 configurations
+     (seed 38) and 200 targets (seed 39) from the home pose. A test proves the arrays are identical and
+     that Benchtop Lab's reference solvers reproduce the calibration record through the checker.
+  3. **Measured, not trusted.** Every IK answer is scored with MuJoCo's forward kinematics, never the
+     learner's; an answer that raises, is not five finite angles or leaves the joint limits (1e-6° slack) is a
+     miss; the median has no value when more than half are misses. Learner code gets copies of its inputs.
+     The checker runs the learner's code, as grading already runs the learner's expert: it is for a learner's
+     own work and for an instructor re-measuring a hand-in, not for untrusted batch grading.
+  4. **The starter's tests live in `starter/tests/`** and import `p1` through a conftest (from `starter/`,
+     or `P1_PACKAGE_DIR`). `projects/p1_kinematics/conftest.py` keeps them out of the repository's run unless
+     a command-line path points into them; `tests/test_p1_starter.py` runs them on the solution in a
+     subprocess, checks that the starter and solution share one public interface, and that each numbered
+     TODO (1–6) names its chapter.
+  5. **The solution is a complete hand-in** (`solution/p1/`, `checks.json`, `reflections.md`), and
+     `reference/` records its checker output, practice run and official Distinction grade (`results.json`);
+     a slow test re-runs a sample of those episodes with `--verify`.
+- Alternatives: registering P1 in `CHECKERS` (rejected: it would break that registry's never-runs-code
+  promise and has no effect on a policy rubric); a `benchtop` subcommand (rejected: one project's tool
+  does not belong in the CLI's surface); trusting the learner's `fk()` to score their `ik()` (rejected: a
+  consistent pair of bugs would pass).
+- Consequences: projects whose checks are properties of learner code (P5's mode coverage, P6's confusion
+  matrix) can follow this pattern: a module in `benchtop_lab.checkers`, a thin `tools/` script, learner
+  tests ignored by a project conftest. Chapter 7's instructor commands now include `-p p1.expert:PickLiftFSM`
+  for `--verify` (without it the callable expert cannot be re-run) and re-running the checker.
