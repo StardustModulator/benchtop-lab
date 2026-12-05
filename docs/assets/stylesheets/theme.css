@@ -1037,10 +1037,10 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------
- * 12. Print: light paper, no chrome, links spelled out.
+ * 12. Project quizzes (rendered from projects/<p>/quiz.yaml by tools/docs_hooks.py).
  * ------------------------------------------------------------------------------------------------------- */
-/* Project quizzes (rendered from projects/<p>/quiz.yaml by tools/docs_hooks.py): the question id and its
-   chapter sit after the question as quiet metadata; choices keep the list rhythm without bullets. */
+/* The question id and its chapter sit after the question as quiet metadata; the lettered choices keep the
+   list rhythm without bullets. */
 .md-typeset .quiz-meta {
   color: var(--color-text-muted);
   font-size: calc(var(--fs-small) * var(--rem));
@@ -1053,6 +1053,9 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   margin-inline-start: 0;
 }
 
+/* ---------------------------------------------------------------------------------------------------------
+ * 13. Print: light paper, no chrome, links spelled out.
+ * ------------------------------------------------------------------------------------------------------- */
 @media print {
   .md-typeset {
     font-size: 11pt;

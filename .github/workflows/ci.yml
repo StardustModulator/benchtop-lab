@@ -97,7 +97,7 @@ jobs:
               --ignore=packages/benchtop-sim/tests/test_expert_rollouts.py
               --ignore=packages/benchtop-sim/tests/test_expert_obstacle.py
           - name: packages
-            args: packages --ignore=packages/benchtop-sim
+            args: packages projects --ignore=packages/benchtop-sim
           - name: integration
             args: tests
     # The LeRobot contract tests (S08) record camera images through `lerobot-eval` and `lerobot-record`.

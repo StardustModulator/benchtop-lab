@@ -79,7 +79,7 @@ def test_the_key_answers_exactly_the_quiz_with_a_valid_letter_and_a_reason(
 
 def test_the_right_answers_are_not_all_in_one_position(key: dict[str, Any]) -> None:
     letters = [entry["answer"] for entry in key["answers"].values()]
-    assert max(letters.count(letter) for letter in CHOICES) <= 6
+    assert {letters.count(letter) for letter in CHOICES} <= {2, 3}, "spread the right answers over a-d"
 
 
 def test_the_pass_mark_matches_the_rubric(quiz: dict[str, Any]) -> None:
@@ -111,3 +111,13 @@ def test_the_placeholder_answers_shown_in_the_lesson_fail(quiz: dict[str, Any], 
 def test_the_hand_in_chapter_renders_this_quiz() -> None:
     page = (LESSON / "07-quiz-and-hand-in.md").read_text(encoding="utf-8")
     assert "<!-- benchtop:quiz projects/p0_setup/quiz.yaml -->" in page
+
+
+def test_the_right_answer_is_rarely_the_longest_choice(quiz: dict[str, Any], key: dict[str, Any]) -> None:
+    longest = [
+        max(q["choices"], key=lambda letter: len(str(q["choices"][letter]))) for q in quiz["questions"]
+    ]
+    right = [entry["answer"] for entry in key["answers"].values()]
+    assert sum(a == b for a, b in zip(longest, right, strict=True)) <= 3, (
+        "the longest choice gives the answer away"
+    )

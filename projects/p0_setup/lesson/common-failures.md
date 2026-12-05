@@ -89,7 +89,8 @@ target FPS (30&nbsp;Hz)`.
 **Cause.** Drawing two camera images per step without a GPU takes about a quarter of a second (chapter 6).
 
 **Not a failure.** The simulation waits for every step, so the replayed motion is unchanged. To make it
-faster, render smaller images: `--robot.env.make_env_kwargs='{"image_size": [64, 64]}'`.
+faster, try smaller images, for example `--robot.env.make_env_kwargs='{"image_size": [64, 64]}'` (not
+measured here; drawing cost grows with the number of pixels).
 
 ## The replayed arm misses the target
 

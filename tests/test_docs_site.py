@@ -765,3 +765,15 @@ def test_text_without_a_quiz_marker_is_unchanged() -> None:
     assert docs_hooks.render_quiz_markers("<!-- benchtop:quiz ../../etc/passwd -->") == (
         "<!-- benchtop:quiz ../../etc/passwd -->"
     )
+
+
+@pytest.mark.parametrize(
+    "question",
+    ['{id: q07, chapter: intro, text: "?", choices: {a: x}}', '{id: q07, chapter: 01-intro, text: "?"}'],
+)
+def test_a_quiz_question_without_a_numbered_chapter_or_choices_is_named(
+    tmp_path: Path, question: str
+) -> None:
+    _write(tmp_path / "projects/p9_demo/quiz.yaml", f"questions:\n  - {question}\n")
+    with pytest.raises(RuntimeError, match="question q07 needs `chapter`"):
+        docs_hooks.render_quiz_markers("<!-- benchtop:quiz projects/p9_demo/quiz.yaml -->", tmp_path)

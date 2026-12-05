@@ -168,7 +168,8 @@ def require_policy_rubric(rubric: Rubric, rubric_path: Path) -> None:
         "and reflections.",
         cause="Checks-only projects such as P0 are graded from the files you hand in, not from a policy run, "
         "and this version of `benchtop grade` cannot grade them yet.",
-        fix="Compare your hand-in with the rubric table on the project's hand-in page.",
+        fix=f"Check your hand-in by hand against the grade table in {rubric_path.parent / 'lesson'} "
+        "(the project's hand-in chapter) until the project's checker is released.",
     )
 
 
@@ -329,6 +330,7 @@ def grade(
             the resume files.
         KeyboardInterrupt: If interrupted; rerunning the same command resumes.
     """
+    require_policy_rubric(rubric, rubric_path)
     options = options or GradeOptions()
     if not policies:
         raise BenchtopError(

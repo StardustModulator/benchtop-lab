@@ -16,11 +16,11 @@ and a policy.
 { .lead }
 
 <dl class="spec">
-<dt>Time</dt><dd>About 1 hour</dd>
+<dt>Time</dt><dd>2–3&nbsp;hours, of which under 1&nbsp;hour is computing</dd>
 <dt>Compute</dt><dd>Any laptop; no GPU</dd>
 <dt>Prerequisites</dt><dd>Basic Python and a terminal; no robotics</dd>
 <dt>You hand in</dt><dd>outputs/doctor.json · outputs/reach-teleop/ · outputs/replay.log · outputs/quiz.json · reflections.md</dd>
-<dt>Graded on</dt><dd>Doctor passes, a valid 5-episode dataset, tour quiz ≥ 80 %</dd>
+<dt>Graded on</dt><dd>Doctor passes, a valid 5-episode dataset, tour quiz ≥ 80&nbsp;%</dd>
 </dl>
 
 ## What you will be able to do
@@ -51,8 +51,9 @@ When something does not work, see [Common failures](common-failures.md).
 ## Where you work
 
 Every command in this project runs from the project folder, `projects/p0_setup/` in your copy of the
-repository, and writes into its `outputs/` folder. That folder is your hand-in: the grader reads it, and git
-ignores it, so nothing you record is committed by accident.
+repository, and writes into its `outputs/` folder; your written answers go in `reflections.md` beside it. Those are
+your hand-in: the grader reads them, and git ignores both, so nothing you record or write is committed by
+accident.
 
 ```bash
 cd projects/p0_setup
@@ -69,11 +70,12 @@ needs Merit.
 | --- | --- | --- |
 | Pass | No required doctor check failed | `outputs/doctor.json` |
 | | At least 5&nbsp;episodes in your dataset, with no error-level findings | `benchtop data check` |
-| | Quiz score ≥ 80 % (8 of 10) | `outputs/quiz.json` |
-| Merit | Pass, plus LeRobot's replay log | `outputs/replay.log` |
+| | Quiz score ≥ 80&nbsp;% (8 of 10) | `outputs/quiz.json` |
+| Merit | Pass, plus LeRobot's replay log, showing the actions it sent | `outputs/replay.log` |
 | | A reflection on the replay (≥ 60&nbsp;words) | `reflections.md`, section `replay` |
-| Distinction | Merit, plus a quiz score of 100 % | `outputs/quiz.json` |
+| Distinction | Merit, plus a quiz score of 100&nbsp;% | `outputs/quiz.json` |
 | | A dataset doctor score ≥ 90 / 100 | `benchtop data check` |
+| | All 5 episodes driven by you (keyboard or gamepad), not a key script | the dataset's recording log |
 | | A reflection tracing one frame through the data contract (≥ 150&nbsp;words) | `reflections.md`, section `contract` |
 
 The exact rules are in [`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p0_setup/rubric.yaml).

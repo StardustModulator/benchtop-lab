@@ -16,6 +16,8 @@ lesson that uses it.
 | [Wilson score interval](wilson-interval.md) | Every graded project | Available |
 | [Comparing two policies](comparing-policies.md) | P3, P4, P5 | Available |
 | [Failure taxonomy](failure-taxonomy.md) | Every graded project | Available |
+| [The observation–action contract](observation-action-contract.md) | P0, and every later project | Available |
+| [LeRobotDataset v3](lerobot-dataset.md) | P0, P2, P3 | Available |
 | Joint space and task space | P1 | Planned |
 | Behaviour cloning and compounding error | P3 | Planned |
 | Action chunking | P3 | Planned |

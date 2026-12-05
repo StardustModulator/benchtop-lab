@@ -21,7 +21,9 @@ A **joint** is a place where the arm bends or turns, driven by one motor. The SO
 gripper, always listed in this order:
 
 ```mermaid
-flowchart LR
+flowchart TB
+  accTitle: The SO-101's six joints in order
+  accDescr: From the base: 0 shoulder_pan turns the arm left and right, 1 shoulder_lift raises the upper arm, 2 elbow_flex bends the elbow, 3 wrist_flex tilts the hand, 4 wrist_roll rolls the hand, 5 gripper opens and closes.
   B[Base] --> P["0 · shoulder_pan<br/>turns left–right"]
   P --> L["1 · shoulder_lift<br/>raises the upper arm"]
   L --> E["2 · elbow_flex<br/>bends the elbow"]
@@ -97,7 +99,7 @@ action high: [110.  100.   96.8  95.  162.8 100. ]
 info:        {'is_success': False, 'stage': ''}
 ```
 
-`MUJOCO_GL=egl` picks the offscreen renderer; on macOS leave it out.
+`MUJOCO_GL=egl` picks the offscreen renderer (chapter 1's rule: on macOS, leave it out).
 
 **Explain.**
 

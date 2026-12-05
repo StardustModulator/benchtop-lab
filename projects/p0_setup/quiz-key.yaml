@@ -2,6 +2,8 @@
 # SPDX-License-Identifier: CC-BY-4.0
 #
 # Answers to the P0 tour quiz (quiz.yaml). Answer the quiz first: the explanations are the useful part.
+# Instructors: the quiz is graded on the honour system, as the reference solutions are. To grade it
+# blind, keep your own copy of this file and give students the repository without it.
 schema_version: 1
 project: p0_setup
 answers:
@@ -11,46 +13,48 @@ answers:
       The order is shoulder_pan, shoulder_lift, elbow_flex, wrist_flex, wrist_roll, gripper, counting from 0,
       so index 3 is wrist_flex. The order never changes, in arrays, datasets and policies.
   q02:
-    answer: b
+    answer: d
     why: >-
       The "new calibration" puts zero at the middle of each arm joint's range, so 0 degrees is mid-range and
-      the joint can move both ways from it.
+      the joint can move both ways from it. It is never an end stop.
   q03:
     answer: c
-    why: "The gripper is a percentage of its opening: 0 is closed and 100 is open. It is not an angle."
+    why: "The gripper is a percentage of its opening: 0 is closed and 100 is open. It is not an angle or a force."
   q04:
-    answer: b
-    why: >-
-      An action is six absolute targets, one per joint in the fixed order, in degrees (gripper 0–100),
-      at 30 fps. A target is where the joint should go, not how far to move.
-  q05:
     answer: a
     why: >-
-      A teleoperator is whatever produces the robot's actions while a person is in control: a leader arm, a
-      gamepad, a keyboard mapping, or a key script. A policy produces actions too, but it is not called a
-      teleoperator.
-  q06:
-    answer: b
+      An action is six absolute targets, one per joint in the fixed order, in degrees (gripper 0–100),
+      at 30 fps. A target is where the joint should go, not how far or how fast to move.
+  q05:
+    answer: c
     why: >-
-      LeRobot's `keyboard` teleoperator reports which keys are pressed. Turning "move left" into six joint
-      targets needs inverse kinematics, which `benchtop teleop` does with the arm's model.
+      A teleoperator is whatever produces the robot's actions while a person is in control: a leader arm, a
+      gamepad, a keyboard mapping, or a key script. A policy produces actions too, but on its own, so it is
+      not a teleoperator.
+  q06:
+    answer: d
+    why: >-
+      LeRobot's `keyboard` teleoperator reports which keys are pressed. Turning "move the gripper left" into
+      six joint targets needs the arm's inverse kinematics, which `benchtop teleop` runs for the simulated
+      SO-101.
   q07:
-    answer: b
+    answer: a
     why: >-
       Only successful episodes are saved unless you pass --keep-failures. An attempt that fails still uses up
       its seed, so the next attempt gets a new scene.
   q08:
-    answer: c
+    answer: b
     why: >-
       LeRobotDataset decodes the video and returns PyTorch tensors in channel-first order (3 × H × W),
       as float32 scaled to [0, 1], which is what policies are trained on.
   q09:
+    answer: d
+    why: >-
+      Version 3 stores each camera as MP4 files under videos/<feature>/chunk-000/, many episodes per file;
+      the Parquet tables hold the numbers and each row finds its frame by timestamp.
+  q10:
     answer: c
     why: >-
-      Version 3 stores each camera as MP4 files under videos/<feature>/chunk-000/file-000.mp4, many
-      episodes per file; the Parquet tables hold the numbers and point into the videos by timestamp.
-  q10:
-    answer: b
-    why: >-
-      Replay is open loop: it sends the recorded joint targets and never looks at the scene. The sim robot
-      resets without your episode's seed, so the target is placed somewhere else.
+      Replay is open loop: it sends the recorded joint targets whatever the scene looks like. The sim robot
+      resets without your episode's seed, so the target is placed somewhere else. The slow cadence does not
+      matter: a simulation waits for each step.
