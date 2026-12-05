@@ -18,30 +18,47 @@ the report you hand in.
 ## Seventeen checks, grouped by what they protect
 
 Every check looks for one kind of problem and says what it would teach a policy. The
-[reference](../../reference/dataset-doctor.md) has each check's exact rule and thresholds; this table is
-the short version.
+[reference](../../reference/dataset-doctor.md) has each check's exact rule and thresholds; these tables
+are the short version.
+
+### The file itself
 
 | Check | Looks for | What it costs a policy |
 | --- | --- | --- |
-| **The file itself** | | |
 | D1 Schema and features | missing features, wrong types, wrong SO-101 joint names | training or evaluation fails, or maps joints wrongly |
 | D2 FPS and timestamps | timestamps that disagree with the declared fps, dropped frames | actions paired with the wrong moment; video frames looked up wrongly |
 | D16 Statistics sanity | `meta/stats.json` that does not match the data | inputs normalised wrongly: every prediction is scaled or shifted |
-| **The robot's numbers** | | |
-| D5 Joint limits and units | values outside the joints' ranges, radians, a flipped gripper | commands in the wrong units: an arm that moves 57 times too far, or opens when it should close |
+
+### The robot's numbers
+
+| Check | Looks for | What it costs a policy |
+| --- | --- | --- |
+| D5 Joint limits and units | values outside the joints' ranges, radians, a flipped gripper | commands in the wrong units: radians read as degrees are 57 times too small, so the arm barely moves; a flipped gripper opens when it should close |
 | D6 Action–state lag | actions logged late (or early) against the state | a policy that reacts to what happened a moment ago |
 | D17 Calibration fingerprint | an arm recalibrated part-way through | two sets of zeros: the same command means two poses |
-| **The demonstrator** | | |
+
+### The demonstrator
+
+| Check | Looks for | What it costs a policy |
+| --- | --- | --- |
 | D3 Episode length outliers | abandoned episodes, retries | half-tasks, or a hesitate-and-retry habit |
 | D4 Idle frames | stillness at the start or end | waiting (chapters 2 and 5) |
 | D7 Action smoothness | jitter and jumps in the commands | a shaking arm |
 | D8 Gripper chatter | the gripper opening and closing again and again | the same chatter, and dropped objects |
 | D9 Success labels | failed episodes kept (needs labels) | the moves that led to failure |
 | D10 Strategy consistency | two or more ways of doing the task | the average of the ways (chapter 4) |
-| **The situations shown** | | |
+
+### The situations shown
+
+| Check | Looks for | What it costs a policy |
+| --- | --- | --- |
 | D11 Workspace coverage | parts of the region where objects never start | no idea what to do there |
 | D12 Start-pose diversity | every episode starting from the same arm pose | failure from any other start pose |
-| **The cameras** | | |
+
+### The cameras
+
+| Check | Looks for | What it costs a policy |
+| --- | --- | --- |
 | D13 Camera stability | a camera that moved during or between episodes | positions learned in the wrong place in the image |
 | D14 Exposure and blur | brightness jumps, blurred frames | sensitivity to light it should ignore |
 | D15 Frozen frames | a camera that stalled and repeated frames | actions paired with an image from the past |
