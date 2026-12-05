@@ -71,7 +71,12 @@ def test_the_figure_is_an_accessible_self_contained_svg_with_a_dark_variant(name
 @pytest.mark.parametrize("name", sorted(PAGES))
 def test_the_figure_is_shown_on_its_page_with_alt_text_and_a_caption(name: str) -> None:
     page = (PROJECT / "lesson" / PAGES[name]).read_text(encoding="utf-8")
-    match = re.search(r"<figure markdown>\s*!\[(?P<alt>[^\]]+)\]\(figures/" + re.escape(name) + r"\)", page)
+    match = re.search(
+        r"<figure markdown class=\"scroll-figure\">\s*!\[(?P<alt>[^\]]+)\]\(figures/"
+        + re.escape(name)
+        + r"\)",
+        page,
+    )
     assert match is not None, f"{PAGES[name]} does not show figures/{name} in a figure"
     assert len(match["alt"].split()) >= 12
     tail = page[match.end() :]

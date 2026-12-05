@@ -56,7 +56,7 @@ policy   latency3     100/100   1.00   [0.96, 1.00]
 The run's summary, with the stage funnels and failure categories below, is recorded in
 [`evidence/noise-sweep.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p1_kinematics/evidence/noise-sweep.json).
 
-<figure markdown>
+<figure markdown class="scroll-figure">
   ![The built-in expert's success rate with 95% intervals: 100 of 100 with no perturbation; under action noise 93, 84 and 48 of 100 at severities 1, 2 and 3; under latency 100 of 100 at every severity.](figures/noise-sweep.svg){ width="720" }
   <figcaption>The recorded sweep (<code>evidence/noise-sweep.json</code>, with the nominal suite from
   <code>evidence/reference-expert.json</code>). Each mark is a suite's success rate over 100 exam
