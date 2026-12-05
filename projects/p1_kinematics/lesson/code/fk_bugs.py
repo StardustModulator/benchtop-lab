@@ -14,7 +14,7 @@ from benchtop_sim.so101 import so101_model_path
 model = mujoco.MjModel.from_xml_path(str(so101_model_path()))
 data = mujoco.MjData(model)
 tcp = model.site("gripperframe").id
-wrist_roll_body = model.site_bodyid[tcp]
+gripper_body = model.site_bodyid[tcp]
 low, high = model.jnt_range[:5].T
 rng = np.random.default_rng(0)
 configurations = rng.uniform(low, high, size=(1000, 5))  # radians, inside the joint limits
@@ -32,8 +32,8 @@ def errors_mm(bug: str) -> np.ndarray:
     out = []
     for q in configurations:
         right = tcp_of(q)
-        if bug == "stops at the wrist body":  # forgets the TCP site's fixed offset
-            wrong = data.xpos[wrist_roll_body].copy()
+        if bug == "stops at the gripper body origin":  # forgets the TCP site's fixed offset
+            wrong = data.xpos[gripper_body].copy()
         elif bug == "degrees used as radians":  # passes LeRobot degrees straight to cos and sin
             wrong = tcp_of(np.degrees(q))
         else:  # "shoulder_lift and elbow_flex swapped": a joint-order slip
@@ -43,6 +43,7 @@ def errors_mm(bug: str) -> np.ndarray:
 
 
 print(f"{'bug':<36} {'median':>8} {'max':>8}   (mm; the Pass bar is max < 1 mm)")
-for bug in ("stops at the wrist body", "degrees used as radians", "shoulder_lift and elbow_flex swapped"):
+BUGS = ("stops at the gripper body origin", "degrees used as radians", "shoulder_lift and elbow_flex swapped")
+for bug in BUGS:
     e = errors_mm(bug)
     print(f"{bug:<36} {np.median(e):8.1f} {e.max():8.1f}")
