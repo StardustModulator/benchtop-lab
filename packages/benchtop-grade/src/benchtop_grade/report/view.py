@@ -217,17 +217,25 @@ def _comparisons(results: Results) -> tuple[ComparisonRow, ...]:
     return tuple(rows)
 
 
-def _threshold(criterion: object, default_policy: str) -> tuple[str, float, str] | None:
-    """`(suite, value, policy)` for a lower-bound threshold on one suite, which the success chart draws."""
-    if (
+def _thresholds(criterion: object, default_policy: str) -> tuple[tuple[str, float, str], ...]:
+    """`(suite, value, policy)` for a lower-bound threshold on one suite, which the success chart draws.
+
+    One per policy the criterion measures: the better (`max`) or the worse (`min`) of several policies is
+    compared against the same line, so it is drawn on each of their rows; their mean is not.
+    """
+    if not (
         isinstance(criterion, MetricCriterion)
         and criterion.metric == "success_lb95"
         and criterion.suite is not None
         and criterion.group_by is None
         and criterion.op in {">=", ">"}
     ):
-        return criterion.suite, criterion.value, criterion.policy or default_policy
-    return None
+        return ()
+    if criterion.policies is None:
+        return ((criterion.suite, criterion.value, criterion.policy or default_policy),)
+    if criterion.aggregate == "mean":
+        return ()
+    return tuple((criterion.suite, criterion.value, policy) for policy in criterion.policies)
 
 
 def _stats(results: Results, headline: SuiteRow | None, failures: int) -> tuple[Stat, ...]:
@@ -378,7 +386,7 @@ def build_view(
                 result.met,
                 criterion_text(result.criterion),
                 result.detail,
-                _threshold(result.criterion, results.policies[0].id) if results.policies else None,
+                _thresholds(result.criterion, results.policies[0].id) if results.policies else (),
             )
             for result in results.grade.criteria
         ),

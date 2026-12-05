@@ -1,0 +1,164 @@
+{
+  "version": 1,
+  "description": "Training-seed variance of P3's CPU reference recipe (S47, ADR-055): the MLP with 30-step chunks on the 400 demonstrations recorded with --noise 1.0 (mlp_p3), trained with three training seeds and graded on P3's 100 exam seeds of pick_place with P3's own rubric. seed1000 is S38's reference checkpoint (p3-exam.json r5_mlp_abs_c30_dart10, the same checkpoint_sha256), regraded; seed2000 and seed3000 were trained by tools/train_baselines.py train mlp_p3 --seed N on a recording made with the lesson's chapter 1 command (the same 400 episodes, 461 seeds tried).",
+  "command": "benchtop grade projects/p3_first_policy --policy mlp=CHECKPOINT --suites nominal --no-videos",
+  "runs": {
+    "seed1000": {
+      "training_seed": 1000,
+      "demonstrations": 400,
+      "dart_noise_deg": 1.0,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, 2 threads; absolute actions, chunk 30, plays all 30 (mlp_p3), seed 1000 (S38's reference checkpoint)",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "91a834571701fbaa96d2df0ee418313147e0174db5fde29196725192745d06f1",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "mlp": {
+          "ref": "outputs/train/mlp/checkpoints/020000/pretrained_model",
+          "checkpoint_sha256": "ff4ef9721105e4ca2b15cd7f5c2fe319d6fa7609a413c278426f41285c0949b3",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 100,
+              "successes": 54,
+              "rate": 0.54,
+              "lb95": 0.4426,
+              "ub95": 0.6344,
+              "stage_funnel": {
+                "reach": 99,
+                "grasp": 72,
+                "transport": 56,
+                "place": 54,
+                "release": 54
+              },
+              "failure_categories": {
+                "dropped_in_transport": 6,
+                "jitter": 14,
+                "misplaced": 1,
+                "missed_grasp": 19,
+                "never_reached": 1,
+                "unstable_grasp": 5
+              }
+            }
+          }
+        }
+      }
+    },
+    "seed2000": {
+      "training_seed": 2000,
+      "demonstrations": 400,
+      "dart_noise_deg": 1.0,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, 2 threads; absolute actions, chunk 30, plays all 30 (mlp_p3), seed 2000",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "91a834571701fbaa96d2df0ee418313147e0174db5fde29196725192745d06f1",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "mlp": {
+          "ref": "pretrained_model",
+          "checkpoint_sha256": "feac61d1ee34d0224b756b0f12a63096f038f7efda2518830abd07a20972f5b8",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 100,
+              "successes": 56,
+              "rate": 0.56,
+              "lb95": 0.4623,
+              "ub95": 0.6533,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 69,
+                "transport": 61,
+                "place": 56,
+                "release": 56
+              },
+              "failure_categories": {
+                "dropped_in_transport": 6,
+                "jitter": 14,
+                "misplaced": 2,
+                "missed_grasp": 18,
+                "not_released": 1,
+                "timeout_hesitation": 1,
+                "unstable_grasp": 2
+              }
+            }
+          }
+        }
+      }
+    },
+    "seed3000": {
+      "training_seed": 3000,
+      "demonstrations": 400,
+      "dart_noise_deg": 1.0,
+      "setup": "benchtop_mlp, hidden 3x256 ReLU, MSE, lr 1e-3, 20,000 steps x batch 256, 2 threads; absolute actions, chunk 30, plays all 30 (mlp_p3), seed 3000",
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "91a834571701fbaa96d2df0ee418313147e0174db5fde29196725192745d06f1",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "mlp": {
+          "ref": "pretrained_model",
+          "checkpoint_sha256": "5037d4f79052c4bf77ff8a74c449194505528588f7d6c1046f46f20bed360777",
+          "suites": {
+            "nominal": {
+              "task": "pick_place",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 100,
+              "successes": 59,
+              "rate": 0.59,
+              "lb95": 0.492,
+              "ub95": 0.6813,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 74,
+                "transport": 62,
+                "place": 59,
+                "release": 59
+              },
+              "failure_categories": {
+                "dropped_in_transport": 6,
+                "jitter": 13,
+                "misplaced": 2,
+                "missed_grasp": 15,
+                "unstable_grasp": 5
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "successes": [
+      54,
+      56,
+      59
+    ],
+    "lb95": [
+      0.4426,
+      0.4623,
+      0.492
+    ],
+    "note": "Three training seeds of the same recipe on the same demonstrations: 54, 56 and 59 of 100 (spread 5 points, well inside each grade's own 95% interval of about +-0.10). Every lower bound clears P3's Pass bar of 0.30 by more than its 0.10 margin."
+  }
+}

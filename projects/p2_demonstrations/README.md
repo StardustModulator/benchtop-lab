@@ -55,7 +55,7 @@ ignores both (and the `checks.json` the grader reads).
 
 The grade criteria are in [`rubric.yaml`](rubric.yaml). P2 grades no policy (ADR-052): every criterion is a
 count, a score, a file or a reflection. The Pass bars on the expert dataset are calibrated
-(`baselines/calibration/thresholds.json`, ADR-047); the rest of P2's grading is ADR-055.
+(`baselines/calibration/thresholds.json`, ADR-047); the rest of P2's grading is ADR-056.
 
 ## In this folder
 

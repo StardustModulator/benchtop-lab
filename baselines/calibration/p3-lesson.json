@@ -1,0 +1,312 @@
+{
+ "version": 1,
+ "description": "The measured runs behind P3's lesson (S47): the chapter 1 dataset and its normalization statistics, the reference MLP's practice grade (chapter 3), the official grade of both policies (chapter 6) and the machine observations quoted in Common failures. The reference checkpoint is S38's r5_mlp_abs_c30_dart10 (p3-exam.json, same checkpoint_sha256), trained with seed 1000.",
+ "dataset": {
+  "command": "benchtop demo pick_place --cameras none --episodes 400 --noise 1.0 --max-attempts 1000 --out outputs/demos-noise --repo-id local/pick_place-noise-400",
+  "seeds_tried": 461,
+  "episodes": 400,
+  "left_out_timed_out": 61,
+  "expert_errors": 0,
+  "frames": 104548,
+  "fps": 30,
+  "wall_seconds": 169,
+  "stats": {
+   "observation.state": {
+    "shoulder_pan.pos": {
+     "mean": 0.6519,
+     "std": 29.9338
+    },
+    "shoulder_lift.pos": {
+     "mean": -8.9907,
+     "std": 19.385
+    },
+    "elbow_flex.pos": {
+     "mean": 20.365,
+     "std": 18.9366
+    },
+    "wrist_flex.pos": {
+     "mean": 73.906,
+     "std": 13.0461
+    },
+    "wrist_roll.pos": {
+     "mean": 2.273,
+     "std": 28.0171
+    },
+    "gripper.pos": {
+     "mean": 29.086,
+     "std": 14.4474
+    }
+   },
+   "observation.environment_state": {
+    "cube.x": {
+     "mean": 0.2,
+     "std": 0.0328
+    },
+    "cube.y": {
+     "mean": -0.0016,
+     "std": 0.0969
+    },
+    "cube.z": {
+     "mean": 0.0342,
+     "std": 0.0209
+    },
+    "cube.qw": {
+     "mean": 0.6008,
+     "std": 0.3523
+    },
+    "cube.qx": {
+     "mean": 0.0062,
+     "std": 0.0967
+    },
+    "cube.qy": {
+     "mean": -0.0197,
+     "std": 0.1143
+    },
+    "cube.qz": {
+     "mean": -0.051,
+     "std": 0.6996
+    },
+    "box.x": {
+     "mean": 0.2001,
+     "std": 0.033
+    },
+    "box.y": {
+     "mean": -0.0111,
+     "std": 0.0974
+    },
+    "box.z": {
+     "mean": 0.015,
+     "std": 0.0
+    },
+    "box.qw": {
+     "mean": 0.9749,
+     "std": 0.0224
+    },
+    "box.qx": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "box.qy": {
+     "mean": 0.0,
+     "std": 0.0
+    },
+    "box.qz": {
+     "mean": -0.0028,
+     "std": 0.2215
+    }
+   }
+  }
+ },
+ "practice_grade": {
+  "command": "benchtop grade . --policy mlp=outputs/train/mlp/checkpoints/last/pretrained_model --suites practice --no-videos --workers 1",
+  "wall_seconds": 21,
+  "benchtop_version": "0.1.0.dev0",
+  "sim_version": "0.1.0.dev0",
+  "seed_list_sha256": "faf4bc5e93911ec8dc0609eb6eb3d2aa1753a1c38b4b4b8eda5ac163e5dcbe0a",
+  "packages": {
+   "lerobot": "0.7.0",
+   "mujoco": "4.0.1",
+   "torch": "2.15.0"
+  },
+  "policies": {
+   "mlp": {
+    "ref": "outputs/train/mlp/checkpoints/020000/pretrained_model",
+    "checkpoint_sha256": "ff4ef9721105e4ca2b15cd7f5c2fe319d6fa7609a413c278426f41285c0949b3",
+    "suites": {
+     "practice": {
+      "task": "pick_place",
+      "split": "val",
+      "region": "in_distribution",
+      "perturbation": null,
+      "episodes": 30,
+      "successes": 14,
+      "rate": 0.4666666666666667,
+      "lb95": 0.3023,
+      "ub95": 0.6386,
+      "stage_funnel": {
+       "reach": 30,
+       "grasp": 18,
+       "transport": 15,
+       "place": 14,
+       "release": 14
+      },
+      "failure_categories": {
+       "dropped_in_transport": 2,
+       "jitter": 4,
+       "misplaced": 1,
+       "missed_grasp": 9
+      }
+     }
+    }
+   }
+  }
+ },
+ "observations": {
+  "machine": "8 CPU cores, 16 GB, shared with three other build lanes (load average 13-34 during the runs)",
+  "data_loader_worker_rss_mb": 580,
+  "data_loader_worker_note": "Resident memory of each lerobot-train process (the trainer and each data-loader worker; ps), state-only 400-episode dataset; a run with --num_workers=2 is three such processes. Two training runs (one with LeRobot's default 4 workers) and a grade at once exhausted 16 GB: two runs ended with exit -9.",
+  "act_seconds_per_step": {
+   "OMP_NUM_THREADS=4": [
+    1.28,
+    1.6
+   ],
+   "OMP_NUM_THREADS=1": [
+    0.2,
+    0.36
+   ]
+  },
+  "act_seconds_per_step_note": "act_p3 (8,000 x 32) progress-bar seconds per step at load average above 20, then restarted with one thread."
+ },
+ "exam_grade": {
+  "command": "MUJOCO_GL=egl benchtop grade . --policy mlp=outputs/train/mlp/checkpoints/last/pretrained_model --policy act=outputs/train/act/checkpoints/last/pretrained_model --no-videos --workers 3",
+  "wall_seconds": 88,
+  "official": true,
+  "grade": "pass",
+  "benchtop_version": "0.1.0.dev0",
+  "sim_version": "0.1.0.dev0",
+  "exam_salt": "p3_first_policy",
+  "seed_list_sha256": "278a80902685eeae3bcfc865460ac7ead484b64eb5cd19ebfbee26a68bb430d8",
+  "packages": {
+   "lerobot": "0.7.0",
+   "mujoco": "4.0.1",
+   "torch": "2.15.0"
+  },
+  "policies": {
+   "mlp": {
+    "ref": "outputs/train/mlp/checkpoints/020000/pretrained_model",
+    "checkpoint_sha256": "ff4ef9721105e4ca2b15cd7f5c2fe319d6fa7609a413c278426f41285c0949b3",
+    "suites": {
+     "nominal": {
+      "task": "pick_place",
+      "split": "exam",
+      "region": "in_distribution",
+      "perturbation": null,
+      "episodes": 100,
+      "successes": 54,
+      "rate": 0.54,
+      "lb95": 0.4426,
+      "ub95": 0.6344,
+      "stage_funnel": {
+       "reach": 99,
+       "grasp": 72,
+       "transport": 56,
+       "place": 54,
+       "release": 54
+      },
+      "failure_categories": {
+       "dropped_in_transport": 6,
+       "jitter": 14,
+       "misplaced": 1,
+       "missed_grasp": 19,
+       "never_reached": 1,
+       "unstable_grasp": 5
+      }
+     },
+     "practice": {
+      "task": "pick_place",
+      "split": "val",
+      "region": "in_distribution",
+      "perturbation": null,
+      "episodes": 30,
+      "successes": 14,
+      "rate": 0.4666666666666667,
+      "lb95": 0.3023,
+      "ub95": 0.6386,
+      "stage_funnel": {
+       "reach": 30,
+       "grasp": 18,
+       "transport": 15,
+       "place": 14,
+       "release": 14
+      },
+      "failure_categories": {
+       "dropped_in_transport": 2,
+       "jitter": 4,
+       "misplaced": 1,
+       "missed_grasp": 9
+      }
+     }
+    }
+   },
+   "act": {
+    "ref": "outputs/train/act/checkpoints/008000/pretrained_model",
+    "checkpoint_sha256": "4e894d8696816bb8c452f83679a3d763d22da82f493d504f4dd3a4c93cb94984",
+    "suites": {
+     "nominal": {
+      "task": "pick_place",
+      "split": "exam",
+      "region": "in_distribution",
+      "perturbation": null,
+      "episodes": 100,
+      "successes": 26,
+      "rate": 0.26,
+      "lb95": 0.184,
+      "ub95": 0.3537,
+      "stage_funnel": {
+       "reach": 97,
+       "grasp": 31,
+       "transport": 28,
+       "place": 26,
+       "release": 26
+      },
+      "failure_categories": {
+       "dropped_in_transport": 3,
+       "misplaced": 1,
+       "missed_grasp": 66,
+       "never_reached": 3,
+       "unstable_grasp": 1
+      }
+     },
+     "practice": {
+      "task": "pick_place",
+      "split": "val",
+      "region": "in_distribution",
+      "perturbation": null,
+      "episodes": 30,
+      "successes": 5,
+      "rate": 0.16666666666666666,
+      "lb95": 0.0734,
+      "ub95": 0.3356,
+      "stage_funnel": {
+       "reach": 30,
+       "grasp": 8,
+       "transport": 6,
+       "place": 6,
+       "release": 5
+      },
+      "failure_categories": {
+       "dropped_in_transport": 1,
+       "jitter": 1,
+       "missed_grasp": 21,
+       "not_released": 1,
+       "unstable_grasp": 1
+      }
+     }
+    }
+   }
+  },
+  "comparisons": [
+   {
+    "suite_id": "nominal",
+    "policy_a": "mlp",
+    "policy_b": "act",
+    "rate_a": 0.54,
+    "rate_b": 0.26,
+    "diff": 0.28,
+    "diff_lb95": 0.1449,
+    "diff_ub95": 0.4012
+   },
+   {
+    "suite_id": "practice",
+    "policy_a": "mlp",
+    "policy_b": "act",
+    "rate_a": 0.4667,
+    "rate_b": 0.1667,
+    "diff": 0.3,
+    "diff_lb95": 0.0643,
+    "diff_ub95": 0.4956
+   }
+  ],
+  "videos_note": "The same command without --no-videos (every episode filmed, failures and sampled successes kept) was stopped after 23 episodes in about 12.5 minutes, about two episodes a minute, on the shared 8-core machine with no GPU while a test suite also ran; S47 used --no-videos for the record."
+ }
+}

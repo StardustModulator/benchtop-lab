@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import shlex
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
 
@@ -153,8 +153,8 @@ def test_grade_and_criteria() -> None:
         "Your first policy",
     )
     assert [c.met for c in view.criteria] == [True, True, True, False, True]
-    assert view.criteria[0].threshold == ("nominal", 0.6, "act_state")
-    assert view.criteria[1].threshold is None
+    assert view.criteria[0].thresholds == (("nominal", 0.6, "act_state"),)
+    assert view.criteria[1].thresholds == ()
     assert "needs 17 or more successes; this run had 18" in view.threshold_note
 
 
@@ -227,7 +227,7 @@ def test_threshold_note_reads_the_policy_the_criterion_measures() -> None:
         results.model_copy(update={"grade": results.grade.model_copy(update={"criteria": [result]})})
     )
     assert "this run had 11." in view.threshold_note
-    assert view.criteria[0].threshold == ("nominal", 0.4, "mlp_bc")
+    assert view.criteria[0].thresholds == (("nominal", 0.4, "mlp_bc"),)
 
 
 def test_no_robustness_without_a_baseline() -> None:
@@ -352,3 +352,74 @@ def test_threshold_note_when_every_episode_must_succeed() -> None:
     grade = results.grade.model_copy(update={"criteria": [pass_]})
     view = build_view(results.model_copy(update={"grade": grade}))
     assert "a lower bound of at least 0.83 needs all 20 successes; this run had 18." in view.threshold_note
+
+
+def test_a_criterion_over_several_policies_reads_and_draws_per_policy() -> None:
+    from benchtop_grade.models import MetricCriterion
+    from benchtop_grade.report.view import _thresholds
+
+    best = MetricCriterion(
+        suite="nominal", metric="success_lb95", op=">=", value=0.3, policies=["mlp", "act"], aggregate="max"
+    )
+    assert criterion_text(best) == "Success lower bound on `nominal` for the better of `mlp`, `act` ≥ 0.30"
+    # The better (or worse) policy is held to the same line, so the chart draws it on both rows ...
+    assert _thresholds(best, "mlp") == (("nominal", 0.3, "mlp"), ("nominal", 0.3, "act"))
+    worst = best.model_copy(update={"aggregate": "min"})
+    assert "for the worse of" in criterion_text(worst)
+    assert _thresholds(worst, "mlp") == _thresholds(best, "mlp")
+    # ... but no single row has to clear a mean, so none carries it.
+    mean = best.model_copy(update={"aggregate": "mean"})
+    assert _thresholds(mean, "mlp") == ()
+    single = MetricCriterion(suite="nominal", metric="success_lb95", op=">=", value=0.3)
+    assert _thresholds(single, "mlp") == (("nominal", 0.3, "mlp"),)
+
+
+@pytest.mark.parametrize(
+    ("aggregate", "expected"),
+    [("max", "better policy, `act_state`, had 18."), ("min", "worse policy, `mlp_bc`, had 11.")],
+)
+def test_threshold_note_over_several_policies_names_the_policy_the_aggregate_picks(
+    aggregate: Literal["max", "min"], expected: str
+) -> None:
+    results = example_results()
+    criterion = MetricCriterion(
+        suite="nominal",
+        metric="success_lb95",
+        op=">=",
+        value=0.4,
+        policies=["mlp_bc", "act_state"],
+        aggregate=aggregate,
+    )
+    result = results.grade.criteria[0].model_copy(update={"criterion": criterion})
+    view = build_view(
+        results.model_copy(update={"grade": results.grade.model_copy(update={"criteria": [result]})})
+    )
+    assert "on `nominal`'s 20 episodes a lower bound of at least 0.40 needs" in view.threshold_note
+    assert view.threshold_note.endswith(expected)
+
+
+def test_threshold_note_is_silent_for_a_mean_over_policies_or_a_missing_policy() -> None:
+    results = example_results()
+    for criterion in (
+        MetricCriterion(
+            suite="nominal",
+            metric="success_lb95",
+            op=">=",
+            value=0.4,
+            policies=["mlp_bc", "act_state"],
+            aggregate="mean",
+        ),
+        MetricCriterion(
+            suite="nominal",
+            metric="success_lb95",
+            op=">=",
+            value=0.4,
+            policies=["mlp_bc", "other"],
+            aggregate="max",
+        ),
+    ):
+        result = results.grade.criteria[0].model_copy(update={"criterion": criterion})
+        view = build_view(
+            results.model_copy(update={"grade": results.grade.model_copy(update={"criteria": [result]})})
+        )
+        assert view.threshold_note == ""

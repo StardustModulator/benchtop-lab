@@ -49,6 +49,8 @@ _METRIC_TEXT: Final = {
     "drop_rate": "Drop rate",
     "route_share": "Route share",
 }
+_POLICY_AGGREGATE: Final = {"max": "better of", "min": "worse of", "mean": "mean of"}
+"""How a criterion over several policies reads: `max` is the better policy's value, `min` the worse one's."""
 _OPS: Final = {">=": "\N{GREATER-THAN OR EQUAL TO}", "<=": "\N{LESS-THAN OR EQUAL TO}", ">": ">", "<": "<"}
 
 
@@ -134,6 +136,9 @@ def criterion_text(criterion: Criterion) -> str:
         if criterion.group_by and criterion.aggregate is not None and len(criterion.suite_ids) == 1:
             group += f" ({criterion.aggregate})"
         policy = f" for `{criterion.policy}`" if criterion.policy else ""
+        if criterion.policies is not None:
+            names = ", ".join(f"`{name}`" for name in criterion.policies)
+            policy = f" for the {_POLICY_AGGREGATE[criterion.aggregate or 'mean']} {names}"
         metric = _METRIC_TEXT.get(criterion.metric, criterion.metric)
         return f"{metric}{group} on {suites}{policy} {_OPS[criterion.op]} {number(criterion.value)}"
     if isinstance(criterion, ArtifactCriterion):

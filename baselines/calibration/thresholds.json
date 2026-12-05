@@ -165,7 +165,9 @@
         "description": "Wilson 95% lower bound of the success of the better of the learner's two CPU policies (MLP-BC, ACT-state) on 100 exam seeds of pick_place, nominal.",
         "status": "calibrated",
         "evidence": [
-          "p3-exam.json#/runs/r5_mlp_abs_c30_dart10/policies/policy/suites/nominal/lb95"
+          "p3-exam.json#/runs/r5_mlp_abs_c30_dart10/policies/policy/suites/nominal/lb95",
+          "p3-seeds.json#/runs/seed2000/policies/mlp/suites/nominal/lb95",
+          "p3-seeds.json#/runs/seed3000/policies/mlp/suites/nominal/lb95"
         ],
         "margin": 0.1,
         "rejects": [
@@ -174,7 +176,7 @@
         ],
         "notes": [
           "ADR-022's fallback (ADR-048): no CPU policy reaches PLAN's ACT-state bar of 0.60, so the CPU Pass bar is set from the best measured CPU recipe, an MLP with 30-step chunks on 400 demonstrations recorded with `benchtop demo --noise 1.0` (54/100, LB 0.44).",
-          "A lower bound of 0.30 on 100 episodes needs 39 successes (38 give 0.291). The same recipe on clean demonstrations fails it: 400 of them 19/100 (0.13), 1,000 of them 35/100 (0.26, at the same 20,000 x 256 sample budget). The margin covers exam sampling only: each recipe was trained once (seed 1000), so training-seed variance is a follow-up before M7's P3 rubric ships."
+          "A lower bound of 0.30 on 100 episodes needs 39 successes (38 give 0.291). The same recipe on clean demonstrations fails it: 400 of them 19/100 (0.13), 1,000 of them 35/100 (0.26, at the same 20,000 x 256 sample budget). Training-seed variance (S47, ADR-055, p3-seeds.json): the reference recipe trained with seeds 2000 and 3000 succeeds 56/100 (LB 0.46) and 59/100 (LB 0.49) against seed 1000's 54/100, so the margin holds for each of three training runs."
         ]
       },
       {

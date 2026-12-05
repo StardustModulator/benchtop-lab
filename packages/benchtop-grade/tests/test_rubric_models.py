@@ -383,6 +383,31 @@ METRIC_SHAPES: list[tuple[str, Doc, str]] = [
         {"suite": "nominal", "policy": "act_state", "_no_policies": True},
         "lists no `policies`",
     ),
+    (
+        "policy_and_policies",
+        {"suite": "nominal", "policy": "mlp_bc", "policies": ["act_state", "mlp_bc"], "aggregate": "max"},
+        "at most one of `policy`",
+    ),
+    (
+        "one_item_policies",
+        {"suite": "nominal", "policies": ["mlp_bc"], "aggregate": "max"},
+        "at least 2 items",
+    ),
+    (
+        "repeated_policies",
+        {"suite": "nominal", "policies": ["mlp_bc", "mlp_bc"], "aggregate": "max"},
+        "lists a policy twice",
+    ),
+    (
+        "policies_without_aggregate",
+        {"suite": "nominal", "policies": ["act_state", "mlp_bc"]},
+        "need `aggregate",
+    ),
+    (
+        "unknown_policy_in_list",
+        {"suite": "nominal", "policies": ["act_state", "diffusion"], "aggregate": "max"},
+        "grades.pass[0].policies[1]: unknown policy `diffusion`",
+    ),
     ("route_share_ungrouped", {"suite": "nominal", "metric": "route_share"}, "add `group_by: route`"),
     (
         "route_share_wrong_task",

@@ -22,7 +22,10 @@ lesson that uses it.
 | [Jacobians and inverse kinematics](jacobians-and-ik.md) | P1 | Available |
 | [Coverage and consistency](coverage-and-consistency.md) | P2, and every dataset you record | Available |
 | [Averaging contradictory demonstrations](averaging-demonstrations.md) | P2, P5 | Available |
-| Behaviour cloning and compounding error | P3 | Planned |
-| Action chunking | P3 | Planned |
+| [Behaviour cloning and compounding error](behaviour-cloning.md) | P3, P7 | Available |
+| [Action chunking](action-chunking.md) | P3, P4, P5 | Available |
+| [Normalization statistics](normalization.md) | P3, P7 | Available |
+| [Visual encoders and image normalisation](visual-encoders.md) | P4, P5, P6 | Available |
+| [Shortcut learning and out-of-distribution tests](shortcut-learning.md) | P4, and every vision project | Available |
 | Multimodal demonstrations | P5 | Planned |
 | The sim-to-real gap | P8 | Planned |

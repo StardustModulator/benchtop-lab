@@ -116,6 +116,8 @@ def criterion_label(criterion: Criterion) -> str:
         suites = ", ".join(criterion.suite_ids)
         group = f" per {criterion.group_by}" if criterion.group_by else ""
         policy = f" ({criterion.policy})" if criterion.policy else ""
+        if criterion.policies is not None:
+            policy = f" ({criterion.aggregate} of {', '.join(criterion.policies)})"
         return f"{criterion.metric}{group} on {suites}{policy}"
     if isinstance(criterion, ArtifactCriterion):
         return f"artifact {criterion.artifact}"

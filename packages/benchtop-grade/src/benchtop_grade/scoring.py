@@ -205,39 +205,55 @@ def _shown(observed: float, threshold: float) -> tuple[str, str]:
     return f"{observed:.4f}", f"{threshold:.4f}"
 
 
-def _counts(suites: Sequence[SuiteResult]) -> str:
-    return ", ".join(f"`{s.suite_id}` {s.successes}/{s.n}" for s in suites)
+def _counts(suites: Sequence[tuple[str, SuiteResult]]) -> str:
+    return ", ".join(f"{label} {s.successes}/{s.n}" for label, s in suites)
 
 
 def _evaluate_metric(
-    level: GradeLevel, criterion: MetricCriterion, record: PolicyRecord | None, policy: str
+    level: GradeLevel, criterion: MetricCriterion, records: Mapping[str, PolicyRecord | None]
 ) -> CriterionResult:
+    """Measure a metric criterion on one policy, or on each of several and combine them with `aggregate`."""
+
     def unmet(why: str) -> CriterionResult:
         return CriterionResult(level=level, criterion=criterion, met=False, detail=why)
 
-    if record is None:
-        return unmet(f"policy `{policy}` was not graded")
-    suites: list[SuiteResult] = []
-    for suite_id in criterion.suite_ids:
-        found = record.suite(suite_id)
-        if found is None:
-            return unmet(f"suite `{suite_id}` was not run for policy `{policy}`")
-        suites.append(found)
-    measured = _measure(criterion, suites)
-    if measured.problem is not None:
-        return unmet(measured.problem)
-    values = list(measured.values.values())
-    observed = values[0] if len(values) == 1 else _AGGREGATES[criterion.aggregate or "mean"](values)
+    several = len(records) > 1
+    values: dict[str, float] = {}
+    counted: list[tuple[str, SuiteResult]] = []
+    for policy, record in records.items():
+        if record is None:
+            return unmet(f"policy `{policy}` was not graded")
+        suites: list[SuiteResult] = []
+        for suite_id in criterion.suite_ids:
+            found = record.suite(suite_id)
+            if found is None:
+                return unmet(f"suite `{suite_id}` was not run for policy `{policy}`")
+            suites.append(found)
+        measured = _measure(criterion, suites)
+        if measured.problem is not None:
+            return unmet(f"{measured.problem} (policy `{policy}`)" if several else measured.problem)
+        prefix = f"{policy}/" if several else ""
+        values |= {f"{prefix}{label}": value for label, value in measured.values.items()}
+        counted += [(f"`{prefix}{suite.suite_id}`", suite) for suite in suites]
+    observed = (
+        next(iter(values.values()))
+        if len(values) == 1
+        else _AGGREGATES[criterion.aggregate or "mean"](list(values.values()))
+    )
     met = compare(observed, criterion.op, criterion.value)
     what = _METRIC_WORDS[criterion.metric]
     if len(values) > 1:
-        parts = ", ".join(f"{label} {value:.2f}" for label, value in measured.values.items())
-        unit = "suites" if criterion.group_by is None else f"groups by {criterion.group_by}"
-        what = f"{criterion.aggregate} {what} over {len(values)} {unit} ({parts})"
+        parts = ", ".join(f"{label} {value:.2f}" for label, value in values.items())
+        units = [] if criterion.group_by is None else [f"groups by {criterion.group_by}"]
+        if criterion.suites is not None and criterion.group_by is None:
+            units.append("suites")
+        if several:
+            units.append("policies")
+        what = f"{criterion.aggregate} {what} over {len(values)} {' × '.join(units)} ({parts})"
     shown, threshold = _shown(observed, criterion.value)
     symbol = _SYMBOLS[criterion.op] if met else f"not {_SYMBOLS[criterion.op]}"
     rule = f"{shown} {symbol} {threshold}"
-    detail = f"{what}: {rule} ({_counts(suites)} successes)"
+    detail = f"{what}: {rule} ({_counts(counted)} successes)"
     return CriterionResult(level=level, criterion=criterion, met=met, observed=observed, detail=detail)
 
 
@@ -290,9 +306,9 @@ def evaluate_criterion(
         The criterion's result.
     """
     if isinstance(criterion, MetricCriterion):
-        name = criterion.policy or rubric.primary_policy
-        record = next((policy for policy in policies if policy.id == name), None)
-        return _evaluate_metric(level, criterion, record, name)
+        names = criterion.policies or [criterion.policy or rubric.primary_policy]
+        by_id = {policy.id: policy for policy in policies}
+        return _evaluate_metric(level, criterion, {name: by_id.get(name) for name in names})
     if isinstance(criterion, ArtifactCriterion):
         spec = next(artifact for artifact in rubric.artifacts if artifact.id == criterion.artifact)
         if isinstance(spec, ComparisonArtifact):

@@ -1,0 +1,4 @@
+INFO 2026-12-05 17:21:56 _dataset.py:571 Removing features ['observation.images.wrist'] from local/p4_act_vision-train
+INFO 2026-12-05 17:21:56 t_tools.py:1265 Recalculating dataset statistics...
+INFO 2026-12-05 17:21:56 _dataset.py:579 Dataset saved to /tmp/s49/front-set
+INFO 2026-12-05 17:21:56 _dataset.py:580 Remaining features: ['observation.state', 'observation.images.front', 'action', 'timestamp', 'frame_index', 'episode_index', 'index', 'task_index']

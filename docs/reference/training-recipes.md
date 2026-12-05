@@ -48,6 +48,8 @@ The recording takes about a minute and lands in `outputs/benchtop/baselines/data
 | --- | --- | ---: | ---: | ---: |
 | `mlp_bc` | MLP behavior cloning (state + object poses) | 20,000 × 256 | 2 | 1000 |
 | `act_state` | ACT from state + object poses (act_tiny, no images) | 20,000 × 8 | 4 | 1000 |
+| `mlp_p3` | P3's MLP: 30-step chunks on noise-injected demonstrations | 20,000 × 256 | 2 | 1000 |
+| `act_p3` | P3's ACT-state: 30-step chunks on noise-injected demonstrations | 8,000 × 32 | 1 | 1000 |
 
 **`mlp_bc`.** 20k steps × batch 256 = 5.1M samples, about 200 passes over 100 demonstrations (~26k frames): a 140k-parameter MLP fits them long before that, so the run measures the policy, not under-training.
 
@@ -73,6 +75,32 @@ The recording takes about a minute and lands in `outputs/benchtop/baselines/data
 --policy.n_action_steps=50
 --policy.normalization_mapping={"VISUAL": "MEAN_STD", "STATE": "MEAN_STD", "ENV": "MEAN_STD", "ACTION": "MEAN_STD"}
 ```
+
+**`mlp_p3`.** P3's CPU reference (ADR-048): `mlp_bc` predicting 30-step chunks, trained on 400 demonstrations recorded with `benchtop demo --noise 1.0`; 5.1M samples, about 49 passes over ~105k frames.
+
+```text
+--policy.type=benchtop_mlp
+--policy.discover_packages_path=benchtop_core.policies.mlp
+--policy.hidden_dims=[256,256,256]
+--policy.chunk_size=30
+--policy.n_action_steps=30
+--policy.loss=mse
+--policy.optimizer_lr=0.001
+```
+
+**`act_p3`.** `act_state`'s architecture with S38's tuned loop (ADR-048): lr 1e-4, 8k steps × batch 32 = 256k samples, chunks of 30 played in full, on the same 400 noise-injected demonstrations as `mlp_p3`. One thread: on a busy machine more threads stalled each step (S47: 1.3-1.6 s/step with 4, 0.2-0.35 with 1).
+
+```text
+--policy.type=act
+--policy.dim_model=256
+--policy.dim_feedforward=1024
+--policy.n_encoder_layers=2
+--policy.n_vae_encoder_layers=2
+--policy.chunk_size=30
+--policy.n_action_steps=30
+--policy.optimizer_lr=0.0001
+--policy.normalization_mapping={"VISUAL": "MEAN_STD", "STATE": "MEAN_STD", "ENV": "MEAN_STD", "ACTION": "MEAN_STD"}
+```
 <!-- recipes:end -->
 
 ## Measured on the build machine
@@ -82,10 +110,18 @@ The recording takes about a minute and lands in `outputs/benchtop/baselines/data
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | `mlp_bc` | 20,000 × 256 | 0.015 | 5.4 | 14 | 0.001 | yes |
 | `act_state` | 20,000 × 8 | 0.050 | 17.4 | 69 | 0.173 | yes |
+| `mlp_p3` | 20,000 × 256 | 0.044 | 33.5 | 41 | 0.015 | yes |
+| `act_p3` | 8,000 × 32 | 0.204 | 46.7 | 31 | 0.117 | **no** |
 <!-- training-table:end -->
 
-Both recipes fit P3's budget of 45 minutes on 8 cores with room to spare: the MLP in about 5 minutes, ACT in
-about 17, while other build jobs kept the machine's load average between 4 and 8. Seconds per step is the median
+S37's two recipes fit P3's budget of 45 minutes on 8 cores with room to spare: the MLP in about 5 minutes, ACT in
+about 17, while other build jobs kept the machine's load average between 4 and 8. P3's two recipes (S47) ran
+while three other build lanes trained and graded on the same machine, at load averages of 13 to 34: `mlp_p3`
+took 34 minutes, and `act_p3`, on one thread, 47 minutes of wall time for 31 minutes of CPU time, two minutes
+over the budget. An earlier `act_p3` attempt with four threads at that load ran at 1.3 to 1.6 seconds a step,
+four to six times slower than one thread (`observations` in
+[`p3-lesson.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/calibration/p3-lesson.json)).
+Its CPU time suggests it fits the budget on a quieter machine; that has not been re-measured. Seconds per step is the median
 of LeRobot's own timing after the first tenth of the run. The two final losses are not comparable: the MLP's is
 the mean squared error of normalised actions, ACT's the L1 error of its chunks plus its VAE's KL term.
 

@@ -336,3 +336,13 @@ def test_a_checks_only_grade_refuses_policy_options_with_a_next_step(
     assert result.exit_code == code
     assert message in result.output
     assert "Next:" in result.output
+
+
+def test_the_cli_labels_a_criterion_over_several_policies() -> None:
+    from benchtop_grade.models import MetricCriterion
+    from benchtop_lab.grade.present import criterion_label
+
+    best = MetricCriterion(
+        suite="nominal", metric="success_lb95", op=">=", value=0.3, policies=["mlp", "act"], aggregate="max"
+    )
+    assert criterion_label(best) == "success_lb95 on nominal (max of mlp, act)"

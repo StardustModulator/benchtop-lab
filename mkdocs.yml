@@ -219,6 +219,26 @@ nav:
           - 6. What the doctor checks: projects/p2_demonstrations/06-what-the-doctor-checks.md
           - 7. Find the planted problems: projects/p2_demonstrations/07-find-the-planted-problems.md
           - Common failures: projects/p2_demonstrations/common-failures.md
+      - P3 · Your first policy:
+          - projects/p3_first_policy/index.md
+          - 1. Demonstrations: projects/p3_first_policy/01-demonstrations.md
+          - 2. Train an MLP: projects/p3_first_policy/02-train-an-mlp.md
+          - 3. Grade and read the report: projects/p3_first_policy/03-grade-and-read-the-report.md
+          - 4. Compounding error: projects/p3_first_policy/04-compounding-error.md
+          - 5. Action chunking and ACT: projects/p3_first_policy/05-action-chunking-and-act.md
+          - 6. Compare on the exam: projects/p3_first_policy/06-compare-on-the-exam.md
+          - 7. The scaling experiment: projects/p3_first_policy/07-scaling-experiment.md
+          - 8. Hand-in: projects/p3_first_policy/08-hand-in.md
+          - Common failures: projects/p3_first_policy/common-failures.md
+      - P4 · Seeing is believing:
+          - projects/p4_seeing_is_believing/index.md
+          - 1. From state to pixels: projects/p4_seeing_is_believing/01-from-state-to-pixels.md
+          - 2. How a policy sees: projects/p4_seeing_is_believing/02-how-a-policy-sees.md
+          - 3. Augmentation: projects/p4_seeing_is_believing/03-augmentation.md
+          - 4. Train on a free GPU: projects/p4_seeing_is_believing/04-train-on-a-gpu.md
+          - 5. Shortcuts and robustness: projects/p4_seeing_is_believing/05-shortcuts-and-robustness.md
+          - 6. Grade and hand in: projects/p4_seeing_is_believing/06-grade-and-hand-in.md
+          - Common failures: projects/p4_seeing_is_believing/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
@@ -230,6 +250,11 @@ nav:
       - Jacobians and inverse kinematics: concepts/jacobians-and-ik.md
       - Coverage and consistency: concepts/coverage-and-consistency.md
       - Averaging contradictory demonstrations: concepts/averaging-demonstrations.md
+      - Behaviour cloning and compounding error: concepts/behaviour-cloning.md
+      - Action chunking: concepts/action-chunking.md
+      - Normalization statistics: concepts/normalization.md
+      - Visual encoders and image normalisation: concepts/visual-encoders.md
+      - Shortcut learning and out-of-distribution tests: concepts/shortcut-learning.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md

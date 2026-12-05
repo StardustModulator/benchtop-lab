@@ -104,10 +104,14 @@ class MetricCriterion(StrictModel):
         metric: What to measure (see `SuiteMetric`).
         op: How the measured value must compare to `value`.
         value: The threshold, a fraction in [0, 1].
-        aggregate: How to combine several suites or groups into one number: `mean`, `min` or `max`.
+        aggregate: How to combine several suites, groups or policies into one number: `mean`, `min` or
+            `max`.
         group_by: Measure the metric per instruction or per route, then combine the groups with `aggregate`
             (`min` means "every group must meet the threshold").
         policy: Which named policy is measured; defaults to the rubric's first policy.
+        policies: Several named policies, each measured, then combined with `aggregate`: `max` means "the
+            better of them", e.g. P3's Pass bar on the better of an MLP and an ACT policy. Give at most one
+            of `policy` and `policies`; `policies` needs a single `suite` and no `group_by`.
     """
 
     suite: Identifier | None = None
@@ -118,6 +122,7 @@ class MetricCriterion(StrictModel):
     aggregate: Aggregate | None = None
     group_by: GroupBy | None = None
     policy: PolicyName | None = None
+    policies: Annotated[list[PolicyName], Field(min_length=2)] | None = None
 
     @model_validator(mode="after")
     def _check_shape(self) -> Self:
@@ -127,12 +132,29 @@ class MetricCriterion(StrictModel):
         if self.suites is not None and len(set(self.suites)) != len(self.suites):
             msg = f"`suites` lists a suite twice: {self.suites}"
             raise ValueError(msg)
-        combines = self.suites is not None or self.group_by is not None
+        if self.policy is not None and self.policies is not None:
+            msg = "give at most one of `policy` (one policy) or `policies` (a list of two or more)"
+            raise ValueError(msg)
+        if self.policies is not None and len(set(self.policies)) != len(self.policies):
+            msg = f"`policies` lists a policy twice: {self.policies}"
+            raise ValueError(msg)
+        if self.policies is not None and (self.suites is not None or self.group_by is not None):
+            # One `aggregate` cannot say both "the better policy" and "every suite (or group)": a `max` over
+            # every suite of every policy would be the best single suite, not the better policy.
+            msg = (
+                "`policies` combines one suite's value per policy; it cannot be used with `suites` or "
+                "`group_by`. Write one criterion per suite instead"
+            )
+            raise ValueError(msg)
+        combines = self.suites is not None or self.group_by is not None or self.policies is not None
         if combines and self.aggregate is None:
-            msg = "several suites or groups need `aggregate: mean`, `min` or `max` to combine them"
+            msg = "several suites, groups or policies need `aggregate: mean`, `min` or `max` to combine them"
             raise ValueError(msg)
         if not combines and self.aggregate is not None:
-            msg = "`aggregate` needs `suites` (two or more) or `group_by`; one suite has nothing to combine"
+            msg = (
+                "`aggregate` needs `suites` (two or more), `group_by` or `policies` (two or more): "
+                "one suite has nothing to combine"
+            )
             raise ValueError(msg)
         if self.metric == "route_share" and self.group_by != "route":
             msg = "`route_share` is measured per route: add `group_by: route`"

@@ -2152,7 +2152,64 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   checker whose protocol matches thresholds.json's descriptions (1,000 configurations; 200 targets from the
   home pose) and keep the lesson's commands true.
 
-## ADR-055 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
+## ADR-055 · P3's rubric: the better of two policies, a practice suite, and training-seed variance
+- Status: Accepted — 2026-12-05 (S47)
+- Context: ADR-048 set P3's CPU Pass bar on "the better of the learner's two CPU policies" (MLP-BC and
+  ACT-state): a Wilson lower bound ≥ 0.30 on the 100 exam seeds of `pick_place`. ARCHITECTURE §5.1's metric
+  criterion measures one named policy, so no rubric could say "the better of two"; the rubric would have had
+  to grade only one of the deliverables, or both against the bar. ADR-048 also left two follow-ups "before
+  M7's P3 rubric ships": training-seed variance of the reference (each recipe was trained once) and a clean
+  timing record of the recipe, which `tools/train_baselines.py` did not have.
+- Decision:
+  1. **Criteria over several policies.** A metric criterion may name `policies` (two or more of the rubric's
+     `policies`) instead of `policy`; each is measured, and `aggregate` (now required with `policies`)
+     combines the values: `max` is the better policy, `min` the worse, `mean` their mean. Every listed policy
+     must be graded, so handing in only the stronger one leaves the criterion unmet. `policies` takes one
+     `suite` and no `group_by` (a `max` over every suite of every policy would be the best single suite, not
+     the better policy); the report's threshold sentence is read on the policy the aggregate picks. The report
+     draws a `max`/`min` line on each listed policy's row (a mean on none), the text reads "for the better of
+     `mlp`, `act`", and the CLI label "(max of mlp, act)". Additive: existing rubrics and results are
+     unchanged; `rubric.schema.json` and `results.schema.json` are regenerated. `CriterionRow.threshold` (one
+     tuple) became `thresholds` (a tuple of them), internal to the report.
+  2. **P3's rubric** (`projects/p3_first_policy/rubric.yaml`): policies `mlp` and `act` from `state` and
+     `environment_state`; suites `nominal` (exam, 100) and `practice` (`val`, 30; graded by no criterion, it
+     gives learners a sanctioned place to iterate without touching the exam). Pass = the `max` lower bound ≥
+     0.30 on `nominal` (thresholds.json `cpu_policy_nominal`, unchanged). Merit = the `comparison` artifact
+     (both on the same exam seeds), `outputs/scaling.svg` and `outputs/scaling.json`, checks `scaling_sizes` ≥
+     3 and `scaling_predicted` ≥ 3 (written to `checks.json` by S48's scaling script from the grades: sizes
+     trained and practice-graded, and those whose prediction was saved before their grade ran), a ≥ 40-word
+     `scaling_prediction` reflection and a ≥ 80-word `exam_comparison` reflection. Distinction = a ≥ 200-word
+     `scaling_explanation`. ACT-state's GPU bars (0.60/0.80) stay out of the rubric (provisional, ADR-051).
+     The exam salt is the project id, so the exam is the one ADR-048 measured.
+  3. **The scaling experiment uses noise-injected demonstrations** (25, 50 and 100, recorded with the lesson's
+     `--noise 1.0` command, the same seeds in the same order, so each size adds data; 20,000 × 256 samples at
+     every size), not clean ones as ADR-048's consequences suggested: it then changes one variable against the
+     learner's graded policy, which is its 400-demonstration end point, while chapter 4 already contrasts
+     clean and noise-injected data with S38's exam numbers. Practice-graded on the 30 `val` seeds.
+  4. **Training recipes and evidence.** `tools/train_baselines.py` gains `mlp_p3` (ADR-048's reference) and
+     `act_p3` (`act_state`'s architecture, lr 1e-4, 8,000 × 32, chunks of 30, `ENV` normalised, on the same
+     400 demonstrations), a per-recipe default dataset (`Recipe.dataset`/`repo_id`/`episodes`) and `--seed`.
+     Both were timed with the tool (`baselines/training/mlp_p3.json`, `act_p3.json`) while three other build
+     lanes loaded the machine (load average 13–34): `mlp_p3` 34 minutes on two threads, `act_p3` 47 minutes on
+     one (31 CPU minutes), two minutes over the 45-minute budget; the lesson quotes these, labelled as loaded.
+     **Training-seed variance** (`baselines/calibration/p3-seeds.json`): the reference recipe trained with
+     seeds 2000 and 3000 on a fresh recording of the same 400 demonstrations scores 56/100 (LB 0.46) and
+     59/100 (LB 0.49) on the exam, against seed 1000's 54/100 (S38's checkpoint, regraded with P3's rubric:
+     identical, 54/100); `thresholds.json` names both as evidence, so the 0.10 margin now holds for three
+     training runs, not one. The lesson's dataset, statistics, practice grade and the machine observations it
+     quotes are recorded in `p3-lesson.json`.
+- Alternatives: grading only the MLP (rejected: the deliverable is two policies, and the better one may be ACT
+  on a GPU-less machine with another recipe); a Pass criterion on each policy (rejected: ACT-state's best CPU
+  run in S38 scored 9/100 and P3's `act_p3` 26/100 (LB 0.18) in S47's official grade, so it would fail every
+  learner, which is what ADR-048 moved away from); a dedicated "best-of" criterion type (rejected: `aggregate`
+  over policies reuses the suite/group machinery and also expresses "both must pass" with `min`).
+- Consequences: S48 implements the scaling script and the checks it writes; the lesson's numbers come from
+  `p3-exam.json`, `p3-tuning.json`, `p3-seeds.json`, `p3-lesson.json` (its own dataset, practice grade and the
+  official grade of both policies) and the two training records. The lesson's figures are generated from those
+  records by `tools/lesson_figures.py` and inlined with the snippets extension, so they follow the site's
+  light and dark themes; a test keeps them in step with the records. No new dependencies.
+
+## ADR-056 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
 - Status: Accepted — 2026-12-05 (S45)
 - Context: PLAN §5.3 grades P2 on a dataset-doctor score ≥ 90 with zero errors, workspace coverage ≥ 80 % of
   the training region's grid cells and a 3/3 planted-problem diagnosis, and lists two deliverables: a

@@ -42,7 +42,7 @@ def _record(**overrides: object) -> tb.TrainingRecord:
 
 
 def test_both_recipes_are_cpu_runs_with_fixed_seeds_and_no_uploads() -> None:
-    assert set(tb.RECIPES) == {"mlp_bc", "act_state"}
+    assert set(tb.RECIPES) == {"mlp_bc", "act_state", "mlp_p3", "act_p3"}
     for recipe in tb.RECIPES.values():
         argv = tb.train_argv(recipe, Path("data"), Path("out"), repo_id="local/data")
         assert "--policy.device=cpu" in argv
@@ -182,7 +182,8 @@ def test_committed_records_match_the_recipes_and_the_docs_page() -> None:
             recipe.batch_size,
             recipe.seed,
         )
-        assert record.dataset["episodes"] == tb.EPISODES
+        assert record.dataset["episodes"] == recipe.episodes
+        assert record.dataset["repo_id"] == recipe.repo_id
         assert record.machine["cpu_count"] >= 1
         assert record.within_budget == (record.wall_minutes <= record.budget_minutes)
         assert record.loss_curve[-1][0] == record.steps
@@ -213,6 +214,37 @@ def test_a_missing_dataset_says_how_to_record_it(tmp_path: Path) -> None:
         tb.dataset_facts(tmp_path / "nothing", "local/x")
 
 
+def test_a_missing_p3_dataset_points_at_the_lessons_recording_command(tmp_path: Path) -> None:
+    hint = tb.record_hint(tb.RECIPES["mlp_p3"], tmp_path)
+    assert "benchtop demo pick_place" in hint
+    assert "--episodes 400 --noise 1.0" in hint
+    assert "--repo-id local/pick_place-noise-400" in hint
+    assert "train_baselines.py data" in tb.record_hint(tb.RECIPES["mlp_bc"], tmp_path)
+    with pytest.raises(SystemExit, match=r"--noise 1\.0"):
+        tb.dataset_facts(tmp_path / "nothing", "local/x", hint)
+
+
+def test_a_default_dataset_of_the_wrong_size_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = tmp_path / "repo"
+    recipe = tb.RECIPES["mlp_p3"]
+    info = root / recipe.dataset / "meta" / "info.json"
+    info.parent.mkdir(parents=True)
+    info.write_text(json.dumps({"total_episodes": 25, "total_frames": 6000}))
+    monkeypatch.setattr(tb, "REPO", root)
+    with pytest.raises(SystemExit, match="has 25 episodes but `mlp_p3` trains on 400"):
+        tb.run_training(
+            recipe, root / recipe.dataset, recipe.repo_id, tmp_path / "out", steps=None, threads=1
+        )
+
+
+def test_another_seed_gets_its_own_checkpoint_folder_and_record() -> None:
+    recipe = tb.RECIPES["mlp_p3"]
+    assert tb.run_name(recipe, recipe.seed) == "mlp_p3"
+    assert tb.run_name(replace(recipe, seed=2000), recipe.seed) == "mlp_p3-s2000"
+
+
 @pytest.mark.slow
 def test_both_recipes_train_for_a_few_steps_and_the_mlp_loads_for_grading(tmp_path: Path) -> None:
     import numpy as np
@@ -235,3 +267,25 @@ def test_both_recipes_train_for_a_few_steps_and_the_mlp_loads_for_grading(tmp_pa
     action = policy.act({"agent_pos": np.zeros(6, np.float32), "environment_state": np.zeros(14, np.float32)})
     assert action.shape == (6,)
     assert np.isfinite(action).all()
+
+
+def test_p3s_recipes_train_on_its_noise_injected_demonstrations_with_30_step_chunks() -> None:
+    # ADR-048: P3's CPU reference is the MLP on 400 demonstrations recorded with `--noise 1.0`; ADR-055 adds
+    # the ACT-state recipe its lesson trains on the same data.
+    for name in ("mlp_p3", "act_p3"):
+        recipe = tb.RECIPES[name]
+        assert (recipe.dataset, recipe.repo_id, recipe.episodes) == (tb.P3_DATASET, tb.P3_REPO_ID, 400)
+        assert {"--policy.chunk_size=30", "--policy.n_action_steps=30"} <= set(recipe.policy)
+    assert tb.RECIPES["mlp_p3"].policy[:2] == tb.RECIPES["mlp_bc"].policy[:2]
+    assert '"ENV": "MEAN_STD"' in tb.RECIPES["act_p3"].policy[-1]  # ACT does not normalise ENV by default
+    assert "--policy.optimizer_lr=0.0001" in tb.RECIPES["act_p3"].policy
+
+
+def test_the_seed_and_the_dataset_can_be_overridden(capsys: pytest.CaptureFixture[str]) -> None:
+    assert tb.main(["command", "mlp_p3", "--seed", "2000"]) == 0
+    line = capsys.readouterr().out
+    assert "--seed=2000" in line
+    assert f"--dataset.root={tb.P3_DATASET}" in line
+    assert f"--dataset.repo_id={tb.P3_REPO_ID}" in line
+    assert tb.main(["command", "mlp_bc", "--repo-id", "local/x"]) == 0
+    assert "--dataset.repo_id=local/x" in capsys.readouterr().out
