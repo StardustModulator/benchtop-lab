@@ -26,7 +26,6 @@ from __future__ import annotations
 import argparse
 import statistics
 import sys
-from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -36,6 +35,8 @@ from benchtop_core.stats.intervals import Interval, newcombe_interval, wilson_in
 from benchtop_grade.documents import load_results
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from benchtop_grade.models import EpisodeRecord, Results
 
 ROUTES = ("left", "right")
@@ -154,8 +155,10 @@ def format_coverage(item: ModeCoverage) -> list[str]:
     if item.successes:
         lines.append("  successes by route " + " · ".join(f"{r} {item.routes[r]}" for r in ROUTES))
         for route in ROUTES:
-            share, interval = item.share(route), item.share_interval(route)
-            assert share is not None and interval is not None
+            share, interval = (
+                item.routes[route] / item.successes,
+                wilson_interval(item.routes[route], item.successes),
+            )
             lines.append(f"  {route + ' share':<18} {share:.2f} [{interval.low:.2f}, {interval.high:.2f}]")
     failures = item.episodes - item.successes
     if failures:

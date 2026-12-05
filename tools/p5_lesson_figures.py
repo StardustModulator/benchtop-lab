@@ -23,12 +23,21 @@ import sys
 from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final, Protocol
 
+import mujoco
 import numpy as np
+import numpy.typing as npt
 
 from benchtop_core.stats.intervals import wilson_interval
 from benchtop_grade.report.charts import Datum, Legend, interval_chart
+from benchtop_sim import BenchtopEnv, EnvConfig, ObstaclePlaceTask
+from benchtop_sim.route import route_name
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+    from benchtop_sim.route import WallFrame
 
 ROOT: Final = Path(__file__).resolve().parent.parent
 PROJECT: Final = ROOT / "projects" / "p5_when_averaging_fails"
@@ -47,7 +56,7 @@ PATH_HEIGHT: Final = 430
 
 @dataclass
 class Episode:
-    """One simulated episode of a blend: outcome, route, wall contact and the cube's path in the wall frame."""
+    """One episode of a blend: outcome, route, wall contact and the cube's path in the wall's frame."""
 
     success: bool
     route: str
@@ -56,7 +65,22 @@ class Episode:
     path_mm: list[list[float]] = field(default_factory=list)
 
 
-def _blends_module() -> Any:
+class Policy(Protocol):
+    """What `run_episode` needs of a stand-in from `blends.py`."""
+
+    def reset(self, obs: Mapping[str, Any], info: Mapping[str, Any]) -> None: ...
+
+    def act(self, obs: Mapping[str, Any], info: Mapping[str, Any]) -> npt.NDArray[np.float32]: ...
+
+
+def _wall_frame(env: BenchtopEnv) -> WallFrame:
+    task = env.task_def
+    if not isinstance(task, ObstaclePlaceTask) or task.frame is None:  # pragma: no cover - built below
+        raise TypeError("p5_lesson_figures: the environment is not a reset obstacle_place environment.")
+    return task.frame
+
+
+def _blends_module() -> Any:  # noqa: ANN401  (a module loaded from a file path)
     spec = importlib.util.spec_from_file_location("p5_blends", PROJECT / "lesson" / "code" / "blends.py")
     if spec is None or spec.loader is None:  # pragma: no cover - the file is part of the repository
         raise FileNotFoundError("projects/p5_when_averaging_fails/lesson/code/blends.py is missing")
@@ -65,13 +89,11 @@ def _blends_module() -> Any:
     return module
 
 
-def run_episode(env: Any, policy: Any, seed: int, *, track: bool = False) -> Episode:
+def run_episode(env: BenchtopEnv, policy: Policy, seed: int, *, track: bool = False) -> Episode:
     """Run `policy` (bound to `env`) for one episode of `seed` and summarise it."""
-    from benchtop_sim.route import route_name
-
     obs, info = env.reset(seed=seed)
     policy.reset(obs, info)
-    frame = env.task_def.frame
+    frame = _wall_frame(env)
     points: list[list[float]] = []
     steps = 0
     while True:
@@ -97,10 +119,6 @@ def run_episode(env: Any, policy: Any, seed: int, *, track: bool = False) -> Epi
 
 def measure(seeds: tuple[int, ...] = SEEDS, weights: tuple[float, ...] = WEIGHTS) -> dict[str, Any]:
     """Run every blend weight on every seed, and the three tracked paths; return the record."""
-    import mujoco
-
-    from benchtop_sim import BenchtopEnv, EnvConfig, ObstaclePlaceTask
-
     blends = _blends_module()
     env = BenchtopEnv(ObstaclePlaceTask(), EnvConfig(cameras=(), environment_state=True))
     try:
@@ -134,7 +152,7 @@ def measure(seeds: tuple[int, ...] = SEEDS, weights: tuple[float, ...] = WEIGHTS
                 "uv_mm": episode.path_mm,
             }
         env.reset(seed=PATH_SEED)
-        frame = env.task_def.frame
+        frame = _wall_frame(env)
         goal = frame.to_local(env.data.body("goal").xpos)[0]
     finally:
         env.close()
@@ -183,10 +201,10 @@ def sweep_figure(record: dict[str, Any]) -> str:
         data,
         title="Success of a blend of the two routes' commands, by weight on the left route",
         desc=(
-            f"Each row mixes the left-route expert's joint targets with weight w and the right-route expert's "
-            f"with 1 − w, every step, on the same {len(record['seeds'])} seeds. The pure experts (w = 1 and "
-            f"w = 0) succeed {rows[1.0]['successes']} and {rows[0.0]['successes']} times; the plain average "
-            f"(w = 0.5) {rows[0.5]['successes']} times, touching the wall on "
+            "Each row mixes the left-route expert's joint targets with weight w and the right-route "
+            f"expert's with 1 − w, every step, on the same {len(record['seeds'])} seeds. The pure experts "
+            f"(w = 1 and w = 0) succeed {rows[1.0]['successes']} and {rows[0.0]['successes']} times; "
+            f"the plain average (w = 0.5) {rows[0.5]['successes']} times, touching the wall on "
             f"{rows[0.5]['contact_steps_mean']:g} steps on average. Weights from {span} never succeed."
         ),
         axis_label=f"Success rate on {len(record['seeds'])} seeds (95% interval)",
