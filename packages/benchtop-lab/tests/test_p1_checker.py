@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import math
+import os
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -17,15 +18,14 @@ import pytest
 from benchtop_core.errors import BenchtopError
 from benchtop_grade.documents import load_rubric
 from benchtop_lab.checkers import Measurement
+from benchtop_lab.checkers.p1_cli import check_criteria, main
 from benchtop_lab.checkers.p1_kinematics import (
     FK_CONFIGURATIONS,
     HOME_DEG,
     IK_TARGETS,
     CheckProtocol,
     Learner,
-    check_criteria,
     load_learner,
-    main,
     measure,
     measure_fk,
     measure_ik,
@@ -309,7 +309,8 @@ def test_main_writes_checks_json_and_shows_the_bars(tmp_path: Path) -> None:
     assert "Pass bars for your kinematics" in text
     assert text.count("✓ met") == 3
     assert "\x1b[" not in text
-    assert "PYTHONPATH=starter uv run benchtop grade rubric.yaml" in text
+    assert f"PYTHONPATH={folder} uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM" in text
+    assert f"--submission {tmp_path}" in text  # checks.json is not in the project folder
 
 
 @pytest.mark.usefixtures("quick")
@@ -324,15 +325,32 @@ def test_main_on_the_unfinished_starter_writes_no_values_and_exits_1(tmp_path: P
     assert "TODO 1: complete fk()" in text
     assert "TODO 3: complete ik()" in text
     assert "fix what the table says" in text
+    starter = os.path.relpath(PROJECT / "starter")  # shown as typed from the working directory
+    assert f"uv run python tools/check_kinematics.py --package-dir {starter} --out {out}" in text
 
 
-def test_main_explains_a_missing_package_and_exits_1(tmp_path: Path) -> None:
+@pytest.mark.parametrize("broken", ["missing", "syntax"])
+def test_main_on_a_package_that_does_not_load_empties_checks_json(tmp_path: Path, broken: str) -> None:
+    folder = tmp_path / "pkg"
+    if broken == "syntax":
+        _package(folder, "def fk(q)\n    return q\n")
+    out = tmp_path / "c.json"
+    out.write_text('{"fk_max_error_mm": 0.5}', encoding="utf-8")  # a stale value must not survive
     console, buffer = _console()
-    code = main(PROJECT, ["--package-dir", str(tmp_path), "--out", str(tmp_path / "c.json")], console=console)
+    code = main(PROJECT, ["--package-dir", str(folder), "--out", str(out)], console=console)
+    text = buffer.getvalue()
     assert code == 1
-    assert "There is no package 'p1'" in buffer.getvalue()
-    assert "Next step:" in buffer.getvalue()
-    assert not (tmp_path / "c.json").exists()
+    assert json.loads(out.read_text(encoding="utf-8")) == {}
+    assert ("There is no package 'p1'" if broken == "missing" else "SyntaxError") in text
+    assert "Next step:" in text
+    if broken == "syntax":  # the rerun command keeps the learner's options
+        assert f"--package-dir {folder} --out {out}" in " ".join(text.split())
+
+
+def test_fk_with_overflowing_coordinates_has_no_value() -> None:
+    result = measure_fk(lambda q: np.full(3, 1e308), SMALL)
+    assert result.value is None
+    assert "too far away to be a position in metres" in result.detail
 
 
 def test_measurement_values_hold_only_measured_checks() -> None:

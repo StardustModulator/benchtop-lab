@@ -20,38 +20,25 @@ the same seeds, so a learner's numbers are directly comparable with the calibrat
 
 from __future__ import annotations
 
-import argparse
 import importlib
 import math
+import shlex
 import sys
-from contextlib import nullcontext
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import TYPE_CHECKING, Final, Protocol
 
 import mujoco
 import numpy as np
 import numpy.typing as npt
-from rich.markup import escape
 
 from benchtop_core.errors import BenchtopError
-from benchtop_grade.documents import load_rubric
-from benchtop_grade.models import CheckCriterion
-from benchtop_grade.scoring import Submission, evaluate_criterion
-from benchtop_grade.submission import write_checks
 from benchtop_lab.checkers import Measured, Measurement
-from benchtop_lab.console import STATUS_GLYPHS, make_console
-from benchtop_lab.doctor.report import is_unicode
-from benchtop_lab.grade.present import print_criteria, print_measurement
 from benchtop_sim.kinematics import TCP_SITE, KinematicChain
 from benchtop_sim.so101 import ARM_JOINTS, HOME, so101_model_path
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
-
-    from rich.console import Console
-
-    from benchtop_grade.models import CriterionResult, Rubric
+    from collections.abc import Callable
+    from pathlib import Path
 
 __all__ = [
     "FK_CONFIGURATIONS",
@@ -61,9 +48,7 @@ __all__ = [
     "IK_TARGETS",
     "CheckProtocol",
     "Learner",
-    "check_criteria",
     "load_learner",
-    "main",
     "measure",
     "measure_fk",
     "measure_ik",
@@ -81,6 +66,8 @@ IK_SEED: Final = 39
 """Seed of the configurations whose tool-centre points are the IK targets: the calibration's seed + 1."""
 HOME_DEG: Final[tuple[float, ...]] = HOME[:5]
 """Every IK solve starts here: the SO-101's home pose, degrees."""
+CHECKER: Final = "tools/check_kinematics.py"
+"""The script learners run, relative to the project folder."""
 ONE_CM_MM: Final = 10.0
 LIMIT_SLACK_DEG: Final = 1e-6
 """How far outside a joint limit an IK answer may be before it counts as a miss (float rounding)."""
@@ -207,7 +194,7 @@ def measure_fk(fk: FK, protocol: CheckProtocol, *, reference: _MuJoCo | None = N
         answer, error = _call(fk, q)
         position = None if error else _vector(answer, 3)
         if position is None:
-            got = error or f"returned {answer!r:.80}, not three finite numbers (metres)"
+            got = error or f"returned {_brief(answer)}, not three finite numbers (metres)"
             return Measured(
                 "fk_max_error_mm",
                 None,
@@ -215,6 +202,13 @@ def measure_fk(fk: FK, protocol: CheckProtocol, *, reference: _MuJoCo | None = N
                 "Fix it, then rerun the checker.",
             )
         errors[i] = float(np.linalg.norm(position - mujoco_fk.tcp(q))) * 1000.0
+        if not math.isfinite(errors[i]):  # finite but enormous coordinates overflow the distance
+            return Measured(
+                "fk_max_error_mm",
+                None,
+                f"fk() failed on configuration {i + 1} of {count:,} ({_degrees(q)}): returned "
+                f"{_brief(position)}, too far away to be a position in metres. Fix it, then rerun.",
+            )
     worst = int(np.argmax(errors))
     return Measured(
         "fk_max_error_mm",
@@ -222,6 +216,10 @@ def measure_fk(fk: FK, protocol: CheckProtocol, *, reference: _MuJoCo | None = N
         f"largest of {count:,} configurations against MuJoCo (median {_mm(float(np.median(errors)))} mm; "
         f"worst at {_degrees(protocol.configurations_deg[worst])})",
     )
+
+
+def _brief(value: object) -> str:
+    return f"{value!r:.80}"
 
 
 def _degrees(q: FloatArray) -> str:
@@ -311,12 +309,13 @@ def measure(learner: Learner, protocol: CheckProtocol | None = None) -> Measurem
     return Measurement((fk, median, within))
 
 
-def load_learner(package_dir: Path, package: str = "p1") -> Learner:
+def load_learner(package_dir: Path, package: str = "p1", *, rerun: str | None = None) -> Learner:
     """Import `fk` from `<package>.kinematics` and `ik` from `<package>.ik` inside `package_dir`.
 
     Args:
         package_dir: The folder that holds the package (`starter`, for `starter/p1/`).
         package: The package's name.
+        rerun: The command that runs the checker again, for error messages.
 
     Returns:
         The learner's two functions.
@@ -325,7 +324,7 @@ def load_learner(package_dir: Path, package: str = "p1") -> Learner:
         BenchtopError: If the folder or a module is missing, the import fails, or a function is not there.
     """
     folder = package_dir.resolve()
-    rerun = f"PYTHONPATH={package_dir} uv run python tools/check_kinematics.py"
+    rerun = rerun or shlex.join(["uv", "run", "python", CHECKER, "--package-dir", str(package_dir)])
     if not (folder / package / "__init__.py").is_file():
         raise BenchtopError(
             f"There is no package {package!r} in {package_dir}.",
@@ -358,86 +357,3 @@ def load_learner(package_dir: Path, package: str = "p1") -> Learner:
     finally:
         sys.path.remove(str(folder))
     return Learner(fk=functions[0], ik=functions[1], origin=str(package_dir))
-
-
-def check_criteria(rubric: Rubric, measurement: Measurement) -> list[CriterionResult]:
-    """Evaluate the rubric's `check` criteria on a measurement, exactly as the grade will.
-
-    Args:
-        rubric: P1's rubric.
-        measurement: What the checker measured.
-
-    Returns:
-        One result per `check` criterion, in the rubric's order.
-    """
-    submission = Submission(checks=measurement.values, check_notes=measurement.notes)
-    return [
-        evaluate_criterion(level, criterion, rubric, [], submission)
-        for level, criterion in rubric.grades.by_level()
-        if isinstance(criterion, CheckCriterion)
-    ]
-
-
-def main(project: Path, argv: Sequence[str] | None = None, *, console: Console | None = None) -> int:
-    """Measure a learner's `fk()` and `ik()`, show them against the rubric and write `checks.json`.
-
-    `projects/p1_kinematics/tools/check_kinematics.py` calls this with its project folder.
-
-    Args:
-        project: P1's project folder (it holds `rubric.yaml`; paths in `argv` are relative to the
-            working directory).
-        argv: Command-line arguments (`--package-dir`, `--out`); `sys.argv[1:]` when omitted.
-        console: Where to print; a themed console honouring `NO_COLOR` when omitted.
-
-    Returns:
-        0 when every check has a value, 1 when one could not be measured or the package does not load.
-    """
-    parser = argparse.ArgumentParser(
-        prog="tools/check_kinematics.py",
-        description="Measure your P1 fk() and ik() against MuJoCo and write checks.json.",
-    )
-    parser.add_argument(
-        "--package-dir",
-        type=Path,
-        default=Path("starter"),
-        help="the folder that holds your package p1/ (default: starter)",
-    )
-    parser.add_argument(
-        "--out",
-        type=Path,
-        default=Path("checks.json"),
-        help="where to write the values (default: checks.json)",
-    )
-    args = parser.parse_args(argv)
-    out = console or make_console()
-    rubric = load_rubric(project / "rubric.yaml")
-    try:
-        learner = load_learner(args.package_dir)
-    except BenchtopError as error:
-        glyph = STATUS_GLYPHS["error"] if is_unicode(out) else "x"
-        out.print(f"[error]{glyph} {escape(error.what)}[/error]")
-        out.print(f"[muted]Likely cause:[/muted] {escape(error.cause)}")
-        out.print(f"[muted]Next step:[/muted]    {escape(error.fix)}")
-        return 1
-    out.print(f"[accent]P1 kinematics checker[/accent] · {escape(learner.origin)}/p1 against MuJoCo")
-    out.print(
-        f"[muted]fk() on {FK_CONFIGURATIONS:,} configurations, ik() on {IK_TARGETS} targets from the home "
-        "pose; this takes a few seconds to a minute.[/muted]"
-    )
-    with out.status("Measuring\N{HORIZONTAL ELLIPSIS}") if out.is_terminal else nullcontext():
-        measurement = measure(learner)
-    print_measurement(out, measurement, rubric)
-    print_criteria(out, check_criteria(rubric, measurement), heading="Pass bars for your kinematics")
-    write_checks(measurement.values, args.out)
-    out.print()
-    out.print(f"[muted]Wrote:[/muted] {escape(str(args.out))} ({len(measurement.values)} of 3 checks)")
-    if len(measurement.values) < len(measurement.checks):
-        out.print(
-            "[muted]Next:[/muted]  fix what the table says, then: uv run python tools/check_kinematics.py"
-        )
-        return 1
-    out.print(
-        "[muted]Next:[/muted]  PYTHONPATH=starter uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM "
-        "--out outputs/grade"
-    )
-    return 0

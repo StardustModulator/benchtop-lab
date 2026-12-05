@@ -1,0 +1,25 @@
+grasp pose (degrees): [-0.1, -4.3, 34.6, 59.6, 2.7]
+  shoulder_pan    3.2 mm per degree
+  shoulder_lift   3.2 mm per degree
+  elbow_flex      4.5 mm per degree
+  wrist_flex      2.8 mm per degree
+  wrist_roll      0.2 mm per degree
+  independent 1-degree errors on all five (root-sum-square): 7.0 mm
+  all five +1 degree together: 10.4 mm
+seed 6171956578112714468
+  step   0  approach attempt 1  gripper  31.9  TCP to grasp point 151.2 mm
+  step  50  descend  attempt 1  gripper  50.6  TCP to grasp point  61.9 mm
+  step  80  close    attempt 1  gripper  49.8  TCP to grasp point   1.5 mm
+  step  95  lift     attempt 1  gripper   7.7  TCP to grasp point  13.8 mm
+  ended at step 300: stage 'reach', success False
+seed 5812285623445564188
+  step   0  approach attempt 1  gripper  28.7  TCP to grasp point 108.5 mm
+  step  56  descend  attempt 1  gripper  50.1  TCP to grasp point  58.5 mm
+  step  88  close    attempt 1  gripper  49.4  TCP to grasp point   1.0 mm
+  step 105  reopen   attempt 1  gripper   0.0  TCP to grasp point   4.3 mm
+  step 115  plan     attempt 1  gripper  19.8  TCP to grasp point  23.8 mm
+  step 116  approach attempt 2  gripper  22.3  TCP to grasp point  64.6 mm
+  step 170  descend  attempt 2  gripper  50.7  TCP to grasp point  59.2 mm
+  step 201  close    attempt 2  gripper  50.9  TCP to grasp point   3.5 mm
+  step 216  lift     attempt 2  gripper  20.8  TCP to grasp point   7.7 mm
+  ended at step 277: stage 'hold', success True
