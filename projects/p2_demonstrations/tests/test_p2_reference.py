@@ -24,7 +24,7 @@ from typer.testing import CliRunner
 from benchtop_data import diagnose
 from benchtop_data.checks.workspace import start_positions
 from benchtop_data.config import DoctorConfig
-from benchtop_data.coverage import grid_coverage
+from benchtop_data.coverage import Sector, grid_coverage
 from benchtop_data.dataset import load_dataset
 from benchtop_lab.cli import app
 from benchtop_lab.data.workspace import recorded_area
@@ -50,6 +50,22 @@ def _coverage(root: Path, first: int | None = None) -> dict[str, Any]:
         cube[:first], recorded.area, rows=settings.rows, cols=settings.cols, margin=settings.margin_m
     )
     return {"counts": grid.counts.tolist(), "occupied": grid.occupied, "cells": grid.cells}
+
+
+def _area(root: Path) -> dict[str, Any]:
+    recorded = recorded_area(root)
+    assert recorded is not None
+    area = recorded.area
+    assert isinstance(area, Sector)
+    return {"radius": list(area.radius), "yaw_deg": list(area.yaw_deg)}
+
+
+def _cube_starts(root: Path) -> list[list[float]]:
+    """Where the cube starts in each episode, (x, y) in metres to 0.1 mm: the coverage figure's dots."""
+    positions = start_positions(load_dataset(root))
+    assert positions is not None
+    _, cube = positions.points("cube")
+    return [[round(float(x), 4), round(float(y), 4)] for x, y in cube[:, :2]]
 
 
 def _doctor(root: Path) -> dict[str, Any]:
@@ -106,6 +122,8 @@ def _record(tmp_path: Path) -> dict[str, Any]:
             "lengths": {str(k): v for k, v in sorted(lengths.items())},
             "doctor": _doctor(expert),
             "coverage": {str(n): _coverage(expert, n) for n in (3, 25, 100)},
+            "area": _area(expert),
+            "cube_starts": _cube_starts(expert),
         },
         "teleop": {
             "script_steps": len(read_key_script(script)),

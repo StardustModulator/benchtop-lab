@@ -91,6 +91,14 @@ coverage: 8 of 9 cells = 0.89
 coverage: 9 of 9 cells = 1.00
 ```
 
+<figure markdown>
+  ![The first 3 episodes put the cube in 2 of the 9 cells, the first 25 in 8, all 100 in 9; the near, middle cell fills last and holds only 3 of the 100 starts.](assets/coverage.svg){ width="520" }
+  <figcaption>Where the cube starts in the expert's first 3, 25 and 100 episodes, seen from above with
+  the arm's base below the figure. Each dot is one episode's start; the number in a cell is how many
+  starts it holds, and an empty cell is hatched with a dashed edge. The grid splits distance and direction
+  into equal steps, so the near cells are smaller than the far ones.</figcaption>
+</figure>
+
 **Explain.**
 
 - **Three episodes cover two cells** (two of them started in the same one). A policy trained on them has
@@ -193,6 +201,13 @@ usual way   [  0. -26. -58. -43.  -5.   0.   0.   0.   0.   0.   0.]
 other way   [ 0. 25. 58. 43.  6.  0.  0.  0.  0.  0.  0.]
 average     [  0. -13. -29. -22.  -3.   0.   0.   0.   0.   0.   0.]
 ```
+
+<figure markdown>
+  ![Fifteen episodes swing the shoulder to about −60° and five to about +60°; the mean of all twenty swings only to about −30°, a path no episode took, while the median follows the fifteen.](assets/averaging.svg){ width="520" }
+  <figcaption>The same data at full resolution: every episode's <code>shoulder_pan</code> command (thin
+  lines, the usual way in blue, the other way in orange), the mean of all twenty (solid) and their median
+  (dashed). Line style, not only colour, tells the summaries apart.</figcaption>
+</figure>
 
 **Explain.** Each group makes a wide swing, 58° to one side. The average swings only 29°, half as far, a path
 that none of the twenty demonstrations took. With ten episodes each way it would hardly swing at all and go
