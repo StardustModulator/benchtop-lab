@@ -1,0 +1,8 @@
+body        parent     offset from parent (mm)    joint         range (deg)
+shoulder    base          38.8     0.0    62.4    shoulder_pan  -110 to 110
+upper_arm   shoulder     -30.4   -18.3   -54.2    shoulder_lift -100 to 100
+lower_arm   upper_arm   -112.6   -28.0     0.0    elbow_flex    -97 to 97
+wrist       lower_arm   -134.9     5.2     0.0    wrist_flex    -95 to 95
+gripper     wrist          0.0   -61.1    18.1    wrist_roll    -157 to 163
+TCP site    gripper       12.0    -0.2   -98.1
+every joint axis, in its own body's frame: {(0.0, 0.0, 1.0)}

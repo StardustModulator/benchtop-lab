@@ -1,0 +1,4 @@
+agent_pos (5 joints in degrees, gripper 0-100): [  1.063 -61.542  60.671  34.539   1.941  31.623]
+environment_state (cube xyz in m, quaternion w x y z): [ 0.249 -0.057  0.015  0.766  0.     0.     0.643]
+after one step: stage=''  is_success=False  terminated=False
+info keys: ['is_success', 'metrics', 'stage']
