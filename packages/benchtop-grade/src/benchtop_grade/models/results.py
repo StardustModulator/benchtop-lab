@@ -287,7 +287,8 @@ class Results(VersionedModel):
         official: Whether this is an official run. `False` for practice runs (e.g. `--episodes` overrides):
             their grade is what the run would earn and is reported as practice, never as the official grade.
         fingerprint: Machine and software the run used.
-        policies: Each graded policy and its suite results, the rubric's primary policy first.
+        policies: Each graded policy and its suite results, the rubric's primary policy first. Empty for a
+            checks-only rubric (ADR-052), whose grade comes from the hand-in alone; see `checks_only`.
         comparisons: Differences between pairs of policies.
         grade: The grade and per-criterion results.
     """
@@ -303,9 +304,19 @@ class Results(VersionedModel):
     seed_list_sha256: Sha256
     official: bool
     fingerprint: EnvironmentFingerprint
-    policies: Annotated[list[PolicyRecord], Field(min_length=1)]
+    policies: list[PolicyRecord]
     comparisons: list[Comparison] = Field(default_factory=list)
     grade: Grade
+
+    @property
+    def checks_only(self) -> bool:
+        """Whether the run graded no policy (a checks-only rubric such as P0's, ADR-052)."""
+        return not self.policies
+
+    @property
+    def primary_suites(self) -> list[SuiteResult]:
+        """The primary policy's suite results, which the seed list covers; empty for a checks-only run."""
+        return self.policies[0].suites if self.policies else []
 
     def policy(self, policy_id: str) -> PolicyRecord | None:
         """Return the record of a policy, or `None` if it was not graded."""
@@ -317,6 +328,9 @@ class Results(VersionedModel):
         ids = [policy.id for policy in self.policies]
         if len(set(ids)) != len(ids):
             problems.append((("policies",), f"policies lists a policy more than once: {ids}"))
+        if not self.policies and (self.task_versions or self.comparisons):
+            message = "a run that graded no policy (checks only) has no task_versions or comparisons"
+            problems.append((("policies",), message))
         used = {suite.task for policy in self.policies for suite in policy.suites}
         if missing := sorted(used - set(self.task_versions)):
             problems.append((("task_versions",), f"task_versions has no version for {', '.join(missing)}"))

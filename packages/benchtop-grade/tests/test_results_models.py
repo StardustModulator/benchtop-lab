@@ -459,7 +459,7 @@ class TestInvalidResults:
     @pytest.mark.parametrize(
         ("overrides", "expected"),
         [
-            ({"policies": []}, "at least 1 item"),
+            ({"policies": []}, r"a run that graded no policy \(checks only\) has no task_versions"),
             ({"policies": [policy(), policy()]}, "policies lists a policy more than once"),
             ({"task_versions": {}}, "task_versions has no version for pick_place"),
             ({"task_versions": {"pick_place": 0}}, "greater than or equal to 1"),

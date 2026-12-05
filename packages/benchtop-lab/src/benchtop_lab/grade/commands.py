@@ -336,19 +336,24 @@ def _grade(
     from dataclasses import replace  # noqa: PLC0415
 
     from benchtop_grade.documents import load_rubric  # noqa: PLC0415
-    from benchtop_grade.grading import (  # noqa: PLC0415
-        find_rubric,
-        grade,
-        require_policy_rubric,
-        select_suites,
-    )
+    from benchtop_grade.grading import find_rubric, grade, select_suites  # noqa: PLC0415
     from benchtop_grade.policy_spec import assign_policies, parse_policy_spec  # noqa: PLC0415
     from benchtop_grade.submission import read_submission  # noqa: PLC0415
     from benchtop_lab.grade.present import print_plan, print_results  # noqa: PLC0415
 
     rubric_path = find_rubric(project)
     rubric = load_rubric(rubric_path)
-    require_policy_rubric(rubric, rubric_path)
+    if not rubric.grades_policy:
+        _grade_hand_in(
+            console,
+            project=project,
+            rubric_path=rubric_path,
+            policy=policy,
+            submission=submission,
+            out=out,
+            options=options,
+        )
+        return
     folder = submission or rubric_path.parent
     targets = assign_policies([parse_policy_spec(text) for text in policy or ()], rubric)
     _, official = select_suites(rubric, options.suites, options.episodes)
@@ -375,6 +380,57 @@ def _grade(
         options=options,
         console=console,
     )
+    command = ["benchtop", "grade", project, "--verify", str(outcome.path)]
+    if submission is not None:
+        command += ["--submission", str(submission)]
+    report = outcome.reports.html if outcome.reports else None
+    print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
+
+
+def _grade_hand_in(
+    console: Console,
+    *,
+    project: str,
+    rubric_path: Path,
+    policy: list[str] | None,
+    submission: Path | None,
+    out: Path | None,
+    options: GradeOptions,
+) -> None:
+    """Grade a checks-only rubric (P0, ADR-052): measure the hand-in, write checks.json, grade, report."""
+    from dataclasses import replace  # noqa: PLC0415
+
+    from benchtop_grade.documents import load_rubric  # noqa: PLC0415
+    from benchtop_grade.grading import grade, require_checks_only_options  # noqa: PLC0415
+    from benchtop_grade.submission import CHECKS_FILE, read_submission, write_checks  # noqa: PLC0415
+    from benchtop_lab.checkers import checker_for  # noqa: PLC0415
+    from benchtop_lab.grade.present import print_measurement, print_plan, print_results  # noqa: PLC0415
+
+    rubric = load_rubric(rubric_path)
+    if policy:
+        fail(
+            f"{rubric.project} grades no policy, so --policy has nothing to grade.",
+            cause="Its rubric has no exam suites: the grade comes from the files you hand in.",
+            fix=f"Drop --policy and run: benchtop grade {project}",
+            code=2,
+        )
+    require_checks_only_options(rubric, options)
+    folder = submission or rubric_path.parent
+    run_dir = out or DEFAULT_OUT / rubric.project
+    print_plan(console, rubric, policies=[("hand-in", str(folder))], run_dir=run_dir, official=True)
+    handed_in = read_submission(folder, rubric)
+    checker = checker_for(rubric.project)
+    if checker is not None:
+        with (
+            console.status("Measuring the hand-in\N{HORIZONTAL ELLIPSIS}")
+            if console.is_terminal
+            else _nothing()
+        ):
+            measurement = checker(rubric_path.parent, folder)
+        print_measurement(console, measurement, rubric)
+        write_checks(measurement.values, run_dir / CHECKS_FILE)
+        handed_in = replace(handed_in, checks=measurement.values)
+    outcome = grade(rubric, rubric_path, [], handed_in, run_dir=run_dir, options=options, console=console)
     command = ["benchtop", "grade", project, "--verify", str(outcome.path)]
     if submission is not None:
         command += ["--submission", str(submission)]
@@ -454,7 +510,8 @@ def _batch(
 ) -> None:
     from benchtop_grade.batch import SUMMARY_FILE, grade_batch  # noqa: PLC0415
     from benchtop_grade.documents import load_rubric  # noqa: PLC0415
-    from benchtop_grade.grading import find_rubric, require_policy_rubric, select_suites  # noqa: PLC0415
+    from benchtop_grade.grading import find_rubric, select_suites  # noqa: PLC0415
+    from benchtop_lab.checkers import checker_for  # noqa: PLC0415
     from benchtop_lab.grade.present import print_batch  # noqa: PLC0415
 
     if policy:
@@ -466,8 +523,14 @@ def _batch(
         )
     rubric_path = find_rubric(project)
     rubric = load_rubric(rubric_path)
-    require_policy_rubric(rubric, rubric_path)
     _, official = select_suites(rubric, options.suites, options.episodes)
+    checker = checker_for(rubric.project)
+
+    def measure(folder: Path) -> dict[str, float]:
+        if checker is None:  # pragma: no cover  (only passed when there is a checker)
+            return {}
+        return checker(rubric_path.parent, folder).values
+
     run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch{'' if official else '-practice'}"
 
     def started(name: str, index: int, total: int) -> None:
@@ -487,6 +550,7 @@ def _batch(
         device=device,
         console=console,
         on_start=started,
+        measure=measure if checker is not None else None,
     )
     print_batch(console, entries, run_dir / SUMMARY_FILE)
     if any(entry.level is None for entry in entries):

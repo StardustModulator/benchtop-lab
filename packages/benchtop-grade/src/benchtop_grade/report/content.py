@@ -8,7 +8,7 @@ The Markdown and HTML renderers read only these, so both show the same numbers.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Final
 
 from benchtop_grade.report._format import TARGET_HALF_WIDTH, number
 
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
 __all__ = [
+    "CHECKS_ONLY_NOTE",
     "ComparisonRow",
     "CriterionRow",
     "FunnelSeries",
@@ -31,6 +32,13 @@ __all__ = [
     "TaxonomyRow",
     "target_text",
 ]
+
+
+CHECKS_ONLY_NOTE: Final = (
+    "This project grades no policy, so nothing was run: every criterion below is a number measured from "
+    "the files you handed in, a file that has to be there, or a reflection you wrote."
+)
+"""The note a checks-only report card (ADR-052) opens with."""
 
 
 @dataclass(frozen=True)
@@ -232,6 +240,8 @@ class ReportView:
     Attributes:
         notes: Caveats to show near the top, e.g. that the rubric file has changed since the run.
         threshold_note: A plain-language example of what a lower-bound threshold needs, or `""`.
+        checks_only: The run graded no policy (ADR-052): the report shows the criteria, reflections and
+            reproduction only, without the success, failure and gallery sections.
     """
 
     title: str
@@ -260,6 +270,7 @@ class ReportView:
     notes: tuple[str, ...]
     threshold_note: str
     generator: str
+    checks_only: bool = False
 
 
 def target_text(row: SuiteRow) -> str:

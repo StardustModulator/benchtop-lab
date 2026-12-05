@@ -164,7 +164,7 @@ def _seed_findings(results: Results) -> list[Finding]:
                     f"{results.exam_salt!r}"
                 )
                 findings.append(Finding("mismatch", message))
-    if seed_list_sha256(results.policies[0].suites) != results.seed_list_sha256:
+    if seed_list_sha256(results.primary_suites) != results.seed_list_sha256:
         findings.append(Finding("mismatch", "seed_list_sha256 does not match the recorded seeds"))
     return findings
 

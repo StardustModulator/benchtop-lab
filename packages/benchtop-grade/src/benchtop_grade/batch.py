@@ -5,7 +5,9 @@
 Each folder in `SUBMISSIONS` is one student's submission folder (`benchtop_grade.submission`): the graded
 checkpoint in `policy/` (or `policies/<name>/` when the rubric names several policies), plus the artifacts,
 `reflections.md` and `checks.json` the rubric asks for. Each is graded on its own into `OUT/<folder name>/`,
-and `OUT/grades.csv` lists every grade.
+and `OUT/grades.csv` lists every grade. A checks-only rubric (P0, ADR-052) needs no checkpoint; when the
+project has a checker (`measure`), the check values are measured from each submission's files and written to
+`OUT/<folder name>/checks.json` instead of being read from the submission's own `checks.json`.
 
 Submissions are untrusted, so batch grading narrows what it loads to LeRobot checkpoints, whose weights are
 safetensors and whose processor files may only name LeRobot's registered steps. A submission that contains a
@@ -19,19 +21,18 @@ submission's failure is recorded in its row and the batch goes on.
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, replace
+from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.errors import BenchtopError
-from benchtop_grade.grading import GradeOptions, grade, require_policy_rubric
+from benchtop_grade.grading import GradeOptions, grade, require_checks_only_options
 from benchtop_grade.models import DEFAULT_POLICY
 from benchtop_grade.policy_spec import load_policy
-from benchtop_grade.submission import find_pickles, read_submission
+from benchtop_grade.submission import CHECKS_FILE, find_pickles, read_submission, write_checks
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
-    from pathlib import Path
-
     from rich.console import Console
 
     from benchtop_grade.models import AchievedLevel, Rubric
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
 __all__ = [
     "SUMMARY_FILE",
     "BatchEntry",
+    "Measure",
     "find_submissions",
     "grade_batch",
     "submission_policies",
@@ -46,6 +48,8 @@ __all__ = [
 ]
 
 SUMMARY_FILE: Final = "grades.csv"
+Measure = Callable[[Path], Mapping[str, float]]
+"""A project's checker: a submission folder → its check values (ids of the rubric's `checks`)."""
 
 
 @dataclass(frozen=True)
@@ -145,17 +149,27 @@ def _grade_one(
     options: GradeOptions,
     device: str,
     console: Console | None,
+    measure: Measure | None,
 ) -> BatchEntry:
     _refuse_unsafe(folder)
-    policies = [
-        load_policy(name, target, rubric, base=folder, device=device, allow_code=False, allow_hub=False)
-        for name, target in submission_policies(folder, rubric).items()
-    ]
+    policies = (
+        [
+            load_policy(name, target, rubric, base=folder, device=device, allow_code=False, allow_hub=False)
+            for name, target in submission_policies(folder, rubric).items()
+        ]
+        if rubric.grades_policy
+        else []
+    )
+    submission = read_submission(folder, rubric)
+    if measure is not None:
+        checks = measure(folder)
+        write_checks(checks, out / folder.name / CHECKS_FILE)
+        submission = replace(submission, checks=checks)
     outcome = grade(
         rubric,
         rubric_path,
         policies,
-        read_submission(folder, rubric),
+        submission,
         run_dir=out / folder.name,
         options=options,
         console=console,
@@ -174,6 +188,7 @@ def grade_batch(
     device: str = "cpu",
     console: Console | None = None,
     on_start: Callable[[str, int, int], None] | None = None,
+    measure: Measure | None = None,
 ) -> list[BatchEntry]:
     """Grade every submission in `submissions` into `out/<name>/` and write `out/grades.csv`.
 
@@ -186,6 +201,8 @@ def grade_batch(
         device: Torch device for the checkpoints.
         console: Where suite progress goes.
         on_start: Called with `(name, index, total)` before each submission (1-based index).
+        measure: The project's checker: measures the check values from a submission folder, which then
+            replace the submission's own `checks.json` (and are written to `out/<name>/checks.json`).
 
     Returns:
         One entry per submission, sorted by name.
@@ -194,8 +211,8 @@ def grade_batch(
         BenchtopError: If the folders cannot be used. A submission's own problem is recorded in its entry.
         KeyboardInterrupt: If interrupted; rerunning resumes each submission where it stopped.
     """
-    require_policy_rubric(rubric, rubric_path)
     options = options or GradeOptions()
+    require_checks_only_options(rubric, options)
     folders = find_submissions(submissions)
     if out.resolve().is_relative_to(submissions.resolve()):
         raise BenchtopError(
@@ -216,6 +233,7 @@ def grade_batch(
                 options=options,
                 device=device,
                 console=console,
+                measure=measure,
             )
         except BenchtopError as error:
             entry = BatchEntry(folder.name, error=f"{error.what} {error.fix}")
