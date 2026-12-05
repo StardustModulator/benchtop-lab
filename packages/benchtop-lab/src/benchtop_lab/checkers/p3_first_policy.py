@@ -2,25 +2,32 @@
 # SPDX-License-Identifier: Apache-2.0
 """P3's checker: measure the scaling experiment's two checks from the files it left (ADR-056).
 
-| Check | Measured from |
-| --- | --- |
-| `scaling_sizes` | sizes in `outputs/scaling.json` whose practice grade (`results.json`) graded that size's checkpoint on the rubric's practice suite, and whose checkpoint was trained on a dataset of that many demonstrations |
-| `scaling_predicted` | of those sizes, the ones whose prediction was read before the grade's results were written and still matches the `scaling_prediction` section of `reflections.md` |
+- `scaling_sizes` counts the sizes in `outputs/scaling.json` whose practice grade (`results.json`) graded
+  that size's checkpoint, with the same weights, on the rubric's practice suite, and whose checkpoint was
+  trained on a dataset of that many demonstrations.
+- `scaling_predicted` counts those of them whose prediction was read before the grade's results were written
+  and still matches the `scaling_prediction` section of `reflections.md`.
 
-The record only says where to look: the counts come from the grades, the checkpoints' `train_config.json`
-and the datasets' `meta/info.json`, so a number typed into `scaling.json` by hand counts for nothing. The
-checker reads files only, all inside the hand-in folder.
+The record only says where to look: the counts come from the grades, the checkpoints' weights and
+`train_config.json`, and the datasets' `meta/info.json`, so a number typed into `scaling.json` by hand counts
+for nothing. The checker reads files only, all inside the hand-in folder.
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from benchtop_core.errors import BenchtopError
-from benchtop_grade.documents import load_results, load_rubric
+from benchtop_grade.documents import file_sha256, load_results, load_rubric
 from benchtop_lab.checkers import Measured, Measurement
-from benchtop_lab.scaling.experiment import checkpoint_facts, dataset_size
+from benchtop_lab.scaling.experiment import (
+    PRACTICE_SUITE,
+    checkpoint_facts,
+    dataset_size,
+    inside,
+    practice_grade,
+    same_checkpoint,
+)
 from benchtop_lab.scaling.record import (
     PREDICTION_SECTION,
     RECORD,
@@ -29,26 +36,65 @@ from benchtop_lab.scaling.record import (
     read_record,
 )
 
+if TYPE_CHECKING:
+    from pathlib import Path
+
+    from benchtop_grade.models import Results
+
 __all__ = ["PROJECT", "RERUN", "measure", "verify_run"]
 
 PROJECT: Final = "p3_first_policy"
-RERUN: Final = "Run the scaling script (chapter 7: `uv run python outputs/scaling.py`) in the project folder."
+RERUN: Final = "Run the scaling script in the project folder: `uv run python starter/scaling.py` (chapter 7)."
 _REFLECTIONS: Final = "reflections.md"
 _MAX_REFLECTIONS: Final = 1024 * 1024
-
-
-def _inside(hand_in: Path, relative: str) -> Path | None:
-    path = hand_in / relative
-    try:
-        path.resolve().relative_to(hand_in.resolve())
-    except (OSError, ValueError):
-        return None
-    return path
+_WEIGHTS: Final = "model.safetensors"
 
 
 def _practice_episodes(project: Path) -> int:
     rubric = load_rubric(project / "rubric.yaml")
-    return next((suite.episodes for suite in rubric.suites if suite.id == "practice"), 30)
+    return next((suite.episodes for suite in rubric.suites if suite.id == PRACTICE_SUITE), 30)
+
+
+def _grade_problem(hand_in: Path, run: ScalingRun, results: Results, episodes: int) -> str | None:
+    """Why the grade does not bear out the run's successes, or `None`."""
+    if results.project != PROJECT:
+        return f"its grade {run.results} is of project {results.project}"
+    suite = practice_grade(results, hand_in, run.checkpoint)
+    if suite is None:
+        return f"{run.results} has no practice grade of {run.checkpoint}"
+    if suite.n != episodes:
+        return f"its practice grade ran {suite.n} episodes, not the rubric's {episodes}"
+    if suite.successes != run.successes:
+        return f"the record says {run.successes} successes but its grade has {suite.successes}"
+    graded = {
+        policy.checkpoint_sha256
+        for policy in results.policies
+        if same_checkpoint(hand_in, policy.ref, run.checkpoint)
+    }
+    weights = hand_in / run.checkpoint / _WEIGHTS
+    if not weights.is_file() or file_sha256(weights) not in graded:
+        return f"the weights in {run.checkpoint} are not the ones its grade graded"
+    return None
+
+
+def _dataset_problem(hand_in: Path, run: ScalingRun) -> str | None:
+    """Why the checkpoint was not trained on `run.demonstrations` demonstrations here, or `None`."""
+    try:
+        facts = checkpoint_facts(hand_in / run.checkpoint)
+    except ValueError:
+        return f"{run.checkpoint} has no readable train_config.json"
+    dataset = inside(hand_in, facts.dataset)
+    if dataset is None:
+        return f"its training dataset {facts.dataset} is outside the hand-in folder"
+    try:
+        size = dataset_size(dataset)
+    except ValueError:
+        size = None
+    if size is None:
+        return f"its training dataset {facts.dataset} is missing"
+    if size[0] != run.demonstrations:
+        return f"its checkpoint was trained on {size[0]} demonstrations ({facts.dataset})"
+    return None
 
 
 def verify_run(hand_in: Path, run: ScalingRun, episodes: int) -> str | None:
@@ -62,9 +108,8 @@ def verify_run(hand_in: Path, run: ScalingRun, episodes: int) -> str | None:
     Returns:
         One short reason, or `None`.
     """
-    results_path = _inside(hand_in, run.results)
-    checkpoint = _inside(hand_in, run.checkpoint)
-    if results_path is None or checkpoint is None:
+    results_path = inside(hand_in, run.results)
+    if results_path is None or inside(hand_in, run.checkpoint) is None:
         return "its files point outside the hand-in folder"
     if not results_path.is_file():
         return f"its grade {run.results} is missing"
@@ -72,40 +117,7 @@ def verify_run(hand_in: Path, run: ScalingRun, episodes: int) -> str | None:
         results = load_results(results_path)
     except BenchtopError:
         return f"its grade {run.results} is not a valid results.json"
-    if results.project != PROJECT:
-        return f"its grade {run.results} is of project {results.project}"
-    suite = next(
-        (
-            suite
-            for policy in results.policies
-            if policy.kind == "lerobot_checkpoint" and Path(policy.ref) == Path(run.checkpoint)
-            for suite in policy.suites
-            if suite.suite_id == "practice"
-        ),
-        None,
-    )
-    if suite is None:
-        return f"{run.results} has no practice grade of {run.checkpoint}"
-    if suite.n != episodes:
-        return f"its practice grade ran {suite.n} episodes, not the rubric's {episodes}"
-    if suite.successes != run.successes:
-        return f"the record says {run.successes} successes but its grade has {suite.successes}"
-    try:
-        facts = checkpoint_facts(checkpoint)
-    except ValueError:
-        return f"{run.checkpoint} has no readable train_config.json"
-    dataset = _inside(hand_in, facts.dataset)
-    if dataset is None:
-        return f"its training dataset {facts.dataset} is outside the hand-in folder"
-    try:
-        size = dataset_size(dataset)
-    except ValueError:
-        size = None
-    if size is None:
-        return f"its training dataset {facts.dataset} is missing"
-    if size[0] != run.demonstrations:
-        return f"its checkpoint was trained on {size[0]} demonstrations ({facts.dataset})"
-    return None
+    return _grade_problem(hand_in, run, results, episodes) or _dataset_problem(hand_in, run)
 
 
 def _prediction_problem(run: ScalingRun, results_path: Path, current: dict[int, int] | None) -> str | None:
