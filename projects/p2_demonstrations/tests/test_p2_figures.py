@@ -70,6 +70,29 @@ def test_the_coverage_figure_shows_the_records_counts(drawn: dict[str, str]) -> 
     assert drawn["coverage.svg"].count('class="empty"') == 7 + 1 + 0
 
 
+def test_the_records_starts_bin_to_its_counts_and_the_figure_is_not_mirrored(drawn: dict[str, str]) -> None:
+    """The dots and the counts agree with D11's grid; column 0 (yaw −45°, the arm's right) is drawn right."""
+    import json
+
+    import numpy as np
+
+    from benchtop_data.config import DoctorConfig
+    from benchtop_data.coverage import Sector, grid_coverage
+
+    record = json.loads((ROOT / "projects/p2_demonstrations/reference/runs.json").read_text(encoding="utf-8"))
+    expert = record["expert"]
+    area = Sector(
+        kind="sector", radius=tuple(expert["area"]["radius"]), yaw_deg=tuple(expert["area"]["yaw_deg"])
+    )
+    starts = np.asarray(expert["cube_starts"], dtype=np.float64)
+    for n in ("3", "25", "100"):
+        grid = grid_coverage(starts[: int(n)], area, rows=3, cols=3, margin=DoctorConfig().coverage.margin_m)
+        assert grid.counts.tolist() == expert["coverage"][n]["counts"], n
+    labels = re.findall(r'<text class="count" x="([\d.]+)" y="([\d.]+)"', drawn["coverage.svg"])[:9]
+    xs = [float(x) for x, _ in labels]
+    assert xs[0] > xs[1] > xs[2]  # row 0, columns 0..2 run right to left
+
+
 def test_the_averaging_figure_draws_every_episode_and_both_summaries(drawn: dict[str, str]) -> None:
     svg = drawn["averaging.svg"]
     assert svg.count('<polyline class="thin usual"') == 15

@@ -205,7 +205,7 @@ average     [  0. -13. -29. -22.  -3.   0.   0.   0.   0.   0.   0.]
 <figure markdown>
   ![Fifteen episodes swing the shoulder to about −60° and five to about +60°; the mean of all twenty swings only to about −30°, a path no episode took, while the median follows the fifteen.](assets/averaging.svg){ width="520" }
   <figcaption>The same data at full resolution: every episode's <code>shoulder_pan</code> command (thin
-  lines, the usual way in blue, the other way in orange), the mean of all twenty (solid) and their median
+  lines: the fifteen that swing down in blue, the five that swing up in orange), the mean of all twenty (solid) and their median
   (dashed). Line style, not only colour, tells the summaries apart.</figcaption>
 </figure>
 

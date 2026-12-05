@@ -50,6 +50,10 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **P2 follow-ups (S45, figures and doctor text).** (1) The P2 SVG figures are shown through `<img>`, so
+  they use the system sans (the page's Geist is out of reach) and follow the OS colour scheme rather than the
+  site's theme toggle; consider light/dark variants with Material's `#only-light`/`#only-dark`. (2) D10's
+  advice changed (no ACT latent claim); regenerate the committed `baselines/datasets/*/doctor-report.*`.
 - **P2 follow-ups (S45).** (1) `benchtop data broken`'s existing-folder error says "resume it with the same
   settings" and "a new recording", which do not apply to that command; reword it. (2) D11 could report the
   measured coverage fraction in `doctor-report.json` even when it passes, so learners need no script.
@@ -335,7 +339,10 @@ Template for each entry (newest first):
   arrays), all fixed: a safer blind draw that gives every draw the same side files, honest objective
   mapping, and two figures (`tools/p2_figures.py`, drawn from `reference/runs.json` and the data, tested);
   plus the should-fixes (D10's advice no longer says ACT's latent picks a mode, teleop platform basics,
-  re-record commands, a "not met" guide for markers, ADR-053's side-file and exam-secrecy limits).
+  re-record commands, a "not met" guide for markers, ADR-053's side-file and exam-secrecy limits). A third,
+  delta-only `reviewer` pass (2 must: the blind draw could still reveal `same-place`; light-mode episode
+  lines under 3:1) was fixed: `same-place` left out of the draw, opacity 0.9, groups named by direction in
+  the legend, footer and legend spacing, a test that re-bins the dots against D11's grid.
 - UI: strict build and `tools/check_site.py` clean; chapters 6 and 7 checked at 375 px light and dark
   (tables scroll in their wrapper, code blocks scroll, status glyphs kept); both figures checked light and
   dark (self-contained SVG, `prefers-color-scheme`, title and description, Okabe–Ito series with line style

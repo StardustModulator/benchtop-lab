@@ -295,12 +295,14 @@ def test_the_blind_practice_script_plants_three_problems_it_does_not_show(
     picked = planted[3:-2]
     assert len(picked) == 3
     assert all(PROBLEMS[name].writable for name in picked)
+    assert "same-place" not in picked  # it alone adds object positions, so D11 running would name it
     broken_dataset(*picked)  # a combination that can be planted
     answer = (tmp_path / "outputs" / "blind-answer.txt").read_text(encoding="utf-8")
     assert answer.split() == sorted(picked)
     check = calls[-1]
     assert check[:4] == ["benchtop", "data", "check", "outputs/blind"]
     assert "--calibration-reference" in check
+    assert "--annotations" not in check
     assert (tmp_path / "outputs/blind/meta/benchtop/calibration-reference.json").exists()
     assert not any(name in printed for name in picked)
     assert not any(name in " ".join(check) for name in picked)

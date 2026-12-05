@@ -119,7 +119,8 @@ blind = Path("outputs/blind")
 if blind.exists():
     sys.exit("outputs/blind already exists: delete it first (rm -r outputs/blind outputs/blind-*)")
 rng = np.random.default_rng()  # no seed on purpose: a new draw every time, unknown to you
-writable = [name for name, problem in PROBLEMS.items() if problem.writable]
+# same-place is left out: it is the only problem that adds object positions, so D11 running would name it
+writable = [name for name, p in PROBLEMS.items() if p.writable and name != "same-place"]
 while True:
     picked = [str(name) for name in rng.choice(writable, size=3, replace=False)]
     try:
@@ -147,9 +148,9 @@ if not reference.exists():  # the same reference for every draw: the clean arm's
         )
         shutil.copy(f"{tmp}/ref/meta/benchtop/calibration-reference.json", reference)
 check = ["benchtop", "data", "check", str(blind), "--calibration-reference", str(reference)]
-if (meta / "annotations.json").exists():
-    check += ["--annotations", str(meta / "annotations.json")]
-subprocess.run([*check, "--out", "outputs/blind-doctor"], check=False)
+result = subprocess.run([*check, "--out", "outputs/blind-doctor"], check=False)
+if result.returncode == 2:  # 1 only means the dataset fails the gate, which is the point
+    sys.exit("The doctor could not check outputs/blind; see the message above.")
 print("Three problems planted in outputs/blind; the report is in outputs/blind-doctor/.")
 ```
 
@@ -158,8 +159,9 @@ uv run python outputs/blind.py
 ```
 
 It plants three problems it does not show you, then runs the doctor on them and saves the report in
-`outputs/blind-doctor/`. Every draw gets the same side files (a calibration reference for D17, and the
-annotations when the writer makes them), so nothing outside the findings gives a problem away. Write your
+`outputs/blind-doctor/`. Every draw gets the same side file (a calibration reference for D17), and the
+draw leaves out `same-place`, the one problem that would change which checks can run, so nothing outside
+the findings gives a problem away. Write your
 diagnosis, then open `outputs/blind-answer.txt` and compare. Delete all three before the next draw
 (`rm -r outputs/blind outputs/blind-*`); the script refuses to overwrite them.
 

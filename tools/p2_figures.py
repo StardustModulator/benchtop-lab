@@ -41,7 +41,7 @@ _STYLE: Final = f"""<style>
   .usual {{ stroke: #0072B2; }}
   .other {{ stroke: #D55E00; }}
   .ink {{ stroke: #1F1F1F; }}
-  .thin {{ fill: none; stroke-width: 1.25; stroke-opacity: 0.6; stroke-linejoin: round; }}
+  .thin {{ fill: none; stroke-width: 1.25; stroke-opacity: 0.9; stroke-linejoin: round; }}
   .bold {{ fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }}
   .dash {{ stroke-dasharray: 7 5; }}
   .dash2 {{ stroke-dasharray: 2 4; }}
@@ -62,6 +62,7 @@ _STYLE: Final = f"""<style>
     .usual {{ stroke: #56B4E9; }}
     .other {{ stroke: #E69F00; }}
     .ink {{ stroke: #F2F1EC; }}
+    .thin {{ stroke-opacity: 0.7; }}
     text {{ fill: #F2F1EC; }}
     .muted, .label {{ fill: #C5C4C0; }}
     .count {{ stroke: #1F1F1F; }}
@@ -156,12 +157,12 @@ def coverage_svg(record: dict[str, Any]) -> str:
     left = _screen(r_min, a_max, cx, 0)[0]
     right = _screen(r_min, a_min, cx, 0)[0]
     lines.append(
-        f'<text class="muted" x="{cx}" y="{bottom + 6}" text-anchor="middle">↓ robot base '
+        f'<text class="muted" x="{cx}" y="{bottom + 22}" text-anchor="middle">↓ robot base '
         f"{round(r_min * 100)}&#160;cm below the near edge</text>"
     )
-    lines.append(f'<text class="label" x="{left:.1f}" y="{bottom + 28}">LEFT</text>')
-    lines.append(f'<text class="label" x="{right:.1f}" y="{bottom + 28}" text-anchor="end">RIGHT</text>')
-    height = bottom + 40
+    lines.append(f'<text class="label" x="{left:.1f}" y="{bottom + 44}">LEFT</text>')
+    lines.append(f'<text class="label" x="{right:.1f}" y="{bottom + 44}" text-anchor="end">RIGHT</text>')
+    height = bottom + 56
     full = rows[-1][1]["counts"]
     least = min(min(row) for row in full)
     desc = (
@@ -241,10 +242,10 @@ def averaging_svg(pan: dict[int, npt.NDArray[np.float64]], minority: set[int]) -
     lines.append(polyline(paths["median"], "bold ink dash"))
     usual, other = len(pan) - len(minority), len(minority)
     legend = [
-        (16, 44, "thin usual", f"{usual} episodes, the usual way"),
-        (16, 66, "thin other", f"{other} episodes, the other way"),
-        (276, 44, "bold ink", "mean of all 20 (squared error)"),
-        (276, 66, "bold ink dash", "median of all 20 (L1, as ACT)"),
+        (16, 44, "thin usual", f"{usual} episodes swing down"),
+        (16, 66, "thin other", f"{other} episodes swing up"),
+        (236, 44, "bold ink", "mean of all 20 (squared error)"),
+        (236, 66, "bold ink dash", "median of all 20 (L1, as ACT)"),
     ]
     for x, y, cls, text in legend:
         style = ' style="stroke-opacity: 1; stroke-width: 2.5"' if "thin" in cls else ""
