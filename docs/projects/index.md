@@ -13,15 +13,16 @@ report card: a success rate with a confidence interval, a robustness profile and
 
 !!! info "Being written, one project at a time (milestones M7–M9)"
 
-    [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric; its starter code and automatic
-    checker come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
+    [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric, and
+    [P2 · Demonstrations that teach](p2_demonstrations/index.md) its lesson and rubric; their starter code and
+    automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
     trained policy are confirmed against measured reference runs, and marked provisional until then.
 
 | # | Project | You learn | Graded on | Compute |
 | --- | --- | --- | --- | --- |
 | P0 | [Setup and tour](p0_setup/index.md) | The SO-101, LeRobot conventions, simulated robots | Doctor passes, valid teleoperation dataset, tour quiz | Any laptop |
 | P1 | Kinematics and a scripted expert | Joint space and task space, inverse kinematics, why classical control is brittle | Reach error, scripted pick success | CPU |
-| P2 | Demonstrations that teach | LeRobotDataset v3, teleoperation, coverage, data quality | Dataset quality gate | CPU |
+| P2 | [Demonstrations that teach](p2_demonstrations/index.md) | LeRobotDataset v3, teleoperation, coverage and consistency, trimming and filtering | Doctor ≥ 90 with no errors, coverage ≥ 80&nbsp;%, three planted problems found | Any laptop |
 | P3 | Your first policy | Behaviour cloning, compounding error, action chunking (ACT) | Held-out success, lower confidence bound | CPU |
 | P4 | Seeing is believing | Vision policies, augmentation, robustness | Nominal and perturbation suites | GPU or free cloud |
 | P5 | When averaging fails | Multimodal demonstrations, Diffusion Policy and ACT | Success and mode coverage | GPU or free cloud |

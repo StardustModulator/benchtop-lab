@@ -18,6 +18,8 @@ lesson that uses it.
 | [Failure taxonomy](failure-taxonomy.md) | Every graded project | Available |
 | [The observation–action contract](observation-action-contract.md) | P0, and every later project | Available |
 | [LeRobotDataset v3](lerobot-dataset.md) | P0, P2, P3 | Available |
+| [Coverage and consistency](coverage-and-consistency.md) | P2, and every dataset you record | Available |
+| [Averaging contradictory demonstrations](averaging-demonstrations.md) | P2, P5 | Available |
 | Joint space and task space | P1 | Planned |
 | Behaviour cloning and compounding error | P3 | Planned |
 | Action chunking | P3 | Planned |
