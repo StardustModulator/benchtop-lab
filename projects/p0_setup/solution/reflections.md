@@ -10,8 +10,8 @@ reasoning should not. Benchtop Lab runs on the honour system: write your own bef
 I predicted that the gripper would touch the red sphere again, because the 92 actions were the ones that
 succeeded when I recorded episode 0. It did not. `replay.log` shows all 92 actions sent (the cadence summary
 counts 92 ticks) and no "Sim episode ended" line, so the hold never completed. The sim robot starts a fresh
-episode without my seed, so the sphere was somewhere else, and replay is open loop: it sends the recorded
-joint targets whatever the cameras and joint readings say. Replaying a motion does not replay an outcome;
+episode without my seed, so the sphere was most likely somewhere else (no file shows where), and replay is
+open loop: it sends the recorded joint targets whatever the cameras and joint readings say. Replaying a motion does not replay an outcome;
 only a policy that looks at each observation can correct course.
 
 ## contract

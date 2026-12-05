@@ -64,6 +64,10 @@ smooth bursts rather than tapping, and come to rest inside the target rather tha
 the hold only counts while the tip stays inside. Expect a few attempts per episode at first; failed attempts
 are not saved.
 
+On a computer without a GPU, rendering both cameras is the slow part of every step (chapter 6 measures it at
+about a quarter of a second), so the arm answers a few times a second rather than 30. That is expected: press,
+watch it move, then press again, rather than holding a key down.
+
 ## Or replay a key script
 
 A key script is a text file of key presses, read one line per control step: `d` presses D once, a blank or

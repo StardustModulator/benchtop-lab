@@ -1,0 +1,36 @@
+Grading p0_setup · Setup and tour
+hand-in     .
+run folder  outputs/benchtop/grade/p0_setup
+
+Measured from your hand-in
+Check               Value   From
+────────────────────────────────────────────────────────────────────────────────
+doctor_failures         0   0 of 6 required checks failed in outputs/doctor.json
+dataset_episodes        5   5 episodes in outputs/reach-teleop
+dataset_by_hand         0   0 of 5 episodes by hand (5 script)
+dataset_errors          0   0 error-level findings
+dataset_score      97/100   benchtop data check scored 97/100
+quiz_score          100 %   10 of 10 right
+replay_steps           92   92 actions sent, from the cadence summary
+
+Criteria
+Level         Criterion                 Status      Detail
+─────────────────────────────────────────────────────────────────────────────────────────────────
+Pass          check doctor_failures     ✓ met       0 ≤ 0
+Pass          check dataset_episodes    ✓ met       5 ≥ 5
+Pass          check dataset_errors      ✓ met       0 ≤ 0
+Pass          check quiz_score          ✓ met       100 % ≥ 80 %
+Pass          artifact doctor_report    ✓ met       found outputs/doctor.json
+Pass          artifact teleop_dataset   ✓ met       found outputs/reach-teleop
+Merit         artifact replay_log       ✓ met       found outputs/replay.log
+Merit         check replay_steps        ✓ met       92 ≥ 1
+Merit         reflection replay         ✓ met       111 words ≥ 60
+Distinction   check quiz_score          ✓ met       100 % ≥ 100 %
+Distinction   check dataset_score       ✓ met       97/100 ≥ 90/100
+Distinction   check dataset_by_hand     ✕ not met   0 not ≥ 5: 0 of 5 episodes by hand (5 script)
+Distinction   reflection contract       ✓ met       246 words ≥ 150
+
+Grade: ✓ Merit
+Results: outputs/benchtop/grade/p0_setup/results.json
+Report:  outputs/benchtop/grade/p0_setup/report.html
+Verify:  benchtop grade . --verify outputs/benchtop/grade/p0_setup/results.json

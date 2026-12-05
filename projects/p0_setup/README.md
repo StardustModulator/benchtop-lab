@@ -62,5 +62,6 @@ exam suites: every criterion is a count, a score, a file or a reflection.
 | `rubric.yaml` | What is graded and the thresholds |
 | `quiz.yaml`, `quiz-key.yaml` | The tour quiz and its answers with explanations |
 | `starter/` | What you start from: the chapter 5 script with three `TODO`s, a blank quiz, the reflection headings |
+| `reference/` | The outputs of the reference run the lesson quotes, each block tested against its file |
 | `solution/` | The reference solution: the finished script, the quiz answers and model reflections (the honour system applies: try first) |
-| `tests/` | Checks that the rubric, quiz, lesson, starter and solution stay consistent, and an end-to-end run that grades the solution |
+| `tests/` | Checks that the rubric, quiz, lesson, starter, solution and recorded outputs stay consistent, and an end-to-end run that records five episodes through the keyboard path, hands in the solution and must earn Distinction |

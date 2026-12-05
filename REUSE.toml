@@ -95,3 +95,10 @@ path = "packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "TheRobotStudio and The MuJoCo Menagerie Authors"
 SPDX-License-Identifier = "Apache-2.0"
+
+# Recorded outputs of each project's reference run, which its lesson quotes (S42): measurements, content.
+[[annotations]]
+path = "projects/*/reference/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "CC-BY-4.0"
