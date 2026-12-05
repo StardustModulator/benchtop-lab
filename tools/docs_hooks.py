@@ -5,6 +5,9 @@
 - The command-line reference is rendered from the installed `benchtop` application at build time, so the page
   cannot drift from the code. Task cards (`docs/reference/tasks/`) are generated from the registered tasks the
   same way (`benchtop_sim.taskdocs`).
+- Project lessons live beside their code in `projects/<project>/lesson/` (PLAN §5.2) and are served at
+  `projects/<project>/` on the site; their "edit on GitHub" links point at the real files. A
+  `<!-- benchtop:quiz projects/<project>/quiz.yaml -->` marker renders that project's quiz questions.
 - Fonts that self-hosted third-party stylesheets reference by relative URL (KaTeX's `url(fonts/...woff2)`) are
   fetched at build time too. The privacy plugin rewrites absolute URLs only, so without this the maths would
   silently fall back to system fonts.
@@ -19,6 +22,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 import typer.main
+import yaml
+from mkdocs.structure.files import File
 from typer.testing import CliRunner
 
 if TYPE_CHECKING:
@@ -31,6 +36,10 @@ class CommandLike(Protocol):
     hidden: bool
 
 
+ROOT = Path(__file__).resolve().parents[1]
+PROJECTS = "projects"
+LESSON_DIR = "lesson"
+QUIZ_MARKER = re.compile(r"<!-- benchtop:quiz (?P<path>projects/[a-z0-9_]+/quiz\.yaml) -->")
 CLI_MARKER = "<!-- benchtop:cli-reference -->"
 TASK_CARD = re.compile(r"<!-- benchtop:task-card (?P<name>[a-z0-9_]+) -->")
 EXTERNAL_DIR = "assets/external"  # the privacy plugin's `assets_fetch_dir`
@@ -109,9 +118,77 @@ def render_task_markers(markdown: str) -> str:
     return markdown
 
 
+def lesson_files(root: Path = ROOT) -> dict[str, Path]:
+    """Map each lesson file to its site path: `projects/p0_setup/lesson/x.md` → `projects/p0_setup/x.md`.
+
+    Args:
+        root: The repository root, which holds `projects/`.
+
+    Returns:
+        Site path (`src_uri`) → file, sorted by site path. Hidden files and `__pycache__` are left out.
+    """
+    found: dict[str, Path] = {}
+    for lesson in sorted((root / PROJECTS).glob(f"*/{LESSON_DIR}")):
+        for path in sorted(lesson.rglob("*")):
+            relative = path.relative_to(lesson)
+            if path.is_file() and not any(part.startswith((".", "__")) for part in relative.parts):
+                found[f"{PROJECTS}/{lesson.parent.name}/{relative.as_posix()}"] = path
+    return found
+
+
+def lesson_edit_uri(src_uri: str) -> str:
+    """Return a lesson page's edit path relative to `edit_uri` (`edit/main/docs/`), which is under `docs/`."""
+    _, project, rest = src_uri.split("/", 2)
+    return f"../{PROJECTS}/{project}/{LESSON_DIR}/{rest}"
+
+
+def on_files(files: Any, config: Any, **_: object) -> Any:  # noqa: ANN401 (MkDocs passes its own objects)
+    """MkDocs event: add every project's lesson files to the site, at `projects/<project>/`."""
+    for src_uri, path in lesson_files().items():
+        if files.get_file_from_path(src_uri) is not None:
+            message = (
+                f"{src_uri} exists in docs/ and in {path.parent}; keep lesson pages in the project folder."
+            )
+            raise RuntimeError(message)
+        file = File.generated(config, src_uri, abs_src_path=str(path))
+        file.edit_uri = lesson_edit_uri(src_uri)
+        files.append(file)
+    return files
+
+
+def render_quiz(path: Path) -> str:
+    """Render a project's `quiz.yaml` as Markdown: numbered questions, lettered choices, a chapter link each.
+
+    Raises:
+        RuntimeError: If the file is not a quiz with questions.
+    """
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    questions = data.get("questions") if isinstance(data, dict) else None
+    if not questions:
+        message = f"{path} has no `questions`; a quiz marker must name a quiz.yaml."
+        raise RuntimeError(message)
+    blocks = []
+    for number, question in enumerate(questions, start=1):
+        chapter = str(question["chapter"])
+        label = f"chapter {int(chapter.split('-', 1)[0])}"
+        choices = "\n".join(f"    - **{key}** · {text}" for key, text in question["choices"].items())
+        text = " ".join(str(question["text"]).split())
+        blocks.append(
+            f'{number}. {text} <span class="quiz-meta">`{question["id"]}` · '
+            f"[{label}]({chapter}.md)</span>\n\n{choices}"
+        )
+    body = "\n\n".join(blocks)
+    return f'<div class="quiz" markdown>\n\n{body}\n\n</div>\n'
+
+
+def render_quiz_markers(markdown: str, root: Path = ROOT) -> str:
+    """Replace each `<!-- benchtop:quiz projects/<p>/quiz.yaml -->` marker with the rendered quiz."""
+    return QUIZ_MARKER.sub(lambda match: render_quiz(root / match["path"]), markdown)
+
+
 def on_page_markdown(markdown: str, **_: object) -> str:
-    """MkDocs event: replace marker comments with the command-line reference and the task cards."""
-    markdown = render_task_markers(markdown)
+    """MkDocs event: replace marker comments with the command-line reference, task cards and quizzes."""
+    markdown = render_quiz_markers(render_task_markers(markdown))
     if CLI_MARKER not in markdown:
         return markdown
     from benchtop_lab.cli import app  # noqa: PLC0415  (imported only for the one page that needs it)

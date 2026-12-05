@@ -2018,3 +2018,41 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   verified on a GPU later" (recorded in PROGRESS as a decision waiting on the owner). M6 closes with P1, P2 and P3's CPU bar calibrated and the GPU bars provisional with a defined path to
   calibration; D2 or a volunteer's run (any session) can calibrate them without a code change. P3's ACT-state
   bars still need a GPU recipe (`p3_act_state`), left as a follow-up. No new dependencies.
+
+## ADR-052 · Checks-only rubrics for projects that grade no policy (P0), and lessons served from `projects/`
+- Status: Accepted — 2026-12-05 (S41)
+- Context: PLAN §5.3 grades P0 on three things: `benchtop doctor` passes, a five-episode teleoperation dataset
+  of `reach` with a valid schema, and a tour quiz ≥ 80 %. None of them is a policy run. ARCHITECTURE §5.1's
+  rubric format required at least one suite and one policy input, so P0's rubric could only be written by
+  inventing a policy to grade (the scripted expert, say), which would grade nothing the learner did. PLAN §5.2
+  also puts each project's lesson in `projects/pN_<slug>/lesson/`, while the MkDocs site is built from
+  `docs/`, and nothing yet carried a lesson onto the site.
+- Decision:
+  1. **Checks-only rubrics.** `suites` and `policy_inputs` default to empty. A rubric with no suites grades no
+     policy: `policy_inputs` and `policies` must then be empty (a validation error names them), and its
+     criteria are checks, artifacts and reflections only (a metric criterion already fails as an unknown
+     suite). A rubric with suites still needs at least one policy input, so every existing rubric means what
+     it meant. `Rubric.grades_policy` tells callers which kind they hold. The published JSON Schema follows;
+     the cross-field rule lives in the model.
+  2. **Until the checks-only grade flow exists,** `benchtop grade` (single and `--batch`) refuses such a rubric
+     with an error that says so and points at the hand-in table (`benchtop_grade.grading.require_policy_rubric`).
+     S42 (P0 part b) adds the checker that writes `checks.json` from the hand-in and the grade/report path
+     for checks-only rubrics; the rubric's check ids are its contract (`doctor_failures`, `dataset_episodes`,
+     `dataset_errors`, `dataset_score`, `quiz_score` in percent).
+  3. **P0's bars** (not provisional: none depends on a trained policy): Pass = no required doctor check failed,
+     ≥ 5 episodes, no error-level dataset-doctor finding, quiz ≥ 80 %, the doctor report and dataset present.
+     Merit adds LeRobot's replay log and a ≥ 60-word reflection on why replay is open loop. Distinction adds a
+     100 % quiz, a dataset-doctor score ≥ 90 and a ≥ 150-word reflection tracing one frame through the
+     observation–action contract (PLAN §5.2's "stretch result plus a written analysis").
+  4. **Lessons on the site.** `tools/docs_hooks.py` adds every file under `projects/<project>/lesson/` to the
+     site at `projects/<project>/` (so pages link to `../../concepts/…` as if they lived in `docs/projects/`),
+     sets their "edit on GitHub" link to the real file, and refuses a lesson page that would shadow a page in
+     `docs/`. A `<!-- benchtop:quiz projects/<project>/quiz.yaml -->` marker renders a project's quiz from its
+     YAML, so questions have one source. Learners work in the project folder and write to its `outputs/`,
+     which `.gitignore` excludes; project tests live in `projects/<project>/tests/` and join pytest's
+     `testpaths` and mypy's `files`.
+- Alternatives: grading the scripted expert as P0's "policy" (rejected: it measures nothing the learner did);
+  a separate `benchtop p0 check` command outside the grader (rejected: P0 would be the only project without a
+  report card); symlinking lesson folders into `docs/` (rejected: symlinks break on Windows checkouts).
+- Consequences: no existing rubric, results file or command changes behaviour. The quiz key sits beside the
+  quiz in `quiz-key.yaml` (the honour system, as for solutions). No new dependencies.

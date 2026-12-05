@@ -1039,6 +1039,20 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 /* ---------------------------------------------------------------------------------------------------------
  * 12. Print: light paper, no chrome, links spelled out.
  * ------------------------------------------------------------------------------------------------------- */
+/* Project quizzes (rendered from projects/<p>/quiz.yaml by tools/docs_hooks.py): the question id and its
+   chapter sit after the question as quiet metadata; choices keep the list rhythm without bullets. */
+.md-typeset .quiz-meta {
+  color: var(--color-text-muted);
+  font-size: calc(var(--fs-small) * var(--rem));
+  margin-inline-start: var(--space-1);
+  white-space: nowrap;
+}
+
+.md-typeset .quiz ol > li > ul {
+  list-style: none;
+  margin-inline-start: 0;
+}
+
 @media print {
   .md-typeset {
     font-size: 11pt;

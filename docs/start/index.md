@@ -40,7 +40,7 @@ state of each piece.
 | Scripted experts, teleoperation, demonstration data | Planned | M3 |
 | Grader and report cards | Planned | M4 |
 | Dataset doctor | Planned | M5 |
-| Projects P0–P8 (lessons, starter code, rubrics) | Planned | M7–M9 |
+| Projects P0–P8 (lessons, starter code, rubrics) | P0 lesson, quiz and rubric; the rest planned | M7–M9 |
 
 The [milestone plan](../MILESTONES.md) has the full schedule, and [Progress](../PROGRESS.md) is updated after
 every build session.

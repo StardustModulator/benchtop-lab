@@ -1,0 +1,102 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: CC-BY-4.0
+#
+# The P0 tour quiz. Answer in outputs/quiz.json as {"q01": "b", "q02": "a", ...}: one letter per question.
+# The answers and their explanations are in quiz-key.yaml; read it after you have answered.
+schema_version: 1
+project: p0_setup
+pass_percent: 80
+questions:
+  - id: q01
+    chapter: 02-meet-the-so101
+    text: "Which joint has index 3 in every Benchtop Lab and LeRobot SO-101 array?"
+    choices:
+      a: "`elbow_flex`"
+      b: "`wrist_flex`"
+      c: "`wrist_roll`"
+      d: "`gripper`"
+
+  - id: q02
+    chapter: 02-meet-the-so101
+    text: "Your dataset says `shoulder_pan.pos` is 0.0. Where is the shoulder pan joint?"
+    choices:
+      a: "At its mechanical end stop, where the motor's encoder starts counting."
+      b: "At the middle of its range of motion."
+      c: "Wherever it was when the simulation started."
+      d: "Pointing straight up."
+
+  - id: q03
+    chapter: 02-meet-the-so101
+    text: "What does `gripper.pos = 100` mean?"
+    choices:
+      a: "The gripper is fully closed."
+      b: "The gripper is turned 100 degrees."
+      c: "The gripper is fully open."
+      d: "The gripper is squeezing with full force."
+
+  - id: q04
+    chapter: 02-meet-the-so101
+    text: "What is one action for the SO-101, in simulation and on the real arm?"
+    choices:
+      a: "Six joint velocities, in degrees per second."
+      b: "Six absolute joint position targets, sent 30 times a second."
+      c: "A gripper position in metres and an orientation."
+      d: "Six changes to the current joint positions."
+
+  - id: q05
+    chapter: 03-how-lerobot-sees-a-robot
+    text: "In LeRobot's vocabulary, what is a teleoperator?"
+    choices:
+      a: "A device or program that produces actions for a robot, such as a leader arm or a keyboard."
+      b: "The person who records a dataset."
+      c: "A trained policy that controls the robot."
+      d: "The script that uploads a dataset to the Hugging Face Hub."
+
+  - id: q06
+    chapter: 03-how-lerobot-sees-a-robot
+    text: "Why does `benchtop teleop` exist when LeRobot already has a `keyboard` teleoperator?"
+    choices:
+      a: "LeRobot's keyboard teleoperator only works on macOS."
+      b: "LeRobot's keyboard teleoperator emits key presses, not SO-101 joint targets, so it cannot drive the arm."
+      c: "LeRobot cannot record datasets from a simulation."
+      d: "The keyboard teleoperator records at 10 fps."
+
+  - id: q07
+    chapter: 04-record-five-demonstrations
+    text: "By default, which episodes does `benchtop teleop` save into the dataset?"
+    choices:
+      a: "Every episode, successful or not."
+      b: "Only the episodes in which the task succeeded."
+      c: "Only the last five episodes."
+      d: "Only the episodes you mark with the S key."
+
+  - id: q08
+    chapter: 05-look-inside-the-dataset
+    text: >-
+      The simulator gives each camera image as 128 × 128 × 3 bytes (uint8). What does
+      `LeRobotDataset(...)[i]["observation.images.front"]` give you?
+    choices:
+      a: "The same 128 × 128 × 3 uint8 array."
+      b: "A path to a PNG file."
+      c: "A 3 × 128 × 128 float32 tensor with values between 0 and 1."
+      d: "A 128 × 128 grey-scale image."
+
+  - id: q09
+    chapter: 05-look-inside-the-dataset
+    text: "Where does a LeRobotDataset v3 keep the camera frames?"
+    choices:
+      a: "As one PNG per frame, under images/."
+      b: "Inside the Parquet table, as raw bytes in every row."
+      c: "In MP4 files under videos/, one file holding many episodes, per camera."
+      d: "Only on the Hugging Face Hub."
+
+  - id: q10
+    chapter: 06-replay-an-episode
+    text: >-
+      You replay episode 0 with `lerobot-replay --robot.type=sim`. Why can the arm repeat the motion exactly
+      and still miss the red target?
+    choices:
+      a: "Replay sends only every other action."
+      b: "The simulated robot starts a new, unseeded episode, so the target is somewhere else; replay never looks at it."
+      c: "Replay converts the actions to radians."
+      d: "The sim robot runs at a different frame rate from the dataset."

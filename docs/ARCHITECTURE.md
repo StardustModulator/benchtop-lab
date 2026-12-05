@@ -305,6 +305,10 @@ reflections:
   - {id: scaling_explanation, prompt: "Explain why success changed with the number of demos."}
 ```
 
+A project that grades no policy (P0) has a **checks-only** rubric: no `suites`, no `policy_inputs` or
+`policies`, and criteria on `checks`, `artifacts` and `reflections` only; the learner's `checks.json` carries
+the measured values (ADR-052).
+
 ### 5.2 `results.json` (validated by `benchtop_grade.models.Results`; JSON Schema published in docs)
 
 ```mermaid
