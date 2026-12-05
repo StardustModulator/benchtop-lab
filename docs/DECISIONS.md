@@ -2130,16 +2130,23 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      (best attempt when not converged; an optional 3 × 3 rotation target for the top-down grasp); and
      `expert.PickLiftFSM` (`bind`, `reset`, `act`), graded as `PYTHONPATH=starter uv run benchtop grade
      rubric.yaml -p p1.expert:PickLiftFSM`. Angles cross the interface in degrees (LeRobot units).
-  4. **Recorded evidence beside the project.** `projects/p1_kinematics/evidence/` holds the practice rubric
-     `noise-sweep.yaml` and the summaries of the two runs the lesson quotes (`tools/calibration_evidence.py
-     summarise`); `lesson/code/` holds every program a chapter runs with its recorded output, included into
-     the page with snippets. Tests fail when a program's output or a quoted count drifts from the record.
+  4. **Recorded evidence beside the project.** `projects/p1_kinematics/evidence/` holds `noise-sweep.yaml`
+     (the built-in expert's sweep on the exam seeds, kept only to reproduce the recorded run chapter 7
+     quotes) and the summaries of the runs the lesson quotes (`tools/calibration_evidence.py summarise`);
+     `lesson/code/` holds every program a chapter runs with its recorded output, included into the page
+     with snippets; `lesson/figures/` holds SVG figures drawn by `tools/make_figures.py` from the model and
+     the evidence. Tests fail when a program's output, a figure or a quoted count drifts from the record.
+  5. **Learners tune on validation seeds.** `practice.yaml` at the project root sweeps nominal, action noise
+     and latency at severities 1–3 on 30 `val` seeds per suite; its one criterion (nominal rate ≥ 0.92, what
+     an exam Pass needs) is labelled a practice target. Lessons never send learners' own experiments to the
+     exam seeds.
 - Alternatives: a Distinction bar on the `noise` suite (rejected until a closed-loop expert is measured);
   `latency` as the breaking perturbation (rejected: the open-loop expert is unaffected at every severity);
   position-only IK for the expert (rejected: five joints leave the gripper's orientation to chance, and the
   top-down grasp needs it).
-- Consequences: PLAN §5.2's project anatomy gains `evidence/` (recorded runs a lesson quotes) and
-  `lesson/code/` (runnable lesson programs). The `noise` suite adds 100 cheap state-only episodes to every P1
+- Consequences: PLAN §5.2's project anatomy gains `evidence/` (recorded runs a lesson quotes),
+  `lesson/code/` (runnable lesson programs), `lesson/figures/` with its generator in `tools/`, and a
+  `practice.yaml` on validation seeds. The `noise` suite adds 100 cheap state-only episodes to every P1
   grade. Lesson code blocks that include a file use the brace fence form (`` ``` { .python title=… } ``),
   because ruff formats Python fences in Markdown and would break the `--8<--` marker. S44 must ship a
   checker whose protocol matches thresholds.json's descriptions (1,000 configurations; 200 targets from the
