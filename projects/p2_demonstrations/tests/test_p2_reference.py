@@ -128,7 +128,10 @@ def test_the_lesson_quotes_the_record() -> None:
     expert, teleop = record["expert"], record["teleop"]
     chapter1 = (LESSON / "01-demonstrations-from-the-expert.md").read_text(encoding="utf-8")
     assert f"Saved 100 episodes ({expert['frames']:,} frames)" in chapter1
-    assert f"# {{{', '.join(f'{k}: {v}' for k, v in sorted(expert['lengths'].items(), reverse=True))}}}" in chapter1
+    assert (
+        f"# {{{', '.join(f'{k}: {v}' for k, v in sorted(expert['lengths'].items(), reverse=True))}}}"
+        in chapter1
+    )
     assert expert["doctor"] == {"score": 100, "errors": 0, "findings": {}}
     chapter3 = (LESSON / "03-demonstrations-by-hand.md").read_text(encoding="utf-8")
     for attempt in teleop["attempts"]:
