@@ -2105,7 +2105,54 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: `benchtop grade p0` works; the grader's public API changes (`require_policy_rubric` removed,
   `Results.policies` may be empty), recorded for other sessions. No new dependencies.
 
-## ADR-054 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
+## ADR-054 · P1's rubric, learner contract and recorded lesson evidence
+- Status: Accepted — 2026-12-05 (S43)
+- Context: PLAN §5.3 grades P1 on FK (< 1 mm on 1,000 configurations), IK (median < 5 mm, ≥ 95 % within
+  1 cm on 200 targets), the learner's `pick_lift` expert (lower bound ≥ 0.85 on 100 exam seeds; ≥ 0.70 under
+  `object_mass` and `friction` for Merit) and an analysis of failure modes for Distinction. S38 calibrated
+  every bar (ADR-047) and found no measured expert that fails the Merit perturbations, leaving "a severity
+  that breaks a hand-written expert" to P1's lesson. The lesson (S43) must also name the code the learner
+  writes before the starter exists (S44), and quote only numbers from recorded runs.
+- Decision:
+  1. **Rubric.** `projects/p1_kinematics/rubric.yaml` applies thresholds.json's six calibrated P1 bars
+     unchanged: checks `fk_max_error_mm` < 1, `ik_median_error_mm` < 5, `ik_within_1cm` ≥ 0.95 (a share, 0–1),
+     suite `nominal` (Pass), suites `mass` and `friction` at severity 2 (Merit), all 100 exam seeds. A test
+     keeps the rubric and thresholds.json in step.
+  2. **The breaking perturbation is action noise.** Measured on the exam seeds, the built-in open-loop expert
+     succeeds 93, 84 and 48 times in 100 under `action_noise` severities 1–3 (missed grasps dominate) and
+     100 times under every `latency` severity. The rubric therefore runs a fourth suite, `noise`
+     (`action_noise` severity 2), with **no threshold**: it supplies the report card's evidence (funnel,
+     categories, failure videos) for the Distinction reflection `failure_modes` (≥ 200 words). A threshold
+     would need a measured closed-loop expert; none exists yet, so none is invented.
+  3. **Learner contract** (implemented by S44's starter): package `starter/p1/` with `kinematics.fk(q_deg)`
+     → TCP position `(3,)` in metres in the arm's base frame and `kinematics.jacobian(q_deg)` → `(3, 5)` in
+     metres per radian; `ik.ik(target_m, start_deg, rotation=None)` → five angles in degrees inside the limits
+     (best attempt when not converged; an optional 3 × 3 rotation target for the top-down grasp); and
+     `expert.PickLiftFSM` (`bind`, `reset`, `act`), graded as `PYTHONPATH=starter uv run benchtop grade
+     rubric.yaml -p p1.expert:PickLiftFSM`. Angles cross the interface in degrees (LeRobot units).
+  4. **Recorded evidence beside the project.** `projects/p1_kinematics/evidence/` holds `noise-sweep.yaml`
+     (the built-in expert's sweep on the exam seeds, kept only to reproduce the recorded run chapter 7
+     quotes) and the summaries of the runs the lesson quotes (`tools/calibration_evidence.py summarise`);
+     `lesson/code/` holds every program a chapter runs with its recorded output, included into the page
+     with snippets; `lesson/figures/` holds SVG figures drawn by `tools/make_figures.py` from the model and
+     the evidence. Tests fail when a program's output, a figure or a quoted count drifts from the record.
+  5. **Learners tune on validation seeds.** `practice.yaml` at the project root sweeps nominal, action noise
+     and latency at severities 1–3 on 30 `val` seeds per suite; its one criterion (nominal rate ≥ 0.92, what
+     an exam Pass needs) is labelled a practice target. Lessons never send learners' own experiments to the
+     exam seeds.
+- Alternatives: a Distinction bar on the `noise` suite (rejected until a closed-loop expert is measured);
+  `latency` as the breaking perturbation (rejected: the open-loop expert is unaffected at every severity);
+  position-only IK for the expert (rejected: five joints leave the gripper's orientation to chance, and the
+  top-down grasp needs it).
+- Consequences: PLAN §5.2's project anatomy gains `evidence/` (recorded runs a lesson quotes),
+  `lesson/code/` (runnable lesson programs), `lesson/figures/` with its generator in `tools/`, and a
+  `practice.yaml` on validation seeds. The `noise` suite adds 100 cheap state-only episodes to every P1
+  grade. Lesson code blocks that include a file use the brace fence form (`` ``` { .python title=… } ``),
+  because ruff formats Python fences in Markdown and would break the `--8<--` marker. S44 must ship a
+  checker whose protocol matches thresholds.json's descriptions (1,000 configurations; 200 targets from the
+  home pose) and keep the lesson's commands true.
+
+## ADR-055 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
 - Status: Accepted — 2026-12-05 (S45)
 - Context: PLAN §5.3 grades P2 on a dataset-doctor score ≥ 90 with zero errors, workspace coverage ≥ 80 % of
   the training region's grid cells and a 3/3 planted-problem diagnosis, and lists two deliverables: a
@@ -2162,7 +2209,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   dataset the same side files whatever is planted (a calibration reference for D17, and object positions with
   an area in every draw if any planted problem needs them, so that D11's running or not names nothing), since
   a file or a check that exists only for one problem gives it away (chapter 7's blind draw does this by giving
-  every draw the reference and leaving out `same-place`); and drop the refusal for P2 along with P0's. Known
+  every draw the reference and leaving out `same-place`). (S42 already made checks-only rubrics gradable,
+  ADR-053, so P2 needs no change to the grade command.) Known
   limit: `benchtop data broken` is deterministic and open source, so a determined learner can generate every
   triple of problems and match the exam, and the checker must ship its answer key; S46 should let an
   instructor generate private variants (another `--seed` and choice of problems), and the honest-practice

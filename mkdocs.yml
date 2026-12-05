@@ -199,6 +199,16 @@ nav:
           - 6. Replay an episode: projects/p0_setup/06-replay-an-episode.md
           - 7. Quiz and hand-in: projects/p0_setup/07-quiz-and-hand-in.md
           - Common failures: projects/p0_setup/common-failures.md
+      - P1 · Kinematics and a scripted expert:
+          - projects/p1_kinematics/index.md
+          - 1. Frames and the chain: projects/p1_kinematics/01-frames-and-the-chain.md
+          - 2. Forward kinematics: projects/p1_kinematics/02-forward-kinematics.md
+          - 3. Jacobians and singularities: projects/p1_kinematics/03-jacobians-and-singularities.md
+          - 4. Inverse kinematics: projects/p1_kinematics/04-inverse-kinematics.md
+          - 5. A state-machine expert: projects/p1_kinematics/05-design-a-state-machine.md
+          - 6. Grade your expert: projects/p1_kinematics/06-grade-your-expert.md
+          - 7. When the expert breaks: projects/p1_kinematics/07-when-the-expert-breaks.md
+          - Common failures: projects/p1_kinematics/common-failures.md
       - P2 · Demonstrations that teach:
           - projects/p2_demonstrations/index.md
           - 1. Demonstrations from the expert: projects/p2_demonstrations/01-demonstrations-from-the-expert.md
@@ -216,6 +226,8 @@ nav:
       - Failure taxonomy: concepts/failure-taxonomy.md
       - The observation–action contract: concepts/observation-action-contract.md
       - LeRobotDataset v3: concepts/lerobot-dataset.md
+      - Frames and transforms: concepts/frames-and-transforms.md
+      - Jacobians and inverse kinematics: concepts/jacobians-and-ik.md
       - Coverage and consistency: concepts/coverage-and-consistency.md
       - Averaging contradictory demonstrations: concepts/averaging-demonstrations.md
   - Guides:

@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M8 and M9 started early in parallel lanes (S55; S58–S60); M0–M5 complete |
-| Next session | S43 · P1 Kinematics and a scripted expert: (a) |
-| Sessions done | 46 / 70 (S01–S42, S55, S58–S60; + 0 contingency used of ~7) |
-| Percent complete | 65.7% |
-| Estimated sessions remaining | 24 |
-| Estimated build time remaining | ~5 five-hour usage windows (24 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; S43: P1's lesson, rubric, figures and practice sweep); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M8 and M9 started early in parallel lanes (S55; S58–S60); M0–M5 complete |
+| Next session | S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e |
+| Sessions done | 47 / 70 (S01–S43, S55, S58–S60; + 0 contingency used of ~7) |
+| Percent complete | 67.1% |
+| Estimated sessions remaining | 23 |
+| Estimated build time remaining | ~5 five-hour usage windows (23 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -27,7 +27,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
-| M7 Projects P0–P4 | S41–S50 | 2/10 | in progress (S41–S42 done: P0 complete) |
+| M7 Projects P0–P4 | S41–S50 | 3/10 | in progress (S41–S42 done: P0 complete; S43 done: P1 lesson; S45 P2 lesson awaiting landing) |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
@@ -58,9 +58,18 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   settings" and "a new recording", which do not apply to that command; reword it. (2) D11 could report the
   measured coverage fraction in `doctor-report.json` even when it passes, so learners need no script.
   (3) The teleop guide could link `pick_place_key_script` for scripted `pick_place` recordings.
-- **Docs and P0 follow-ups (S41).** (1) In headless Chrome every Mermaid diagram on the site (the pre-existing
-  API-overview one included) showed as source text, not a drawing; check the self-hosted
-  `assets/external/unpkg.com/mermaid@11` load in a real browser and add a render test if it is broken.
+- **P1 follow-ups (S43).** (1) `-p expert:PickLiftFSM` (a policy ref that names no built-in task) fails late
+  with "ExpertAdapter was built for task 'PickLiftFSM'" (P1 Common failures); the grade CLI could reject an
+  unknown built-in expert name up front and suggest `module:object`. (2) `baselines/calibration/
+  thresholds.json` still calls P1's breaking severity "a follow-up for P1's lesson"; point those two notes at
+  ADR-054 (left alone in S43 because S47 edits that file in parallel). (3) PLAN §5.2's project tree does not
+  yet show `evidence/`, `lesson/code/`, `lesson/figures/`, `tools/` and `practice.yaml` (ADR-054 records
+  them). (4) A fixed-size SVG figure needs the `scroll-figure` class on phones; a shared figure helper for
+  lessons (P2–P8) would avoid re-solving layout per project.
+- **Docs and P0 follow-ups (S41).** (1) Resolved in S43: Mermaid *does* render (checked with Playwright and
+  Chrome); the page loads the self-hosted `assets/external/unpkg.com/mermaid@11` script from the absolute
+  `site_url`, so an offline local preview cannot fetch it and shows nothing. Previews that need diagrams
+  must serve under the production path or route that one request locally.
   (2) `docs/start/index.md`'s "what exists" table still says M1–M5 are "Planned"; refresh it from PROGRESS.
   (3) The P0 lesson's numbers come from a key-script recording on the reference machine; once S42's checker
   exists, add a real keyboard-recorded example (episode lengths, doctor score) next to them.
@@ -306,7 +315,7 @@ Template for each entry (newest first):
 ### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — PARTIAL (landing only)
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,
   544dc66 with hooks skipped), resumed 12:06–15:55, then landing
-- Branch / PR: `session/S45-p2-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-054 (S42 took 053).
+- Branch / PR: `session/S45-p2-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-055 (S42 took 053, S43 took 054).
 - Done:
   - **Lesson** `projects/p2_demonstrations/lesson/`: index (spec rows, objectives mapped to criteria, grade
     table) and seven chapters: the expert's 100 `pick_place` episodes (25,993 frames, doctor 100/100); a
@@ -329,7 +338,7 @@ Template for each entry (newest first):
     against the record.
   - **Primers** *Coverage and consistency* and *Averaging contradictory demonstrations* (mean/median table
     from `benchtop data broken mixed-strategies`); Concepts and Projects indexes, nav.
-  - **ADR-054**: P2 grading; S46 must re-run the doctor itself, validate `recording.json` (task, kind,
+  - **ADR-055**: P2 grading; S46 must re-run the doctor itself, validate `recording.json` (task, kind,
     region), ship the trim function (keeping the recording log) and an exam with a text-identified problem.
 - Reviews: `reviewer` CHANGES REQUIRED (3 must: ch1/ch3 camera contradiction; teleop numbers not recorded;
   PROGRESS missing) and `curriculum-reviewer` revise (4 must: ACT chunk size; ACT averaging/latent; ungraded
@@ -339,7 +348,7 @@ Template for each entry (newest first):
   arrays), all fixed: a safer blind draw that gives every draw the same side files, honest objective
   mapping, and two figures (`tools/p2_figures.py`, drawn from `reference/runs.json` and the data, tested);
   plus the should-fixes (D10's advice no longer says ACT's latent picks a mode, teleop platform basics,
-  re-record commands, a "not met" guide for markers, ADR-054's side-file and exam-secrecy limits). A third,
+  re-record commands, a "not met" guide for markers, ADR-055's side-file and exam-secrecy limits). A third,
   delta-only `reviewer` pass (2 must: the blind draw could still reveal `same-place`; light-mode episode
   lines under 3:1) was fixed: `same-place` left out of the draw, opacity 0.9, groups named by direction in
   the legend, footer and legend spacing, a test that re-bins the dots against D11's grid.
@@ -352,18 +361,81 @@ Template for each entry (newest first):
   (46 s); the earlier head 2568719 was also green (5935 passed).
 - Dependencies: none added.
 - Next: S46 · P2 (b): starter (trim function), checker, exam dataset, e2e.
-- Notes for next session: S46 follows ADR-054's Consequences list. Chapter 4 says the checker will
+- Notes for next session: S46 follows ADR-055's Consequences list. Chapter 4 says the checker will
   compute the coverage fraction; showing it on the report card would help learners. `reference/runs.json` is rewritten with
   `BENCHTOP_UPDATE_REFERENCE=1 uv run pytest projects/p2_demonstrations/tests/test_p2_reference.py -m slow`.
-- **PARTIAL (landing only)**: code, lesson, reviews and the full gate are done (green at 6951ac9). At 15:55
-  main had moved (S42 landed and took ADR-053), so `origin/main` was merged into the branch: S45's ADR is now
-  **ADR-054**; PROGRESS keeps both entries with main's tables (S45 is not counted until it lands); chapter 7's
-  note now says `benchtop grade .` marks every check "not met" (S42 made checks-only rubrics gradable). The
-  merge commit was pushed with P2 tests green but no full gate. **Resume from**: run the full gate on the
-  branch head, then `/workspace/projects/benchtop-lab-runner/land-pr.sh` for PR #56. Once it lands, update
-  the tables (47/70, M7 3/10) and this heading to DONE. ADR-054's last clause ("drop the refusal for P2
-  along with P0's") is already done by S42; reword it when landing.
-- Usage: first run stopped by the usage limit; resumed; second run stopped at the wall-clock cap.
+- **PARTIAL (landing only)**: code, lesson, reviews are done. The third run (16:13–20:43, lane 3) ran the
+  full gate on head 2f26b09: green (6,015 passed, coverage 96.33 %, ruff/mypy (528 files)/import-linter clean,
+  slow `projects` + `benchtop-sim` 302/302, render 29/29, mkdocs strict and `tools/check_site.py` clean, 78
+  pages). The gate on this shared host took ~3 h 45 min (slow suite ~29 min), and S43 landed meanwhile and took
+  ADR-054, so `origin/main` (a1f636b) was merged again: S45's ADR is now **ADR-055** (README, rubric, its
+  test and this entry renumbered); concepts/projects indexes and nav keep P1 and P2; ADR-055's stale "drop
+  the refusal" clause now notes ADR-053 already did it. Too little time was left for a full gate plus CI, so
+  the merge commit was pushed with ruff, mypy, P2/teleop/docs tests and the strict docs build only.
+  **Resume from**: run the full gate on the branch head (expect ~1 h; run the slow suite in the background
+  with a 2 h timeout), then `/workspace/projects/benchtop-lab-runner/land-pr.sh` for PR #56 (if main moved
+  again, take the next free ADR number). Once it lands, set the tables to 48/70 and M7 4/10 and this heading
+  to DONE.
+- Usage: first run stopped by the usage limit; resumed; second and third runs stopped at the wall-clock cap.
+
+### S43 · P1 Kinematics and a scripted expert: (a) lesson, rubric, primers — DONE
+- Date (IST): 2026-12-05 10:00 – 11:14 (lane 2, cut off by the usage limit at a runner WIP checkpoint), then
+  12:06 – 13:30 resumed from it, then landing
+- Branch / PR: `session/S43-p1-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-054 (next free).
+- Done:
+  - **Lesson** `projects/p1_kinematics/lesson/`: index (spec rows, objectives, grade table, learner contract)
+    and seven chapters (frames and the chain read from the MJCF; forward kinematics with three planted FK
+    bugs; Jacobians, singular values and a stretched-arm singularity; damped-least-squares IK with restarts
+    against the calibration record and mink; a state-machine expert with a top-down rotation target, a
+    state/target/transition table and the gripper reading as a grasp sensor; grading the reference expert;
+    breaking it with action noise and the Distinction analysis) plus Common failures (measured, seen or
+    expected, three chapter-5 entries). Every program a chapter runs is in `lesson/code/` with its recorded
+    output, included by snippets and checked by tests.
+  - **Figures** `lesson/figures/`: the chain at the home pose (side view from MuJoCo FK, base frame, joint
+    axes) and the recorded noise/latency sweep with Wilson intervals, drawn by `tools/make_figures.py` as
+    self-contained SVGs with a dark variant; tests keep them byte-identical, accessible and on their pages.
+    `theme.css` gains `figure.scroll-figure` (readable minimum width, sideways scroll on phones).
+  - **Rubric** `rubric.yaml`: thresholds.json's six calibrated P1 bars unchanged (FK < 1 mm, IK median < 5 mm
+    and ≥ 0.95 within 1 cm, `nominal` Pass, `mass`/`friction` severity 2 Merit, 100 exam seeds) plus an
+    unthresholded `noise` suite (action noise severity 2) as evidence for the ≥ 200-word `failure_modes`
+    Distinction reflection. `practice.yaml`: nominal, noise 1–3 and latency 1–3 on 30 validation seeds
+    each, so learners never tune on the exam. Evidence: `evidence/reference-expert.json` (built-in expert
+    100/100 on nominal, mass, friction; 84/100 noise), `noise-sweep.json` (93/84/48 under noise, 100 under
+    every latency), `practice-reference.json` (30, 29, 24, 11 and 30, 30, 30 of 30).
+  - **Primers** `docs/concepts/frames-and-transforms.md` and `jacobians-and-ik.md`; Projects/Concepts index
+    rows and the P1 nav block.
+  - **ADR-054**: the rubric, `action_noise` as the breaking perturbation, the learner contract for S44
+    (`starter/p1/`: `kinematics.fk`, `kinematics.jacobian`, `ik.ik(target_m, start_deg, rotation=None)`,
+    `expert.PickLiftFSM`), recorded evidence, figures and validation-seed practice.
+- Reviews: `reviewer` CHANGES REQUIRED (1 must: the learner sweep used the exam seeds → `practice.yaml` on
+  `val`) and `curriculum-reviewer` (3 must: no `checks.json` command yet → explicit placeholder plus a test
+  that fails once `starter/` exists without it; 5–7 h → 10–14 h; no figures → two figures). Fixed with most
+  should-fix and nits: state table, objectives matching what is assessed, instructor notes for Merit and
+  Distinction, hand-in with `--verify` and an honour-rule grep, `--extra cpu`, recorded IK timings,
+  unmeasured claims softened or labelled estimates, a test for the 2–7 mm/degree range.
+- UI: strict build clean; Playwright + Chrome screenshots at 375 and 1280 px, light and dark, of both figures
+  and the state table (fixed: a table too wide for the column, figure labels too small on phones). Mermaid
+  renders once its self-hosted script loads (see Ideas). No axe-core run (not installed offline).
+- Tests: full gate green at `1726c40` (before rebasing onto S42): 5953 passed, 1 skipped, coverage 96.27%,
+  ruff/mypy (519 files)/import-linter clean, mkdocs strict. The rebase onto S42 conflicted only in
+  `DECISIONS.md` (S42 took ADR-053, so P1's is ADR-054) and `PROGRESS.md`; P1, cross-package and docs tests
+  and the strict build were re-run after it, and CI ran the full gate (incl. slow shards) on the landed head.
+  No slow-marked tests were added (the lesson programs run in under a second each).
+- Dependencies: none added.
+- Next: S44 · P1 (b): starter, checker, reference solution, e2e Distinction.
+- Blockers: none.
+- Notes for next session (S44):
+  - Ship `starter/p1/` exactly as ADR-054 §3 and lesson chapters 2, 4 and 5 describe, plus the checker that
+    writes `checks.json` with `fk_max_error_mm` (1,000 configurations uniform in the limits, fixed seed),
+    `ik_median_error_mm` and `ik_within_1cm` (200 reachable targets from the home pose; a share 0–1).
+  - `test_the_checker_placeholder_is_replaced_once_the_starter_exists` fails as soon as `starter/` exists
+    until chapter 6's note is replaced by a ```bash block that runs the checker and mentions `checks.json`;
+    update the hand-in table in chapter 7 and the README with the same command.
+  - The solution expert must reach Distinction: Pass/Merit on the exam suites and a ≥ 200-word
+    `failure_modes` reflection. The practice reference run is `evidence/practice-reference.json`.
+  - Redraw figures with `uv run python projects/p1_kinematics/tools/make_figures.py` if the model or the
+    evidence changes.
+- Usage: stopped early due to usage limit? First run yes (runner WIP checkpoint); resumed run no.
 
 ### S42 · P0 Setup and tour: (b) quiz checker, starter, e2e — DONE
 - Date (IST): 2026-12-05 10:00 – 11:00 (lane 1, first run, cut off by the usage limit), 12:06 – 13:30 (resume),
