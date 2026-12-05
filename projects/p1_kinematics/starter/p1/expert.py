@@ -4,6 +4,10 @@
 
 It decides from the observation only: the joint readings in `agent_pos` and the cube's pose in
 `environment_state`, through this package's own `fk()` and `ik()`.
+
+The constants below are suggested values (they are the reference solution's); change any of them.
+`WAIT_STEPS` are timeouts, `AT_CUBE_M` is an optional arrival test for Descend by the TCP's position, and
+`MOVE_STEPS["reopen"]` and `MAX_ATTEMPTS` size the table's "open, then Approach" retry.
 """
 
 from __future__ import annotations

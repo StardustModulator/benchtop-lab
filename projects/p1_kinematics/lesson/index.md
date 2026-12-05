@@ -59,13 +59,13 @@ keeps them in step). Your own code goes in the starter package `starter/p1/`:
 
 | File | You write | Checked by |
 | --- | --- | --- |
-| `starter/p1/kinematics.py` | `fk(q_deg)` and `jacobian(q_deg)` | 1,000 random configurations against MuJoCo |
+| `starter/p1/kinematics.py` | `fk(q_deg)`, `jacobian(q_deg)` and `frames(q_deg)` (chapter&nbsp;5) | 1,000 random configurations against MuJoCo |
 | `starter/p1/ik.py` | `ik(target_m, start_deg, rotation=None)` → five angles in degrees, shape `(5,)` | 200 reachable targets |
 | `starter/p1/expert.py` | the class `PickLiftFSM` | `benchtop grade` on 100 exam seeds per suite |
 
 Each file marks your work with numbered TODOs (1 to 6, in the order the chapters reach them) and raises an
-error naming its chapter until you complete it. `uv run pytest starter/tests -q` runs the starter's own
-tests, and `uv run python tools/check_kinematics.py` measures your `fk()` and `ik()` into `checks.json`
+error naming its chapter until you complete it; `starter/README.md` lists what is given and what is yours.
+`uv run pytest starter/tests -q` runs the starter's own tests, and `uv run python tools/check_kinematics.py` measures your `fk()` and `ik()` into `checks.json`
 (chapter&nbsp;6).
 
 Angles go in and out in **degrees**, the units LeRobot and the robot use (see

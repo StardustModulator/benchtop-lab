@@ -116,9 +116,10 @@ rotation=R_target)`, where `R_target` is the 3&nbsp;×&nbsp;3 matrix whose colum
 columns are $x^\ast = (0, 0, -1)$, $z^\ast = (\cos\psi, \sin\psi, 0)$ and $y^\ast = z^\ast \times x^\ast$.
 
 First, a small refactor: the rotation rows need each joint's frame and the TCP's rotation, not only the TCP
-position. Split `fk()` into a helper that returns the whole 4&nbsp;×&nbsp;4 TCP transform and every joint's
-frame along the way, and keep `fk()` as the position part of it. Then stack a rotation error under the
-position error in the same damped least-squares step:
+position. Split `fk()` into a helper, `frames(q_deg)`, that returns `(tcp, joints)`: the whole
+4&nbsp;×&nbsp;4 TCP transform and the list of every joint's frame along the way. Keep `fk()` as the position
+part of it, `frames(q_deg)[0][:3, 3]` (TODO&nbsp;4). Then stack a rotation error under the position error in
+the same damped least-squares step (TODO&nbsp;5):
 
 - the rotation error is $e_R = \tfrac{1}{2} \sum_{i} r_i \times r_i^\ast$, where $r_i$ and $r_i^\ast$ are the
   current and wanted columns (it is zero when they agree, and points along the axis to turn about; it is
@@ -136,6 +137,12 @@ J = \begin{bmatrix} J_p \\ w\, J_R \end{bmatrix},
 \qquad
 \Delta\theta = J^\top \left( J J^\top + \lambda^2 I \right)^{-1} e .
 $$
+
+Two things change around the step. **Stop** only when both errors are small: the position within
+`TOLERANCE_M` and the angle between the two frames, $\arccos\big((\operatorname{tr}(R^\top R^\ast) - 1)/2\big)$,
+within `ROTATION_TOLERANCE_RAD` (10<sup>-3</sup>&nbsp;rad in the starter). And **compare attempts** with one
+number that counts both, the same way the step does: position error plus $w$ times that angle. The attempt
+with the smallest such cost is the one `ik()` returns when none converges.
 
 Five joints cannot meet six conditions in general. A top-down grasp asks fewer than it seems: the shoulder,
 elbow and wrist-flex joints turn about parallel axes, so pointing the approach axis down is one condition,
@@ -188,7 +195,11 @@ thresholds in them are suggestions.
 
 "Settled" can mean "changed by less than about 0.5 a step for a few steps". For timing, the built-in expert
 moves to the pre-grasp in 45 steps and settles for 5, descends in 30 and waits 8, closes in 15 and squeezes
-for 10, and lifts in 45.
+for 10, and lifts in 45. The constants at the top of `starter/p1/expert.py` are suggestions from the
+reference solution, not requirements: its `WAIT_STEPS` are timeouts (how long a state may wait for its
+arrival before giving up), `AT_CUBE_M` lets Descend arrive when your `fk()` puts the TCP within 4&nbsp;mm of
+the grasp point instead of by joint angles, and `MOVE_STEPS["reopen"]` with `MAX_ATTEMPTS` sizes the
+table's "open, then Approach" retry.
 
 Two rules make a state machine robust:
 
@@ -250,8 +261,9 @@ calls:
   of the seeds;
 - `act(obs, info)` once per step: return the six joint targets, a NumPy array, in LeRobot units.
 
-Start with the five states and no retry. Get it to pick up the cube for one seed, then for ten in a row,
-before you add the retry and the timeouts. `uv run pytest starter/tests/test_expert.py -q` checks the
+Start with the five states and no retry. Get it to pick up the cube for one seed, then for ten in a row
+(`PYTHONPATH=starter uv run benchtop grade practice.yaml -p p1.expert:PickLiftFSM --suites nominal
+--episodes 10 --no-videos --out outputs/practice`), before you add the retry and the timeouts. `uv run pytest starter/tests/test_expert.py -q` checks the
 grader's contract (six finite targets, a `reset` that forgets) and plays three validation seeds.
 
 **Iterate on practice seeds, not on the exam.** `practice.yaml` in the project folder runs your expert on

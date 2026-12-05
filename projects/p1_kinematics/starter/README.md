@@ -26,7 +26,7 @@ rule).
 ## Test, measure, grade
 
 ```bash
-uv run pytest starter/tests -q                  # 16 tests; they pass once every TODO is done
+uv run pytest starter/tests -q                  # 16 tests; 13 fail until every TODO is done
 uv run python tools/check_kinematics.py         # measures fk() and ik(), writes checks.json (chapter 6)
 PYTHONPATH=starter uv run benchtop grade practice.yaml -p p1.expert:PickLiftFSM --out outputs/practice
 PYTHONPATH=starter uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM --out outputs/grade

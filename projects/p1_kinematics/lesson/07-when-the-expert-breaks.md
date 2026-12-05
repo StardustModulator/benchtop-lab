@@ -130,7 +130,7 @@ suite (severity 2), in at least 200&nbsp;words. Write it in `reflections.md` und
 1. **Starts from your evidence.** Quote your `noise` suite's success count and interval, its stage funnel
    and its failure categories from your report card.
 2. **Names the two most common failure modes**, the stage each began in, and what you saw in two or three of
-   their videos.
+   their videos (or, if you graded with `--no-videos`, in a replay or trace of those seeds).
 3. **Explains the mechanism in numbers**: how many degrees of noise, how many millimetres at the TCP, how
    much margin your grasp has.
 4. **Proposes one change** to your state machine that would recover from the most common failure, the
@@ -161,8 +161,8 @@ suites from the sweep.
 commands: `PYTHONPATH=starter uv run benchtop grade rubric.yaml --verify outputs/grade/results.json -p p1.expert:PickLiftFSM`
 checks the task versions, the seeds and the grade and re-runs a sample of episodes with the handed-in expert;
 `uv run python tools/check_kinematics.py --out outputs/checks-again.json` measures the handed-in `fk()` and
-`ik()` again, to compare with the `checks.json` handed in; `grep -rnE "benchtop_sim\.(kinematics|ik|experts)"
-starter/p1/` should print nothing (chapter&nbsp;5's honour rule).
+`ik()` again, to compare with the `checks.json` handed in; `grep -rnE "benchtop_sim[. ].*\b(kinematics|ik|experts)\b"
+starter/p1/` should print nothing (chapter&nbsp;5's honour rule; it also catches `from benchtop_sim import ik`).
 
 `reflections.md` is plain Markdown; each answer is a second-level heading with the reflection's id, then
 your text:
