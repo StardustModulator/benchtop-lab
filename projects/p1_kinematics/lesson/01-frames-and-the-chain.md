@@ -83,6 +83,18 @@ uv run python lesson/code/read_chain.py
 - The ranges are the joint limits in degrees. Zero is the middle of each motor's range (LeRobot's
   "new calibration", [P0 chapter 2](../p0_setup/02-meet-the-so101.md)); `wrist_roll` is slightly off-centre.
 
+Put together, the chain looks like this at the home pose the tasks start from:
+
+<figure markdown>
+  ![Side view of the SO-101 at its home pose, drawn from the model file with x forward to the right and z up. The chain climbs from the base on the table through shoulder_pan, shoulder_lift, elbow_flex (folded back above the shoulder), wrist_flex and wrist_roll to the TCP, which sits about 26 cm forward and 12 cm above the table. shoulder_lift, elbow_flex and wrist_flex turn about parallel axes pointing into the page; shoulder_pan turns about the vertical and wrist_roll about the gripper.](figures/chain-side-view.svg){ width="720" }
+  <figcaption>The SO-101's chain at the home pose (0, −60, 60, 35, 0 degrees), seen from the arm's right,
+  drawn with MuJoCo's forward kinematics from the model file
+  (<code>tools/make_figures.py</code>). A crossed circle is a joint whose axis points into the page: the
+  three middle joints turn about parallel axes, so they move the gripper within one vertical plane, which
+  <code>shoulder_pan</code> swings around. Offsets across the page (along <em>y</em>, under
+  2&nbsp;cm) are flattened.</figcaption>
+</figure>
+
 ## Degrees and radians
 
 MuJoCo, NumPy's `sin` and `cos`, and every formula in this project work in **radians**: a full turn is
