@@ -4,10 +4,12 @@
 
 A standalone SVG (it is opened on its own, not inside the report card), so it carries its own small style
 sheet with the design tokens of the report card in light and dark (`prefers-color-scheme`), and no scripts,
-fonts or external references. The x axis is logarithmic, so each doubling of the data is the same step; the
-y axis spans the whole range of a rate. Measured points are blue circles with their 95% Wilson interval;
-predictions are orange diamonds beside them. The two differ by shape and line style as well as colour, every
-point is labelled with its count, and `<title>`/`<desc>` state the numbers for screen readers.
+fonts or external references. It has a `viewBox` and scales down in narrow windows (never past its 760-unit
+design width). The x axis is logarithmic, so each doubling of the data is the same step; the y axis spans the
+whole range of a rate.
+Measured points are blue circles with their 95% Wilson interval; predictions are orange diamonds beside them,
+labelled with the predicted count. The two differ by shape and line style as well as colour, every point is
+labelled, and `<title>`/`<desc>` state the numbers for screen readers.
 """
 
 from __future__ import annotations
@@ -31,7 +33,7 @@ OFFSET: Final = 9.0
 """Horizontal gap between a measured point and its prediction, in SVG units."""
 
 _STYLE: Final = """
-svg{--bg:#F2F1EC;--text:#1F1F1F;--muted:#4F4E4A;--border:#C5C4C0;--strong:#7E7B74;--s0:#0072B2;--s1:#E69F00}
+svg{width:100%;max-width:760px;height:auto;--bg:#F2F1EC;--text:#1F1F1F;--muted:#4F4E4A;--border:#C5C4C0;--strong:#7E7B74;--s0:#0072B2;--s1:#E69F00}
 @media (prefers-color-scheme:dark){svg{--bg:#1F1F1F;--text:#F2F1EC;--muted:#C5C4C0;--border:#393939;
 --strong:#82817D;--s0:#56B4E9;--s1:#E69F00}}
 .bg{fill:var(--bg)}
@@ -92,12 +94,12 @@ def scaling_svg(record: ScalingRecord) -> str:
         return y0 - rate * (y0 - y1)
 
     episodes = runs[0].episodes if runs else 30
-    desc = "; ".join(_sentence(run) for run in runs) or "No size has been graded yet."
+    desc = "; ".join(_sentence(run) for run in runs) + "." if runs else "No size has been graded yet."
     parts = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" width="{WIDTH}" '
-        f'height="{HEIGHT}" role="img" aria-labelledby="scaling-t scaling-d">',
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDTH} {HEIGHT}" '
+        'role="img" aria-labelledby="scaling-t scaling-d">',
         '<title id="scaling-t">Practice success against the number of demonstrations</title>',
-        f'<desc id="scaling-d">{escape(desc)}.</desc>',
+        f'<desc id="scaling-d">{escape(desc)}</desc>',
         f"<style>{_STYLE.strip()}</style>",
         f'<rect class="bg" width="{WIDTH}" height="{HEIGHT}"/>',
         _text(LEFT, 30, "P3 · SCALING EXPERIMENT", "eyebrow"),
@@ -155,6 +157,8 @@ def scaling_svg(record: ScalingRecord) -> str:
         parts.append(f'<circle class="measured" cx="{x:.1f}" cy="{sy(run.rate):.1f}" r="5.5"/>')
         parts.append(_text(x - 12, sy(run.rate) + 4.5, f"{run.successes}/{run.episodes}", "num", "end"))
         if run.prediction is not None:
-            parts.append(_diamond(x + OFFSET, sy(run.prediction / run.episodes)))
+            y = sy(run.prediction / run.episodes)
+            parts.append(_diamond(x + OFFSET, y))
+            parts.append(_text(x + OFFSET + 10, y + 4.5, f"{run.prediction}", "num muted"))
     parts.append("</svg>")
     return "".join(parts) + "\n"
