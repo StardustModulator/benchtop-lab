@@ -765,6 +765,18 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   max-width: 100%;
 }
 
+/* A diagram or chart drawn at a fixed size with small labels: on a narrow screen it keeps a readable width
+ * and scrolls sideways, as tables do, instead of shrinking its text below legibility. */
+.md-typeset figure.scroll-figure {
+  overflow-x: auto;
+}
+
+.md-typeset figure.scroll-figure :is(img, svg) {
+  max-width: none;
+  min-width: 600px;
+  width: 100%;
+}
+
 /* A printed sheet (the grid mat): white paper with a hairline edge and the one shadow token, in both themes. */
 .md-typeset img.paper-sheet {
   border: 1px solid var(--color-border);

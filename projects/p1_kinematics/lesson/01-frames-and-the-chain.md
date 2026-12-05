@@ -85,7 +85,7 @@ uv run python lesson/code/read_chain.py
 
 Put together, the chain looks like this at the home pose the tasks start from:
 
-<figure markdown>
+<figure markdown class="scroll-figure">
   ![Side view of the SO-101 at its home pose, drawn from the model file with x forward to the right and z up. The chain climbs from the base on the table through shoulder_pan, shoulder_lift, elbow_flex (folded back above the shoulder), wrist_flex and wrist_roll to the TCP, which sits about 26 cm forward and 12 cm above the table. shoulder_lift, elbow_flex and wrist_flex turn about parallel axes pointing into the page; shoulder_pan turns about the vertical and wrist_roll about the gripper.](figures/chain-side-view.svg){ width="720" }
   <figcaption>The SO-101's chain at the home pose (0, −60, 60, 35, 0 degrees), seen from the arm's right,
   drawn with MuJoCo's forward kinematics from the model file
