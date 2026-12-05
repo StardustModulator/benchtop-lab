@@ -6,20 +6,52 @@ grasp pose (degrees): [-0.1, -4.3, 34.6, 59.6, 2.7]
   wrist_roll      0.2 mm per degree
   independent 1-degree errors on all five (root-sum-square): 7.0 mm
   all five +1 degree together: 10.4 mm
+jaw pads, nearest points, at the home pose with nothing between them (the cube is 30 mm across):
+  gripper 50.0   67.3 mm
+  gripper 16.7   25.8 mm
+  gripper  0.0    1.7 mm
+  seed 6171956578112714468 without noise, as the jaws start to close: fixed jaw 4.5 mm from the cube, moving jaw 29.6 mm
+  seed 5384452776497663855 without noise, as the jaws start to close: fixed jaw 4.5 mm from the cube, moving jaw 29.5 mm
+  seed 5812285623445564188 without noise, as the jaws start to close: fixed jaw 4.5 mm from the cube, moving jaw 29.6 mm
+every failed noise episode of reference/results.json replayed (12):
+  5384452776497663855  dropped_in_transport  replay matches the grade: True  cube moved   4.6 mm before the first close
+  6171956578112714468  missed_grasp          replay matches the grade: True  cube moved  26.6 mm before the first close
+  4896431032123449553  missed_grasp          replay matches the grade: True  cube moved  19.9 mm before the first close
+  6722334803538013986  missed_grasp          replay matches the grade: True  cube moved  32.2 mm before the first close
+  5812285623445564188  timeout_hesitation    replay matches the grade: True  cube moved  15.9 mm before the first close
+  6326171733197940678  missed_grasp          replay matches the grade: True  cube moved  22.3 mm before the first close
+  9032234502952934464  dropped_in_transport  replay matches the grade: True  cube moved  61.2 mm before the first close
+  5849874662413224926  missed_grasp          replay matches the grade: True  cube moved   9.9 mm before the first close
+  9126352326364956247  dropped_in_transport  replay matches the grade: True  cube moved  16.7 mm before the first close
+  7494527120881922141  missed_grasp          replay matches the grade: True  cube moved  28.7 mm before the first close
+  6667527028624503602  unstable_grasp        replay matches the grade: True  cube moved  30.1 mm before the first close
+  7739321387292414657  missed_grasp          replay matches the grade: True  cube moved  33.6 mm before the first close
 seed 6171956578112714468
-  step   0  approach attempt 1  gripper  31.9  TCP to grasp point 151.2 mm
-  step  50  descend  attempt 1  gripper  50.6  TCP to grasp point  61.9 mm
-  step  80  close    attempt 1  gripper  49.8  TCP to grasp point   1.5 mm
-  step  95  lift     attempt 1  gripper   7.7  TCP to grasp point  13.8 mm
-  ended at step 300: stage 'reach', success False
+  step   0  approach attempt 1  gripper  31.9  TCP to grasp point 151.2 mm  cube moved   0.0 mm
+  step  50  descend  attempt 1  gripper  50.6  TCP to grasp point  61.9 mm  cube moved   0.1 mm
+  step  80  close    attempt 1  gripper  50.0  TCP to grasp point   1.3 mm  cube moved  26.6 mm
+  step  95  reopen   attempt 1  gripper   0.0  TCP to grasp point   5.9 mm  cube moved  35.6 mm
+  step 105  plan     attempt 1  gripper  52.2  TCP to grasp point   5.2 mm  cube moved  35.4 mm
+  step 106  approach attempt 2  gripper  49.1  TCP to grasp point  36.9 mm  cube moved  35.4 mm
+  step 154  descend  attempt 2  gripper  50.1  TCP to grasp point  58.2 mm  cube moved  35.4 mm
+  step 184  close    attempt 2  gripper  48.9  TCP to grasp point   3.0 mm  cube moved  60.6 mm
+  step 200  reopen   attempt 2  gripper   0.1  TCP to grasp point   2.5 mm  cube moved  58.9 mm
+  step 210  plan     attempt 2  gripper  18.2  TCP to grasp point  24.0 mm  cube moved  59.2 mm
+  step 211  approach attempt 3  gripper  19.5  TCP to grasp point  47.5 mm  cube moved  59.2 mm
+  step 256  descend  attempt 3  gripper  50.9  TCP to grasp point  60.6 mm  cube moved 112.2 mm
+  step 288  close    attempt 3  gripper  50.0  TCP to grasp point   3.9 mm  cube moved 112.2 mm
+  ended at step 300: stage 'reach', success False, gripper 1.9, cube moved 112.2 mm, cube centre 14.9 mm above the table
+seed 5384452776497663855
+  step   0  approach attempt 1  gripper  27.1  TCP to grasp point 121.3 mm  cube moved   0.0 mm
+  step  45  descend  attempt 1  gripper  51.0  TCP to grasp point  62.2 mm  cube moved   0.1 mm
+  step  78  close    attempt 1  gripper  49.5  TCP to grasp point   2.6 mm  cube moved   4.6 mm
+  step  93  lift     attempt 1  gripper  14.9  TCP to grasp point   1.1 mm  cube moved  17.6 mm
+  step 102  gripper reading fell to 3.9, below 5: the cube is out of the jaws, its centre 14.7 mm above the table
+  ended at step 300: stage 'grasp', success False, gripper 0.3, cube moved 35.5 mm, cube centre 14.9 mm above the table
 seed 5812285623445564188
-  step   0  approach attempt 1  gripper  28.7  TCP to grasp point 108.5 mm
-  step  56  descend  attempt 1  gripper  50.1  TCP to grasp point  58.5 mm
-  step  88  close    attempt 1  gripper  49.4  TCP to grasp point   1.0 mm
-  step 105  reopen   attempt 1  gripper   0.0  TCP to grasp point   4.3 mm
-  step 115  plan     attempt 1  gripper  19.8  TCP to grasp point  23.8 mm
-  step 116  approach attempt 2  gripper  22.3  TCP to grasp point  64.6 mm
-  step 170  descend  attempt 2  gripper  50.7  TCP to grasp point  59.2 mm
-  step 201  close    attempt 2  gripper  50.9  TCP to grasp point   3.5 mm
-  step 216  lift     attempt 2  gripper  20.8  TCP to grasp point   7.7 mm
-  ended at step 277: stage 'hold', success True
+  step   0  approach attempt 1  gripper  28.7  TCP to grasp point 108.5 mm  cube moved   0.0 mm
+  step  52  descend  attempt 1  gripper  51.4  TCP to grasp point  58.4 mm  cube moved   0.1 mm
+  step  83  close    attempt 1  gripper  52.3  TCP to grasp point   3.1 mm  cube moved  15.9 mm
+  step  98  lift     attempt 1  gripper  16.7  TCP to grasp point   1.8 mm  cube moved  14.4 mm
+  step 105  gripper reading fell to -0.4, below 5: the cube is out of the jaws, its centre 15.2 mm above the table
+  ended at step 300: stage 'grasp', success False, gripper 0.3, cube moved 33.2 mm, cube centre 14.9 mm above the table
