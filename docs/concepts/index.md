@@ -18,7 +18,8 @@ lesson that uses it.
 | [Failure taxonomy](failure-taxonomy.md) | Every graded project | Available |
 | [The observation–action contract](observation-action-contract.md) | P0, and every later project | Available |
 | [LeRobotDataset v3](lerobot-dataset.md) | P0, P2, P3 | Available |
-| Joint space and task space | P1 | Planned |
+| [Frames and transforms](frames-and-transforms.md) | P1, and every later project | Available |
+| [Jacobians and inverse kinematics](jacobians-and-ik.md) | P1 | Available |
 | Behaviour cloning and compounding error | P3 | Planned |
 | Action chunking | P3 | Planned |
 | Multimodal demonstrations | P5 | Planned |
