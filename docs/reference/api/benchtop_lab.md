@@ -68,6 +68,15 @@ the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../gui
     options:
       heading_level: 3
 
+P1's checks are properties of the learner's functions, so its checker *runs* the learner's `fk()` and
+`ik()` on the calibration's protocol and writes `checks.json`; it is not in `CHECKERS`, which holds only
+file-reading checkers that are safe on untrusted hand-ins (ADR-056). Learners run it as
+`uv run python tools/check_kinematics.py` from `projects/p1_kinematics`.
+
+::: benchtop_lab.checkers.p1_kinematics
+    options:
+      heading_level: 3
+
 ## Debugging clinic
 
 `benchtop clinic` generates project P7's cases ([Debugging clinic cases](../clinic.md)). `faults` lists the
