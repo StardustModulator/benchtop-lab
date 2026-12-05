@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from benchtop_grade.grading import GradeOptions
     from benchtop_grade.models import Rubric
     from benchtop_grade.policy_spec import GradedPolicy
+    from benchtop_grade.scoring import Submission
     from benchtop_lab.checkers import Measurement
 
 __all__ = ["fail", "grade"]
@@ -339,7 +340,6 @@ def _grade(
     from benchtop_grade.documents import load_rubric  # noqa: PLC0415
     from benchtop_grade.grading import find_rubric, grade, select_suites  # noqa: PLC0415
     from benchtop_grade.policy_spec import assign_policies, parse_policy_spec  # noqa: PLC0415
-    from benchtop_grade.submission import read_submission  # noqa: PLC0415
     from benchtop_lab.grade.present import print_plan, print_results  # noqa: PLC0415
 
     rubric_path = find_rubric(project)
@@ -373,11 +373,12 @@ def _grade(
     )
     if options.videos and not _videos_work(console):
         options = replace(options, videos=False)
+    handed_in = _hand_in(console, rubric, rubric_path, folder, run_dir)
     outcome = grade(
         rubric,
         rubric_path,
         loaded,
-        read_submission(folder, rubric),
+        handed_in,
         run_dir=run_dir,
         options=options,
         console=console,
@@ -387,6 +388,31 @@ def _grade(
         command += ["--submission", str(submission)]
     report = outcome.reports.html if outcome.reports else None
     print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
+
+
+def _hand_in(console: Console, rubric: Rubric, rubric_path: Path, folder: Path, run_dir: Path) -> Submission:
+    """Read the hand-in; a project with a registered checker has its checks measured, not read (ADR-053).
+
+    The measured values are written to the run folder's `checks.json`; a `checks.json` in the hand-in is then
+    ignored, whether the rubric grades policies (P3) or only files (P0).
+    """
+    from dataclasses import replace  # noqa: PLC0415
+
+    from benchtop_grade.submission import CHECKS_FILE, read_submission, write_checks  # noqa: PLC0415
+    from benchtop_lab.checkers import checker_for  # noqa: PLC0415
+    from benchtop_lab.grade.present import print_measurement  # noqa: PLC0415
+
+    checker = checker_for(rubric.project)
+    handed_in = read_submission(folder, rubric, read_checks_file=checker is None)
+    if checker is None:
+        return handed_in
+    with (
+        console.status("Measuring the hand-in\N{HORIZONTAL ELLIPSIS}") if console.is_terminal else _nothing()
+    ):
+        measurement = checker(rubric_path.parent, folder)
+    print_measurement(console, measurement, rubric)
+    write_checks(measurement.values, run_dir / CHECKS_FILE)
+    return replace(handed_in, checks=measurement.values, check_notes=measurement.notes)
 
 
 def _require_checks_only_options(rubric: Rubric, options: GradeOptions) -> None:
@@ -412,12 +438,8 @@ def _grade_hand_in(
     options: GradeOptions,
 ) -> None:
     """Grade a checks-only rubric (P0, ADR-052): measure the hand-in, write checks.json, grade, report."""
-    from dataclasses import replace  # noqa: PLC0415
-
     from benchtop_grade.grading import grade  # noqa: PLC0415
-    from benchtop_grade.submission import CHECKS_FILE, read_submission, write_checks  # noqa: PLC0415
-    from benchtop_lab.checkers import checker_for  # noqa: PLC0415
-    from benchtop_lab.grade.present import print_measurement, print_plan, print_results  # noqa: PLC0415
+    from benchtop_lab.grade.present import print_plan, print_results  # noqa: PLC0415
 
     if policy:
         fail(
@@ -430,18 +452,7 @@ def _grade_hand_in(
     folder = submission or rubric_path.parent
     run_dir = out or DEFAULT_OUT / rubric.project
     print_plan(console, rubric, policies=[("hand-in", str(folder))], run_dir=run_dir, official=True)
-    checker = checker_for(rubric.project)
-    handed_in = read_submission(folder, rubric, read_checks_file=checker is None)
-    if checker is not None:
-        with (
-            console.status("Measuring the hand-in\N{HORIZONTAL ELLIPSIS}")
-            if console.is_terminal
-            else _nothing()
-        ):
-            measurement = checker(rubric_path.parent, folder)
-        print_measurement(console, measurement, rubric)
-        write_checks(measurement.values, run_dir / CHECKS_FILE)
-        handed_in = replace(handed_in, checks=measurement.values, check_notes=measurement.notes)
+    handed_in = _hand_in(console, rubric, rubric_path, folder, run_dir)
     outcome = grade(rubric, rubric_path, [], handed_in, run_dir=run_dir, options=options, console=console)
     command = ["benchtop", "grade", project, "--verify", str(outcome.path)]
     if submission is not None:

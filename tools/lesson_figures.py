@@ -23,6 +23,7 @@ from html import escape
 from pathlib import Path
 from typing import Any, Final
 
+from benchtop_core.stats import Interval, newcombe_interval
 from benchtop_core.stats.intervals import wilson_interval
 from benchtop_grade.report.charts import Datum, Legend, interval_chart
 
@@ -30,6 +31,8 @@ ROOT: Final = Path(__file__).resolve().parent.parent
 CALIBRATION: Final = ROOT / "baselines" / "calibration"
 TRAINING: Final = ROOT / "baselines" / "training"
 P3_FIGURES: Final = ROOT / "projects" / "p3_first_policy" / "lesson" / "figures"
+P3_SCALING: Final = ROOT / "projects" / "p3_first_policy" / "reference" / "scaling.json"
+"""The reference run of the scaling script (S48): 25, 50 and 100 demonstrations, practice-graded."""
 PASS_BAR: Final = 0.30
 MARGIN: Final = 0.10
 """The margin ADR-048 asks of every reference run's lower bound above the Pass bar."""
@@ -180,12 +183,64 @@ def loss_figure() -> str:
     )
 
 
+def _resolved(interval: Interval) -> bool:
+    return not interval.low <= 0 <= interval.high
+
+
+def scaling_figure() -> str:
+    """Chapter 7: the reference scaling run, measured against predicted, with chapter 3's 400 point."""
+    runs = _load(P3_SCALING)["runs"]
+    practice = _load(CALIBRATION / "p3-lesson.json")["practice_grade"]["policies"]["mlp"]["suites"][
+        "practice"
+    ]
+    data: list[Datum] = []
+    for run in runs:
+        group = f"{run['demonstrations']:,} demonstrations"
+        data.append(_datum(group, 0, "measured", int(run["successes"]), int(run["episodes"])))
+        predicted = int(run["prediction"]) / int(run["episodes"])
+        text = f"{run['prediction']}/{run['episodes']} · {predicted:.2f}"
+        data.append(Datum(group, 1, "predicted", predicted, predicted, predicted, text))
+    data.append(_datum("400 (chapter 3)", 0, "", int(practice["successes"]), int(practice["episodes"])))
+    points = [(f"{run['demonstrations']}", int(run["successes"]), int(run["episodes"])) for run in runs]
+    points.append(("400", int(practice["successes"]), int(practice["episodes"])))
+    resolved = [
+        f"{a[0]} and {b[0]}"
+        for index, a in enumerate(points)
+        for b in points[index + 1 :]
+        if not newcombe_interval(b[1], b[2], a[1], a[2]).low
+        <= 0
+        <= newcombe_interval(b[1], b[2], a[1], a[2]).high
+    ]
+    verdict = (
+        "The differences resolved at 95% (Newcombe) are between " + "; ".join(resolved) + " demonstrations."
+        if resolved
+        else "No difference between sizes is resolved at 95% (Newcombe)."
+    )
+    measured = ", ".join(f"{run['successes']}" for run in runs)
+    predicted_text = ", ".join(f"{run['prediction']}" for run in runs)
+    sizes = ", ".join(f"{run['demonstrations']}" for run in runs)
+    return interval_chart(
+        "p3-scaling",
+        data,
+        title="Practice success of the MLP recipe at each number of demonstrations, measured and predicted",
+        desc=(
+            f"Success on P3's 30 practice seeds with 95% Wilson intervals. With {sizes} noise-injected "
+            f"demonstrations the reference run completed {measured} of 30; the predictions written before "
+            f"the runs were {predicted_text}. The 400-demonstration policy of chapters 2 and 3 completed "
+            f"{practice['successes']} of 30. {verdict}"
+        ),
+        axis_label="Success rate on 30 practice seeds (95% interval)",
+        legend=Legend(names=("measured", "predicted"), extra=(("interval", "95% Wilson interval"),)),
+    )
+
+
 def figures() -> dict[Path, str]:
     """Every lesson figure: its path and its SVG markup, ending in a newline."""
     return {
         P3_FIGURES / "loss.svg": loss_figure() + "\n",
         P3_FIGURES / "demonstrations.svg": demonstrations_figure() + "\n",
         P3_FIGURES / "exam.svg": exam_figure() + "\n",
+        P3_FIGURES / "scaling.svg": scaling_figure() + "\n",
     }
 
 
