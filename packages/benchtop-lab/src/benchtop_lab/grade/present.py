@@ -220,6 +220,20 @@ def _criteria_table(look: _Look, criteria: Sequence[CriterionResult]) -> Table:
     return table
 
 
+def print_criteria(
+    console: Console, criteria: Sequence[CriterionResult], *, heading: str = "Criteria"
+) -> None:
+    """Print criterion results as the grade's criteria table, under a heading.
+
+    Args:
+        console: Where to print.
+        criteria: The results to show, in order.
+        heading: The heading above the table.
+    """
+    _heading(console, heading)
+    console.print(_criteria_table(_Look(console), criteria))
+
+
 def print_results(
     console: Console, results: Results, path: Path, *, command: str, report: Path | None = None
 ) -> None:

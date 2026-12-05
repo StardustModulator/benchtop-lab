@@ -101,7 +101,7 @@ class PickLiftFSM:
         self.waited = 0
         self.poses: dict[str, Array] = {}
         self.grasp_m = np.zeros(3)
-        self.target = np.zeros(6)
+        self.target: Array = np.zeros(6)
         self.last_gripper = math.nan
 
     def act(self, obs: Mapping[str, object], info: Mapping[str, object]) -> Array:
