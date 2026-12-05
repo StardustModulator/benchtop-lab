@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# A practice rubric for lesson chapter 7: a pick_lift expert under every severity of action noise and of
+# latency, on the same 100 exam seeds per suite as rubric.yaml (same project, so the same exam salt).
+# It grades nothing that counts; its one criterion only makes the file a valid rubric.
+schema_version: 1
+project: p1_kinematics
+title: "Kinematics and a scripted expert: noise and latency sweep"
+task: pick_lift
+policy_inputs: [state, environment_state]
+suites:
+  - {id: noise1, split: exam, episodes: 100, perturbation: {family: action_noise, severity: 1}}
+  - {id: noise2, split: exam, episodes: 100, perturbation: {family: action_noise, severity: 2}}
+  - {id: noise3, split: exam, episodes: 100, perturbation: {family: action_noise, severity: 3}}
+  - {id: latency1, split: exam, episodes: 100, perturbation: {family: latency, severity: 1}}
+  - {id: latency2, split: exam, episodes: 100, perturbation: {family: latency, severity: 2}}
+  - {id: latency3, split: exam, episodes: 100, perturbation: {family: latency, severity: 3}}
+grades:
+  pass:
+    - {suite: noise1, metric: success_rate, op: ">=", value: 0.0}

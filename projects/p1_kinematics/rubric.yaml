@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P1 grades two things (PLAN §5.3): the learner's kinematics, measured by the project's checker into
+# checks.json (FK against MuJoCo on 1,000 random configurations, IK on 200 reachable targets), and the
+# learner's finite-state-machine expert for `pick_lift`, run as a policy on 100 exam seeds per suite.
+# Every threshold is calibrated (S38, ADR-047): see baselines/calibration/thresholds.json, which
+# tests/test_p1_rubric.py keeps in step with this file.
+schema_version: 1
+project: p1_kinematics
+title: "Kinematics and a scripted expert"
+task: pick_lift
+policy_inputs: [state, environment_state]
+
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+  - {id: mass, split: exam, episodes: 100, perturbation: {family: object_mass, severity: 2}}
+  - {id: friction, split: exam, episodes: 100, perturbation: {family: friction, severity: 2}}
+  # Graded by no threshold: the failures your Distinction analysis explains (lesson chapter 7).
+  - {id: noise, split: exam, episodes: 100, perturbation: {family: action_noise, severity: 2}}
+
+checks:
+  - id: fk_max_error_mm
+    description: >-
+      Largest distance between your fk() and MuJoCo's tool-centre point over 1,000 random configurations
+      inside the joint limits.
+    unit: mm
+  - id: ik_median_error_mm
+    description: >-
+      Median distance between the tool-centre point your ik() reaches and 200 reachable targets, each
+      solve started from the home pose.
+    unit: mm
+  - id: ik_within_1cm
+    description: "Share of the same 200 targets your ik() reaches to within 1 cm (0 to 1)."
+
+reflections:
+  - id: failure_modes
+    prompt: >-
+      Your expert ran 100 exam episodes under action noise (suite `noise`). Using the report card's stage
+      funnel, failure categories and failure videos, name the two most common ways it failed, the stage
+      where each began, and the mechanism behind each (relate the noise in degrees to millimetres at the
+      gripper). Then propose one change to your state machine that would recover from the most common
+      failure, say what evidence would show it works, and say what the change could break.
+
+grades:
+  pass:
+    - {check: fk_max_error_mm, op: "<", value: 1.0}
+    - {check: ik_median_error_mm, op: "<", value: 5.0}
+    - {check: ik_within_1cm, op: ">=", value: 0.95}
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.85}
+  merit:
+    - {suite: mass, metric: success_lb95, op: ">=", value: 0.70}
+    - {suite: friction, metric: success_lb95, op: ">=", value: 0.70}
+  distinction:
+    - {reflection: failure_modes, min_words: 200}

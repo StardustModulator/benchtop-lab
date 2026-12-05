@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "description": "P1 lesson (S43): Benchtop Lab's built-in pick_lift expert graded by projects/p1_kinematics/rubric.yaml (100 exam seeds per suite; the kinematics checks have no values, so the grade itself is Fail).",
+  "command": "cd projects/p1_kinematics && uv run benchtop grade rubric.yaml -p expert --no-videos",
+  "runs": {
+    "expert": {
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "81d5c138dae28a94b494ea6840ccd1a4294ee9b05d0ae83cd32e246e2a87d239",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "pick_lift",
+          "checkpoint_sha256": null,
+          "suites": {
+            "nominal": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": null,
+              "episodes": 100,
+              "successes": 100,
+              "rate": 1.0,
+              "lb95": 0.963,
+              "ub95": 1.0,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 100,
+                "lift": 100,
+                "hold": 100
+              },
+              "failure_categories": {}
+            },
+            "mass": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "object_mass",
+                "severity": 2
+              },
+              "episodes": 100,
+              "successes": 100,
+              "rate": 1.0,
+              "lb95": 0.963,
+              "ub95": 1.0,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 100,
+                "lift": 100,
+                "hold": 100
+              },
+              "failure_categories": {}
+            },
+            "friction": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "friction",
+                "severity": 2
+              },
+              "episodes": 100,
+              "successes": 100,
+              "rate": 1.0,
+              "lb95": 0.963,
+              "ub95": 1.0,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 100,
+                "lift": 100,
+                "hold": 100
+              },
+              "failure_categories": {}
+            },
+            "noise": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "action_noise",
+                "severity": 2
+              },
+              "episodes": 100,
+              "successes": 84,
+              "rate": 0.84,
+              "lb95": 0.7558,
+              "ub95": 0.899,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 85,
+                "lift": 85,
+                "hold": 84
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "missed_grasp": 15
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
