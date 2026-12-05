@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M6 Reference baselines complete (S36–S40: P1/P2 calibrated, P3's CPU Pass bar from the exam, the GPU notebooks, and P3 ACT-state/P4–P6 bars provisional with measurement rubrics and a help-wanted path because D2 is not approved; P7 left to the working reference); next M7 Projects P0–P4; M8 and M9 started early in parallel lanes (S55, the clinic's case generator; S58, `benchtop real calib-check`; S59, `benchtop real eval`; S60, `benchtop real mat` and the hardware guides); M0 Foundations, M1 Sim core, M2 Task suite, M3 Experts and demos, M4 Grader and M5 Dataset doctor complete |
-| Next session | S41 · P0 Setup and tour: (a) lesson, quiz, rubric |
-| Sessions done | 44 / 70 (S01–S40, S55, S58–S60; + 0 contingency used of ~7) |
-| Percent complete | 62.9% |
-| Estimated sessions remaining | 26 |
-| Estimated build time remaining | ~5 five-hour usage windows (26 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1.2 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M7 Projects P0–P4 in progress (S41: P0's lesson, tour quiz and checks-only rubric); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M8 and M9 started early in parallel lanes (S55; S58–S60); M0–M5 complete |
+| Next session | S42 · P0 Setup and tour: (b) quiz checker, starter, e2e |
+| Sessions done | 45 / 70 (S01–S41, S55, S58–S60; + 0 contingency used of ~7) |
+| Percent complete | 64.3% |
+| Estimated sessions remaining | 25 |
+| Estimated build time remaining | ~5 five-hour usage windows (25 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1.2 days (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -27,7 +27,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
-| M7 Projects P0–P4 | S41–S50 | 0/10 | not started |
+| M7 Projects P0–P4 | S41–S50 | 1/10 | in progress (S41 done) |
 | M8 Projects P5–P7 | S51–S57 | 1/7 | in progress (S55 done early) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
@@ -40,7 +40,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D7 | Allow branch protection on `main` (no force-push, require the **CI passed** check) and drop the unused `delete_repo` scope from the build machine's GitHub login. **Still pending after S02**: not applied without approval; the exact command is in the S02 log entry | now |
 | D9 | Enable GitHub Pages for the docs site (publishes it at https://stardustmodulator.github.io/benchtop-lab/): Settings → Pages → Source "GitHub Actions", then `gh variable set PAGES_ENABLED --body true --repo StardustModulator/benchtop-lab`. Until then `docs.yml` builds and checks the site on every PR and push but skips the deploy job. Not done by S04: publishing needs the owner's approval | when the owner wants the site public |
 | D10 | Accept LGPL-3.0-or-later `qpsolvers` in `uv.lock`? mink (PLAN's IK library) cannot run without it. S17 made mink an optional extra `benchtop-sim[mink]` (only the P1 comparison solver `MinkIK` uses it; the default install and EnvHub exports contain no LGPL code) and installs it in the dev group for tests; uv locks every extra, so declaring it at all puts `qpsolvers` in `uv.lock` (SECURITY.md notes this until decided). Yes: ADR-016 becomes Accepted and SECURITY.md, CONTRIBUTING.md and the PR template list LGPL for unmodified installed libraries. No: delete `ik_mink.py`, its tests and the extra (see ADR-016) | before publishing (S70) |
-| D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form | S41 |
+| D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form. S41 did not need it: the P0 lesson points to issues and the guides only | before publishing |
 | D2 | Free Kaggle account for GPU reference runs (optional). Not approved by S40, so P3's ACT-state and P4–P6 bars ship **provisional** (ADR-051). Any time later: open `notebooks/p4_act_vision.ipynb`, `p5_diffusion` or `p6_smolvla` in Kaggle (*GPU T4 x2*, *Internet on*; phone-verified account, ~30 GPU h a week), set `MEASURE = True`, run all, and hand the `notebook-run.json` to a session (`tools/calibration_evidence.py adopt`). Also: approve opening the four help-wanted issues drafted in `docs/launch/drafts/help-wanted-gpu-*.md` (commands inside) | before M7/M8's P4–P6 rubrics (S49–S54), else they ship provisional |
 | D11 | P4–P6 acceptance without a GPU (S40, ADR-051): MILESTONES says each project's solution earns Distinction in `benchtop grade`, which for P4–P6 needs a GPU-trained policy. Choose: approve D2, wait for a volunteer's adopted run, or allow an ADR that relaxes that item for the GPU projects only | before S50 |
 | D3 | Hugging Face account/org for EnvHub Spaces, datasets, checkpoints (optional). S36 built the seven reference datasets locally (not uploaded); their cards carry Hub front matter, so publishing is an upload once approved | before publishing |
@@ -49,6 +49,15 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D6 | Contact email for conduct/security reports (optional) | S70 |
 
 ## Ideas and follow-ups (not in the current plan)
+
+- **Docs and P0 follow-ups (S41).** (1) In headless Chrome every Mermaid diagram on the site (the pre-existing
+  API-overview one included) showed as source text, not a drawing; check the self-hosted
+  `assets/external/unpkg.com/mermaid@11` load in a real browser and add a render test if it is broken.
+  (2) `docs/start/index.md`'s "what exists" table still says M1–M5 are "Planned"; refresh it from PROGRESS.
+  (3) The P0 lesson's numbers come from a key-script recording on the reference machine; once S42's checker
+  exists, add a real keyboard-recorded example (episode lengths, doctor score) next to them.
+  (4) `watch: projects` in mkdocs.yml also watches learners' `outputs/`; narrow it if `mkdocs serve` rebuilds
+  too often while someone records.
 
 - **GPU calibration follow-ups (S40, ADR-051).** (1) A `p3_act_state` GPU recipe and notebook (state + object
   poses, no strip step), so P3's ACT-state bars (0.60/0.80) have a measurement path; draft issue
@@ -285,6 +294,64 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S41 · P0 Setup and tour: (a) lesson, quiz, rubric — DONE
+- Date (IST): 2026-12-05 05:47 – 08:40 (lane 1), then landing
+- Branch / PR: `session/S41-p0-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-052 (next free).
+- Done:
+  - **Lesson** `projects/p0_setup/lesson/`: index (spec rows, objectives, grade table) and seven chapters
+    (install and doctor; the SO-101's joints, units and zero; LeRobot's robot/teleoperator/dataset/policy and the
+    sim robot via EnvHub; recording five `reach` episodes by keyboard or key script; a LeRobotDataset v3 tour
+    and the dataset doctor; `lerobot-replay --robot.type=sim`; quiz and hand-in) plus Common failures. Every
+    command was run on this machine (8 CPUs, no GPU) and its real output shown: doctor 10 pass/1 skip;
+    key-script dataset 5 episodes, 441 frames (92/126/70/103/50); doctor score 97/100 (D7 warning on episode
+    2); replay 92 actions at 3.58 Hz with no success (open loop, unseeded sim robot); a step costs 0.1 ms
+    without cameras and 272 ms with both. Two failures seen while writing are in Common failures (a script named
+    `inspect.py` shadowing the standard library; slow-cadence warnings).
+  - **Quiz** `quiz.yaml` (10 questions, chapter-linked, rendered on the site from the YAML) and `quiz-key.yaml`
+    (answers with explanations; answers spread over a–d, tested against position and longest-choice cues).
+  - **Rubric** `rubric.yaml`: checks-only (ADR-052). Pass = `doctor_failures` ≤ 0, `dataset_episodes` ≥ 5,
+    `dataset_errors` ≤ 0, `quiz_score` ≥ 80, doctor report and dataset present; Merit = replay log with
+    `replay_steps` ≥ 1 and a ≥ 60-word `replay` reflection; Distinction = quiz 100, `dataset_score` ≥ 90,
+    `dataset_by_hand` ≥ 5 (keyboard/gamepad episodes in the recording log) and a ≥ 150-word `contract`
+    reflection. Not provisional (no trained policy involved).
+  - **Grader** (additive): `Rubric.suites`/`policy_inputs` may be empty for a checks-only rubric (then
+    `policies` must be empty too), `Rubric.grades_policy`; `benchtop_grade.grading.require_policy_rubric`
+    makes `grade()`, `grade_batch()` and the CLI refuse such a rubric with a next step until S42 adds the flow.
+    `rubric.schema.json` regenerated.
+  - **Site**: `tools/docs_hooks.py` serves `projects/*/lesson/**` at `projects/<p>/` (edit links to the real
+    files; refuses shadowing a `docs/` page) and renders `<!-- benchtop:quiz … -->`; nav, quiz CSS (tokens
+    only), two primers (*The observation–action contract*, *LeRobotDataset v3*), Projects and Concepts indexes.
+  - **Repo**: `projects/` in pytest `testpaths` (skipping `outputs/`), mypy `files` and the CI slow shard
+    `packages`; `.gitignore` ignores `projects/*/outputs/`, `reflections.md`, `checks.json`.
+- Reviews: `reviewer` CHANGES REQUIRED (2 must: ignore the hand-in files; show the timing command) and
+  `curriculum-reviewer` (2 must: q06 asked before taught; keyboard and script runs sharing a folder), all fixed
+  with most should-fix and nits (rebalanced quiz, replay/by-hand checks, library-level guards, nbsp before
+  units, Q/E keys, accessible Mermaid titles, 2–3 h time budget, UV_NO_SYNC explained).
+- UI: strict build and `tools/check_site.py` clean (67 pages); quiz page checked at 375 and 1280 px, light and
+  dark. Mermaid did not render in headless Chrome on any page (pre-existing; Ideas).
+- Tests: full gate green at 2ac16d9: 5881 passed, coverage 96.27%, ruff/mypy/import-linter clean, mkdocs
+  strict; slow tests of the grader, the grade CLI and projects/: 12/12 passed locally (the full slow suite runs
+  in CI's four shards).
+- Dependencies: none added.
+- Next: S42 · P0 (b): quiz checker, starter, e2e.
+- Blockers: none.
+- Notes for next session (S42):
+  - The checker writes `checks.json` with exactly the rubric's ids: `doctor_failures` (required checks with
+    status fail in `outputs/doctor.json`), `dataset_episodes`, `dataset_by_hand` (episodes whose
+    `meta/benchtop/recording.json` `input` is `keyboard` or `gamepad`), `dataset_errors` and `dataset_score`
+    (`benchtop data check`), `quiz_score` (percent of `outputs/quiz.json` matching `quiz-key.yaml`),
+    `replay_steps` (the `N ticks` of LeRobot's cadence summary in `outputs/replay.log`).
+  - Then teach `grade()` (or a sibling) the checks-only path: no suites, `Results.policies` empty, a report
+    card without policy sections; remove `require_policy_rubric`'s refusal and chapter 7's "Automatic
+    checking" note, and show `benchtop grade p0` there with real output. MILESTONES' acceptance needs the
+    solution to earn Distinction: that means five hand-driven episodes (`dataset_by_hand`), which CI cannot
+    record directly. Options: drive `benchtop teleop` through a pseudo-terminal with the key script (the
+    recording log then says `keyboard`, honestly: keys typed into the terminal), or a reference hand-in
+    recorded once by a person; ask the parent if neither fits.
+  - Learner outputs for the shown numbers are in `projects/p0_setup/outputs/` on the lane-1 machine only
+    (gitignored).
+- Usage: stopped early due to usage limit? no.
 
 ### S40 · GPU baselines and P4–P6 thresholds — DONE
 - Date (IST): 2026-12-05 02:02 – 04:25 (lane 1), then landing
