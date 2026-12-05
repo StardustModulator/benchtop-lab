@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P5 grades two policies trained on the same two-route demonstrations of `obstacle_place` (PLAN §5.3 P5):
+# `diffusion` (Diffusion Policy, primary) and `act` (ACT, the comparison). The suite and the success and
+# route-share bars are the S40 measurement rubric's (baselines/calibration/rubrics/p5-exam100.yaml,
+# thresholds diffusion_nominal, route_share_min and route_share_max). All three bars are PROVISIONAL until a
+# reference run on a T4 is adopted (ADR-051, decision D2). The rubric also grants `environment_state` so the
+# CPU path (a policy that reads the object and wall poses instead of the cameras) can be graded (ADR-056);
+# tests/test_p5_rubric.py keeps the two files in step.
+schema_version: 1
+project: p5_when_averaging_fails
+title: "When averaging fails"
+task: obstacle_place
+policies: [diffusion, act]
+policy_inputs: [state, environment_state, front, wrist]
+image_size: [128, 128]
+
+suites:
+  - {id: nominal, split: exam, episodes: 100}
+
+artifacts:
+  - id: averaging_comparison
+    kind: comparison
+    policies: [diffusion, act]
+    suites: [nominal]
+    description: >-
+      Diffusion Policy against ACT trained on the same demonstrations, on the same exam seeds: success,
+      routes and contact with the wall, side by side.
+
+reflections:
+  - id: predictions
+    prompt: >-
+      Before you grade, write down your predictions as numbers: each policy's success on the exam, the share
+      of its successes that go left, and the share of its episodes that touch the wall. Say why you expect
+      ACT and Diffusion Policy to differ (or not). Then, after grading, say which predictions held and which
+      did not.
+  - id: collisions
+    prompt: >-
+      Compare how often ACT and Diffusion Policy touch the wall, from your report card and mode_coverage.py.
+      Give both collision rates with their intervals and say whether the difference is real or could be
+      noise. Then explain, from how each policy turns an observation into actions (regression with a
+      latent fixed at zero against sampling by denoising), why the policy that touches the wall more does
+      so, where along the path it happens, and what you would change to reduce it.
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.6, policy: diffusion}
+  merit:
+    - {suite: nominal, metric: route_share, op: ">=", value: 0.25, aggregate: min, group_by: route, policy: diffusion}
+    - {suite: nominal, metric: route_share, op: "<=", value: 0.75, aggregate: max, group_by: route, policy: diffusion}
+    - {reflection: predictions, min_words: 80}
+  distinction:
+    - {artifact: averaging_comparison}
+    - {reflection: collisions, min_words: 250}

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P5 practice: the exam's conditions on 30 `val` seeds, which may be graded as often as you like (ADR-028).
+# The bars repeat the exam's provisional Pass and Merit bars so the report card has something to compare
+# against; a practice grade is never the official one. Chapter 3 grades the scripted stand-ins with it.
+schema_version: 1
+project: p5_when_averaging_fails
+title: "When averaging fails: practice on val seeds"
+task: obstacle_place
+policies: [diffusion, act]
+policy_inputs: [state, environment_state, front, wrist]
+image_size: [128, 128]
+
+suites:
+  - {id: nominal, split: val, episodes: 30}
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.6, policy: diffusion}
+  merit:
+    - {suite: nominal, metric: route_share, op: ">=", value: 0.25, aggregate: min, group_by: route, policy: diffusion}
+    - {suite: nominal, metric: route_share, op: "<=", value: 0.75, aggregate: max, group_by: route, policy: diffusion}
