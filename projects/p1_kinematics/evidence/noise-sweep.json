@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "description": "P1 lesson (S43): the built-in pick_lift expert under action noise and latency at severities 1-3 (100 exam seeds per suite).",
+  "command": "cd projects/p1_kinematics && uv run benchtop grade evidence/noise-sweep.yaml -p expert --no-videos",
+  "runs": {
+    "expert": {
+      "benchtop_version": "0.1.0.dev0",
+      "sim_version": "0.1.0.dev0",
+      "seed_list_sha256": "ef76009efc9d729ca16f33b6d55a5fda7a79472e4610afa9c47d070bc2224c26",
+      "packages": {
+        "lerobot": "0.7.0",
+        "mujoco": "4.0.1",
+        "torch": "2.15.0"
+      },
+      "policies": {
+        "policy": {
+          "ref": "pick_lift",
+          "checkpoint_sha256": null,
+          "suites": {
+            "noise1": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "action_noise",
+                "severity": 1
+              },
+              "episodes": 100,
+              "successes": 93,
+              "rate": 0.93,
+              "lb95": 0.8625,
+              "ub95": 0.9657,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 93,
+                "lift": 93,
+                "hold": 93
+              },
+              "failure_categories": {
+                "missed_grasp": 7
+              }
+            },
+            "noise2": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "action_noise",
+                "severity": 2
+              },
+              "episodes": 100,
+              "successes": 84,
+              "rate": 0.84,
+              "lb95": 0.7558,
+              "ub95": 0.899,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 85,
+                "lift": 85,
+                "hold": 84
+              },
+              "failure_categories": {
+                "dropped_in_transport": 1,
+                "missed_grasp": 15
+              }
+            },
+            "noise3": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "action_noise",
+                "severity": 3
+              },
+              "episodes": 100,
+              "successes": 48,
+              "rate": 0.48,
+              "lb95": 0.3846,
+              "ub95": 0.5768,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 60,
+                "lift": 56,
+                "hold": 48
+              },
+              "failure_categories": {
+                "dropped_in_transport": 2,
+                "missed_grasp": 40,
+                "timeout_hesitation": 3,
+                "unstable_grasp": 7
+              }
+            },
+            "latency1": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "latency",
+                "severity": 1
+              },
+              "episodes": 100,
+              "successes": 100,
+              "rate": 1.0,
+              "lb95": 0.963,
+              "ub95": 1.0,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 100,
+                "lift": 100,
+                "hold": 100
+              },
+              "failure_categories": {}
+            },
+            "latency2": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "latency",
+                "severity": 2
+              },
+              "episodes": 100,
+              "successes": 100,
+              "rate": 1.0,
+              "lb95": 0.963,
+              "ub95": 1.0,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 100,
+                "lift": 100,
+                "hold": 100
+              },
+              "failure_categories": {}
+            },
+            "latency3": {
+              "task": "pick_lift",
+              "split": "exam",
+              "region": "in_distribution",
+              "perturbation": {
+                "family": "latency",
+                "severity": 3
+              },
+              "episodes": 100,
+              "successes": 100,
+              "rate": 1.0,
+              "lb95": 0.963,
+              "ub95": 1.0,
+              "stage_funnel": {
+                "reach": 100,
+                "grasp": 100,
+                "lift": 100,
+                "hold": 100
+              },
+              "failure_categories": {}
+            }
+          }
+        }
+      }
+    }
+  }
+}

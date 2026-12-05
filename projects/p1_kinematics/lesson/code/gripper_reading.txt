@@ -1,0 +1,3 @@
+closed on air:  gripper reads   0.0 (commanded 0)
+closed on cube: gripper reads  17.4 (commanded 0)
+the task reports stage 'lift' once the cube is 51 mm up
