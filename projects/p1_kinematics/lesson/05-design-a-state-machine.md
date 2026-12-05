@@ -174,16 +174,21 @@ stateDiagram-v2
   Hold --> [*]
 ```
 
-The same machine as a table. The targets and step counts are the built-in expert's, a tested starting
-point; the "leave when" conditions are yours to design, and the thresholds in them are suggestions.
+The same machine as a table. Every arm target is an IK pose with the top-down grasp rotation. The targets
+are the built-in expert's, a tested starting point; the "leave when" conditions are yours to design, and the
+thresholds in them are suggestions.
 
-| State | Arm target (IK pose, top-down grasp rotation) | Gripper | Leave when | Built-in expert |
-| --- | --- | ---: | --- | --- |
-| Approach | 6&nbsp;cm above the grasp point | 50 | every arm joint within about 1° of its target → Descend | 45 steps, then 5 to settle |
-| Descend | the grasp point: the cube's *x*, *y*, TCP 8&nbsp;mm above the table | 50 | arrived → Close; too long → Approach | 30 steps, then 8 |
-| Close | unchanged | 0 | the reading stops changing (under about 0.5 a step for a few steps): above about 5 → Lift, near 0 → open and Approach | 15 steps, then 10 to squeeze |
-| Lift | 7&nbsp;cm above the grasp point | 0 | arrived → Hold | 45 steps |
-| Hold | unchanged | 0 | never: the episode ends after 1&nbsp;s held | — |
+| State | Arm target | Gripper | Leave when |
+| --- | --- | ---: | --- |
+| Approach | 6&nbsp;cm above the grasp point | 50 | every arm joint within about 1° of its target → Descend |
+| Descend | the grasp point: the cube's *x* and *y*, the TCP 8&nbsp;mm above the table | 50 | arrived → Close; too long → Approach |
+| Close | unchanged | 0 | reading settled: above about 5 → Lift; near 0 → open, then Approach |
+| Lift | 7&nbsp;cm above the grasp point | 0 | arrived → Hold |
+| Hold | unchanged | 0 | never: the episode ends after 1&nbsp;s held |
+
+"Settled" can mean "changed by less than about 0.5 a step for a few steps". For timing, the built-in expert
+moves to the pre-grasp in 45 steps and settles for 5, descends in 30 and waits 8, closes in 15 and squeezes
+for 10, and lifts in 45.
 
 Two rules make a state machine robust:
 
