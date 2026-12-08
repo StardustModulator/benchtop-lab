@@ -86,9 +86,10 @@ def test_the_measured_checks_count_every_size_of_the_scaling_record() -> None:
     sizes = [run.demonstrations for run in record.runs]
     assert sizes == [25, 50, 100]
     assert _json(REFERENCE / "checks.json") == {"scaling_predicted": 3, "scaling_sizes": 3}
-    for run in record.runs:
+    for run in record.runs:  # the checker compares with the grade's own time, as here
+        graded = load_results(REFERENCE / "scaling" / f"grade-{run.demonstrations}" / "results.json")
         assert run.predicted_at_utc is not None
-        assert run.predicted_at_utc < run.graded_at_utc
+        assert run.predicted_at_utc < graded.created_at_utc == run.graded_at_utc
 
 
 def test_the_record_holds_the_solution_predictions_and_the_recorded_practice_grades() -> None:

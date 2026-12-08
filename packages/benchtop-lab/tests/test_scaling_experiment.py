@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import shutil
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -15,6 +15,7 @@ import pytest
 
 from benchtop_core.errors import BenchtopError
 from benchtop_grade.documents import load_results
+from benchtop_lab.checkers.p3_first_policy import measure
 from benchtop_lab.scaling import (
     BASELINE,
     PLOT,
@@ -31,7 +32,8 @@ from benchtop_lab.scaling import (
     run_experiment,
     train_command,
 )
-from benchtop_lab.scaling.experiment import inside, measured_run, same_checkpoint, subprocess_runner
+from benchtop_lab.scaling.commands import subprocess_runner
+from benchtop_lab.scaling.evidence import inside, measured_run, same_checkpoint
 
 if TYPE_CHECKING:
     from conftest import Chapter7
@@ -207,11 +209,55 @@ def test_grade_workers_reach_the_grade_command(p3_project: Path, chapter7: Chapt
     assert "--workers" not in grade_command(plan_for(25)).argv
 
 
+def test_a_grade_found_without_its_record_entry_is_recorded_not_run_again(
+    p3_project: Path, chapter7: Chapter7
+) -> None:
+    """A grade typed by hand (or a deleted record): the prediction read now came after it, so not counted."""
+    experiment(p3_project, chapter7, sizes=[25])
+    (p3_project / RECORD).unlink()
+    chapter7.calls.clear()
+    lines: list[str] = []
+    later = datetime.now(UTC) + timedelta(hours=1)
+    record = run_experiment(p3_project, [25], runner=chapter7, say=lines.append, clock=lambda: later)
+    assert chapter7.calls == []
+    assert any(
+        line.startswith("Found outputs/scaling/grade-25/results.json, graded before") for line in lines
+    )
+    assert [run.predicted_at_utc for run in record.runs] == [later]
+    measured = measure(p3_project, p3_project)
+    assert measured.values == {"scaling_sizes": 1.0, "scaling_predicted": 0.0}
+    assert "its prediction was read after its grade finished" in measured.notes["scaling_predicted"]
+
+
+def test_a_size_whose_checkpoint_changed_since_its_grade_is_not_kept(
+    p3_project: Path, chapter7: Chapter7
+) -> None:
+    experiment(p3_project, chapter7, sizes=[25])
+    weights = p3_project / "outputs/scaling/mlp-25/checkpoints/020000/pretrained_model/model.safetensors"
+    weights.write_bytes(b"trained again")
+    chapter7.calls.clear()
+    with pytest.raises(BenchtopError, match="25 demonstrations do not count: the weights") as raised:
+        experiment(p3_project, chapter7, sizes=[25])
+    assert chapter7.calls == []
+    assert "Delete outputs/scaling/grade-25" in raised.value.fix
+
+
+def test_a_size_trained_with_another_recipe_does_not_count(p3_project: Path, chapter7: Chapter7) -> None:
+    """The checker counts only chapter 2's recipe: twenty steps instead of 20,000 earn nothing."""
+    experiment(p3_project, chapter7, sizes=[25], recipe=Recipe(steps=20, batch_size=8))
+    record = read_record(p3_project / RECORD)
+    assert record is not None
+    assert [run.steps for run in record.runs] == [20]  # the record says what was run
+    assert measure(p3_project, p3_project).values == {"scaling_sizes": 0.0, "scaling_predicted": 0.0}
+    tiny = measure(p3_project, p3_project, recipe=Recipe(steps=20, batch_size=8))
+    assert tiny.values == {"scaling_sizes": 1.0, "scaling_predicted": 1.0}
+
+
 class TestBaseline:
     def baseline(self, project: Path, chapter7: Chapter7, dataset: str = "outputs/demos-noise") -> None:
         chapter7.demo(project, ("benchtop", "demo", "--episodes", "400", "--out", "outputs/demos-noise"))
-        argv = ("lerobot-train", f"--output_dir={Path(BASELINE).parents[2]}", f"--dataset.root={dataset}",
-                "--steps=20000", "--batch_size=256")  # fmt: skip
+        argv = ("lerobot-train", "--policy.type=benchtop_mlp", f"--output_dir={Path(BASELINE).parents[2]}",
+                f"--dataset.root={dataset}", "--steps=20000", "--batch_size=256")  # fmt: skip
         chapter7.train(project, argv)
 
     def test_chapter_2s_policy_is_graded_as_an_unpredicted_point(

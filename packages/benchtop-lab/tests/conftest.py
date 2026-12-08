@@ -161,6 +161,7 @@ class Chapter7:
         model.mkdir(parents=True)
         (model / "model.safetensors").write_bytes(f"weights of {argv}".encode())
         config = {
+            "policy": {"type": _option(argv, "--policy.type")},
             "dataset": {"root": _option(argv, "--dataset.root")},
             "steps": steps,
             "batch_size": int(_option(argv, "--batch_size")),

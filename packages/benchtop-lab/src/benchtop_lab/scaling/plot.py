@@ -4,9 +4,9 @@
 
 A standalone SVG (it is opened on its own, not inside the report card), so it carries its own small style
 sheet with the design tokens of the report card in light and dark (`prefers-color-scheme`), and no scripts,
-fonts or external references. It has a `viewBox` and scales down in narrow windows (never past its 760-unit
-design width). The x axis is logarithmic, so each doubling of the data is the same step; the y axis spans the
-whole range of a rate.
+fonts or external references. It has a `viewBox` and scales between 560 and 760 px wide (narrower windows
+scroll rather than shrink the 13px labels below legibility). The x axis is logarithmic, so each doubling of
+the data is the same step; the y axis spans the whole range of a rate.
 Measured points are blue circles with their 95% Wilson interval, labelled with the count above the interval;
 predictions are orange diamonds beside them, labelled with the predicted count. Labels have a halo of the
 background colour, so a line passing behind one never runs through its digits. The two differ by shape and
@@ -32,10 +32,12 @@ RIGHT: Final = 28
 TOP: Final = 132
 BOTTOM: Final = 72
 OFFSET: Final = 9.0
+LEGEND_CHAR: Final = 8.0
+"""A generous width per character of 13px legend text, in SVG units (Geist needs about 7)."""
 """Horizontal gap between a measured point and its prediction, in SVG units."""
 
 _STYLE: Final = """
-svg{width:100%;max-width:760px;height:auto;--bg:#F2F1EC;--text:#1F1F1F;--muted:#4F4E4A;--border:#C5C4C0;--strong:#7E7B74;--s0:#0072B2;--s1:#E69F00}
+svg{width:100%;min-width:560px;max-width:760px;height:auto;--bg:#F2F1EC;--text:#1F1F1F;--muted:#4F4E4A;--border:#C5C4C0;--strong:#7E7B74;--s0:#0072B2;--s1:#E69F00}
 @media (prefers-color-scheme:dark){svg{--bg:#1F1F1F;--text:#F2F1EC;--muted:#C5C4C0;--border:#393939;
 --strong:#82817D;--s0:#56B4E9;--s1:#E69F00}}
 .bg{fill:var(--bg)}
@@ -111,11 +113,16 @@ def scaling_svg(record: ScalingRecord) -> str:
     ]
     legend_y = 108
     lx = LEFT
+    measured_label = "measured, 95% interval"
+    # Spaced by characters, not by Geist's metrics, so a wider fallback font cannot run into the diamond.
+    px = lx + 20 + len(measured_label) * LEGEND_CHAR + 24
     parts += [
+        f'<path class="whisker" d="M{lx - 4:.1f} {legend_y - 12}h8M{lx:.1f} {legend_y - 12}v16'
+        f'M{lx - 4:.1f} {legend_y + 4}h8"/>',
         f'<circle class="measured" cx="{lx:.1f}" cy="{legend_y - 4}" r="5.5"/>',
-        _text(lx + 11, legend_y, "measured, 95% interval", "note"),
-        _diamond(lx + 174, legend_y - 4, 5.5),
-        _text(lx + 185, legend_y, "predicted", "note"),
+        _text(lx + 14, legend_y, measured_label, "note"),
+        _diamond(px, legend_y - 4, 5.5),
+        _text(px + 11, legend_y, "predicted", "note"),
     ]
     for step in range(5):
         rate = step / 4
