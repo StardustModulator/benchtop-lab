@@ -15,8 +15,9 @@ report card: a success rate with a confidence interval, a robustness profile and
 
     [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric, and
     [P1 · Kinematics and a scripted expert](p1_kinematics/index.md),
-    [P3 · Your first policy](p3_first_policy/index.md) and
-    [P4 · Seeing is believing](p4_seeing_is_believing/index.md) have their lessons and rubrics; their starter
+    [P3 · Your first policy](p3_first_policy/index.md),
+    [P4 · Seeing is believing](p4_seeing_is_believing/index.md) and
+    [P6 · Language in the loop](p6_language_in_the_loop/index.md) have their lessons and rubrics; their starter
     code and automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
     trained policy are confirmed against measured reference runs, and marked provisional until then.
 
@@ -28,7 +29,7 @@ report card: a success rate with a confidence interval, a robustness profile and
 | P3 | [Your first policy](p3_first_policy/index.md) | Behaviour cloning, compounding error, action chunking (ACT) | The better of two policies' lower bound on 100 exam seeds, a scaling experiment | CPU |
 | P4 | [Seeing is believing](p4_seeing_is_believing/index.md) | Vision policies, augmentation, robustness | Nominal and perturbation suites | GPU or free cloud |
 | P5 | When averaging fails | Multimodal demonstrations, Diffusion Policy and ACT | Success and mode coverage | GPU or free cloud |
-| P6 | Language in the loop | Fine-tuning a small vision-language-action model (SmolVLA) | Success per instruction | GPU or free cloud |
+| P6 | [Language in the loop](p6_language_in_the_loop/index.md) | Fine-tuning a small vision-language-action model (SmolVLA) | Success per instruction | GPU or free cloud |
 | P7 | Debugging clinic | Diagnosing broken data, calibration, cameras, normalisation | Correct diagnosis and a fixed policy | CPU |
 | P8 | Real arm capstone (optional) | Calibration, sim-to-real transfer, honest real-world evaluation | Standard real-robot protocol | Your SO-101 |
 

@@ -196,7 +196,7 @@ def _gallery(view: ReportView) -> list[str]:
             f"- **{item.title}**: {where}{_code(item.suite_id)} seed {item.seed}, {item.steps} steps{stage}."
         )
         if item.instruction:
-            lines.append(f"  Instruction: “{_text(_cell(item.instruction))}”.")
+            lines.append(f"  Instruction: “{_text(_cell(item.instruction))}”")
         media = []
         if item.gif:
             alt = f"Thumbnail of seed {item.seed}: {item.summary.rstrip('.').lower()}"
