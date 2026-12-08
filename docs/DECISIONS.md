@@ -2208,3 +2208,49 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   official grade of both policies) and the two training records. The lesson's figures are generated from those
   records by `tools/lesson_figures.py` and inlined with the snippets extension, so they follow the site's
   light and dark themes; a test keeps them in step with the records. No new dependencies.
+
+## ADR-056 · P6: held-out wording suites, per-colour grouping and the per-instruction confusion matrix
+- Status: Accepted — 2026-12-08 (S53)
+- Context: PLAN §5.3 grades P6 on "every instruction's success rate ≥ 40 %" and a "wrong-object rate ≤ 10 %"
+  (Merit), with a "held-out paraphrased instructions analysis" (Distinction), and asks for a per-instruction
+  confusion matrix ("which cube was moved for which instruction"). The grader could group a suite by the exact
+  instruction text only: `sort` words each colour four ways, so "every instruction" meant 16 groups of about
+  six exam episodes, and S40's measurement rubric used that grouping. A suite could not choose `sort`'s
+  `held_out` paraphrases (`SortTask(instructions=...)`, S15), and `results.json` did not record which cube an
+  instruction named or which cubes ended in the box, so no confusion matrix could be drawn from it.
+- Decision:
+  1. **Recorded per episode** (additive, optional, so older `results.json` files still load):
+     `EpisodeRecord.named_object` (the colour word the instruction names, from the instruction) and
+     `EpisodeMetrics.objects_in_box` (the cubes in the box when the episode ended, from `sort`'s
+     `<colour>_in_box` metrics; a cube listed twice is refused).
+  2. **`group_by: named_object`** groups a suite by the cube named, however it was worded: P6's Merit bar is
+     the `min` success *rate* over the four colours (about 25 exam episodes each, too few for a lower bound,
+     as ADR-051 already noted). `group_by: instruction` keeps its meaning (exact text). The S40 measurement
+     rubric `p6-exam100.yaml` moves to `named_object`; its thresholds are unchanged and still provisional.
+  3. **`instructions: train | held_out`** on a suite (and on `RunPlan`/`SuiteResult`), `sort` only, builds
+     the task with that wording set. A `held_out` suite with the same split and count replays the same scenes
+     and named cubes (they depend only on the seed), so the wording is the only change. The report card's
+     robustness section lists such a suite against its `nominal` twin as a "held-out wording" change with a
+     Newcombe interval, like a perturbation.
+  4. **`benchtop_grade.confusion.confusion_matrix(episodes)`**: rows the named cube, columns each cube in the
+     box at the end plus *box empty*; an episode with two cubes in the box counts in both columns. The report
+     card (HTML and Markdown) gains a *Per-instruction confusion* section, one table per `sort` suite and
+     policy, the named cell marked by weight, tint and visually hidden text, not colour alone. The matrix
+     counts the box at the end; the `wrong_object_rate` bar counts any wrong entry during the episode, and
+     the lesson says so.
+  5. **P6's rubrics.** `rubric.yaml`: one policy `smolvla` reading `state`, `front`, `wrist` and `language`;
+     suites `nominal` and `held_out` on 100 exam seeds each; Pass and Merit bars on `nominal` only (the S40
+     values, PROVISIONAL, ADR-051) plus an 80-word `predictions` reflection; Distinction a 250-word
+     `paraphrases` reflection comparing the two confusion matrices. `practice.yaml` repeats both suites on 30
+     `val` seeds. `warmup.yaml` grades three scripted *listeners* (`listeners.py`: the `sort` expert acting on
+     a mis-heard instruction: deaf, swapped, parrot) and the expert on 40 `val` seeds from object poses, so
+     chapter 1 shows each failure shape on any laptop before any training.
+  6. **Recorded evidence.** The warm-up's numbers and figure come from `reference/warmup.json` (kept from a
+     real run by `tools/p6_lesson_figures.py --record`), the SmolVLA and LoRA figures from
+     `smolvla_parts.py` (LeRobot 0.7's `SmolVLAConfig` and `PeftConfig` defaults; nothing downloaded) and
+     S39's `baselines/gpu/memory.json`; slow tests rerun the scripts and a sample of the warm-up. Nothing in
+     the lesson claims a measured SmolVLA success rate: none exists until a T4 run is adopted (D2).
+- Consequences: `results.schema.json` and `rubric.schema.json` are regenerated. LoRA is taught, not used by
+  the recipe: the grader still refuses a PEFT adapter (S39), and the lesson says to hand in a full checkpoint.
+  S54 builds P6's starter, solution and notebook changes on these rubrics; a reference T4 run adopted with
+  `tools/calibration_evidence.py adopt` replaces the provisional bars. No new dependencies.
