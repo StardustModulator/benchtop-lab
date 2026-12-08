@@ -44,7 +44,7 @@ Merit         check scaling_sizes                         ✓ met    3 ≥ 3
 Merit         check scaling_predicted                     ✓ met    3 ≥ 3
 Merit         reflection scaling_prediction               ✓ met    97 words ≥ 40
 Merit         reflection exam_comparison                  ✓ met    199 words ≥ 80
-Distinction   reflection scaling_explanation              ✓ met    348 words ≥ 200
+Distinction   reflection scaling_explanation              ✓ met    495 words ≥ 200
 
 Grade: ✓ Distinction
 Results: outputs/reference-grade/results.json

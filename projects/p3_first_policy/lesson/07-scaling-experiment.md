@@ -173,46 +173,49 @@ Things worth discussing in your `scaling_explanation`:
 Open this after your own run, not before your prediction: the point of predicting is to find out
 what *you* expected.
 
-??? example "The reference run (open it after your own run)"
+<details class="example" markdown="1">
+<summary>The reference run (open it after your own run)</summary>
 
-    The reference run of the script, with the predictions in the reference solution's reflections, recorded
-    [`reference/scaling.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p3_first_policy/reference/scaling.json)
-    and the practice grades beside it. Its 400-demonstration row is the chapter 3 practice grade of the
-    reference policy (`baselines/calibration/p3-lesson.json`): that checkpoint was trained on a dataset
-    outside the project folder, so the script left it out, and `scaling.json` has three rows where yours will
-    have four.
+The reference run of the script, with the predictions in the reference solution's reflections, recorded
+[`reference/scaling.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p3_first_policy/reference/scaling.json)
+and the practice grades beside it. Its 400-demonstration row is the chapter 3 practice grade of the
+reference policy (`baselines/calibration/p3-lesson.json`): that checkpoint was trained on a dataset
+outside the project folder, so the script left it out, and `scaling.json` has three rows where yours will
+have four.
 
-    | Demonstrations | Predicted | Completed of 30 | 95% interval |
-    | ---: | ---: | ---: | --- |
-    | 25 | 3 | 3 | [0.03, 0.26] |
-    | 50 | 6 | 3 | [0.03, 0.26] |
-    | 100 | 9 | 10 | [0.19, 0.51] |
-    | 400 (your chapter 2 policy) | – | 14 | [0.30, 0.64] |
+| Demonstrations | Predicted | Completed of 30 | 95% interval |
+| ---: | ---: | ---: | --- |
+| 25 | 3 | 3 | [0.03, 0.26] |
+| 50 | 6 | 3 | [0.03, 0.26] |
+| 100 | 9 | 10 | [0.19, 0.51] |
+| 400 (your chapter 2 policy) | – | 14 | [0.30, 0.64] |
 
-    <figure class="chart-figure">
-    <div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p3-scaling">
-    --8<-- "projects/p3_first_policy/lesson/figures/scaling.svg"
-    </div>
-    <figcaption id="fig-p3-scaling">The reference run of the scaling script: practice success of the chapter 2 MLP recipe at 25, 50 and 100 noise-injected demonstrations, each with its 95% Wilson interval and the prediction written before it ran, and chapter 3's 400-demonstration policy as the last row. Every interval spans more than a fifth of the axis: 30 seeds per point resolve only large steps. Data: <code>reference/scaling.json</code> and <code>baselines/calibration/p3-lesson.json</code>.</figcaption>
-    </figure>
+<figure class="chart-figure">
+<div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p3-scaling">
+--8<-- "projects/p3_first_policy/lesson/figures/scaling.svg"
+</div>
+<figcaption id="fig-p3-scaling">The reference run of the scaling script: practice success of the chapter 2 MLP recipe at 25, 50 and 100 noise-injected demonstrations, each with its 95% Wilson interval and the prediction written before it ran, and chapter 3's 400-demonstration policy as the last row. Every interval spans more than a fifth of the axis: 30 seeds per point resolve only large steps. Data: <code>reference/scaling.json</code> and <code>baselines/calibration/p3-lesson.json</code>.</figcaption>
+</figure>
 
-    !!! question "Explain before you read on"
+!!! question "Explain before you read on"
 
-        Is the flat step from 25 to 50 demonstrations a real plateau? Work out the interval of the difference
-        for 3 of 30 against 3 of 30, and for 3 of 30 against 10 of 30.
+    Is the flat step from 25 to 50 demonstrations a real plateau? Work out the interval of the difference
+    for 3 of 30 against 3 of 30, and for 3 of 30 against 10 of 30.
 
-    ??? success "The intervals, worked out"
+??? success "The intervals, worked out"
 
-        Of the three steps between neighbouring sizes, only one is resolved at 95% (Newcombe): 50 to 100
-        demonstrations, +0.23 with an interval of +0.02 to +0.42, and only just. The step from 25 to 50 is
-        zero, −0.17 to +0.17, and the step from 100 to 400 is +0.13, −0.11 to +0.36: with 30 seeds per point
-        neither can be told apart from no change. Further apart, the differences grow and are resolved (25
-        against 100: +0.23, +0.02 to +0.42; 25 or 50 against 400: +0.37, +0.14 to +0.55).
+    Of the three steps between neighbouring sizes, only one is resolved at 95% (Newcombe): 50 to 100
+    demonstrations, +0.23 with an interval of +0.02 to +0.42, and only just. The step from 25 to 50 is
+    zero, −0.17 to +0.17, and the step from 100 to 400 is +0.13, −0.11 to +0.36: with 30 seeds per point
+    neither can be told apart from no change. Further apart, the differences grow and are resolved (25
+    against 100: +0.23, +0.02 to +0.42; 25 or 50 against 400: +0.37, +0.14 to +0.55).
 
-        Hold even the resolved steps loosely. Three comparisons at 95% each give roughly three chances in
-        twenty that one of them is a fluke, and a lower end of +0.02 would not survive a correction for that.
-        Each size was also trained once, so training-seed variance is not in these intervals (the
-        400-demonstration recipe scored 54, 56 and 59 of 100 on the exam with three seeds). And the sizes were
-        graded on the same 30 seeds; an interval that pairs the seeds would be a little narrower than these
-        unpaired ones. Your own run will give other numbers, since training on another machine does not repeat
-        bit for bit; that is why each claim needs its interval.
+    Hold even the resolved steps loosely. Three comparisons at 95% each give roughly three chances in
+    twenty that one of them is a fluke, and a lower end of +0.02 would not survive a correction for that.
+    Each size was also trained once, so training-seed variance is not in these intervals (the
+    400-demonstration recipe scored 54, 56 and 59 of 100 on the exam with three seeds). And the sizes were
+    graded on the same 30 seeds; an interval that pairs the seeds would be a little narrower than these
+    unpaired ones. Your own run will give other numbers, since training on another machine does not repeat
+    bit for bit; that is why each claim needs its interval.
+
+</details>

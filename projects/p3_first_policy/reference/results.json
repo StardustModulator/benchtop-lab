@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "p3_first_policy",
   "rubric_sha256": "a4a7ce4acb17a17ec41a0d0b7ba697d8455582267d7cf4fedac3487025d82603",
-  "created_at_utc": "2026-12-08T14:28:43.440082Z",
+  "created_at_utc": "2026-12-08T14:47:48.827136Z",
   "benchtop_version": "0.1.0.dev0",
   "sim_version": "0.1.0.dev0",
   "task_versions": {
@@ -38,7 +38,7 @@
       "gymnasium": "1.4.0",
       "numpy": "2.2.6"
     },
-    "git_commit": "b32b8a2616aa89d60d6251f545179c4c0d313dba"
+    "git_commit": "971338b65f1cd94710c8da7767cfd95125602f9d"
   },
   "policies": [
     {
@@ -5569,8 +5569,8 @@
           "min_words": 200
         },
         "met": true,
-        "observed": 348.0,
-        "detail": "348 words ≥ 200"
+        "observed": 495.0,
+        "detail": "495 words ≥ 200"
       }
     ]
   }
