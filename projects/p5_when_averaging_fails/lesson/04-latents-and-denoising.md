@@ -64,11 +64,16 @@ for the answer at the centre. That might be one clean route (the network learned
 left), or it might be something between the two, like `Blend(w)` in chapter&nbsp;2. Which one you get is an
 empirical question, and it is the question the Distinction answers.
 
-Two more details push in opposite directions. ACT's reconstruction loss is the mean *absolute* error, not the
-squared error; chapter&nbsp;2 showed that this loss is indifferent among every output between the two modes,
-so it removes the pull to the exact middle without adding a pull to either end. And ACT executes a whole chunk before it looks again (the command in chapter&nbsp;5 uses
-50-action chunks, as in P3 and P4: 1.7&nbsp;seconds at 30 frames a second): once a chunk starts around one end,
-the arm keeps going that way for a while, whatever the next observation would have said.
+Three more details decide which. First, ACT's reconstruction loss is the mean *absolute* error, not the
+squared error. Chapter&nbsp;2 showed that, with exactly half the demonstrations each way, this loss is
+indifferent among every output between the two modes; but its best answer is the *median*, so as soon as one
+route is even slightly more common in the training set (yours will be close to, not exactly, half and half),
+the best single answer jumps to that route. That predicts **collapse** onto one route rather than averaging.
+Second, the KL term with `kl_weight` 10 pushes hard on the latents; if it wins, the encoder stops putting the
+route into `z` at all (*posterior collapse*), and then `z` = 0 tells the network nothing about routes. Third,
+ACT executes a whole chunk before it looks again (the command in chapter&nbsp;5 uses 50-action chunks, as in
+P3 and P4: 1.7&nbsp;seconds at 30 frames a second): once a chunk starts around one end, the arm keeps going
+that way for a while, which helps it commit to whatever it chose.
 
 ## Diffusion Policy: sample, then clean up
 
@@ -84,11 +89,15 @@ sequence. The [Diffusion Policy](../../concepts/diffusion-policy.md) primer goes
   remove a little of it, and repeat, from the strongest noise level down to none. Each repetition is one
   **denoising step**, one pass through the network. What is left is an action sequence.
 
-Squared error is back, so why does it not average? Because the target is the noise, not the action. A
-partly-noisy sequence that already leans left has a well-defined *expected* noise that, removed, moves it
-further left; one that leans right is pushed right. The early random start decides which way it leans, and
-the denoising then commits to it. Run it twice from different noise and you can get both routes; run it
-from one noise and you get one clean route, not their average.
+Squared error is back, so why does it not average? It does average, but over something narrower. The noise
+and the clean sequence are tied together (the noisy sequence is a known mix of the two), so predicting the
+noise is the same as predicting the clean sequence *given the noisy one*: the network learns the average of
+the demonstrations that could have produced this particular noisy sequence. When the noise is strong, that
+average does lie between the routes, but acting only takes a small step towards it. As the noise is removed
+the sequence itself starts to show which route it is near, and from then on the average given it lies inside
+that route. Many small steps from a random start (with, in the default scheme, a little fresh noise added at
+each) therefore end in one mode, not between them. Run it twice from different noise and you can get both
+routes; each run gives one clean route, not their average.
 
 !!! question "Predict"
 
@@ -113,7 +122,9 @@ Diffusion Policy
 
 **Explain.** About 290 steps at 32 actions per call is 10 calls (rounding up), and each call is 100 network
 passes with the default **DDPM** scheme (*denoising diffusion probabilistic models*): about 1,000 passes per
-episode, where ACT needs one per chunk: 6 with 50-action chunks. `prediction_type: epsilon` confirms that the network
+episode, where ACT needs one per chunk: 6 with 50-action chunks. Only the
+U-Net denoiser repeats: the camera encoders run once per call, so a denoising pass is smaller than one of
+ACT's, but there are far more of them. `prediction_type: epsilon` confirms that the network
 predicts the noise (written ε, *epsilon*), not the action. `n_obs_steps: 2` means each call sees the current
 observation and the one before it, so the policy can tell which way the arm is already moving.
 
@@ -131,7 +142,8 @@ training command):
 Fewer, larger steps cost some precision: each step has to remove more noise at once, and a sample can end
 less clean than with 100 small steps. For this task the recipe bets that 10 are enough. That is a
 **speed–quality trade-off**, and it is set when the policy acts, not when it trains: you can grade the same
-checkpoint with more or fewer steps.
+checkpoint with more or fewer steps (see
+[Common failures](common-failures.md#the-policy-acts-very-slowly) for how).
 
 !!! note "How long a call takes is not measured here"
 

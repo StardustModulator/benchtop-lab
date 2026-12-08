@@ -25,11 +25,13 @@ after a few `GLFWError` warnings.
 a policy (such as the stand-ins of chapter&nbsp;3) that never looks at them. A machine without a display
 needs MuJoCo told which headless renderer to use.
 
-**Fix.** Set `MUJOCO_GL=egl` (or `MUJOCO_GL=osmesa` without a GPU) for the command, then check rendering with
-`uv run benchtop doctor`. The seeds already finished stay in the checkpoint:
+**Fix.** On Linux, set `MUJOCO_GL=egl` (or `MUJOCO_GL=osmesa` without a GPU) for the command, then check
+rendering with `uv run benchtop doctor`; macOS and Windows render without it. Rerun the same command with the
+variable set, and the seeds already finished stay in the checkpoint:
 
 ```bash
-MUJOCO_GL=egl uv run benchtop grade practice.yaml -p diffusion=blends:LeftOnly -p act=blends:AverageOfTwo
+MUJOCO_GL=egl PYTHONPATH=lesson/code uv run benchtop grade practice.yaml \
+  -p diffusion=blends:LeftOnly -p act=blends:AverageOfTwo --no-videos --out outputs/benchtop/grade/stand-ins
 ```
 
 ## `No module named 'blends'` { #no-module-named-blends }

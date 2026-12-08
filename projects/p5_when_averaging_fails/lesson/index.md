@@ -18,7 +18,7 @@ policy that picks one way and commits to it.
 
 <dl class="spec">
 <dt>Time</dt><dd>5–7&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional)</dd>
-<dt>Compute</dt><dd>A free GPU notebook (Kaggle or Colab, T4); a CPU path from object poses exists for Pass, untimed</dd>
+<dt>Compute</dt><dd>A free GPU notebook (Kaggle or Colab, T4); or a CPU path from object poses (untimed; graded the same way)</dd>
 <dt>Prerequisites</dt><dd>P3 (behaviour cloning, ACT, reading an interval); P4 helps for the GPU notebook</dd>
 <dt>You hand in</dt><dd>Two checkpoints (graded, not uploaded) · reflections.md</dd>
 <dt>Graded on</dt><dd>Diffusion Policy's success, the share of each route, a collision comparison with ACT</dd>
@@ -94,7 +94,8 @@ The exact rules are in [`rubric.yaml`](https://github.com/StardustModulator/benc
   [Action chunking](../../concepts/action-chunking.md) for ACT and
   [Comparing two policies](../../concepts/comparing-policies.md) for the collision comparison.
 - Chi et al., [*Diffusion Policy: Visuomotor Policy Learning via Action Diffusion*](https://arxiv.org/abs/2303.04137)
-  (2023): section&nbsp;IV-A shows the same push-around-an-obstacle failure of a regression policy.
+  (2023): its Push-T task has the same left-or-right choice, and it compares policies that keep both modes
+  with ones that collapse to one or fail to commit.
 - Zhao et al., [*Learning Fine-Grained Bimanual Manipulation with Low-Cost Hardware*](https://arxiv.org/abs/2304.13705)
   (2023), the ACT paper: its CVAE is the latent you meet in chapter&nbsp;4.
 - Bishop, [*Mixture Density Networks*](https://research.aston.ac.uk/en/publications/mixture-density-networks)

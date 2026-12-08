@@ -29,7 +29,7 @@ succeeds, but it has thrown away half of what the demonstrations showed. Three n
 
 Why a band and not "exactly 50&nbsp;%"? A policy that truly picks each route half the time still produces an
 uneven split on a finite exam, as a fair coin does; the band leaves room for that, while still failing a
-policy that takes one route three times as often as the other. The share comes with a 95&nbsp;% Wilson
+policy that takes one route more than three times as often as the other. The share comes with a 95&nbsp;% Wilson
 interval, like success, so you can see how much room chance leaves for your number of successes.
 
 ## Grade two stand-ins
@@ -48,8 +48,8 @@ names the exam uses, so the stand-ins take those names here: `LeftOnly` plays `d
     For each stand-in: how many of the 30 episodes will succeed, what will its route shares be, and how many
     episodes will touch the wall? Which of Pass and Merit will `diffusion` (`LeftOnly`) meet?
 
-**Run.** From the project folder (`PYTHONPATH` lets the grader import `blends.py`; `MUJOCO_GL=egl` lets it
-render without a display, see [Common failures](common-failures.md#could-not-create-an-offscreen-opengl-context)):
+**Run.** From the project folder (`PYTHONPATH` lets the grader import `blends.py`; on Linux without a display,
+`MUJOCO_GL=egl` lets it render; leave it out on macOS or Windows, see [Common failures](common-failures.md#could-not-create-an-offscreen-opengl-context)):
 
 ```bash
 MUJOCO_GL=egl PYTHONPATH=lesson/code uv run benchtop grade practice.yaml \

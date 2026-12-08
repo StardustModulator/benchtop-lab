@@ -9,7 +9,7 @@ find out, on the same exam seeds, which one averages.
 | Budget | |
 | --- | --- |
 | Time | 5–7&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional) |
-| Compute | A free GPU notebook (Kaggle or Colab, T4); a CPU path from object poses exists for Pass, untimed |
+| Compute | A free GPU notebook (Kaggle or Colab, T4); or a CPU path from object poses (untimed; graded the same way) |
 | Prerequisites | P3 (behaviour cloning, ACT, reading an interval); P4 helps for the GPU notebook |
 | Graded on | Diffusion Policy's success, the share of each route, a collision comparison with ACT |
 
