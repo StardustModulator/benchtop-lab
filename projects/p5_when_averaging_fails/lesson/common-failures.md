@@ -47,7 +47,8 @@ grade ...`, exactly as chapter&nbsp;3 writes it.
 ## The grade is slow, even for a policy that ignores the cameras { #the-grade-is-slow }
 
 *Seen while writing this lesson.* Chapter&nbsp;3's practice grade of two scripted stand-ins, 60 episodes in
-all, took many minutes on the reference machine, far longer than recording 20 state-only demonstrations.
+all, took about 35&nbsp;minutes on the 8-core reference machine while other jobs kept it busy, far longer than
+recording 20 state-only demonstrations.
 
 **Cause.** Rendering two cameras on every control step costs far more than the physics, and an episode in
 which the cube is stuck against the wall runs its full 15 seconds (450 steps) instead of about 9.7.
