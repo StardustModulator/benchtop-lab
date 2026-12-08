@@ -41,7 +41,8 @@ each failure looks like on a report card, before you meet one of your own.
 The practice rubric, `practice.yaml`, has the exam's conditions and bars on 30 `val` seeds, which you may
 grade as often as you like; the exam seeds are for the final grade only. It grades two policies, by the
 names the exam uses, so the stand-ins take those names here: `LeftOnly` plays `diffusion`, and
-`AverageOfTwo` plays `act`.
+`AverageOfTwo` plays `act`. The casting is arbitrary: it says nothing about how the real ACT will
+behave (chapter&nbsp;4 gives reasons it may collapse instead).
 
 !!! question "Predict"
 
@@ -90,14 +91,17 @@ Merit   route_share per route on nominal         ✕ not met   max share of succ
 ⋮
 Grade: ✓ Pass
 Results: outputs/benchtop/grade/stand-ins/results.json
+⋮
+real	25m22.134s
 ```
 
 **Explain.** The collapsed stand-in passes with room to spare: 30 of 30, lower bound 0.89 against the bar's
 0.60. Success says nothing more about it. The two *Route share* rows say the rest: every success went left,
 so the smaller share is 0.00 (needs at least 0.25) and the larger 1.00 (needs at most 0.75), and Merit is not
 met. The averaging stand-in succeeds on none of its 30 episodes; a policy that averages cannot even reach
-Pass. Grading took a while: on the reference machine, shared with other jobs, the 60 episodes took about
-35&nbsp;minutes, because both cameras are rendered on every step (see
+Pass. Grading took a while: the last line, from the shell's `time`, is the run's wall-clock time on the 8-core
+reference machine while other jobs kept it busy, 25&nbsp;minutes, and that run was the resumption of an
+interrupted first attempt that had already finished some episodes. Both cameras are rendered on every step (see
 [Common failures](common-failures.md#the-grade-is-slow)). The report card, `report.html` in the run folder,
 shows the same criteria and adds a *Comparisons* section and the failure taxonomy that chapter&nbsp;6 reads.
 

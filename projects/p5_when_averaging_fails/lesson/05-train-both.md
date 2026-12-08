@@ -167,11 +167,14 @@ uv run lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_
 ```
 
 Copy the two `pretrained_model/` folders to `outputs/diffusion/` and `outputs/act/` as above, and say in
-your reflections that you took the CPU path.
+your reflections that you took the CPU path. Both policies must take the same path: a Diffusion Policy from
+the poses against an ACT from the cameras would compare inputs, not policies.
 
-!!! warning "The CPU path is not timed"
+!!! warning "The CPU path has not been run on the reference machine"
 
-    No CPU run of either command has been timed, and 50,000 steps may take a day or more on a laptop. P3
+    These two training commands have not been run for this lesson: the build machine does not run
+    `lerobot-train`, so neither is timed or graded yet, and 50,000 steps may take a day or more on a laptop.
+    The parameter counts above come from building the policy, not from training it. P3
     measured a state-only ACT on the 8-core build machine; a Diffusion Policy's U-Net is a different
     network, so do not carry P3's time over. Run a short training first (`--steps=2000`) to measure your
     machine's speed, then decide how many steps you can afford, and say in your reflections how many you

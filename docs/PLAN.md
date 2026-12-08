@@ -225,7 +225,7 @@ small sample cannot pass.
 - **Graded.** Diffusion success lower bound ≥ 60% (Pass); mode coverage: both routes used, each between 25% and 75%
   of successful episodes (Merit); collision-with-obstacle rate analysis comparing ACT and Diffusion (Distinction).
   On 100 exam seeds; *provisional* until a reference run on a T4 is measured (ADR-051, D2).
-- **Compute.** GPU (state-only variant on CPU allowed for Pass).
+- **Compute.** GPU (state-only variant on CPU allowed; ADR-056 grades it at every level, both policies on the same path).
 
 #### P6: Language in the loop
 

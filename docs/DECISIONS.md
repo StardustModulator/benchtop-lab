@@ -2228,8 +2228,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      learner without a GPU trains both policies from the poses on the CPU and is graded by the same rubric, at
      every level, not only Pass: the coin that picks the route is no more visible in the poses than in the
      pictures, so the project's question (does the policy average?) is unchanged, and the Merit and
-     Distinction evidence (route shares, wall contact, the comparison) means the same. The lesson asks the
-     learner to say which path they took. The vision path is still the one the provisional bars were sized
+     Distinction evidence (route shares, wall contact, the comparison) means the same. Both policies must take
+     the same path (a comparison of a pose-reading policy with a camera-reading one would compare inputs, not
+     policies), and the `collisions` reflection asks which one was taken. The vision path is still the one the provisional bars were sized
      for.
   3. **The collision analysis is a reflection, not a bar.** No measured reference says how much less a
      Diffusion Policy should touch the wall, so Distinction is the comparison artifact plus a ≥ 250-word

@@ -188,9 +188,11 @@ def sweep_figure(record: dict[str, Any]) -> str:
     for row in record["sweep"]:
         weight, successes, episodes = float(row["weight"]), int(row["successes"]), int(row["episodes"])
         interval = wilson_interval(successes, episodes)
-        label = {1.0: "1.0 · left expert", 0.0: "0.0 · right expert", 0.5: "0.5 · the average"}.get(
-            weight, f"{weight:.1f}"
-        )
+        label = {
+            1.0: "w = 1.0 · left expert",
+            0.0: "w = 0.0 · right expert",
+            0.5: "w = 0.5 · the average",
+        }.get(weight, f"w = {weight:.1f}")
         text = f"{successes}/{episodes} · {row['contact_episodes']} touched the wall"
         data.append(Datum(label, 0, "", successes / episodes, interval.low, interval.high, text))
     rows = {float(row["weight"]): row for row in record["sweep"]}
@@ -235,7 +237,7 @@ def paths_figure(record: dict[str, Any]) -> str:
     gx, gy = px(goal_u, goal_v)
     parts.append(f'<circle class="region" cx="{gx:.1f}" cy="{gy:.1f}" r="{45 * scale:.1f}"/>')
     parts.append(_text(gx, gy - 45 * scale - 8, "goal circle", "sublabel muted", "middle"))
-    styles = {"left": "s0", "right": "s1 dash", "average": "s2 dot"}
+    styles = {"left": "s0", "right": "s3 dash", "average": "s2 dot"}  # each line ≥ 3:1 on the page
     names = {"left": "left route", "right": "right route", "average": "the average"}
     for name, run in runs.items():
         points = [px(u, v) for u, v in run["uv_mm"]]
@@ -251,7 +253,7 @@ def paths_figure(record: dict[str, Any]) -> str:
             anchor, dx = ("start", 12) if name == "left" else ("end", -12)
             parts.append(_text(x + dx, y + 4, label, "sublabel", anchor))
     sx, sy = px(*runs["left"]["uv_mm"][0])
-    parts.append(f'<rect class="mark s3" x="{sx - 5:.1f}" y="{sy - 5:.1f}" width="10" height="10"/>')
+    parts.append(f'<rect class="start" x="{sx - 5:.1f}" y="{sy - 5:.1f}" width="10" height="10"/>')
     parts.append(_text(sx, sy + 24, "cube starts here", "sublabel muted", "middle"))
     bar_x0, bar_y = 24.0, PATH_HEIGHT - 20.0
     parts.append(f'<path class="axis" d="M{bar_x0:.1f} {bar_y:.1f}h{50 * scale:.1f}"/>')

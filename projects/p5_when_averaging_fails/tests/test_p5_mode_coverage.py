@@ -131,6 +131,12 @@ def test_no_episodes_and_a_missing_route_are_refused() -> None:
         mc.coverage("p", "s", [_episode(5, success=True, route=None)])
 
 
+@pytest.mark.parametrize(("success", "route"), [(True, "none"), (True, "up"), (False, "sideways")])
+def test_an_impossible_route_is_refused_with_its_seed(success: bool, route: str) -> None:
+    with pytest.raises(ValueError, match=r"seed 42 has route '\w+'.*Grade again"):
+        mc.coverage("p", "s", [_episode(42, success=success, route=route)])
+
+
 def test_a_missing_contact_count_reads_as_no_contact() -> None:
     item = mc.coverage("p", "s", [_episode(1, success=True, route="left", contact=None)])
     assert item.touched == 0

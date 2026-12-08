@@ -101,10 +101,18 @@ def coverage(policy: str, suite: str, episodes: Sequence[EpisodeRecord]) -> Mode
                 f"{policy}/{suite}: episode of seed {episode.seed} has no route. mode_coverage.py reads "
                 "results of obstacle_place; grade with P5's rubric.yaml or practice.yaml."
             )
-        if episode.success:
-            routes[route] += 1
-        else:
-            failed[route] += 1
+        if episode.success and route not in routes:
+            raise ValueError(
+                f"{policy}/{suite}: the successful episode of seed {episode.seed} has route {route!r}; a "
+                f"success goes around the wall ({' or '.join(ROUTES)}). Grade again with P5's rubric.yaml or "
+                "practice.yaml, or check that results.json was not edited by hand."
+            )
+        if route not in failed:
+            raise ValueError(
+                f"{policy}/{suite}: episode of seed {episode.seed} has route {route!r}, not one of "
+                f"{', '.join(failed)}. Grade again with P5's rubric.yaml or practice.yaml."
+            )
+        (routes if episode.success else failed)[route] += 1
         steps = episode.metrics.collisions_with_obstacle or 0
         if steps > 0:
             contact.append(steps)
@@ -128,7 +136,10 @@ def from_results(results: Results, suite: str | None = None) -> list[ModeCoverag
     """
     if not results.policies:
         raise ValueError("results.json has no graded policy.")
-    wanted = suite or results.policies[0].suites[0].suite_id
+    graded = [run.suite_id for record in results.policies for run in record.suites]
+    if not graded:
+        raise ValueError("results.json has no graded suite.")
+    wanted = suite or graded[0]
     found = [
         coverage(record.id, run.suite_id, run.episodes)
         for record in results.policies
@@ -136,7 +147,7 @@ def from_results(results: Results, suite: str | None = None) -> list[ModeCoverag
         if run.suite_id == wanted
     ]
     if not found:
-        known = sorted({run.suite_id for record in results.policies for run in record.suites})
+        known = sorted(set(graded))
         raise ValueError(
             f"No policy was graded on suite {wanted!r}. Suites in this file: {', '.join(known)}."
         )

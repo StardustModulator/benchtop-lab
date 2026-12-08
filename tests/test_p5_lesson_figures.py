@@ -45,7 +45,7 @@ def test_the_sweep_figure_states_the_measurement_in_its_description() -> None:
     assert "succeed 10 and 10 times" in text
     assert "(w = 0.5) 0 times" in text
     assert "Weights from 0.2 to 0.7 never succeed" in text
-    for label in ("1.0 · left expert", "0.0 · right expert", "0.5 · the average"):
+    for label in ("w = 1.0 · left expert", "w = 0.0 · right expert", "w = 0.5 · the average", "w = 0.2"):
         assert label in svg
 
 
@@ -67,7 +67,7 @@ def test_the_paths_figure_names_each_outcome_and_uses_only_theme_classes() -> No
     assert "style=" not in svg
     assert not re.search(r"#[0-9a-fA-F]{6}", svg)  # no hard-coded colour: the site's tokens colour it
     # each route has its own dash pattern as well as its colour (no colour-only encoding)
-    assert {"line s0", "line s1 dash", "line s2 dot"} <= set(re.findall(r'class="(line [^"]+)"', svg))
+    assert {"line s0", "line s3 dash", "line s2 dot"} <= set(re.findall(r'class="(line [^"]+)"', svg))
 
 
 @pytest.mark.slow
@@ -81,3 +81,33 @@ def test_a_rerun_reproduces_the_recorded_seed_0(tmp_path: Path) -> None:
     assert by_weight[0.5]["routes"] == {"left": 0, "right": 0, "none": 1}
     assert by_weight[0.0]["routes"]["right"] == by_weight[1.0]["routes"]["left"] == 1
     (tmp_path / "fresh.json").write_text(json.dumps(fresh), encoding="utf-8")  # JSON-serialisable
+
+
+def _luminance(colour: str) -> float:
+    channels = [int(colour[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _palettes() -> dict[str, dict[str, str]]:
+    css = (FIGURES.parents[3] / "docs" / "assets" / "stylesheets" / "tokens.css").read_text(encoding="utf-8")
+    declaration = re.compile(r"(--[\w-]+):\s*(#[0-9A-Fa-f]{6})")
+
+    def block(selector: str) -> dict[str, str]:
+        start = css.index(selector + " {")
+        return dict(declaration.findall(css[start : css.index("}", start)]))
+
+    light = block(":root")
+    return {"light": light, "dark": {**light, **block('[data-md-color-scheme="slate"]')}}
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_every_line_of_the_paths_figure_reaches_3_to_1_on_the_page(theme: str) -> None:
+    """WCAG 1.4.11: a line that carries meaning needs 3:1 against the background, in both themes."""
+    colours = _palettes()[theme]
+    background = _luminance(colours["--color-bg"])
+    svg = (FIGURES / "paths.svg").read_text(encoding="utf-8")
+    for series in sorted(set(re.findall(r'class="line (s\d)', svg))):
+        line = _luminance(colours[f"--series-{series[1:]}"])
+        ratio = (max(line, background) + 0.05) / (min(line, background) + 0.05)
+        assert ratio >= 3.0, f"{theme}: {series} is {ratio:.2f}:1 on the page"

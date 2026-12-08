@@ -62,7 +62,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   (5) P4's chapter 4 tells learners to use `{ROOT}` in an added notebook cell, but the notebook's `ROOT` is
   empty unless `BENCHTOP_NOTEBOOK_ROOT` is set; the run folder is `plan.root` (P5 uses it; for S50). (6) A
   practice `comparison` artifact in `practice.yaml` would let chapter 3 preview the Distinction comparison.
-  (7) The sweep figure has no label for its row axis (the weight `w`).
+  (7) `tools/p5_lesson_figures.py` draws the wall's 10 mm thickness and the goal's 45 mm radius from
+  constants; record them in `blends.json` from the task, as `wall_half_length_mm` is. (8) Chapter 5's CPU-path
+  `lerobot-train` commands (a state-only Diffusion Policy with `down_dims=[128,256,512]`, and ACT) have never
+  run: the build machine refuses `lerobot-train`. Smoke-run them (10 steps, then a 2-episode grade) where
+  allowed and record the output.
 - **P1 follow-ups (S43).** (1) `-p expert:PickLiftFSM` (a policy ref that names no built-in task) fails late
   with "ExpertAdapter was built for task 'PickLiftFSM'" (P1 Common failures); the grade CLI could reject an
   unknown built-in expert name up front and suggest `module:object`. (2) `baselines/calibration/
@@ -364,7 +368,13 @@ Template for each entry (newest first):
   command; the explanation of why diffusion does not average) — all fixed, with the should-fix items
   (predictions before the notebook runs, L1 → median → collapse and posterior collapse, stand-ins lack feedback,
   checkpoint zip cell, smaller U-Net for the CPU path, MUJOCO_GL on Linux only, collision category ≥ 3 steps,
-  objective 3 in the `collisions` prompt). REVIEWER_LINE
+  objective 3 in the `collisions` prompt). `reviewer` CHANGES REQUIRED (3 must: the right-route line
+  at 1.99:1 in light mode, now vermilion `s3` with a 3:1 test in both themes; an unrecorded "35 minutes", now
+  the recorded `real 25m22s`; the CPU-path training commands never run, now labelled as not run because the
+  build machine refuses `lerobot-train`) — all fixed, with the should-fix items (unknown routes and an empty
+  results file give a one-line error, fast `blends.py` tests and next-step messages, both policies on the same
+  path in ADR-056, the `collisions` prompt and PLAN §5.3, the sweep's rows labelled `w = …`, no off-scale
+  12 px label). Not done: recording the wall thickness and goal radius in `blends.json` (Ideas).
 - Tests: GATE_LINE
 - Dependencies: none added.
 - Next: S52 · P5 (b): starter, solution, notebooks.
