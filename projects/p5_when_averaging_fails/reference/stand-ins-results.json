@@ -1,0 +1,1399 @@
+{
+  "schema_version": 1,
+  "project": "p5_when_averaging_fails",
+  "rubric_sha256": "04e0bd317589b8b33974bdaa67219c80153a537992ba6a906e64dc9aec40c949",
+  "created_at_utc": "2026-12-08T14:55:19.167296Z",
+  "benchtop_version": "0.1.0.dev0",
+  "sim_version": "0.1.0.dev0",
+  "task_versions": {
+    "obstacle_place": 1
+  },
+  "exam_salt": "p5_when_averaging_fails",
+  "seed_list_sha256": "e3b955ff677911234f6464a36d866a4b12d455aefb2b1dc5f9ae02b496e3a72d",
+  "official": true,
+  "fingerprint": {
+    "schema_version": 1,
+    "os": "Linux",
+    "os_release": "6.12.113+",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "cpu": "",
+    "cpu_count": 8,
+    "ram_gb": 15.6,
+    "torch_device": null,
+    "gpu": null,
+    "mujoco_gl": "egl",
+    "packages": {
+      "benchtop-core": "0.1.0.dev0",
+      "benchtop-sim": "0.1.0.dev0",
+      "benchtop-grade": "0.1.0.dev0",
+      "benchtop-data": "0.1.0.dev0",
+      "benchtop-real": "0.1.0.dev0",
+      "benchtop-lab": "0.1.0.dev0",
+      "lerobot": "0.7.0",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "mujoco": "4.0.1",
+      "gymnasium": "1.4.0",
+      "numpy": "2.2.6"
+    },
+    "git_commit": "c93dd4e5b314a7ab937eb9304ed19069af8c9313"
+  },
+  "policies": [
+    {
+      "id": "diffusion",
+      "kind": "callable",
+      "ref": "blends:LeftOnly",
+      "checkpoint_sha256": null,
+      "config_summary": {},
+      "suites": [
+        {
+          "suite_id": "nominal",
+          "task": "obstacle_place",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": null,
+          "n": 30,
+          "successes": 30,
+          "rate": 1.0,
+          "lb95": 0.8864866068260314,
+          "ub95": 1.0,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "route",
+              "entered": 30
+            },
+            {
+              "stage": "place",
+              "entered": 30
+            }
+          ],
+          "taxonomy_counts": {},
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.5867648917634072,
+                "joint_jerk": 7455.148095836782,
+                "max_contact_force": 98.08494344386882,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008155516327604093,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.5892867070447869,
+                "joint_jerk": 7674.053127337018,
+                "max_contact_force": 101.99696769790206,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008765390996911492,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 291,
+              "metrics": {
+                "time_to_success": 9.7,
+                "path_length_m": 0.6341007605700894,
+                "joint_jerk": 7353.325273050203,
+                "max_contact_force": 106.54660949258532,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.010863191522676301,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.600092905229103,
+                "joint_jerk": 9502.798546152455,
+                "max_contact_force": 83.34186730964807,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.007973742565690124,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6231012862713303,
+                "joint_jerk": 8389.088054368325,
+                "max_contact_force": 101.7554052451498,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009452410510074496,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6225787954715911,
+                "joint_jerk": 9882.951519257935,
+                "max_contact_force": 82.87621735636019,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008192421573087373,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6084065855471418,
+                "joint_jerk": 9417.208281962623,
+                "max_contact_force": 106.5331271284864,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009363490481256075,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 291,
+              "metrics": {
+                "time_to_success": 9.7,
+                "path_length_m": 0.5774785292182296,
+                "joint_jerk": 8967.988319909644,
+                "max_contact_force": 93.32801209255628,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.00994562686386148,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6245310004008215,
+                "joint_jerk": 7421.4738730536465,
+                "max_contact_force": 100.6249198610597,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.010030027774853671,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 292,
+              "metrics": {
+                "time_to_success": 9.733333333333333,
+                "path_length_m": 0.6154653617209047,
+                "joint_jerk": 8420.729059636173,
+                "max_contact_force": 101.82960406153202,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.010781707519046899,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.5928200560776565,
+                "joint_jerk": 8254.839040310098,
+                "max_contact_force": 82.96729216750947,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009066858224301137,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6082435899694905,
+                "joint_jerk": 9955.38606664927,
+                "max_contact_force": 86.65735745901623,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.006767087691347259,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 291,
+              "metrics": {
+                "time_to_success": 9.7,
+                "path_length_m": 0.6189666569594768,
+                "joint_jerk": 8165.260720726984,
+                "max_contact_force": 96.8099654462232,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009093482574023697,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000013,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 291,
+              "metrics": {
+                "time_to_success": 9.7,
+                "path_length_m": 0.6127571046467988,
+                "joint_jerk": 8892.623768147949,
+                "max_contact_force": 95.38837075412582,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008707968704145433,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6039734095537959,
+                "joint_jerk": 7696.7046934454,
+                "max_contact_force": 102.05707713120931,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.010074708274947494,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6361371872440348,
+                "joint_jerk": 7847.446984846143,
+                "max_contact_force": 100.1069455822828,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.01070951404349818,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.5754927424530124,
+                "joint_jerk": 8551.568132555294,
+                "max_contact_force": 83.10256300752378,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.00758211233967428,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.571431110534913,
+                "joint_jerk": 7708.234926285126,
+                "max_contact_force": 99.49445623774513,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009539216188871122,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6325950448596431,
+                "joint_jerk": 7488.775169879377,
+                "max_contact_force": 101.23457898647052,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.00975482680710458,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6276923652246533,
+                "joint_jerk": 8467.36087070114,
+                "max_contact_force": 92.2242757266244,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009510139128645855,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6066612172648834,
+                "joint_jerk": 7993.872286940526,
+                "max_contact_force": 102.02192589434787,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009123958399155254,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000021,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6063567881925895,
+                "joint_jerk": 9720.281901056589,
+                "max_contact_force": 81.82588827360091,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008669637798168811,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6234752226485899,
+                "joint_jerk": 8623.960041951588,
+                "max_contact_force": 96.86810441171663,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009140829124269684,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6079162579564971,
+                "joint_jerk": 8245.254441675568,
+                "max_contact_force": 83.37644141171883,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008163398228394039,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6299969514032052,
+                "joint_jerk": 7350.591471413675,
+                "max_contact_force": 98.07919544860667,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.008991975815611297,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6167839301770963,
+                "joint_jerk": 8785.724183931647,
+                "max_contact_force": 101.58588616847864,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.010133233543100337,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.608084407895409,
+                "joint_jerk": 9461.01977119652,
+                "max_contact_force": 102.8912509326386,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009091487641394433,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.6341143603912782,
+                "joint_jerk": 7971.233345172021,
+                "max_contact_force": 97.67373304519107,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009172213879727779,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.5968441484927974,
+                "joint_jerk": 8461.45395719223,
+                "max_contact_force": 101.23714138536914,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009218850365737672,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "place",
+              "failure_category": null,
+              "steps": 290,
+              "metrics": {
+                "time_to_success": 9.666666666666666,
+                "path_length_m": 0.638473553631489,
+                "joint_jerk": 8996.09480785778,
+                "max_contact_force": 99.92878069804743,
+                "collisions_with_obstacle": 0,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.009938514489258232,
+                "route": "left"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "act",
+      "kind": "callable",
+      "ref": "blends:AverageOfTwo",
+      "checkpoint_sha256": null,
+      "config_summary": {},
+      "suites": [
+        {
+          "suite_id": "nominal",
+          "task": "obstacle_place",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": null,
+          "n": 30,
+          "successes": 0,
+          "rate": 0.0,
+          "lb95": 0.0,
+          "ub95": 0.11351339317396873,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "route",
+              "entered": 0
+            },
+            {
+              "stage": "place",
+              "entered": 0
+            }
+          ],
+          "taxonomy_counts": {
+            "collision": 30
+          },
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.26723133761356443,
+                "joint_jerk": 4505.278254865801,
+                "max_contact_force": 136.57242838612382,
+                "collisions_with_obstacle": 291,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.07914170849026986,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000001,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.25618972360226305,
+                "joint_jerk": 4360.84364931087,
+                "max_contact_force": 138.89912389573882,
+                "collisions_with_obstacle": 279,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08031751909717115,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000002,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.31130565579734826,
+                "joint_jerk": 6009.235833679941,
+                "max_contact_force": 143.76157612030232,
+                "collisions_with_obstacle": 277,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08623453623225853,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000003,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.28992135833762817,
+                "joint_jerk": 6381.149634446554,
+                "max_contact_force": 144.03995213298506,
+                "collisions_with_obstacle": 278,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.07964330384916538,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000004,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2925357451284318,
+                "joint_jerk": 4970.191178447768,
+                "max_contact_force": 138.54792335989822,
+                "collisions_with_obstacle": 292,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.0856825794292679,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000005,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.28967349137777987,
+                "joint_jerk": 7243.73279594625,
+                "max_contact_force": 141.04966321836545,
+                "collisions_with_obstacle": 294,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08942640882565768,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000006,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2852103343632704,
+                "joint_jerk": 5764.751678991678,
+                "max_contact_force": 138.5926119178289,
+                "collisions_with_obstacle": 281,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08270322765597049,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000007,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.26543327452735854,
+                "joint_jerk": 5618.256793482789,
+                "max_contact_force": 144.40879653291708,
+                "collisions_with_obstacle": 280,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.0860316211373626,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000008,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.29067437097748416,
+                "joint_jerk": 5195.696795214162,
+                "max_contact_force": 146.9453133233826,
+                "collisions_with_obstacle": 291,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08404335191313077,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000009,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2887911968032594,
+                "joint_jerk": 4177.972418569264,
+                "max_contact_force": 137.12786044698848,
+                "collisions_with_obstacle": 290,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08366594286621712,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000010,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2546542353793695,
+                "joint_jerk": 4192.865236462028,
+                "max_contact_force": 145.54266431962301,
+                "collisions_with_obstacle": 277,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.0821612892373738,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000011,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.29833407618390434,
+                "joint_jerk": 5987.274499106576,
+                "max_contact_force": 152.84448845862008,
+                "collisions_with_obstacle": 295,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08738039239734934,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000012,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.3064831894137443,
+                "joint_jerk": 4967.163671215883,
+                "max_contact_force": 159.62881765573795,
+                "collisions_with_obstacle": 287,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.09131702444686435,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000013,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2950022634061923,
+                "joint_jerk": 4841.364016487701,
+                "max_contact_force": 150.35220883256952,
+                "collisions_with_obstacle": 280,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08612675761588552,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000014,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.26356978429495986,
+                "joint_jerk": 5232.91059065989,
+                "max_contact_force": 145.2351958833842,
+                "collisions_with_obstacle": 286,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08911616485766126,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000015,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.30849404115507945,
+                "joint_jerk": 4708.694942745007,
+                "max_contact_force": 149.26896240144418,
+                "collisions_with_obstacle": 281,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.09292481188113276,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000016,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2570059042449431,
+                "joint_jerk": 5178.102000490185,
+                "max_contact_force": 152.90545177645006,
+                "collisions_with_obstacle": 280,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.0836717513811601,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000017,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2597915383216301,
+                "joint_jerk": 4531.639524382261,
+                "max_contact_force": 139.11067741811138,
+                "collisions_with_obstacle": 289,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.07872411782665835,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000018,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.29346890030298806,
+                "joint_jerk": 4302.448745582793,
+                "max_contact_force": 156.46632221900862,
+                "collisions_with_obstacle": 289,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0810286479146648,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000019,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.32144037395841163,
+                "joint_jerk": 4209.358074126218,
+                "max_contact_force": 144.85489478130944,
+                "collisions_with_obstacle": 282,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.09009120022135318,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000020,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.26256239748053717,
+                "joint_jerk": 5067.048560615642,
+                "max_contact_force": 148.94579344953058,
+                "collisions_with_obstacle": 292,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08740120984715066,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000021,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2672195080426375,
+                "joint_jerk": 5552.814606758328,
+                "max_contact_force": 152.7712938764071,
+                "collisions_with_obstacle": 292,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08731589130733708,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000022,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2869768423211035,
+                "joint_jerk": 4855.090059218589,
+                "max_contact_force": 152.1153068803592,
+                "collisions_with_obstacle": 291,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08613169622189552,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000023,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.28318088872946423,
+                "joint_jerk": 4814.989163191619,
+                "max_contact_force": 145.20358309118623,
+                "collisions_with_obstacle": 293,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08318351432655902,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000024,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.30887377315361275,
+                "joint_jerk": 3963.580091629965,
+                "max_contact_force": 151.83626728688935,
+                "collisions_with_obstacle": 291,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.07940783294914608,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000025,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2922661206598568,
+                "joint_jerk": 3796.0611057906517,
+                "max_contact_force": 142.6188243456063,
+                "collisions_with_obstacle": 278,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08314219084572108,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000026,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2767700223701557,
+                "joint_jerk": 4992.187096241293,
+                "max_contact_force": 138.72375514325498,
+                "collisions_with_obstacle": 278,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.08195175151304712,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Put the red cube in the green circle behind the wall."
+            },
+            {
+              "seed": 1000000027,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.303760494741225,
+                "joint_jerk": 4181.047120323669,
+                "max_contact_force": 157.54578022292065,
+                "collisions_with_obstacle": 291,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.09153134338865403,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Carry the red cube around the wall to the green circle."
+            },
+            {
+              "seed": 1000000028,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.2849676087155238,
+                "joint_jerk": 4926.385029845396,
+                "max_contact_force": 136.27412031816993,
+                "collisions_with_obstacle": 280,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.07774023973548837,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            },
+            {
+              "seed": 1000000029,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "collision",
+              "steps": 450,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 0.29481183336049804,
+                "joint_jerk": 4905.155799598009,
+                "max_contact_force": 134.52187238802225,
+                "collisions_with_obstacle": 278,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.09282612810762163,
+                "route": "none"
+              },
+              "video": null,
+              "instruction": "Move the red cube to the green circle on the other side of the wall."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "suite_id": "nominal",
+      "policy_a": "diffusion",
+      "policy_b": "act",
+      "rate_a": 1.0,
+      "rate_b": 0.0,
+      "diff": 1.0,
+      "diff_lb95": 0.8394678198623841,
+      "diff_ub95": 1.0
+    }
+  ],
+  "grade": {
+    "level": "pass",
+    "criteria": [
+      {
+        "level": "pass",
+        "criterion": {
+          "suite": "nominal",
+          "suites": null,
+          "metric": "success_lb95",
+          "op": ">=",
+          "value": 0.6,
+          "aggregate": null,
+          "group_by": null,
+          "policy": "diffusion",
+          "policies": null
+        },
+        "met": true,
+        "observed": 0.8864866068260314,
+        "detail": "lower bound of the 95% interval of the success rate: 0.89 ≥ 0.60 (`nominal` 30/30 successes)"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "suite": "nominal",
+          "suites": null,
+          "metric": "route_share",
+          "op": ">=",
+          "value": 0.25,
+          "aggregate": "min",
+          "group_by": "route",
+          "policy": "diffusion",
+          "policies": null
+        },
+        "met": false,
+        "observed": 0.0,
+        "detail": "min share of successes per route over 2 groups by route (nominal/left 1.00, nominal/right 0.00): 0.00 not ≥ 0.25 (`nominal` 30/30 successes)"
+      },
+      {
+        "level": "merit",
+        "criterion": {
+          "suite": "nominal",
+          "suites": null,
+          "metric": "route_share",
+          "op": "<=",
+          "value": 0.75,
+          "aggregate": "max",
+          "group_by": "route",
+          "policy": "diffusion",
+          "policies": null
+        },
+        "met": false,
+        "observed": 1.0,
+        "detail": "max share of successes per route over 2 groups by route (nominal/left 1.00, nominal/right 0.00): 1.00 not ≤ 0.75 (`nominal` 30/30 successes)"
+      }
+    ]
+  }
+}

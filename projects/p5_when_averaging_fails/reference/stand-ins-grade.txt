@@ -1,0 +1,88 @@
+Grading p5_when_averaging_fails · When averaging fails: practice on val seeds
+diffusion   blends:LeftOnly
+act         blends:AverageOfTwo
+run folder  outputs/benchtop/grade/stand-ins
+•  nominal  obstacle_place  30 episodes  7 workers
+✓  seed 1000000020  succeeded  stage place  290 steps
+✓  seed 1000000018  succeeded  stage place  290 steps
+✓  seed 1000000016  succeeded  stage place  290 steps
+✓  seed 1000000014  succeeded  stage place  290 steps
+✓  seed 1000000019  succeeded  stage place  290 steps
+✓  seed 1000000017  succeeded  stage place  290 steps
+✓  seed 1000000015  succeeded  stage place  290 steps
+✓  seed 1000000021  succeeded  stage place  290 steps
+✓  seed 1000000022  succeeded  stage place  290 steps
+✓  seed 1000000023  succeeded  stage place  290 steps
+✓  seed 1000000026  succeeded  stage place  290 steps
+✓  seed 1000000024  succeeded  stage place  290 steps
+✓  seed 1000000025  succeeded  stage place  290 steps
+✓  seed 1000000027  succeeded  stage place  290 steps
+✓  seed 1000000028  succeeded  stage place  290 steps
+✓  seed 1000000029  succeeded  stage place  290 steps
+✓  nominal  obstacle_place  30/30 succeeded  rate 1.0000  95% Wilson interval [0.8865, 1.0000]
+•  nominal  obstacle_place  30 episodes  7 workers
+✕  seed 1000000001  failed  stage grasp  450 steps
+✕  seed 1000000003  failed  stage grasp  450 steps
+✕  seed 1000000005  failed  stage grasp  450 steps
+✕  seed 1000000002  failed  stage grasp  450 steps
+✕  seed 1000000006  failed  stage grasp  450 steps
+✕  seed 1000000000  failed  stage grasp  450 steps
+✕  seed 1000000004  failed  stage grasp  450 steps
+✕  seed 1000000010  failed  stage grasp  450 steps
+✕  seed 1000000007  failed  stage grasp  450 steps
+✕  seed 1000000009  failed  stage grasp  450 steps
+✕  seed 1000000011  failed  stage grasp  450 steps
+✕  seed 1000000012  failed  stage grasp  450 steps
+✕  seed 1000000008  failed  stage grasp  450 steps
+✕  seed 1000000013  failed  stage grasp  450 steps
+✕  seed 1000000014  failed  stage grasp  450 steps
+✕  seed 1000000016  failed  stage grasp  450 steps
+✕  seed 1000000018  failed  stage grasp  450 steps
+✕  seed 1000000020  failed  stage grasp  450 steps
+✕  seed 1000000017  failed  stage grasp  450 steps
+✕  seed 1000000015  failed  stage grasp  450 steps
+✕  seed 1000000019  failed  stage grasp  450 steps
+✕  seed 1000000021  failed  stage grasp  450 steps
+✕  seed 1000000023  failed  stage grasp  450 steps
+✕  seed 1000000022  failed  stage grasp  450 steps
+✕  seed 1000000026  failed  stage grasp  450 steps
+✕  seed 1000000024  failed  stage grasp  450 steps
+✕  seed 1000000027  failed  stage grasp  450 steps
+✕  seed 1000000025  failed  stage grasp  450 steps
+✕  seed 1000000028  failed  stage grasp  450 steps
+✕  seed 1000000029  failed  stage grasp  450 steps
+✕  nominal  obstacle_place  0/30 succeeded  rate 0.0000  95% Wilson interval [0.0000, 0.1135]
+
+Suites
+Policy      Suite     Successes   Rate   95% interval
+─────────────────────────────────────────────────────
+diffusion   nominal       30/30   1.00   [0.89, 1.00]
+act         nominal        0/30   0.00   [0.00, 0.11]
+
+Comparisons
+Suite     Difference        A − B     95% interval   Verdict
+──────────────────────────────────────────────────────────────────────────
+nominal   diffusion − act   +1.00   [+0.84, +1.00]   ✓ diffusion is better
+Policies differ only when the interval of the difference excludes zero (Newcombe, 95%).
+
+Criteria
+Level   Criterion                                Status      Detail
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Pass    success_lb95 on nominal (diffusion)      ✓ met       lower bound of the 95% interval of the
+                                                             success rate: 0.89 ≥ 0.60 (nominal
+                                                             30/30 successes)
+Merit   route_share per route on nominal         ✕ not met   min share of successes per route over 2
+        (diffusion)                                          groups by route (nominal/left 1.00,
+                                                             nominal/right 0.00): 0.00 not ≥ 0.25
+                                                             (nominal 30/30 successes)
+Merit   route_share per route on nominal         ✕ not met   max share of successes per route over 2
+        (diffusion)                                          groups by route (nominal/left 1.00,
+                                                             nominal/right 0.00): 1.00 not ≤ 0.75
+                                                             (nominal 30/30 successes)
+
+Grade: ✓ Pass
+Results: outputs/benchtop/grade/stand-ins/results.json
+Report:  outputs/benchtop/grade/stand-ins/report.html
+Verify:  benchtop grade practice.yaml --verify outputs/benchtop/grade/stand-ins/results.json
+
+real	25m22.134s

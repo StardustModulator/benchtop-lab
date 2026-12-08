@@ -1,0 +1,16 @@
+diffusion · 30 episodes of nominal
+  success            30/30  1.00 [0.89, 1.00]
+  successes by route left 30 · right 0
+  left share         1.00 [0.89, 1.00]
+  right share        0.00 [0.00, 0.11]
+  touched the wall   0/30  0.00 [0.00, 0.11]
+  mode coverage      not met: a route has less than 25 % (or more than 75 %) of the successes
+
+act · 30 episodes of nominal
+  success            0/30  0.00 [0.00, 0.11]
+  failures by route  none 30
+  touched the wall   30/30  1.00 [0.89, 1.00]
+  steps on the wall  median 286.5 · most 295 (episodes that touched it)
+  mode coverage      not measured: no successful episode to take a route
+
+touched the wall, diffusion − act: -1.00 [-1.00, -0.84], a real difference
