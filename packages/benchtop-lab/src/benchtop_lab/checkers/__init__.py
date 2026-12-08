@@ -7,7 +7,9 @@ from the learner's files instead of trusting a hand-written `checks.json`, write
 `checks.json`, and grades them; `--batch` does the same for every submission. Projects without a checker
 keep reading `checks.json` from the submission (P8's `benchtop real eval --checks` writes it, for example).
 
-A checker reads files only: it never runs code from the submission, so it is safe on untrusted hand-ins.
+A checker registered here reads files only: it never runs code from the submission, so it is safe on
+untrusted hand-ins. A project whose checks are properties of learner code (P1's `fk()` and `ik()`) measures
+them with a learner-run checker that is *not* registered here (`p1_kinematics`, ADR-056).
 """
 
 from __future__ import annotations
