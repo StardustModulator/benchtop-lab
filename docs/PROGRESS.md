@@ -382,8 +382,9 @@ Template for each entry (newest first):
   functions that compute frames or Jacobians (`mj_kinematics`, `mj_forward`, `mj_jac*`, …) in the `p1/`
   package. Comments and the learner tests, which compare against `mj_jacSite`, are exempt.
   Nit fixed: the checkers package docstring points at ADR-056 for code-running checkers.
-  **Still open** (nits only): `ik_within_1cm` prints as `1`; `env.close()` is not in a `finally` in `tools/failure_evidence.py`.
-- **PARTIAL: resume from here.** PR #64 is open; the newest head is on `origin/wip/S44-r2`
+  **Still open** (nits only): `ik_within_1cm` prints as `1`; `env.close()` is not in a `finally` in
+  `tools/failure_evidence.py`. Every fix since the gate ran on `74d2677` has targeted tests only (green).
+- **PARTIAL: resume from here.** PR #64 is open; the newest head (this commit) is on `origin/wip/S44-r2`
   (`session/S44-p1-starter` on origin is stale; `land-pr.sh` pushes the local head with --force-with-lease).
   (1) Optionally fix the nits above. (2) Targeted tests: `test_p1_checker.py`,
   `test_grade_cli.py`, `projects/p1_kinematics/tests` incl. slow. (3) One full gate (slow with
