@@ -229,6 +229,15 @@ nav:
           - 5. Shortcuts and robustness: projects/p4_seeing_is_believing/05-shortcuts-and-robustness.md
           - 6. Grade and hand in: projects/p4_seeing_is_believing/06-grade-and-hand-in.md
           - Common failures: projects/p4_seeing_is_believing/common-failures.md
+      - P5 · When averaging fails:
+          - projects/p5_when_averaging_fails/index.md
+          - 1. Two ways around the wall: projects/p5_when_averaging_fails/01-two-ways-around.md
+          - 2. Regression to the mean: projects/p5_when_averaging_fails/02-regression-to-the-mean.md
+          - 3. Measure mode coverage: projects/p5_when_averaging_fails/03-measure-mode-coverage.md
+          - 4. Latents and denoising: projects/p5_when_averaging_fails/04-latents-and-denoising.md
+          - 5. Train both on a free GPU: projects/p5_when_averaging_fails/05-train-both.md
+          - 6. Grade and hand in: projects/p5_when_averaging_fails/06-grade-and-hand-in.md
+          - Common failures: projects/p5_when_averaging_fails/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
@@ -243,6 +252,8 @@ nav:
       - Normalization statistics: concepts/normalization.md
       - Visual encoders and image normalisation: concepts/visual-encoders.md
       - Shortcut learning and out-of-distribution tests: concepts/shortcut-learning.md
+      - Multimodal demonstrations: concepts/multimodal-actions.md
+      - Diffusion Policy: concepts/diffusion-policy.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md

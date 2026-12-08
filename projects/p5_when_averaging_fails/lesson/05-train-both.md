@@ -1,0 +1,152 @@
+---
+title: "P5 · 5. Train both on a free GPU"
+description: Train Diffusion Policy with the P5 notebook and ACT on the same 200 two-route demonstrations, bring both checkpoints home, the untimed CPU path from object poses, and your written predictions.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+P5 · Chapter 5
+{ .eyebrow }
+
+# Train both on a free GPU
+
+A comparison is only fair when one thing differs. Here that thing is the policy: Diffusion Policy and ACT
+learn from the same 200 demonstrations, from the same cameras, and are graded on the same exam seeds. This
+chapter trains both in one notebook session and brings them back to grade.
+{ .lead }
+
+## The P5 notebook
+
+`notebooks/p5_diffusion.ipynb`, at the root of the repository, runs the whole Diffusion Policy recipe top to
+bottom. The [GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose
+*GPU T4 x2* and switch *Internet* on; on Colab choose the *T4 GPU* runtime; then *Run all*. Like P4's
+notebook, it installs Benchtop Lab, picks the mixed precision your GPU supports (`fp16` on a T4) and runs
+four commands in its run folder, which it prints and keeps in the Python variable `ROOT`
+(`/kaggle/working/p5_diffusion` on Kaggle, `/content/p5_diffusion` on Colab). Written with `outputs/` for
+that folder, they are:
+
+```bash
+# 1. Record 200 successful two-route demonstrations with both cameras (chapter 1)
+benchtop demo obstacle_place --episodes 200 --cameras front,wrist --height 128 --width 128 --noise 1 \
+  --max-attempts 600 --out outputs/data/recorded --repo-id local/p5_diffusion
+# 2. Remove the object and wall poses, so the policy has to see them
+lerobot-edit-dataset --repo_id=local/p5_diffusion --root=outputs/data/recorded \
+  --new_repo_id=local/p5_diffusion-train --new_root=outputs/data/train \
+  --operation.type=remove_feature "--operation.feature_names=['observation.environment_state']"
+# 3. Train Diffusion Policy: 112-pixel random crops, DDIM with 10 denoising steps (chapter 4)
+lerobot-train --policy.type=diffusion "--policy.crop_shape=[112,112]" \
+  --policy.noise_scheduler_type=DDIM --policy.num_inference_steps=10 \
+  --policy.device=cuda --policy.push_to_hub=false \
+  --dataset.repo_id=local/p5_diffusion-train --dataset.root=outputs/data/train \
+  --steps=50000 --batch_size=64 --num_workers=4 --seed=1000 \
+  --output_dir=outputs/train --job_name=p5_diffusion
+# 4. A practice grade on 30 validation seeds (not the exam), from a rubric the notebook writes
+benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/last/pretrained_model \
+  --device cuda --out outputs/grade
+```
+
+The training command is shortened here: the notebook adds the precision flag and turns off LeRobot's
+periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
+exact command before it runs it.
+
+`--noise 1` adds one degree of random noise to the expert's commands while recording (the recorded actions
+stay the expert's clean ones), so the demonstrations include small recoveries, as in P3. The two-route coin
+of chapter&nbsp;1 is untouched, but a seed whose noisy episode fails is left out, so the 200 kept
+demonstrations split close to half and half rather than exactly; the command prints the count of each route. 50,000 steps of 64 samples
+is 3.2&nbsp;million samples.
+
+!!! warning "Time and memory on a T4 are estimates until measured"
+
+    The recipe is sized for a 4-hour budget on one T4, but no reference run has been timed on a T4 yet
+    (ADR-051). If yours takes much longer, see
+    [Common failures](common-failures.md#training-is-much-slower-than-4-hours). Kaggle gives about
+    30&nbsp;GPU hours a week, enough for both policies and a retry.
+
+## ACT on the same demonstrations
+
+The notebook trains Diffusion Policy only. For the comparison (Distinction), train ACT on the *same*
+training set in the same session. Once the notebook's last cell has finished, add a new cell with the command
+below: the P4 recipe for ACT from two cameras (50-action chunks, an ImageNet-pretrained ResNet-18, LeRobot's
+colour augmentation), pointed at P5's training set. The `!` runs a shell command and `{ROOT}` is replaced by
+the run folder. Copy the precision flag from the command the notebook printed for step&nbsp;3 (on a T4 it is
+`fp16`, shown here):
+
+```bash
+!lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
+  --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
+  --dataset.repo_id=local/p5_diffusion-train --dataset.root={ROOT}/data/train \
+  --accelerator.mixed_precision=fp16 --steps=40000 --batch_size=32 --num_workers=4 --log_freq=100 \
+  --save_freq=40000 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 \
+  --output_dir={ROOT}/train-act --job_name=p5_act
+```
+
+Each policy keeps its own recipe (Diffusion Policy its random crops, ACT its colour augmentation), as a
+practitioner would use them; what they share is the data, the cameras, the training seed and the exam. If you
+aim for Pass or Merit only, you can skip this run: those grades need `diffusion` alone.
+
+!!! question "Predict"
+
+    Both runs log a `loss` every 100 steps. ACT's is the mean absolute error of its actions plus ten times the
+    KL term; Diffusion Policy's is the squared error of the noise it predicts. Which will end lower? And does
+    the answer tell you which policy will touch the wall less?
+
+**Run.** Train both, then read the last `loss` line of each run in the notebook's output.
+
+**Explain.** The two losses measure different things on different scales (an error in degrees of joint angle
+against an error in units of noise), so comparing them says nothing about which policy is better. Even
+within one policy, a low training loss only says the policy imitates the demonstrations on frames it has
+seen. For ACT on two-route data it can say less than that: a policy that drives into the wall every episode
+can still have a modest loss, because on every frame where the routes agree it is right. The exam in
+chapter&nbsp;6 is the only judge.
+
+## Bring the checkpoints home
+
+Each run's policy is the folder `checkpoints/last/pretrained_model/` under its `--output_dir`: a
+`config.json`, the weights in `model.safetensors`, and the normalisation statistics. Download both (on
+Kaggle, from the notebook's *Output* panel; on Colab, from the file browser), then put them into your project
+folder:
+
+```text
+projects/p5_when_averaging_fails/outputs/
+  diffusion/    ← {ROOT}/train/checkpoints/last/pretrained_model/ from the notebook
+  act/          ← {ROOT}/train-act/checkpoints/last/pretrained_model/
+```
+
+They stay on your machine: the grader reads them locally, and nothing is uploaded anywhere.
+
+## The CPU path: from object poses
+
+Without a GPU you can still do this project, from the object poses instead of the cameras, as in P3. The
+averaging problem is exactly the same: the coin is no more visible in the poses than in the pictures. The
+rubric grants `environment_state` (the cube, wall and goal poses) as well as the cameras for this reason
+(ADR-056), and grades both paths the same way. Record state-only demonstrations, and train each policy from
+them on the CPU:
+
+```bash
+uv run benchtop demo obstacle_place --cameras none --episodes 200 --noise 1 --max-attempts 600 \
+  --out outputs/data/state --repo-id local/p5_state
+uv run lerobot-train --policy.type=diffusion --policy.noise_scheduler_type=DDIM \
+  --policy.num_inference_steps=10 --policy.device=cpu --policy.push_to_hub=false \
+  --dataset.repo_id=local/p5_state --dataset.root=outputs/data/state \
+  --steps=50000 --batch_size=64 --seed=1000 --output_dir=outputs/train-state --job_name=p5_diffusion_state
+```
+
+and the same `lerobot-train` with `--policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50` and
+`--output_dir=outputs/train-state-act` for ACT. Copy the two `pretrained_model/` folders to `outputs/diffusion/`
+and `outputs/act/` as above, and say in your reflections that you took the CPU path.
+
+!!! note "The CPU path is not timed"
+
+    No full CPU run of either recipe has been timed. P3 measured a state-only ACT on the 8-core build
+    machine; a Diffusion Policy's U-Net is a different size, so do not carry P3's time over. Start with a
+    short run (`--steps=2000`) to measure your own machine's speed, then decide how many steps you can afford.
+
+## Your predictions
+
+The `predictions` reflection (Merit) must be written **before** you grade. In `reflections.md`, under the
+heading `## predictions`, write down, as numbers: each policy's exam success; the share of each policy's
+successes that go left; the share of each policy's episodes that touch the wall; and one sentence on why you
+expect ACT and Diffusion Policy to differ, or not, from chapters&nbsp;2 and&nbsp;4. Chapter&nbsp;6 shows the
+whole file.
+
+**You keep:** `outputs/diffusion/` and `outputs/act/`, and your written predictions.

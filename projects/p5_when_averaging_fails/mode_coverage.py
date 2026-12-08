@@ -189,7 +189,7 @@ def format_report(items: Sequence[ModeCoverage]) -> str:
     for other in items[1:]:
         diff = newcombe_interval(first.touched, first.episodes, other.touched, other.episodes)
         rate = first.touched / first.episodes - other.touched / other.episodes
-        verdict = "a real difference" if diff.excludes_zero else "could be noise (the interval includes 0)"
+        verdict = "a real difference" if diff.excludes_zero() else "could be noise (the interval includes 0)"
         blocks.append(
             f"touched the wall, {first.policy} − {other.policy}: {rate:+.2f} "
             f"[{diff.low:+.2f}, {diff.high:+.2f}], {verdict}"
