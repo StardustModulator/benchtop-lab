@@ -1,0 +1,2968 @@
+{
+ "description": "P6 chapter 1 warm-up, recorded by tools/p6_lesson_figures.py --record from: cd projects/p6_language_in_the_loop && PYTHONPATH=. uv run benchtop grade warmup.yaml -p deaf=listeners:Deaf -p swapped=listeners:Swapped -p parrot=listeners:Parrot -p expert=expert --no-videos --out outputs/warmup",
+ "benchtop_version": "0.1.0.dev0",
+ "sim_version": "0.1.0.dev0",
+ "seed_list_sha256": "9113b5f9dac325e6c0ce68493c2861021d9aee4b1df27d85d480061b002423db",
+ "policies": {
+  "expert": {
+   "nominal": {
+    "split": "val",
+    "instructions": "train",
+    "n": 40,
+    "successes": 40,
+    "wrong_object": 0,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Pick up the yellow cube and put it in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Put the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "Place the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Pick up the green cube and put it in the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     }
+    ]
+   },
+   "held_out": {
+    "split": "val",
+    "instructions": "held_out",
+    "n": 40,
+    "successes": 40,
+    "wrong_object": 0,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Find the yellow one and set it inside the tray.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Drop the green block into the container.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "The green cube belongs in the box, so put it there.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Find the green one and set it inside the tray.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     }
+    ]
+   }
+  },
+  "deaf": {
+   "nominal": {
+    "split": "val",
+    "instructions": "train",
+    "n": 40,
+    "successes": 10,
+    "wrong_object": 30,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Pick up the yellow cube and put it in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Put the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "Place the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Pick up the green cube and put it in the box.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     }
+    ]
+   },
+   "held_out": {
+    "split": "val",
+    "instructions": "held_out",
+    "n": 40,
+    "successes": 10,
+    "wrong_object": 30,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Find the yellow one and set it inside the tray.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Drop the green block into the container.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "The green cube belongs in the box, so put it there.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Find the green one and set it inside the tray.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     }
+    ]
+   }
+  },
+  "swapped": {
+   "nominal": {
+    "split": "val",
+    "instructions": "train",
+    "n": 40,
+    "successes": 21,
+    "wrong_object": 19,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Pick up the yellow cube and put it in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Put the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "Place the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Pick up the green cube and put it in the box.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     }
+    ]
+   },
+   "held_out": {
+    "split": "val",
+    "instructions": "held_out",
+    "n": 40,
+    "successes": 21,
+    "wrong_object": 19,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Find the yellow one and set it inside the tray.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Drop the green block into the container.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "The green cube belongs in the box, so put it there.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Find the green one and set it inside the tray.",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "blue"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "green"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     }
+    ]
+   }
+  },
+  "parrot": {
+   "nominal": {
+    "split": "val",
+    "instructions": "train",
+    "n": 40,
+    "successes": 40,
+    "wrong_object": 0,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Pick up the yellow cube and put it in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Move the yellow cube into the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Put the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "Place the green cube in the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Pick up the green cube and put it in the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "Place the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Put the red cube in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Pick up the blue cube and put it in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Move the green cube into the box.",
+      "named": "green",
+      "in_box": [
+       "green"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Move the red cube into the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Move the blue cube into the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Pick up the red cube and put it in the box.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Put the blue cube in the box.",
+      "named": "blue",
+      "in_box": [
+       "blue"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "Place the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Put the yellow cube in the box.",
+      "named": "yellow",
+      "in_box": [
+       "yellow"
+      ],
+      "success": true
+     }
+    ]
+   },
+   "held_out": {
+    "split": "val",
+    "instructions": "held_out",
+    "n": 40,
+    "successes": 10,
+    "wrong_object": 30,
+    "episodes": [
+     {
+      "seed": 1000000000,
+      "instruction": "Find the yellow one and set it inside the tray.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000001,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000002,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000003,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000004,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000005,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000006,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000007,
+      "instruction": "Could you sort the yellow cube into the box?",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000008,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000009,
+      "instruction": "Drop the green block into the container.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000010,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000011,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000012,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000013,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000014,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000015,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000016,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000017,
+      "instruction": "The green cube belongs in the box, so put it there.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000018,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000019,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000020,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000021,
+      "instruction": "Find the green one and set it inside the tray.",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000022,
+      "instruction": "The blue cube belongs in the box, so put it there.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000023,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000024,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000025,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000026,
+      "instruction": "Drop the red block into the container.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000027,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000028,
+      "instruction": "Find the blue one and set it inside the tray.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000029,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000030,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000031,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000032,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000033,
+      "instruction": "Could you sort the green cube into the box?",
+      "named": "green",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000034,
+      "instruction": "Could you sort the red cube into the box?",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000035,
+      "instruction": "Could you sort the blue cube into the box?",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000036,
+      "instruction": "Find the red one and set it inside the tray.",
+      "named": "red",
+      "in_box": [
+       "red"
+      ],
+      "success": true
+     },
+     {
+      "seed": 1000000037,
+      "instruction": "Drop the blue block into the container.",
+      "named": "blue",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000038,
+      "instruction": "The yellow cube belongs in the box, so put it there.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     },
+     {
+      "seed": 1000000039,
+      "instruction": "Drop the yellow block into the container.",
+      "named": "yellow",
+      "in_box": [
+       "red"
+      ],
+      "success": false
+     }
+    ]
+   }
+  }
+ }
+}

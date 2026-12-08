@@ -1,0 +1,382 @@
+Grading p6_language_in_the_loop · Language in the loop: warm-up with scripted listeners
+expert      expert
+deaf        listeners:Deaf
+swapped     listeners:Swapped
+parrot      listeners:Parrot
+run folder  outputs/warmup
+•  nominal  sort  40 episodes  7 workers
+✓  seed 1000000001  succeeded  stage place  259 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✓  seed 1000000000  succeeded  stage place  259 steps
+✓  seed 1000000005  succeeded  stage place  260 steps
+✓  seed 1000000004  succeeded  stage place  259 steps
+✓  seed 1000000002  succeeded  stage place  260 steps
+✓  seed 1000000008  succeeded  stage place  260 steps
+✓  seed 1000000009  succeeded  stage place  260 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✓  seed 1000000006  succeeded  stage place  260 steps
+✓  seed 1000000007  succeeded  stage place  260 steps
+✓  seed 1000000010  succeeded  stage place  260 steps
+✓  seed 1000000012  succeeded  stage place  260 steps
+✓  seed 1000000011  succeeded  stage place  260 steps
+✓  seed 1000000014  succeeded  stage place  260 steps
+✓  seed 1000000015  succeeded  stage place  260 steps
+✓  seed 1000000017  succeeded  stage place  260 steps
+✓  seed 1000000018  succeeded  stage place  260 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✓  seed 1000000016  succeeded  stage place  260 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✓  seed 1000000021  succeeded  stage place  260 steps
+✓  seed 1000000024  succeeded  stage place  260 steps
+✓  seed 1000000022  succeeded  stage place  259 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✓  seed 1000000025  succeeded  stage place  260 steps
+✓  seed 1000000030  succeeded  stage place  259 steps
+✓  seed 1000000029  succeeded  stage place  259 steps
+✓  seed 1000000027  succeeded  stage place  260 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✓  seed 1000000032  succeeded  stage place  260 steps
+✓  seed 1000000033  succeeded  stage place  260 steps
+✓  seed 1000000028  succeeded  stage place  260 steps
+✓  seed 1000000035  succeeded  stage place  260 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✓  seed 1000000038  succeeded  stage place  260 steps
+✓  seed 1000000037  succeeded  stage place  260 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✓  seed 1000000039  succeeded  stage place  260 steps
+✓  nominal  sort  40/40 succeeded  rate 1.0000  95% Wilson interval [0.9124, 1.0000]
+•  held_out  sort  40 episodes  7 workers
+✓  seed 1000000001  succeeded  stage place  259 steps
+✓  seed 1000000002  succeeded  stage place  260 steps
+✓  seed 1000000000  succeeded  stage place  259 steps
+✓  seed 1000000005  succeeded  stage place  260 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✓  seed 1000000006  succeeded  stage place  260 steps
+✓  seed 1000000007  succeeded  stage place  260 steps
+✓  seed 1000000004  succeeded  stage place  259 steps
+✓  seed 1000000010  succeeded  stage place  260 steps
+✓  seed 1000000009  succeeded  stage place  260 steps
+✓  seed 1000000008  succeeded  stage place  260 steps
+✓  seed 1000000011  succeeded  stage place  260 steps
+✓  seed 1000000012  succeeded  stage place  260 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✓  seed 1000000015  succeeded  stage place  260 steps
+✓  seed 1000000014  succeeded  stage place  260 steps
+✓  seed 1000000017  succeeded  stage place  260 steps
+✓  seed 1000000016  succeeded  stage place  260 steps
+✓  seed 1000000018  succeeded  stage place  260 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✓  seed 1000000021  succeeded  stage place  260 steps
+✓  seed 1000000024  succeeded  stage place  260 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✓  seed 1000000028  succeeded  stage place  260 steps
+✓  seed 1000000025  succeeded  stage place  260 steps
+✓  seed 1000000022  succeeded  stage place  259 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✓  seed 1000000029  succeeded  stage place  259 steps
+✓  seed 1000000027  succeeded  stage place  260 steps
+✓  seed 1000000030  succeeded  stage place  259 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✓  seed 1000000033  succeeded  stage place  260 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✓  seed 1000000035  succeeded  stage place  260 steps
+✓  seed 1000000032  succeeded  stage place  260 steps
+✓  seed 1000000037  succeeded  stage place  260 steps
+✓  seed 1000000038  succeeded  stage place  260 steps
+✓  seed 1000000039  succeeded  stage place  260 steps
+✓  held_out  sort  40/40 succeeded  rate 1.0000  95% Wilson interval [0.9124, 1.0000]
+•  nominal  sort  40 episodes  7 workers
+✓  seed 1000000001  succeeded  stage place  259 steps
+✕  seed 1000000000  failed  stage no stage  450 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✕  seed 1000000004  failed  stage no stage  450 steps
+✕  seed 1000000002  failed  stage no stage  450 steps
+✕  seed 1000000005  failed  stage no stage  450 steps
+✕  seed 1000000007  failed  stage no stage  450 steps
+✕  seed 1000000006  failed  stage no stage  450 steps
+✕  seed 1000000009  failed  stage no stage  450 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✕  seed 1000000010  failed  stage no stage  450 steps
+✕  seed 1000000008  failed  stage no stage  450 steps
+✕  seed 1000000011  failed  stage no stage  450 steps
+✕  seed 1000000014  failed  stage no stage  450 steps
+✕  seed 1000000012  failed  stage no stage  450 steps
+✕  seed 1000000015  failed  stage no stage  450 steps
+✕  seed 1000000016  failed  stage no stage  450 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✕  seed 1000000018  failed  stage no stage  450 steps
+✕  seed 1000000017  failed  stage no stage  450 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✕  seed 1000000021  failed  stage no stage  450 steps
+✕  seed 1000000022  failed  stage no stage  450 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✕  seed 1000000025  failed  stage no stage  450 steps
+✕  seed 1000000024  failed  stage no stage  450 steps
+✕  seed 1000000028  failed  stage no stage  450 steps
+✕  seed 1000000027  failed  stage no stage  450 steps
+✕  seed 1000000029  failed  stage no stage  450 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✕  seed 1000000030  failed  stage no stage  450 steps
+✕  seed 1000000032  failed  stage no stage  450 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✕  seed 1000000033  failed  stage no stage  450 steps
+✕  seed 1000000035  failed  stage reach  450 steps
+✕  seed 1000000037  failed  stage no stage  450 steps
+✕  seed 1000000038  failed  stage no stage  450 steps
+✕  seed 1000000039  failed  stage no stage  450 steps
+•  nominal  sort  10/40 succeeded  rate 0.2500  95% Wilson interval [0.1419, 0.4019]
+•  held_out  sort  40 episodes  7 workers
+✓  seed 1000000001  succeeded  stage place  259 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✕  seed 1000000000  failed  stage no stage  450 steps
+✕  seed 1000000002  failed  stage no stage  450 steps
+✕  seed 1000000006  failed  stage no stage  450 steps
+✕  seed 1000000005  failed  stage no stage  450 steps
+✕  seed 1000000004  failed  stage no stage  450 steps
+✕  seed 1000000007  failed  stage no stage  450 steps
+✕  seed 1000000008  failed  stage no stage  450 steps
+✕  seed 1000000010  failed  stage no stage  450 steps
+✕  seed 1000000009  failed  stage no stage  450 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✕  seed 1000000012  failed  stage no stage  450 steps
+✕  seed 1000000011  failed  stage no stage  450 steps
+✕  seed 1000000017  failed  stage no stage  450 steps
+✕  seed 1000000014  failed  stage no stage  450 steps
+✕  seed 1000000015  failed  stage no stage  450 steps
+✕  seed 1000000016  failed  stage no stage  450 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✕  seed 1000000018  failed  stage no stage  450 steps
+✕  seed 1000000021  failed  stage no stage  450 steps
+✕  seed 1000000022  failed  stage no stage  450 steps
+✕  seed 1000000024  failed  stage no stage  450 steps
+✕  seed 1000000027  failed  stage no stage  450 steps
+✕  seed 1000000025  failed  stage no stage  450 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✕  seed 1000000028  failed  stage no stage  450 steps
+✕  seed 1000000030  failed  stage no stage  450 steps
+✕  seed 1000000029  failed  stage no stage  450 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✕  seed 1000000035  failed  stage reach  450 steps
+✕  seed 1000000032  failed  stage no stage  450 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✕  seed 1000000033  failed  stage no stage  450 steps
+✕  seed 1000000038  failed  stage no stage  450 steps
+✕  seed 1000000037  failed  stage no stage  450 steps
+✕  seed 1000000039  failed  stage no stage  450 steps
+•  held_out  sort  10/40 succeeded  rate 0.2500  95% Wilson interval [0.1419, 0.4019]
+•  nominal  sort  40 episodes  7 workers
+✓  seed 1000000000  succeeded  stage place  259 steps
+✓  seed 1000000001  succeeded  stage place  259 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✓  seed 1000000002  succeeded  stage place  260 steps
+✕  seed 1000000004  failed  stage no stage  450 steps
+✓  seed 1000000005  succeeded  stage place  260 steps
+✓  seed 1000000007  succeeded  stage place  260 steps
+✕  seed 1000000008  failed  stage no stage  450 steps
+✓  seed 1000000010  succeeded  stage place  260 steps
+✕  seed 1000000006  failed  stage no stage  450 steps
+✕  seed 1000000012  failed  stage no stage  450 steps
+✓  seed 1000000011  succeeded  stage place  260 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✕  seed 1000000009  failed  stage no stage  450 steps
+✕  seed 1000000014  failed  stage no stage  450 steps
+✓  seed 1000000015  succeeded  stage place  260 steps
+✓  seed 1000000016  succeeded  stage place  260 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✕  seed 1000000017  failed  stage no stage  450 steps
+✕  seed 1000000018  failed  stage no stage  450 steps
+✕  seed 1000000021  failed  stage no stage  450 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✓  seed 1000000024  succeeded  stage place  260 steps
+✕  seed 1000000022  failed  stage no stage  450 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✕  seed 1000000025  failed  stage no stage  450 steps
+✕  seed 1000000030  failed  stage no stage  450 steps
+✕  seed 1000000027  failed  stage no stage  450 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✕  seed 1000000029  failed  stage no stage  450 steps
+✕  seed 1000000028  failed  stage no stage  450 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✕  seed 1000000032  failed  stage no stage  450 steps
+✓  seed 1000000039  succeeded  stage place  260 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✕  seed 1000000035  failed  stage no stage  450 steps
+✕  seed 1000000033  failed  stage no stage  450 steps
+✓  seed 1000000038  succeeded  stage place  260 steps
+✕  seed 1000000037  failed  stage no stage  450 steps
+•  nominal  sort  21/40 succeeded  rate 0.5250  95% Wilson interval [0.3750, 0.6706]
+•  held_out  sort  40 episodes  7 workers
+✓  seed 1000000001  succeeded  stage place  259 steps
+✓  seed 1000000000  succeeded  stage place  259 steps
+✓  seed 1000000002  succeeded  stage place  260 steps
+✓  seed 1000000005  succeeded  stage place  260 steps
+✓  seed 1000000010  succeeded  stage place  260 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✕  seed 1000000004  failed  stage no stage  450 steps
+✕  seed 1000000006  failed  stage no stage  450 steps
+✓  seed 1000000007  succeeded  stage place  260 steps
+✓  seed 1000000011  succeeded  stage place  260 steps
+✕  seed 1000000009  failed  stage no stage  450 steps
+✕  seed 1000000008  failed  stage no stage  450 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✕  seed 1000000012  failed  stage no stage  450 steps
+✓  seed 1000000015  succeeded  stage place  260 steps
+✓  seed 1000000016  succeeded  stage place  260 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✕  seed 1000000014  failed  stage no stage  450 steps
+✕  seed 1000000021  failed  stage no stage  450 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✕  seed 1000000017  failed  stage no stage  450 steps
+✕  seed 1000000018  failed  stage no stage  450 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✓  seed 1000000024  succeeded  stage place  260 steps
+✕  seed 1000000022  failed  stage no stage  450 steps
+✕  seed 1000000025  failed  stage no stage  450 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✕  seed 1000000028  failed  stage no stage  450 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✕  seed 1000000027  failed  stage no stage  450 steps
+✕  seed 1000000030  failed  stage no stage  450 steps
+✕  seed 1000000029  failed  stage no stage  450 steps
+✕  seed 1000000033  failed  stage no stage  450 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✕  seed 1000000032  failed  stage no stage  450 steps
+✕  seed 1000000035  failed  stage no stage  450 steps
+✓  seed 1000000039  succeeded  stage place  260 steps
+✓  seed 1000000038  succeeded  stage place  260 steps
+✕  seed 1000000037  failed  stage no stage  450 steps
+•  held_out  sort  21/40 succeeded  rate 0.5250  95% Wilson interval [0.3750, 0.6706]
+•  nominal  sort  40 episodes  7 workers
+✓  seed 1000000002  succeeded  stage place  260 steps
+✓  seed 1000000001  succeeded  stage place  259 steps
+✓  seed 1000000000  succeeded  stage place  259 steps
+✓  seed 1000000004  succeeded  stage place  259 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✓  seed 1000000006  succeeded  stage place  260 steps
+✓  seed 1000000005  succeeded  stage place  260 steps
+✓  seed 1000000008  succeeded  stage place  260 steps
+✓  seed 1000000007  succeeded  stage place  260 steps
+✓  seed 1000000009  succeeded  stage place  260 steps
+✓  seed 1000000011  succeeded  stage place  260 steps
+✓  seed 1000000014  succeeded  stage place  260 steps
+✓  seed 1000000012  succeeded  stage place  260 steps
+✓  seed 1000000010  succeeded  stage place  260 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✓  seed 1000000017  succeeded  stage place  260 steps
+✓  seed 1000000015  succeeded  stage place  260 steps
+✓  seed 1000000016  succeeded  stage place  260 steps
+✓  seed 1000000018  succeeded  stage place  260 steps
+✓  seed 1000000022  succeeded  stage place  259 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✓  seed 1000000021  succeeded  stage place  260 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✓  seed 1000000024  succeeded  stage place  260 steps
+✓  seed 1000000028  succeeded  stage place  260 steps
+✓  seed 1000000030  succeeded  stage place  259 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✓  seed 1000000027  succeeded  stage place  260 steps
+✓  seed 1000000029  succeeded  stage place  259 steps
+✓  seed 1000000025  succeeded  stage place  260 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✓  seed 1000000032  succeeded  stage place  260 steps
+✓  seed 1000000033  succeeded  stage place  260 steps
+✓  seed 1000000037  succeeded  stage place  260 steps
+✓  seed 1000000035  succeeded  stage place  260 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✓  seed 1000000038  succeeded  stage place  260 steps
+✓  seed 1000000039  succeeded  stage place  260 steps
+✓  nominal  sort  40/40 succeeded  rate 1.0000  95% Wilson interval [0.9124, 1.0000]
+•  held_out  sort  40 episodes  7 workers
+✓  seed 1000000001  succeeded  stage place  259 steps
+✕  seed 1000000002  failed  stage no stage  450 steps
+✓  seed 1000000003  succeeded  stage place  260 steps
+✕  seed 1000000000  failed  stage no stage  450 steps
+✕  seed 1000000004  failed  stage no stage  450 steps
+✕  seed 1000000007  failed  stage no stage  450 steps
+✕  seed 1000000006  failed  stage no stage  450 steps
+✕  seed 1000000005  failed  stage no stage  450 steps
+✕  seed 1000000008  failed  stage no stage  450 steps
+✕  seed 1000000011  failed  stage no stage  450 steps
+✓  seed 1000000013  succeeded  stage place  260 steps
+✕  seed 1000000012  failed  stage no stage  450 steps
+✕  seed 1000000010  failed  stage no stage  450 steps
+✕  seed 1000000009  failed  stage no stage  450 steps
+✕  seed 1000000014  failed  stage no stage  450 steps
+✕  seed 1000000015  failed  stage no stage  450 steps
+✓  seed 1000000019  succeeded  stage place  260 steps
+✕  seed 1000000016  failed  stage no stage  450 steps
+✓  seed 1000000020  succeeded  stage place  260 steps
+✕  seed 1000000017  failed  stage no stage  450 steps
+✕  seed 1000000018  failed  stage no stage  450 steps
+✕  seed 1000000022  failed  stage no stage  450 steps
+✓  seed 1000000023  succeeded  stage place  260 steps
+✕  seed 1000000021  failed  stage no stage  450 steps
+✕  seed 1000000024  failed  stage no stage  450 steps
+✕  seed 1000000025  failed  stage no stage  450 steps
+✓  seed 1000000026  succeeded  stage place  260 steps
+✕  seed 1000000028  failed  stage no stage  450 steps
+✕  seed 1000000027  failed  stage no stage  450 steps
+✕  seed 1000000029  failed  stage no stage  450 steps
+✓  seed 1000000031  succeeded  stage place  260 steps
+✓  seed 1000000034  succeeded  stage place  260 steps
+✕  seed 1000000032  failed  stage no stage  450 steps
+✕  seed 1000000037  failed  stage no stage  450 steps
+✕  seed 1000000035  failed  stage reach  450 steps
+✓  seed 1000000036  succeeded  stage place  260 steps
+✕  seed 1000000030  failed  stage no stage  450 steps
+✕  seed 1000000038  failed  stage no stage  450 steps
+✕  seed 1000000033  failed  stage no stage  450 steps
+✕  seed 1000000039  failed  stage no stage  450 steps
+•  held_out  sort  10/40 succeeded  rate 0.2500  95% Wilson interval [0.1419, 0.4019]
+
+Suites
+Policy    Suite      Successes   Rate   95% interval
+────────────────────────────────────────────────────
+expert    nominal        40/40   1.00   [0.91, 1.00]
+expert    held_out       40/40   1.00   [0.91, 1.00]
+deaf      nominal        10/40   0.25   [0.14, 0.40]
+deaf      held_out       10/40   0.25   [0.14, 0.40]
+swapped   nominal        21/40   0.53   [0.37, 0.67]
+swapped   held_out       21/40   0.53   [0.37, 0.67]
+parrot    nominal        40/40   1.00   [0.91, 1.00]
+parrot    held_out       10/40   0.25   [0.14, 0.40]
+
+Comparisons
+Suite      Difference         A − B     95% interval   Verdict
+──────────────────────────────────────────────────────────────────────────
+nominal    expert − deaf      +0.75   [+0.57, +0.86]   ✓ expert is better
+held_out   expert − deaf      +0.75   [+0.57, +0.86]   ✓ expert is better
+nominal    expert − swapped   +0.47   [+0.31, +0.63]   ✓ expert is better
+held_out   expert − swapped   +0.47   [+0.31, +0.63]   ✓ expert is better
+nominal    expert − parrot    +0.00   [−0.09, +0.09]   • cannot tell apart
+held_out   expert − parrot    +0.75   [+0.57, +0.86]   ✓ expert is better
+nominal    deaf − swapped     −0.28   [−0.46, −0.06]   ✓ swapped is better
+held_out   deaf − swapped     −0.28   [−0.46, −0.06]   ✓ swapped is better
+nominal    deaf − parrot      −0.75   [−0.86, −0.57]   ✓ parrot is better
+held_out   deaf − parrot      +0.00   [−0.19, +0.19]   • cannot tell apart
+nominal    swapped − parrot   −0.47   [−0.63, −0.31]   ✓ parrot is better
+held_out   swapped − parrot   +0.28   [+0.06, +0.46]   ✓ swapped is better
+Policies differ only when the interval of the difference excludes zero (Newcombe, 95%).
+
+Criteria
+Level   Criterion                          Status   Detail
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Pass    success_lb95 on nominal (expert)   ✓ met    lower bound of the 95% interval of the success
+                                                    rate: 0.91 ≥ 0.50 (nominal 40/40 successes)
+
+Grade: ✓ Pass
+Results: outputs/warmup/results.json
+Report:  outputs/warmup/report.html
+Verify:  benchtop grade warmup.yaml --verify outputs/warmup/results.json

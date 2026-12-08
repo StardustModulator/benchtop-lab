@@ -15,7 +15,7 @@ expert acts on. So every difference in their report cards comes from language, n
 Grade them from the project folder (chapter 1 shows the output):
 
     PYTHONPATH=. uv run benchtop grade warmup.yaml -p deaf=listeners:Deaf -p swapped=listeners:Swapped \
-        -p parrot=listeners:Parrot -p expert=expert --out outputs/warmup
+        -p parrot=listeners:Parrot -p expert=expert --no-videos --out outputs/warmup
 """
 
 from __future__ import annotations
