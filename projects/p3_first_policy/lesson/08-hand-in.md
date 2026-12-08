@@ -114,10 +114,10 @@ The report card is `outputs/benchtop/grade/p3_first_policy/report.html`; open it
     (chapter 4), and (4) proposes a concrete next experiment with the number of episodes it needs.
 
     `scaling_predicted` counts the sizes whose prediction was in `reflections.md` when the scaling script
-    started that size's grade, and still says the same number at hand-in. It shows the learner followed the order, not that the prediction was
-    written blind: the file is the learner's own, and nothing stops someone from editing it after seeing a
-    result. Read the predictions next to the results; implausibly exact predictions are worth a
-    conversation.
+    started that size's grade, and still says the same number at hand-in. It shows the learner followed the
+    order, not that the prediction was written blind: the file is the learner's own, and nothing stops
+    someone from editing it after seeing a result. Read the predictions next to the results; implausibly
+    exact predictions are worth a conversation.
 
 ## Grades at a glance
 
