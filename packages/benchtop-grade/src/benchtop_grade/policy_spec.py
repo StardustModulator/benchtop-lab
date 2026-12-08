@@ -76,7 +76,13 @@ def is_code(target: str) -> bool:
     Example:
         >>> is_code("p1.expert:PickLiftFSM"), is_code("outputs/act/pretrained_model")
         (True, False)
+        >>> is_code("expert:pick_lift")
+        False
+
+    `expert` and `expert:<task>` name the built-in expert, as `load_policy` reads them, not learner code.
     """
+    if target == "expert" or target.startswith("expert:"):
+        return False
     return bool(_CALLABLE.fullmatch(target))
 
 

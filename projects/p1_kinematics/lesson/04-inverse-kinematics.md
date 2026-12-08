@@ -143,7 +143,7 @@ chapter&nbsp;5 adds the orientation target.
 
 Then try a target that cannot be reached, such as 1&nbsp;m in front of the base, and check that your solver
 stops and returns its closest attempt instead of looping forever. `uv run pytest starter/tests/test_ik.py -q`
-tries both (its rotation test waits for chapter&nbsp;5).
+tries both (its rotation test is skipped until you write chapter&nbsp;5's `frames()`).
 
 ## A library solver: mink
 

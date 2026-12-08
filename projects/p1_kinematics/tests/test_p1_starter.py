@@ -188,6 +188,24 @@ def test_the_learner_tests_pass_on_the_solution() -> None:
     assert re.search(r"\b16 passed\b", done.stdout), done.stdout[-500:]
 
 
+def test_the_rotation_test_waits_for_chapter_5_on_the_starter() -> None:
+    """Chapter 4 runs test_ik.py before frames() exists: its rotation test must skip, not fail."""
+    env = {**os.environ, "P1_PACKAGE_DIR": str(STARTER), "NO_COLOR": "1"}
+    rotation = "test_ik_points_the_gripper_straight_down_with_a_rotation_target"
+    test = f"{STARTER / 'tests' / 'test_ik.py'}::{rotation}"
+    done = subprocess.run(
+        [sys.executable, "-m", "pytest", test, "-q", "--no-header", "-rs", "-p", "no:cacheprovider"],
+        cwd=PROJECT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=300,
+        check=False,
+    )
+    assert re.search(r"\b1 skipped\b", done.stdout), done.stdout[-1500:] + done.stderr[-1000:]
+    assert "complete frames() (TODO 4)" in done.stdout
+
+
 def test_the_repository_run_does_not_collect_the_learner_tests() -> None:
     done = subprocess.run(
         [sys.executable, "-m", "pytest", str(PROJECT), "--collect-only", "-q", "-p", "no:cacheprovider"],

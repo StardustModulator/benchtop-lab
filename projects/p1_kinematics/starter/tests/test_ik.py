@@ -49,6 +49,10 @@ def test_ik_returns_its_best_attempt_for_an_unreachable_target() -> None:
 
 
 def test_ik_points_the_gripper_straight_down_with_a_rotation_target() -> None:
+    try:  # a chapter 5 test: it waits for frames() (TODO 4) instead of failing chapter 4's position-only ik()
+        frames(HOME_DEG.copy())
+    except NotImplementedError:
+        pytest.skip("chapter 5: complete frames() (TODO 4) and ik()'s rotation target (TODO 5) first")
     wanted = top_down_rotation(math.radians(20))
     target = np.array([0.22, 0.05, 0.008])  # a grasp point inside the cube's band, 8 mm above the table
     q = ik(target, np.zeros(5), wanted)

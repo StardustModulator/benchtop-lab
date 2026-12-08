@@ -365,6 +365,7 @@ def test_the_verify_hint_names_code_policies_and_their_pythonpath(monkeypatch: p
         _verify_hint(command, ["expert"]) == "benchtop grade rubric.yaml --verify outputs/grade/results.json"
     )
     assert _verify_hint(command, None).endswith("results.json")
+    assert _verify_hint(command, ["expert:pick_lift"]).endswith("results.json")  # built in, not code
     assert _verify_hint(command, ["p1.expert:PickLiftFSM"]).endswith("results.json -p p1.expert:PickLiftFSM")
     monkeypatch.setenv("PYTHONPATH", "my starter")
     hint = _verify_hint(command, ["mlp=outputs/mlp", "act=p3.policy:Act"])

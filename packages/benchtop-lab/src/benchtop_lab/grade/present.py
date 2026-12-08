@@ -34,6 +34,7 @@ __all__ = [
     "GRADE_LOOK",
     "criterion_label",
     "print_batch",
+    "print_criteria",
     "print_measurement",
     "print_plan",
     "print_results",

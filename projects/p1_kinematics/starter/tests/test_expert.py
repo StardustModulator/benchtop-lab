@@ -31,8 +31,8 @@ def play(env: BenchtopEnv, expert: PickLiftFSM, seed: int) -> tuple[bool, list[n
     expert.reset(obs, info)
     actions = []
     for _ in range(PickLiftTask().episode_length):
-        action = expert.act(obs, info)
-        actions.append(np.asarray(action, dtype=float).copy())
+        action = np.asarray(expert.act(obs, info), dtype=np.float32)  # as the grader sends it
+        actions.append(action.astype(float))
         obs, _, terminated, truncated, info = env.step(action)
         if terminated or truncated:
             break
