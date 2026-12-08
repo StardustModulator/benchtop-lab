@@ -142,8 +142,8 @@ uv run python ../../tools/p5_lesson_figures.py --measure
 </div>
 <figcaption id="fig-p5-sweep">Success of <code>Blend(w)</code> on seeds 0–9 for each weight <code>w</code> on the
 left route's command, with 95&nbsp;% Wilson intervals, and how many episodes touched the wall. Ten episodes per
-row make wide intervals: the shape is the point, not the exact rates. Data:
-<code>reference/blends.json</code>.</figcaption>
+row make wide intervals: the shape is the point, not the exact rates.
+Data: <code>reference/blends.json</code>.</figcaption>
 </figure>
 
 **Explain.** The curve is a U with a flat, deep floor. A little of the other route does no harm (`w` = 0.1
