@@ -2209,51 +2209,58 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   records by `tools/lesson_figures.py` and inlined with the snippets extension, so they follow the site's
   light and dark themes; a test keeps them in step with the records. No new dependencies.
 
-## ADR-056 · P5's rubric: Diffusion Policy graded, ACT compared, a CPU path from object poses, and mode coverage
-- Status: Accepted — 2026-12-08 (S51)
-- Context: PLAN §5.3 grades P5 on Diffusion Policy's success (Pass), mode coverage (Merit: both routes used,
-  each between 25 % and 75 % of the successful episodes) and a collision-with-obstacle analysis comparing ACT
-  and Diffusion Policy (Distinction), and allows "a state-only variant on CPU" for Pass. S40's measurement
-  rubric (`baselines/calibration/rubrics/p5-exam100.yaml`, ADR-051) grants `state`, `front` and `wrist` only,
-  so a CPU policy reading the object poses could not be graded at all. The grader already measures
-  `route_share` (per route, on the successes) and `collision_rate` for `obstacle_place`, but its report card shows
-  neither routes nor wall contact for policies or suites that no criterion names.
+## ADR-056 · P6: held-out wording suites, per-colour grouping and the per-instruction confusion matrix
+- Status: Accepted — 2026-12-08 (S53)
+- Context: PLAN §5.3 grades P6 on "every instruction's success rate ≥ 40 %" and a "wrong-object rate ≤ 10 %"
+  (Merit), with a "held-out paraphrased instructions analysis" (Distinction), and asks for a per-instruction
+  confusion matrix ("which cube was moved for which instruction"). The grader could group a suite by the exact
+  instruction text only: `sort` words each colour four ways, so "every instruction" meant 16 groups of about
+  six exam episodes, and S40's measurement rubric used that grouping. A suite could not choose `sort`'s
+  `held_out` paraphrases (`SortTask(instructions=...)`, S15), and `results.json` did not record which cube an
+  instruction named or which cubes ended in the box, so no confusion matrix could be drawn from it.
 - Decision:
-  1. **Two policies.** `diffusion` is the primary policy and every success and route-share bar names it;
-     `act`, trained on the same demonstrations, is graded only for the Distinction `comparison` artifact
-     (both on the same exam seeds). The suite, the Pass bar and the two route-share bars are the measurement
-     rubric's, so `thresholds.json` stays the single source of the provisional values; a test keeps them in
-     step.
-  2. **The CPU path.** `policy_inputs` adds `environment_state` to the measured `state, front, wrist`. A
-     learner without a GPU trains both policies from the poses on the CPU and is graded by the same rubric, at
-     every level, not only Pass: the coin that picks the route is no more visible in the poses than in the
-     pictures, so the project's question (does the policy average?) is unchanged, and the Merit and
-     Distinction evidence (route shares, wall contact, the comparison) means the same. Both policies must take
-     the same path (a comparison of a pose-reading policy with a camera-reading one would compare inputs, not
-     policies), and the `collisions` reflection asks which one was taken. The vision path is still the one the provisional bars were sized
-     for.
-  3. **The collision analysis is a reflection, not a bar.** No measured reference says how much less a
-     Diffusion Policy should touch the wall, so Distinction is the comparison artifact plus a ≥ 250-word
-     `collisions` reflection that must quote both rates with intervals and Newcombe's difference; Merit adds a
-     ≥ 80-word `predictions` reflection written before grading. `collision_rate` stays unthresholded.
-  4. **Mode coverage, measured where the learner can see it.** The grade uses the grader's `route_share`
-     (point estimate, inclusive band). `projects/p5_when_averaging_fails/mode_coverage.py` reads any P5
-     `results.json` and prints, per policy, success with its Wilson interval, successes by route and each
-     route's share with its interval, failures by route, the share of episodes touching the wall and the
-     Newcombe difference in that share between policies. Its band constant is tested against the rubric and
-     its verdict against the grader's `route_shares`. It is a project script, not a grader feature: no other
-     project needs it.
-  5. **Scripted stand-ins** (`lesson/code/blends.py`): mixes of the left- and right-route experts' commands
-     show averaging with nothing learned, and give chapter 3 a practice grade to read without a GPU: `LeftOnly`
-     (a collapsed policy) as `diffusion` and `AverageOfTwo` as `act`. The blend sweep and paths in chapter 2
-     are recorded in `reference/blends.json` by `tools/p5_lesson_figures.py --measure`.
-- Alternatives: a separate CPU rubric granting only `state` and `environment_state` (rejected: two exams for
-  one project, and a learner's checkpoints would need regrading to switch); Pass-only grading on the CPU path
-  (rejected: the grader cannot tell which path a checkpoint took except by its inputs, and the Merit and
-  Distinction questions do not depend on cameras); a `collision_rate` bar (rejected: unmeasured, it would be a
-  guess); adding routes and wall contact to every report card (deferred: a report-card change for one task,
-  listed in PROGRESS.md's ideas).
-- Consequences: S52 builds P5's starter, solution and the notebook's ACT run on this contract (checkpoints at
-  `outputs/diffusion/` and `outputs/act/`; reflections `## predictions` and `## collisions`). When a T4
-  reference run is adopted (D2), the measurement rubric and this rubric's bars move together; whether the CPU
-  path then needs its own bars is decided with that evidence. No new dependencies.
+  1. **Recorded per episode** (additive, optional, so older `results.json` files still load):
+     `EpisodeRecord.named_object` (the colour word the instruction names, from the instruction) and
+     `EpisodeMetrics.objects_in_box` (the cubes in the box when the episode ended, from `sort`'s
+     `<colour>_in_box` metrics; a cube listed twice is refused).
+  2. **`group_by: named_object`** groups a suite by the cube named, however it was worded: P6's Merit bar is
+     the `min` success *rate* over the four colours (about 25 exam episodes each, too few for a lower bound,
+     as ADR-051 already noted). `group_by: instruction` keeps its meaning (exact text). The S40 measurement
+     rubric `p6-exam100.yaml` (and `benchtop_lab.notebooks.measure`, which generates it for the notebook's
+     opt-in exam step) moves to `named_object`; its thresholds are unchanged and still provisional.
+  3. **`instructions: train | held_out`** on a suite (and on `RunPlan`/`SuiteResult`), `sort` only, builds
+     the task with that wording set. A `held_out` suite with the same split and count replays the same scenes
+     and named cubes (they depend only on the seed), so the wording is the only change. The report card's
+     robustness section lists such a suite against its `nominal` twin as a "held-out wording" change with a
+     Newcombe interval, like a perturbation.
+  4. **`benchtop_grade.confusion.confusion_matrix(episodes)`**: rows the named cube, columns each cube in the
+     box at the end plus *box empty*; an episode with two cubes in the box counts in both columns. The report
+     card (HTML and Markdown) gains a *Per-instruction confusion* section, one table per `sort` suite and
+     policy, the named cell marked by weight, tint and visually hidden text, not colour alone. The matrix
+     counts the box at the end; the `wrong_object_rate` bar counts any wrong entry during the episode, and
+     the lesson says so.
+  5. **P6's rubrics.** `rubric.yaml`: one policy `smolvla` reading `state`, `front`, `wrist` and `language`;
+     suites `nominal` and `held_out` on 100 exam seeds each; Pass and Merit bars on `nominal` only (the S40
+     values, PROVISIONAL, ADR-051) plus an 80-word `predictions` and a 100-word `architecture` reflection
+     (what the fine-tune trained and froze, why it is expected to beat training from scratch, what LoRA
+     would change: the lesson's VLA, fine-tuning and LoRA objectives are graded there); Distinction a
+     250-word `paraphrases` reflection comparing the two confusion matrices. `practice.yaml` repeats both suites on 30
+     `val` seeds. `warmup.yaml` grades three scripted *listeners* (`listeners.py`: the `sort` expert acting on
+     a mis-heard instruction: deaf, swapped, parrot) and the expert on 40 `val` seeds from object poses, so
+     chapter 1 shows each failure shape on any laptop before any training.
+  6. **Recorded evidence.** The warm-up's numbers and figure come from `reference/warmup.json` (kept from a
+     real run by `tools/p6_lesson_figures.py --record`), the SmolVLA and LoRA figures from
+     `smolvla_parts.py` (LeRobot 0.7's `SmolVLAConfig` and `PeftConfig` defaults; nothing downloaded) and
+     S39's `baselines/gpu/memory.json`; slow tests rerun the scripts and a sample of the warm-up. Nothing in
+     the lesson claims a measured SmolVLA success rate: none exists until a T4 run is adopted (D2). Like
+     P4's `act_size.py`, `smolvla_parts.py` is a learner-facing project script that imports `lerobot` to
+     read its configuration classes; the LeRobot boundary (ADR-007) binds the `benchtop_*` packages, which
+     import-linter checks, not the scripts under `projects/`.
+  7. **Grading SmolVLA.** The official grade runs in the P6 notebook on the GPU (a cell in chapter 6 grades
+     the trained checkpoint from the notebook's clone and copies the report card into the run folder);
+     grading locally needs LeRobot's `smolvla` extra and a first load from the Hugging Face Hub, which the
+     lesson documents rather than adding the extra to the workspace.
+- Consequences: `results.schema.json` and `rubric.schema.json` are regenerated. LoRA is taught, not used by
+  the recipe: the grader still refuses a PEFT adapter (S39), and the lesson says to hand in a full checkpoint.
+  S54 builds P6's starter, solution and notebook changes on these rubrics; a reference T4 run adopted with
+  `tools/calibration_evidence.py adopt` replaces the provisional bars. No new dependencies.

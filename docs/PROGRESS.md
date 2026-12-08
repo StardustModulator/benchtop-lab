@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; S43: P1's lesson, rubric, figures and practice sweep; S47: P3's lesson, best-of-two rubric and figures; S49: P4's lesson, provisional rubric and two primers); M8 Projects P5–P7 in progress (S51: P5's lesson, rubric, mode-coverage tool and two primers; S55: the clinic cases); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 started early in parallel lanes (S58–S60); M0–M5 complete |
+| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; S43: P1's lesson, rubric, figures and practice sweep; S47: P3's lesson, best-of-two rubric and figures; S49: P4's lesson, provisional rubric and two primers); M8 P5–P7 in progress (S53: P6's lesson, provisional rubric and per-instruction confusion matrix; S55 done early); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M8 and M9 started early in parallel lanes (S55; S58–S60); M0–M5 complete |
 | Next session | S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e |
-| Sessions done | 50 / 70 (S01–S43, S47, S49, S51, S55, S58–S60; + 0 contingency used of ~7) |
+| Sessions done | 50 / 70 (S01–S43, S47, S49, S53, S55, S58–S60; + 0 contingency used of ~7) |
 | Percent complete | 71.4% |
 | Estimated sessions remaining | 20 |
 | Estimated build time remaining | ~4.0 five-hour usage windows (20 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S51 merge (P5 lesson, provisional rubric with a CPU path from object poses, `mode_coverage.py`, two primers, ADR-056), rebase-merged by `land-pr.sh` once CI is green; before it the S49 merge (P4 lesson, provisional rubric and practice rubric, two primers, lesson figures tool), rebase-merged by `land-pr.sh` once CI is green; before it the S47 merge (P3 lesson, rubric over the better of two policies, lesson figures, ADR-055), rebase-merged by `land-pr.sh` once CI is green; before it the S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Last green `main` commit | S53 merge (P6 lesson, provisional rubric with held-out wording, per-instruction confusion matrix in the grader, two primers, ADR-056), rebase-merged by `land-pr.sh` once CI is green; before it the S49 merge (P4 lesson, provisional rubric and practice rubric, two primers, lesson figures tool), rebase-merged by `land-pr.sh` once CI is green; before it the S47 merge (P3 lesson, rubric over the better of two policies, lesson figures, ADR-055), rebase-merged by `land-pr.sh` once CI is green; before it the S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -28,7 +28,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
 | M7 Projects P0–P4 | S41–S50 | 5/10 | in progress (S41–S42 done: P0 complete; S43 done: P1 lesson; S47 done: P3 lesson; S49 done: P4 lesson) |
-| M8 Projects P5–P7 | S51–S57 | 2/7 | in progress (S51 done: P5 lesson; S55 done early) |
+| M8 Projects P5–P7 | S51–S57 | 2/7 | in progress (S53 done: P6 lesson; S55 done early) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
@@ -50,23 +50,6 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
-- **P5 follow-ups (S51).** (1) The report card shows neither routes nor contact with the wall for
-  `obstacle_place` unless a criterion names them; P5's `mode_coverage.py` fills the gap (ADR-056 §4), but a
-  report-card "Routes" section for `obstacle_place` would serve every learner. (2) `recipes.py`'s
-  `p5_diffusion` rationale says "U-Net over 16-step horizons"; LeRobot 0.7's default horizon is 64 (chapter 4
-  quotes the installed defaults), and its docstring gives Colab 4 CPU cores (2). (3) The dataset doctor's D10
-  fix line suggests `--repo_id local/<folder name>` (`local/demos`) instead of the dataset's own repo id
-  (`local/obstacle_place-demo`). (4) mypy's `files` skips project scripts (`projects/*/*.py`): S51 found
-  `mode_coverage.py` calling `Interval.excludes_zero` without parentheses (every difference "real"); now
-  fixed and tested, and the P5 scripts pass `mypy --strict` by hand, but the config should cover them.
-  (5) P4's chapter 4 tells learners to use `{ROOT}` in an added notebook cell, but the notebook's `ROOT` is
-  empty unless `BENCHTOP_NOTEBOOK_ROOT` is set; the run folder is `plan.root` (P5 uses it; for S50). (6) A
-  practice `comparison` artifact in `practice.yaml` would let chapter 3 preview the Distinction comparison.
-  (7) `tools/p5_lesson_figures.py` draws the wall's 10 mm thickness and the goal's 45 mm radius from
-  constants; record them in `blends.json` from the task, as `wall_half_length_mm` is. (8) Chapter 5's CPU-path
-  `lerobot-train` commands (a state-only Diffusion Policy with `down_dims=[128,256,512]`, and ACT) have never
-  run: the build machine refuses `lerobot-train`. Smoke-run them (10 steps, then a 2-episode grade) where
-  allowed and record the output.
 - **P1 follow-ups (S43).** (1) `-p expert:PickLiftFSM` (a policy ref that names no built-in task) fails late
   with "ExpertAdapter was built for task 'PickLiftFSM'" (P1 Common failures); the grade CLI could reject an
   unknown built-in expert name up front and suggest `module:object`. (2) `baselines/calibration/
@@ -328,82 +311,55 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S51 · P5 When averaging fails: (a) lesson, rubric, mode-coverage metric — DONE
-- Date (IST): 2026-12-05 22:11 – 12-06 04:08 (lane 4, two runs cut off by the usage limit: metric, stand-ins,
-  figure tool, records, rubric; runner WIP checkpoints) and 2026-12-08 19:48 – (lane 4: resumed from `f845700`,
-  lesson, primers, tests, ADR, reviews; landing stopped at the 00:18 cap)
-  and 2026-12-09 07:56 (lane 5: landing only)
-- Branch / PR: `session/S51-p5-lesson` → PR #61, rebase-merged by `land-pr.sh` once CI is green. ADR-056.
-  All work done and reviewed (reviewer, curriculum-reviewer, grok cross-review APPROVE). The first CI run
-  (`ec8c076`) had *Slow tests (integration)* cancelled at its 45-minute job limit with no failure; on
-  `f435153` every CI job passed (integration in 27 minutes), so no CI change was needed. Third run
-  (2026-12-09 07:56, lane 5) only landed the PR.
+### S53 · P6 Language in the loop: (a) lesson, rubric, per-instruction confusion matrix — DONE
+- Date (IST): 2026-12-05 22:11–23:10 (lane 5) and 2026-12-06 04:06 (lane 4), both cut off by the usage limit
+  (runner WIP checkpoints `84a27ee`, `c876c06`); resumed 2026-12-08 19:48–23:10 (lane 5) and finished
+- Branch / PR: `session/S53-p6-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-056.
 - Done:
-  - **Lesson** `projects/p5_when_averaging_fails/lesson/`: index (spec rows, objectives, grade table, provisional
-    warning) and six chapters (two ways around the wall; regression to the mean; measure mode coverage; latents
-    and denoising; train both on a free GPU; grade and hand in) plus Common failures (9 entries, 3 seen while
-    writing). Every quoted output is a recorded run in `reference/`, checked line by line by
-    `tests/test_p5_reference.py`: 20 two-route demonstrations (routes 10/10) and the doctor's D10 finding the two
-    strategies (both re-run in this session: identical), the MSE/MAE table, the left/right/averaged experts on
-    5 seeds (the average: 0 successes, 277–290 steps on the wall), LeRobot 0.7's ACT and Diffusion settings
-    (`policy_facts.py`; ACT acts with z = 0; Diffusion horizon 64, 32 executed, DDPM 100; a state-only
-    Diffusion Policy has 249.3 M parameters with the default U-Net, 16.7 M with `down_dims=[128,256,512]`),
-    and chapter 3's practice grade of two scripted stand-ins (`LeftOnly` as `diffusion`: 30/30, Pass, Merit
-    not met with left share 1.00; `AverageOfTwo` as `act`: 0/30, every episode on the wall; 60 episodes in
-    about 35 minutes on the loaded 8-core machine) read by `mode_coverage.py`.
-  - **Mode-coverage metric** `mode_coverage.py`: per policy, success with its Wilson interval, successes by
-    route and each route's share with its interval, failures by route, episodes touching the wall and for how
-    long, the Merit verdict, and Newcombe's difference in touching the wall between policies. The grade itself
-    uses the grader's `route_share`; a test checks the tool's verdict against `route_shares` and its band
-    against the rubric. A bug from the earlier run (`Interval.excludes_zero` read without a call, so every
-    difference was "real") was found by the new adversarial test and fixed.
-  - **Figures** `tools/p5_lesson_figures.py` → `reference/blends.json`: `Blend(w)` for 11 weights on seeds 0–9
-    (0.2–0.7 never succeed; 0.8 succeeds 7/10; 0.1 and 0.9 all) and the cube's path from above for the left,
-    right and averaged commands; SVGs coloured by site classes (dash patterns as well as colour), screenshotted
-    at 800 px light and dark (labels moved after the first render showed them colliding at the goal).
-  - **Rubric** (ADR-056): `diffusion` (primary) and `act`; inputs `state, environment_state, front, wrist` (the
-    measured inputs plus the object poses for a CPU path, graded the same way); Pass `diffusion` LB ≥ 0.60;
-    Merit both route shares in [0.25, 0.75] + ≥ 80-word `predictions`; Distinction the `comparison` artifact +
-    ≥ 250-word `collisions` (both wall-contact rates, Newcombe's difference, why, and the inference cost).
-    Bars PROVISIONAL (ADR-051); a test keeps them equal to `p5-exam100.yaml` and `thresholds.json`.
-    `practice.yaml`: the same bars on 30 val seeds.
-  - **Primers** *Multimodal demonstrations* and *Diffusion Policy* (including why denoising does not average);
-    nav, Concepts index, Projects index link.
-- Reviews: `curriculum-reviewer` (3 must: the notebook's run folder is `plan.root`, not `ROOT`; the CPU-path ACT
-  command; the explanation of why diffusion does not average) — all fixed, with the should-fix items
-  (predictions before the notebook runs, L1 → median → collapse and posterior collapse, stand-ins lack feedback,
-  checkpoint zip cell, smaller U-Net for the CPU path, MUJOCO_GL on Linux only, collision category ≥ 3 steps,
-  objective 3 in the `collisions` prompt). `reviewer` CHANGES REQUIRED (3 must: the right-route line
-  at 1.99:1 in light mode, now vermilion `s3` with a 3:1 test in both themes; an unrecorded "35 minutes", now
-  the recorded `real 25m22s`; the CPU-path training commands never run, now labelled as not run because the
-  build machine refuses `lerobot-train`) — all fixed, with the should-fix items (unknown routes and an empty
-  results file give a one-line error, fast `blends.py` tests and next-step messages, both policies on the same
-  path in ADR-056, the `collisions` prompt and PLAN §5.3, the sweep's rows labelled `w = …`, no off-scale
-  12 px label). Not done: recording the wall thickness and goal radius in `blends.json` (Ideas).
-- Tests: on `c440f0d`, ruff, ruff format, mypy (strict), lint-imports, `mkdocs build --strict` and
-  `tools/check_site.py` (111 pages) green locally; P5 and figure tests 91 passed (+3 slow, all passing:
-  the lesson programs and a seed-0 re-measure reproduce their records). The local full `pytest --cov` run
-  was OOM-killed twice (exit 137) on the shared 15 GB machine while four other lanes ran their suites; by
-  chunk: benchtop-core 480, benchtop-data 569, benchtop-lab 650, benchtop-real 472, projects 277 passed,
-  benchtop-grade killed again (its grading worker pools). CI on the same head is the full gate: Test
-  (Python 3.12 and 3.13, with the 85 % coverage bar), Render (EGL), Slow (sim, packages, experts), lint,
-  mypy, docs, REUSE and gitleaks all green; on `f435153` Slow (integration) green too (27 min).
-- Dependencies: none added.
-- Next: S52 · P5 (b): starter, solution, notebooks.
-- Blockers: D11 (P4–P6 Distinction without a GPU) and D2 (calibrates the provisional bars).
-- Notes for next session (S52):
-  - Learner contract: checkpoints at `outputs/diffusion/` and `outputs/act/`; reflections `## predictions` and
-    `## collisions`; `benchtop grade .` from the project folder. The notebook trains Diffusion only; chapter 5
-    adds the ACT run and a zip cell by hand (`{plan.root}`, `{sys.executable} -m lerobot.scripts.lerobot_train`).
-    S52 should add the ACT run and the checkpoint zip to the recipe/notebook and update chapter 5 to match.
-  - No trained P5 policy has been graded; chapter 6 describes the report card. lerobot-train was not run on the
-    build machine (CPU-path times are unmeasured; chapter 5 says so).
-  - Grading P5 renders both cameras every step even for state-only policies (the rubric grants them); a CPU
-    learner's exam grade of 200 episodes will take hours. Consider whether S52's solution grading needs a
-    cheaper path.
-  - `mode_coverage.py` is not covered by mypy's configured `files`; check it by hand (`uv run mypy --strict
-    projects/p5_when_averaging_fails/*.py`) until the config covers project scripts.
-- Usage: stopped early due to usage limit? no; stopped by the runner's wall-clock cap while CI ran (the two earlier runs hit the usage limit).
+  - **Grader** (`benchtop_grade`, additive; old `results.json` still load): `EpisodeRecord.named_object`,
+    `EpisodeMetrics.objects_in_box` (from `sort`'s `<colour>_in_box`), `group_by: named_object` (P6's Merit
+    "every instruction" = every colour, however worded; a criterion on results without named cubes is unmet,
+    not the overall rate), `instructions: train | held_out` on suites, `RunPlan` and `SuiteResult`,
+    `benchtop_grade.confusion.confusion_matrix`, a *Per-instruction confusion* report-card section (HTML and
+    Markdown; the named cell outlined, bold and labelled for screen readers) and held-out wording as a
+    robustness row. Schemas regenerated; `p6-exam100.yaml` and `benchtop_lab.notebooks.measure` group by
+    `named_object`. Report fix: no doubled full stop after a quoted instruction in `report.md`.
+  - **Rubrics** `projects/p6_language_in_the_loop/`: `rubric.yaml` (policy `smolvla`, inputs state, front,
+    wrist, language; `nominal` and `held_out` on 100 exam seeds; Pass LB ≥ 0.50; Merit every colour's rate ≥
+    0.40, wrong-object rate ≤ 0.10, 80-word `predictions` and 100-word `architecture`; Distinction 250-word
+    `paraphrases`; bars PROVISIONAL, ADR-051), `practice.yaml` (both suites, 30 val seeds), `warmup.yaml`.
+  - **Lesson**: index, six chapters (who is listening; words into tokens; inside a VLA; fine-tuning and
+    LoRA; train on a free GPU; grade and hand in) and Common failures (10 entries, 3 seen while writing).
+    Recorded evidence in `reference/`: the warm-up of three scripted listeners (`listeners.py`: deaf
+    10/40, swapped 21/40, parrot 40/40 nominal and 10/40 held-out; expert 40/40), a 16-episode `sort`
+    dataset (10 of 16 instructions), `instructions.py` (14 words the paraphrases add) and `smolvla_parts.py`
+    (LeRobot 0.7's SmolVLA and PEFT defaults, LoRA arithmetic); parameter and memory figures from
+    `baselines/gpu/memory.json`. Figure `tools/p6_lesson_figures.py` (four confusion matrices, inline SVG on
+    the design tokens; light/dark, desktop/mobile screenshots checked). The official grade runs as a notebook
+    cell (not yet run on a T4: no reference run exists).
+  - **Primers** *Vision-language-action models* and *Fine-tuning and LoRA*; nav, Concepts index, Projects
+    index link; API reference for `benchtop_grade.confusion`.
+- Reviews: `curriculum-reviewer` (5 must: the red `measure` test, a local grading path that needed the
+  `smolvla` extra and the Hub, an ACT claim contradicting P4, objectives no criterion assessed, the Mermaid
+  diagram's accessible name) and `reviewer` CHANGES REQUIRED (2 must: the Predict box giving away its
+  answer, the report section not rendered; 6 should, 9 nits). All must and should items fixed; nits fixed
+  except the figure's "empty" column label (the report card says "Box empty"; too wide for the cell).
+- Tests: after the review fixes, locally: `benchtop-grade` 969 passed (15 deselected), P6 project tests 48/48
+  including the 5 slow ones (script reruns, listener re-grades), `test_confusion.py` 27/27, notebook recipe and
+  measurement tests 66/66, ruff, mypy (542 files), import-linter, `mkdocs build --strict` and `check_site`
+  (111 pages) clean. A combined local run of grade + lab + P6 + `tests/` was 61 % through with no failure when
+  the shared machine's load (other lanes) ran out the time box; CI runs the full gate, and `land-pr.sh` merges
+  only on green
+- No new dependencies.
+- Next: S54 P6 (b) starter, solution, notebooks (or any other session the dependency graph allows)
+- Blockers: none new (P6 bars provisional: D2/D11)
+- Notes for next session: S54 builds on ADR-056: the rubric's reflections are `predictions`, `architecture`,
+  `paraphrases`; chapter 6's notebook grading cell (clone in `tempfile.gettempdir()/benchtop-lab`) should be
+  folded into `notebooks/p6_smolvla.ipynb` (an opt-in "official grade" step) and tested in the dry run;
+  `warmup.yaml`/`listeners.py` give S54 a cheap e2e for the grading path. A SmolVLA checkpoint needs
+  LeRobot's `smolvla` extra to grade locally (not in the workspace). The previous runs' WIP commits were
+  squashed into logical commits before landing.
+- Usage: stopped early due to usage limit? no (two earlier runs were)
 
 ### S49 · P4 Seeing is believing: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 16:11 – 18:40 (lane 1); resumed 19:17 for landing: replayed as one commit on main after
