@@ -163,7 +163,7 @@
 <div class="prose"><p>How much each perturbation{% if v.robustness | selectattr("held_out") | list %} (or the held-out wording){% endif %} changed the success rate against the unperturbed suite of the same task, split and region. Left of zero is a loss. Both suites usually start from the same exam seeds; the 95% Newcombe interval treats their outcomes as independent, which makes it wider (more cautious) when a policy tends to pass or fail the same seeds in both.</p></div>
 <figure>
   <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.robustness }}, scrollable">{{ charts.robustness }}</div>
-  <figcaption><b>Figure {{ figure_number.robustness }}</b>Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.</figcaption>
+  <figcaption><b>Figure {{ figure_number.robustness }}</b>{% set change, against = v.robustness_change %}{% if change == "perturbation" %}Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.{% else %}Change in success rate with each {{ change }}, relative to {{ against }}, with 95% Newcombe intervals.{% endif %}</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Robustness">
 <table>

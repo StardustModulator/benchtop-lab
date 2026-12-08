@@ -335,7 +335,9 @@ Template for each entry (newest first):
     dataset (10 of 16 instructions), `instructions.py` (14 words the paraphrases add) and `smolvla_parts.py`
     (LeRobot 0.7's SmolVLA and PEFT defaults, LoRA arithmetic); parameter and memory figures from
     `baselines/gpu/memory.json`. Figure `tools/p6_lesson_figures.py` (four confusion matrices, inline SVG on
-    the design tokens; light/dark, desktop/mobile screenshots checked). The official grade runs as a notebook
+    the design tokens). Screenshots inspected: the lesson figure in light at 1280 px and dark at 375 px, and the
+    report card's confusion section in light and dark at 1280 and 375 px; no axe/pa11y in the dev group, so
+    no automated a11y run (contrast of the new tints computed by hand and by the reviewer: ≥ 6:1). The official grade runs as a notebook
     cell (not yet run on a T4: no reference run exists).
   - **Primers** *Vision-language-action models* and *Fine-tuning and LoRA*; nav, Concepts index, Projects
     index link; API reference for `benchtop_grade.confusion`.
@@ -344,6 +346,12 @@ Template for each entry (newest first):
   diagram's accessible name) and `reviewer` CHANGES REQUIRED (2 must: the Predict box giving away its
   answer, the report section not rendered; 6 should, 9 nits). All must and should items fixed; nits fixed
   except the figure's "empty" column label (the report card says "Box empty"; too wide for the cell).
+  Cross-review by grok (`coord/reviews/S53-9335cbe06bf5.md`) CHANGES: 1 must (robustness chart title,
+  caption and Markdown intro still said "perturbation" for held-out wording rows) and 5 should (a colour
+  never named let the per-colour bar pass; `--verify` ignored the instruction; ch3 vs primer on the state
+  token's attention; the notebook cell's temp path; the scheduler numbers' source); all fixed with tests.
+  Nits left: `episode.py` is ~530 lines (split `_task`/`_metrics_or_error`/`_named_object` later), a
+  pose-equality assertion for held-out suites.
 - Tests: after the review fixes, locally: `benchtop-grade` 969 passed (15 deselected), P6 project tests 48/48
   including the 5 slow ones (script reruns, listener re-grades), `test_confusion.py` 27/27, notebook recipe and
   measurement tests 66/66, ruff, mypy (542 files), import-linter, `mkdocs build --strict` and `check_site`

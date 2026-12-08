@@ -310,7 +310,12 @@ def _policy_sections(view: ReportView) -> list[str]:
         lines += [
             "## Robustness",
             "",
-            "Change in success rate against the unperturbed suite of the same task.",
+            (
+                "Change in success rate against the unperturbed suite of the same task."
+                if view.robustness_change[0] == "perturbation"
+                else f"Change in success rate with each {view.robustness_change[0]}, against "
+                f"{view.robustness_change[1]}."
+            ),
             "",
         ]
         lines += _robustness(view)

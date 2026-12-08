@@ -229,14 +229,18 @@ def _charts(view: ReportView) -> dict[str, object]:
                     )
                     for r in view.robustness
                 ],
-                title="Change in success rate under perturbations",
+                title=(
+                    "Change in success rate under perturbations"
+                    if view.robustness_change[0] == "perturbation"
+                    else f"Change in success rate: {view.robustness_change[0]}"
+                ),
                 desc="; ".join(
                     f"{r.policy} under {r.label}: {fmt.signed(r.diff)} against {r.baseline}, "
                     f"95% interval {fmt.interval(r.low, r.high, sign=True)}"
                     for r in view.robustness
                 )
                 + ".",
-                axis_label="Change in success rate versus the unperturbed suite",
+                axis_label=f"Change in success rate versus {view.robustness_change[1]}",
                 legend=Legend(
                     names if many else (), (("interval", "95% Newcombe interval"), ("zero", "no change"))
                 ),

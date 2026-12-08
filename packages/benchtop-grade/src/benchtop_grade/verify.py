@@ -253,7 +253,12 @@ def policy_targets(results: Results, base: Path) -> dict[str, str]:
 
 
 def _differences(recorded: EpisodeRecord, rerun: EpisodeRecord, *, exact: bool) -> tuple[str, ...]:
-    fields = ("success", "steps", "stage_reached", "failure_category") if exact else ("success",)
+    # The instruction is deterministic (the seed draws it), so a re-run in another wording set always differs.
+    fields = (
+        ("success", "steps", "stage_reached", "failure_category", "instruction")
+        if exact
+        else ("success", "instruction")
+    )
     return tuple(name for name in fields if getattr(recorded, name) != getattr(rerun, name))
 
 

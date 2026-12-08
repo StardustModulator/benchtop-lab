@@ -52,13 +52,18 @@ finished (no reference time is measured yet). Write your predictions first, then
 `reflections.md` into the project folder of the copy of Benchtop Lab the notebook installed from:
 
 ```python
-%%writefile /tmp/benchtop-lab/projects/p6_language_in_the_loop/reflections.md
-## predictions
+import tempfile
+from pathlib import Path
+
+reflections = """## predictions
 
 (paste your reflections here, under the three headings above)
+"""
+project = Path(tempfile.gettempdir()) / "benchtop-lab" / "projects" / "p6_language_in_the_loop"
+(project / "reflections.md").write_text(reflections, encoding="utf-8")
 ```
 
-(`/tmp/benchtop-lab` is where the notebook's first cell clones the repository on Kaggle and Colab.) Then add
+(`benchtop-lab` in the temporary folder is where the notebook's first cell clones the repository.) Then add
 a cell that grades the checkpoint the notebook trained and copies the report card next to it for download:
 
 ```python

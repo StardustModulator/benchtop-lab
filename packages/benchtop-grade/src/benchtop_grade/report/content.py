@@ -302,6 +302,21 @@ class ReportView:
     checks_only: bool = False
     confusion: tuple[ConfusionView, ...] = ()
 
+    @property
+    def robustness_change(self) -> tuple[str, str]:
+        """What the robustness rows change and what they are measured against, for titles and captions.
+
+        `("perturbation", "the unperturbed suite")` for perturbation suites, `("held-out wording", "the same
+        suite in the training wording")` for `sort`'s paraphrase suites (ADR-056), or a phrase for both.
+        """
+        held = any(r.held_out for r in self.robustness)
+        perturbed = any(r.label != "held-out wording" for r in self.robustness)
+        if held and not perturbed:
+            return "held-out wording", "the same suite in the training wording"
+        if held:
+            return "perturbation or held-out wording", "its baseline suite"
+        return "perturbation", "the unperturbed suite"
+
 
 def target_text(row: SuiteRow) -> str:
     """Say how many episodes would narrow a suite's interval to ±0.05, e.g. `≈ 340 episodes`."""

@@ -102,8 +102,8 @@ The *trained* line is the subject of chapter&nbsp;4: by default almost the whole
 !!! note "Where the instruction acts"
 
     The instruction enters the backbone, never the action expert directly. Whatever the expert knows about
-    which cube was named, it reads from the backbone's features, which mix image, language and state
-    tokens through attention at every layer. A wording the backbone represents differently, such as
+    which cube was named, it reads from the backbone's features. In them, image and word tokens attend to
+    each other at every layer, and the state token reads both (they do not read it). A wording the backbone represents differently, such as
     "block" for "cube", reaches the expert as different features, and an expert fine-tuned on only 12 words
     may not know what to make of them.
 

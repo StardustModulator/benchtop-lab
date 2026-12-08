@@ -365,3 +365,47 @@ def test_a_quoted_instruction_in_the_gallery_keeps_its_own_full_stop_only() -> N
     markdown = render_markdown(build_view(results, rubric=example_rubric()))
     assert "  Instruction: “Put the green cube in the box.”\n" in markdown
     assert "”." not in markdown
+
+
+def test_a_per_colour_bar_with_a_colour_never_named_is_unmet() -> None:
+    results = _sort_results(held_out=False)
+    policy = results.policies[0]  # type: ignore[attr-defined]
+    suite = policy.suites[0]
+    no_yellow = [e for e in suite.episodes if e.named_object != "yellow"]
+    policy = policy.model_copy(update={"suites": [suite.model_copy(update={"episodes": no_yellow})]})
+    criterion = MetricCriterion(
+        suite="nominal", metric="success_rate", op=">=", value=0.0, aggregate="min", group_by="named_object"
+    )
+    result = _evaluate_metric("merit", criterion, {policy.id: policy})
+    assert result.met is False  # value 0.0 would pass on the three colours that were named
+    assert "named yellow" in result.detail
+
+
+def test_named_object_groups_come_in_scene_order() -> None:
+    episodes = [episode(i, colour, [colour]) for i, colour in enumerate(reversed(OBJECTS))]
+    assert list(groups(episodes, "named_object")) == list(OBJECTS)
+
+
+def test_verify_notices_a_rerun_in_another_wording() -> None:
+    from benchtop_grade.verify import _differences
+
+    recorded = episode(1, "blue", ["blue"])
+    reworded = recorded.model_copy(
+        update={"instruction": SORT_HELD_OUT_INSTRUCTIONS[0].format(colour="blue")}
+    )
+    assert _differences(recorded, reworded, exact=True) == ("instruction",)
+    assert _differences(recorded, reworded, exact=False) == ("instruction",)
+    assert _differences(recorded, recorded, exact=True) == ()
+
+
+def test_held_out_robustness_is_captioned_as_wording_not_perturbation() -> None:
+    view = build_view(_sort_results(held_out=True), rubric=example_rubric())  # type: ignore[arg-type]
+    assert view.robustness_change == ("held-out wording", "the same suite in the training wording")
+    markdown = render_markdown(view)
+    assert "Change in success rate with each held-out wording, against the same suite" in markdown
+    html = render_html(view)
+    assert "Change in success rate: held-out wording" in html
+    assert "versus the same suite in the training wording" in html
+    assert "under each perturbation" not in html
+    plain = build_view(example_results(), rubric=example_rubric())
+    assert plain.robustness_change[0] == "perturbation"
