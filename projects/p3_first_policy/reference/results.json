@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "project": "p3_first_policy",
-  "rubric_sha256": "5705050c026f9d3e21b0e6dd3bfa9d11650124d38c11f35eaaa980365fb31555",
-  "created_at_utc": "2026-12-05T22:39:30.234645Z",
+  "rubric_sha256": "a4a7ce4acb17a17ec41a0d0b7ba697d8455582267d7cf4fedac3487025d82603",
+  "created_at_utc": "2026-12-08T14:28:43.440082Z",
   "benchtop_version": "0.1.0.dev0",
   "sim_version": "0.1.0.dev0",
   "task_versions": {
@@ -23,7 +23,7 @@
     "ram_gb": 15.6,
     "torch_device": "cpu",
     "gpu": null,
-    "mujoco_gl": "egl",
+    "mujoco_gl": null,
     "packages": {
       "benchtop-core": "0.1.0.dev0",
       "benchtop-sim": "0.1.0.dev0",
@@ -38,7 +38,7 @@
       "gymnasium": "1.4.0",
       "numpy": "2.2.6"
     },
-    "git_commit": "9cb1f2bed3329d0469e552ec5d6aee497978bd2c"
+    "git_commit": "b32b8a2616aa89d60d6251f545179c4c0d313dba"
   },
   "policies": [
     {
