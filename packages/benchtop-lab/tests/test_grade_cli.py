@@ -319,6 +319,41 @@ def test_a_registered_checker_measures_the_hand_in_and_writes_checks_json(
     assert calls == [("p0_cli", "p0_cli"), ("p0_cli", "ana")]
 
 
+def test_a_registered_checker_also_measures_a_rubric_that_grades_policies(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P3: policies graded on suites, and checks measured from the hand-in by the project's checker."""
+    from benchtop_lab import checkers
+    from benchtop_lab.checkers import Measured, Measurement
+
+    def measure(folder: Path, hand_in: Path) -> Measurement:
+        return Measurement((Measured("sizes", 3.0, "Sizes trained and graded: 25, 50, 100."),))
+
+    rubric = RUBRIC.replace(
+        "reflections:\n", 'checks:\n  - {id: sizes, description: "Sizes graded."}\nreflections:\n'
+    ).replace("  merit:\n", '  merit:\n    - {check: sizes, op: ">=", value: 3}\n')
+    monkeypatch.setitem(checkers.CHECKERS, "p0_cli", measure)
+    (project / "rubric.yaml").write_text(rubric)
+    (project / "checks.json").write_text('{"sizes": 0}')  # a hand-written value is not trusted
+    args = ("grade", "p0", "--policy", "expert", "--suites", "nominal", "--no-videos", "--workers", "1")
+    result = _run(*args, "--out", "measured")
+    assert result.exit_code == 0, result.output
+    assert "Measured from your hand-in" in result.output
+    assert re.search(r"sizes\s+3\s+Sizes trained and graded: 25, 50, 100\.", result.output)
+    run = tmp_path / "measured"
+    assert json.loads((run / "checks.json").read_text()) == {"sizes": 3}
+    met = [c for c in json.loads((run / "results.json").read_text())["grade"]["criteria"] if c["met"]]
+    assert {"check": "sizes", "op": ">=", "value": 3.0} in [c["criterion"] for c in met]
+
+    monkeypatch.delitem(checkers.CHECKERS, "p0_cli")  # without a checker, checks.json is read as before
+    plain = _run(*args, "--out", "read")
+    assert plain.exit_code == 0, plain.output
+    assert "Measured from your hand-in" not in plain.output
+    assert not (tmp_path / "read" / "checks.json").exists()
+    criteria = json.loads((tmp_path / "read" / "results.json").read_text())["grade"]["criteria"]
+    assert [c["met"] for c in criteria if c["criterion"].get("check") == "sizes"] == [False]  # read: 0
+
+
 @pytest.mark.parametrize(
     ("args", "code", "message"),
     [

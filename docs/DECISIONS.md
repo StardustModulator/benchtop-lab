@@ -2257,3 +2257,58 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   `outputs/diffusion/` and `outputs/act/`; reflections `## predictions` and `## collisions`). When a T4
   reference run is adopted (D2), the measurement rubric and this rubric's bars move together; whether the CPU
   path then needs its own bars is decided with that evidence. No new dependencies.
+
+## ADR-057 · P3's scaling experiment: a resumable script, and checks measured from its evidence
+- Status: Accepted — 2026-12-08 (S48)
+- Context: ADR-055 (decision 2) said P3's scaling checks `scaling_sizes` and `scaling_predicted` would be
+  "written to `checks.json` by S48's scaling script". A `checks.json` is a file the learner can edit, and
+  ADR-053 already decided, for P0, that a project with a checker has its checks *measured* from the hand-in
+  and a `checks.json` in the folder ignored. But `benchtop grade` ran a project's checker only for
+  checks-only rubrics (no suites), and P3's rubric grades two policies as well. The experiment itself is three
+  recordings, three 34-minute trainings and three practice grades: easy to get subtly wrong by hand (a
+  mistyped path, a size graded with `--episodes`, a prediction written after the grade).
+- Decision:
+  1. **The experiment is a library with a thin starter script.** `benchtop_lab.scaling` (`run_experiment`,
+     `ScalingRecord`, `parse_predictions`, `scaling_svg`) runs chapter 7's own commands per size
+     (`benchtop demo … --noise 1.0`, `lerobot-train` with chapter 2's recipe, `benchtop grade --suites practice
+     --no-videos`), printing each before it runs; `projects/p3_first_policy/starter/scaling.py` is its CLI
+     (`--sizes`, `--no-baseline`, `--workers`, `--dry-run`, `--project`). Learners run it rather than write it:
+     P3 teaches the experiment, not its plumbing. It refuses to start unless `reflections.md` predicts every
+     size, reads each prediction again just before that size's grade and records when, resumes from finished
+     datasets, checkpoints and grades (and refuses a folder of the wrong size or an unfinished training run
+     with the command to clear it), adds the learner's chapter 2 policy as an unpredicted fourth point when
+     its dataset is inside the project folder, and rewrites `outputs/scaling.json` and `outputs/scaling.svg`
+     after every size. The SVG is standalone (opened on its own, not inside the site), so it carries the
+     report card's tokens in light and dark, a log-scale x axis, Wilson intervals, predictions as a second
+     shape and line style, and a `<title>`/`<desc>` stating the numbers.
+  2. **P3 has a checker** (`benchtop_lab.checkers.p3_first_policy`, registered in `CHECKERS`). The record only
+     says where to look. A size counts for `scaling_sizes` when its practice grade's `results.json` graded
+     that size's checkpoint (resolved path and `model.safetensors` SHA-256 both match), on the rubric's
+     practice suite with all its episodes and P3's project id, and the checkpoint's `train_config.json` names
+     a dataset inside the hand-in whose `meta/info.json` has that many episodes. It counts for
+     `scaling_predicted` when, in addition, its prediction was read before the grade's `results.json` was
+     created and still says the same number in `reflections.md` at hand-in. Successes typed into
+     `scaling.json`, paths outside the hand-in, another project's or checkpoint's grade, a shortened grade
+     and an edited or deleted prediction all count for nothing, with a note saying why.
+  3. **`benchtop grade` runs a registered checker for every rubric**, not only checks-only ones: the hand-in
+     is measured before the episodes run, the values are printed under "Measured from your hand-in" and
+     written to the run folder's `checks.json`, and a `checks.json` in the hand-in is ignored. Projects
+     without a checker read `checks.json` as before. This supersedes the `checks.json` wording of ADR-055
+     decision 2; the criteria and thresholds are unchanged.
+  4. **The reference run is recorded, not re-run, in CI.** The reference checkpoints are too large to commit,
+     so `projects/p3_first_policy/reference/` keeps the scaling record and plot, the three practice grades
+     and the official grade of the reference MLP and ACT with the solution's reflections (MLP 54/100, ACT
+     26/100, Distinction, every criterion met), its terminal output and measured `checks.json`.
+     `tests/test_p3_reference.py` re-scores that grade with the current grader and rubric (`verify`'s static
+     checks) and re-grades the solution hand-in from it; the slow `tests/test_p3_end_to_end.py` runs the real
+     script (recording, training for 20 steps, practice grades of all 30 seeds) at 1, 2 and 3 demonstrations
+     and checks that the checker counts all three and the hand-in earns Distinction with the recorded exam.
+- Alternatives: the script writing `checks.json` (ADR-055's wording; rejected for the reason ADR-053 gives:
+  a learner-editable number is not a measurement); trusting `scaling.json`'s successes (rejected: the same
+  file is the learner's to edit, so the counts come from the grades it names); a learner-written script with
+  TODOs (rejected: the learning goal is the prediction and the interpretation, and a broken script costs
+  hours of CPU); committing tiny checkpoints that reach Distinction (impossible: Pass needs a lower bound of
+  0.30 on the exam, which a tiny checkpoint cannot reach).
+- Consequences: P3's rubric and thresholds are unchanged (its comment now names the checker). `scaling_predicted`
+  shows that predictions preceded their grades in the learner's own files, not that they were written blind;
+  chapter 8's instructor note says so. No new dependencies.
