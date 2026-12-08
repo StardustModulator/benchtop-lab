@@ -51,7 +51,7 @@ PATH_EVERY: Final = 3
 """Keep every third step of the cube's path (10 points a second), in millimetres."""
 
 PATH_WIDTH: Final = 760
-PATH_HEIGHT: Final = 430
+PATH_HEIGHT: Final = 540
 
 
 @dataclass
@@ -220,7 +220,7 @@ def paths_figure(record: dict[str, Any]) -> str:
     runs = paths["runs"]
     # Page x is -v (the arm's left on the left), page y is -u (the far side of the wall at the top).
     scale = 2.6
-    cx, cy = PATH_WIDTH / 2, 210.0
+    cx, cy = PATH_WIDTH / 2, 310.0  # room above the wall for the whole goal circle and its label
 
     def px(u: float, v: float) -> tuple[float, float]:
         return cx - scale * v, cy - scale * u
@@ -241,12 +241,15 @@ def paths_figure(record: dict[str, Any]) -> str:
         points = [px(u, v) for u, v in run["uv_mm"]]
         d = "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in points)
         parts.append(f'<path class="line {styles[name]}" d="{d}"/>')
-        x, y = points[-1]
         outcome = "success" if run["success"] else f"fails, {run['contact_steps']} steps on the wall"
-        anchor = "end" if name == "left" else "start"
-        dx = -10 if name == "left" else 10
-        dy = 18 if name == "average" else 4
-        parts.append(_text(x + dx, y + dy, f"{names[name]}: {outcome}", "sublabel", anchor))
+        label = f"{names[name]}: {outcome}"
+        if name == "average":  # beside where it stopped, against the wall
+            x, y = points[-1]
+            parts.append(_text(x + 10, y + 18, label, "sublabel"))
+        else:  # inside each route's widest point, so the two labels never meet at the goal
+            x, y = (min if name == "left" else max)(points)
+            anchor, dx = ("start", 12) if name == "left" else ("end", -12)
+            parts.append(_text(x + dx, y + 4, label, "sublabel", anchor))
     sx, sy = px(*runs["left"]["uv_mm"][0])
     parts.append(f'<rect class="mark s3" x="{sx - 5:.1f}" y="{sy - 5:.1f}" width="10" height="10"/>')
     parts.append(_text(sx, sy + 24, "cube starts here", "sublabel muted", "middle"))
