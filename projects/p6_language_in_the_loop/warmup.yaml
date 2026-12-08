@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P6 chapter 1 warm-up: the scripted listeners of listeners.py (and the `sort` expert) on 40 `val` seeds,
+# once with the training wordings and once with the held-out paraphrases. They read the cube poses
+# (`environment_state`), so they need no camera and run on any laptop. Practice only: val seeds may be
+# graded as often as you like (ADR-028), and this grade is never the official one.
+schema_version: 1
+project: p6_language_in_the_loop
+title: "Language in the loop: warm-up with scripted listeners"
+task: sort
+policies: [expert, deaf, swapped, parrot]
+policy_inputs: [state, environment_state, language]
+
+suites:
+  - {id: nominal, split: val, episodes: 40}
+  - {id: held_out, split: val, episodes: 40, instructions: held_out}
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.5, policy: expert}

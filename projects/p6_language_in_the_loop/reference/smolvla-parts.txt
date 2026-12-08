@@ -1,0 +1,15 @@
+SmolVLA in LeRobot 0.7.0 (SmolVLAConfig defaults; nothing downloaded)
+  backbone                HuggingFaceTB/SmolVLM2-500M-Video-Instruct, first 16 layers
+  images                  resized with padding to 512 × 512 pixels
+  language                at most 48 tokens, padded to the longest in the batch
+  state                   padded to 32 numbers, projected to one token
+  action expert           0.75 × the backbone's width; cross-attention, self-attention every 2 layers
+  actions                 chunks of 50, 50 executed; 10 flow-matching steps per chunk
+  trained                 vision encoder frozen: True · expert only: True · state projection: True
+  optimiser               AdamW, learning rate 0.0001, warm-up 1,000 steps, cosine decay over 30,000
+
+LoRA through --peft.* (PeftConfig defaults: method LORA, rank r = 16)
+  1,000 × 1,000 matrix    1,000,000 parameters to fine-tune in full (an example size)
+  LoRA, r = 4                 8,000 = 4 × (1,000 + 1,000), 0.8% of it
+  LoRA, r = 16               32,000 = 16 × (1,000 + 1,000), 3.2% of it
+  LoRA, r = 64              128,000 = 64 × (1,000 + 1,000), 12.8% of it
