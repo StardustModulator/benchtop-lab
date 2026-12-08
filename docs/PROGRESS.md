@@ -352,6 +352,11 @@ Template for each entry (newest first):
   token's attention; the notebook cell's temp path; the scheduler numbers' source); all fixed with tests.
   Nits left: `episode.py` is ~530 lines (split `_task`/`_metrics_or_error`/`_named_object` later), a
   pose-equality assertion for held-out suites.
+  First CI run on the landed head: every job green except *Slow tests (integration)*: 5 tests of
+  `tests/test_calibration_golden.py` compare each episode's metric keys with
+  `baselines/calibration/golden/outcomes.json`, which predates `objects_in_box`. The 15 golden records gained
+  `"objects_in_box": null` (none of the golden runs is `sort`, so outcomes are otherwise unchanged); the 6
+  golden tests pass locally.
 - Tests: after the review fixes, locally: `benchtop-grade` 969 passed (15 deselected), P6 project tests 48/48
   including the 5 slow ones (script reruns, listener re-grades), `test_confusion.py` 27/27, notebook recipe and
   measurement tests 66/66, ruff, mypy (542 files), import-linter, `mkdocs build --strict` and `check_site`
