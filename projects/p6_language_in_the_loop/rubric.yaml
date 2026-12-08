@@ -28,12 +28,19 @@ reflections:
       colours with the training wordings, its wrong-object rate, which colour (if any) it will confuse with
       which, and how much success it will lose on the held-out paraphrases. Then, after grading, read the
       confusion matrix on your report card and say which predictions held and which did not.
+  - id: architecture
+    prompt: >-
+      Explain, for your fine-tune, which parts of SmolVLA learned and which stayed frozen, and why starting
+      from smolvla_base is expected to beat training a policy from scratch on the same 200 demonstrations.
+      Then say what training the action expert through a rank-16 LoRA adapter instead would change: in the
+      number of trained weights, in memory, and in what the policy could still learn.
   - id: paraphrases
     prompt: >-
       Analyse the held-out suite. Compare the nominal and held_out confusion matrices cell by cell, give
       both success rates with their intervals and say whether the drop is real or could be noise. Pick
-      at least three failed held-out episodes from the report card, quote their instructions, and say what
-      the policy did instead (which cube, or nothing). Then explain, from how SmolVLA turns the words into
+      at least three failed held-out episodes from the report card (all of them if fewer failed, and then
+      say which paraphrase came closest to failing), quote their instructions, and say what the policy
+      did instead (which cube, or nothing). Then explain, from how SmolVLA turns the words into
       tokens and how little wording variety the demonstrations had, why the paraphrases cost what they did,
       and propose one change to the data or the fine-tuning that you expect would shrink the gap.
 
@@ -50,5 +57,6 @@ grades:
       policy: smolvla
     - {suite: nominal, metric: wrong_object_rate, op: "<=", value: 0.1, policy: smolvla}
     - {reflection: predictions, min_words: 80}
+    - {reflection: architecture, min_words: 100}
   distinction:
     - {reflection: paraphrases, min_words: 250}

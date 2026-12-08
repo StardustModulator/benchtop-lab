@@ -112,7 +112,7 @@ def _robustness(view: ReportView) -> list[str]:
         ]
         for r in view.robustness
     ]
-    changed = "What changed" if any(c.held_out for c in view.confusion) else "Perturbation"
+    changed = "What changed" if any(r.held_out for r in view.robustness) else "Perturbation"
     head = [*(["Policy"] if many else []), "Suite", changed, "Baseline", "Rate", "Change [95% CI]"]
     first = 1 if many else 0
     return _table(head, rows, {first + 3, first + 4})

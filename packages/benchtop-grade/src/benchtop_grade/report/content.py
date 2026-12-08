@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 __all__ = [
     "CHECKS_ONLY_NOTE",
     "ComparisonRow",
+    "ConfusionView",
     "CriterionRow",
     "FunnelSeries",
     "FunnelView",
@@ -180,6 +181,8 @@ class RobustnessRow:
     diff: float
     low: float
     high: float
+    held_out: bool = False
+    """The suite differs from its baseline in the held-out wording of its instructions (`sort`)."""
 
 
 @dataclass(frozen=True)

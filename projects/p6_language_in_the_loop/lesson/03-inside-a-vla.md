@@ -10,8 +10,8 @@ P6 · Chapter 3
 
 # Inside a VLA
 
-ACT in P4 had a small image encoder and a transformer trained on your demonstrations alone. SmolVLA starts
-from a model that has already read and looked at a great deal. This chapter opens it up.
+ACT in P4 started only its image encoder from ImageNet weights; its transformer learned everything else from
+your demonstrations. SmolVLA starts from a model that has already read and looked at a great deal. This chapter opens it up.
 { .lead }
 
 ## From VLM to VLA
@@ -21,8 +21,8 @@ cube on the left?" It is a language model (a transformer that predicts the next 
 also holds image tokens, made by a vision encoder. A **vision-language-action model** (VLA) keeps that
 input side and replaces the text answer with robot actions.
 
-SmolVLA (Shukor et al., 2025) is a small VLA: about 450&nbsp;million parameters, small enough to fine-tune on
-one T4. It has two halves:
+SmolVLA (Shukor et al., 2025) is a small VLA: about 450&nbsp;million parameters, estimated to fit a
+fine-tune on one T4 (chapter&nbsp;5). It has two halves:
 
 - a **backbone**, SmolVLM2, a pretrained VLM. Its vision encoder (SigLIP) turns each camera image into image
   tokens; its language model reads those, the instruction's tokens and one token for the joint state;
@@ -31,6 +31,8 @@ one T4. It has two halves:
 
 ```mermaid
 flowchart LR
+  accTitle: SmolVLA's data flow
+  accDescr: The front and wrist camera images go through the SigLIP vision encoder and become image tokens. The instruction goes through the tokenizer and becomes language tokens. The six-number joint state goes through the state projection and becomes one state token. All three enter the first 16 layers of the SmolVLM2 language model. The action expert reads the backbone's features at every layer and, starting from noise, produces a chunk of 50 joint targets by flow matching.
   F["front camera"] --> V["vision encoder<br/>(SigLIP)"]
   W["wrist camera"] --> V
   T["instruction<br/>'Put the blue cube in the box.'"] --> K["tokenizer"]
@@ -70,7 +72,7 @@ SmolVLA in LeRobot 0.7.0 (SmolVLAConfig defaults; nothing downloaded)
   images                  resized with padding to 512 × 512 pixels
   language                at most 48 tokens, padded to the longest in the batch
   state                   padded to 32 numbers, projected to one token
-  action expert           0.75 × the backbone's width; cross-attention, self-attention in every 2nd layer
+  action expert           0.75 × the backbone's width; cross-attention, self-attention every 2 layers
   actions                 chunks of 50, 50 executed; 10 flow-matching steps per chunk
   trained                 vision encoder frozen: True · expert only: True · state projection: True
   optimiser               AdamW, learning rate 0.0001, warm-up 1,000 steps, cosine decay over 30,000

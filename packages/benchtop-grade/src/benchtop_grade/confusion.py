@@ -14,8 +14,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
 
-from benchtop_sim.tasks.sort import SORT_COLOURS
-
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
@@ -23,8 +21,9 @@ if TYPE_CHECKING:
 
 __all__ = ["ConfusionMatrix", "ConfusionRow", "confusion_matrix"]
 
-OBJECTS: Final[tuple[str, ...]] = tuple(SORT_COLOURS)
-"""Rows and columns in scene order: red, green, blue, yellow."""
+OBJECTS: Final[tuple[str, ...]] = ("red", "green", "blue", "yellow")
+"""Rows and columns in scene order: `benchtop_sim.tasks.sort.SORT_COLOURS` (a test keeps them equal), spelled
+out so that rendering a report does not import the simulator."""
 
 
 @dataclass(frozen=True, slots=True)

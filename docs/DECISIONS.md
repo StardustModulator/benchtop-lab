@@ -2226,7 +2226,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   2. **`group_by: named_object`** groups a suite by the cube named, however it was worded: P6's Merit bar is
      the `min` success *rate* over the four colours (about 25 exam episodes each, too few for a lower bound,
      as ADR-051 already noted). `group_by: instruction` keeps its meaning (exact text). The S40 measurement
-     rubric `p6-exam100.yaml` moves to `named_object`; its thresholds are unchanged and still provisional.
+     rubric `p6-exam100.yaml` (and `benchtop_lab.notebooks.measure`, which generates it for the notebook's
+     opt-in exam step) moves to `named_object`; its thresholds are unchanged and still provisional.
   3. **`instructions: train | held_out`** on a suite (and on `RunPlan`/`SuiteResult`), `sort` only, builds
      the task with that wording set. A `held_out` suite with the same split and count replays the same scenes
      and named cubes (they depend only on the seed), so the wording is the only change. The report card's
@@ -2240,8 +2241,10 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      the lesson says so.
   5. **P6's rubrics.** `rubric.yaml`: one policy `smolvla` reading `state`, `front`, `wrist` and `language`;
      suites `nominal` and `held_out` on 100 exam seeds each; Pass and Merit bars on `nominal` only (the S40
-     values, PROVISIONAL, ADR-051) plus an 80-word `predictions` reflection; Distinction a 250-word
-     `paraphrases` reflection comparing the two confusion matrices. `practice.yaml` repeats both suites on 30
+     values, PROVISIONAL, ADR-051) plus an 80-word `predictions` and a 100-word `architecture` reflection
+     (what the fine-tune trained and froze, why it is expected to beat training from scratch, what LoRA
+     would change: the lesson's VLA, fine-tuning and LoRA objectives are graded there); Distinction a
+     250-word `paraphrases` reflection comparing the two confusion matrices. `practice.yaml` repeats both suites on 30
      `val` seeds. `warmup.yaml` grades three scripted *listeners* (`listeners.py`: the `sort` expert acting on
      a mis-heard instruction: deaf, swapped, parrot) and the expert on 40 `val` seeds from object poses, so
      chapter 1 shows each failure shape on any laptop before any training.
@@ -2249,7 +2252,14 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      real run by `tools/p6_lesson_figures.py --record`), the SmolVLA and LoRA figures from
      `smolvla_parts.py` (LeRobot 0.7's `SmolVLAConfig` and `PeftConfig` defaults; nothing downloaded) and
      S39's `baselines/gpu/memory.json`; slow tests rerun the scripts and a sample of the warm-up. Nothing in
-     the lesson claims a measured SmolVLA success rate: none exists until a T4 run is adopted (D2).
+     the lesson claims a measured SmolVLA success rate: none exists until a T4 run is adopted (D2). Like
+     P4's `act_size.py`, `smolvla_parts.py` is a learner-facing project script that imports `lerobot` to
+     read its configuration classes; the LeRobot boundary (ADR-007) binds the `benchtop_*` packages, which
+     import-linter checks, not the scripts under `projects/`.
+  7. **Grading SmolVLA.** The official grade runs in the P6 notebook on the GPU (a cell in chapter 6 grades
+     the trained checkpoint from the notebook's clone and copies the report card into the run folder);
+     grading locally needs LeRobot's `smolvla` extra and a first load from the Hugging Face Hub, which the
+     lesson documents rather than adding the extra to the workspace.
 - Consequences: `results.schema.json` and `rubric.schema.json` are regenerated. LoRA is taught, not used by
   the recipe: the grader still refuses a PEFT adapter (S39), and the lesson says to hand in a full checkpoint.
   S54 builds P6's starter, solution and notebook changes on these rubrics; a reference T4 run adopted with

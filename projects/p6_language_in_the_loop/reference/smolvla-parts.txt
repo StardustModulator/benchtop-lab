@@ -3,7 +3,7 @@ SmolVLA in LeRobot 0.7.0 (SmolVLAConfig defaults; nothing downloaded)
   images                  resized with padding to 512 × 512 pixels
   language                at most 48 tokens, padded to the longest in the batch
   state                   padded to 32 numbers, projected to one token
-  action expert           0.75 × the backbone's width; cross-attention, self-attention in every 2nd layer
+  action expert           0.75 × the backbone's width; cross-attention, self-attention every 2 layers
   actions                 chunks of 50, 50 executed; 10 flow-matching steps per chunk
   trained                 vision encoder frozen: True · expert only: True · state projection: True
   optimiser               AdamW, learning rate 0.0001, warm-up 1,000 steps, cosine decay over 30,000

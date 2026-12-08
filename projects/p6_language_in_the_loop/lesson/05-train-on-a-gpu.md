@@ -52,18 +52,21 @@ exact command before it runs it. What the SmolVLA flags do:
 | Flag | Why |
 | --- | --- |
 | `--policy.path=lerobot/smolvla_base` | start from the pretrained weights (chapter&nbsp;4), not `--policy.type=smolvla`, which starts from random ones |
-| `--policy.load_vlm_weights=false` | the `smolvla_base` checkpoint already holds the backbone's weights; don't fetch SmolVLM2's separately |
+| `--policy.load_vlm_weights=false` | LeRobot's default: with `--policy.path`, every weight, the backbone's included, comes from the `smolvla_base` checkpoint, so SmolVLM2's own weights are not fetched separately (LeRobot's config comment reads the other way round; the checkpoint is what counts) |
 | `--policy.empty_cameras=1` and `--rename_map` | our two cameras become `camera1` and `camera2`; a blank, masked image stands in for the third (chapter&nbsp;3) |
 
 The recipe keeps LeRobot's defaults for everything else: the frozen backbone, chunks of 50, the learning
-rate and its schedule. 10,000 steps of 32 samples is 320,000 frames, about six passes over the 52,000 frames
-of 200 demonstrations, sized for a 6-hour budget on one T4.
+rate. The schedule chapter&nbsp;3 printed (1,000 warm-up steps, decay over 30,000) is longer than the run, so
+LeRobot scales it to fit and logs that it did: with 10,000 steps, about 333 warm-up steps and decay over all
+10,000. 10,000 steps of 32 samples is 320,000 frames, about six passes over the roughly 52,000 frames of 200
+demonstrations (chapter&nbsp;2's 16 episodes had 4,182), sized for a 6-hour budget on one T4.
 
 ## Will it fit?
 
-Fine-tuning a 450-million-parameter model on a 16&nbsp;GiB GPU is tight. S39 measured the recipe's memory on
-a CPU at batch sizes 1, 2 and 4 and scaled the fit to a T4 (`baselines/gpu/memory.json`): an estimated
-**13.0&nbsp;GiB at batch 32, leaving 2.0&nbsp;GiB** of the T4's 16. So do not raise the batch size, and if
+Fine-tuning a 450-million-parameter model on a T4 (16&nbsp;GB, about 15&nbsp;GiB of it usable) is tight. The
+recipe's memory was measured on a CPU at batch sizes 1, 2 and 4 and the fit scaled to a T4
+(`baselines/gpu/memory.json`): an estimated **13.0&nbsp;GiB at batch 32, leaving 2.0&nbsp;GiB** of the usable
+15. So do not raise the batch size, and if
 your run stops with *CUDA out of memory*, halve it (see [Common
 failures](common-failures.md#cuda-out-of-memory-during-training)).
 
@@ -95,34 +98,33 @@ chapter&nbsp;1's shapes. This is practice: 30 validation seeds, about 7 per colo
 only, so read it as a first look, not a verdict. A full column in one colour is worth investigating before
 the exam (see [Common failures](common-failures.md#every-row-puts-the-same-cube-in-the-box)).
 
-## Bring the checkpoint home
+## Where to grade
 
-The fine-tuned policy is the folder `checkpoints/last/pretrained_model/` under `--output_dir`: a
-`config.json`, the weights in `model.safetensors`, and the processors with their normalisation
-statistics. Download it (on Kaggle, from the notebook's *Output* panel; on Colab, from the file
-browser) and put it into your project folder:
+Grading SmolVLA renders both cameras on every step and runs the model once per chunk, so it belongs on the GPU
+too: chapter&nbsp;6 grades the exam in the same notebook. The fine-tuned policy is the folder
+`checkpoints/last/pretrained_model/` under `--output_dir`: a `config.json`, the weights in
+`model.safetensors`, and the processors with their normalisation statistics. Keep a copy: on Kaggle, download
+it from the notebook's *Output* panel; on Colab, from the file browser. Nothing is uploaded anywhere.
 
-```text
-projects/p6_language_in_the_loop/outputs/
-  smolvla/        ← {ROOT}/train/checkpoints/last/pretrained_model/ from the notebook
-```
-
-It stays on your machine: the grader reads it locally, and nothing is uploaded anywhere. To practise on both
-suites, `practice.yaml` grades the training wordings *and* the paraphrases on 30 validation seeds each, as
-often as you like:
+To practise on both suites before the exam, `practice.yaml` grades the training wordings *and* the
+paraphrases on 30 validation seeds each, as often as you like. In the notebook, use chapter&nbsp;6's cell with
+`practice.yaml` in place of `.`; on your own machine, with the checkpoint in `outputs/smolvla/`:
 
 ```bash
 uv run benchtop grade practice.yaml --policy smolvla=outputs/smolvla --device auto \
   --rename-map '{"observation.images.front": "observation.images.camera1", "observation.images.wrist": "observation.images.camera2"}'
 ```
 
-!!! note "The CPU path"
+!!! warning "Grading SmolVLA on your own machine needs LeRobot's `smolvla` extra"
 
-    Every command above also runs on a CPU (`--policy.device=cpu`, `--device cpu`), and the notebook has a
-    CPU dry-run mode that trains for a handful of steps to check the pipeline end to end. We have not timed a
-    full fine-tune or a grade of SmolVLA on a CPU: expect both to take many times longer than on a T4, so
-    grade on the notebook machine if you can.
+    The repository's environment does not include the libraries SmolVLA needs (`transformers` among them);
+    the notebook installs them. On your machine, add them once with
+    `uv pip install 'lerobot[smolvla]>=0.7,<0.8'` (the command the notebook prints when they are missing;
+    `uv sync` removes them again). The first time a checkpoint loads, LeRobot also fetches SmolVLM2's
+    configuration and processor from the Hugging Face Hub, so that needs an internet connection; later loads
+    use the cache. We have not timed a grade of SmolVLA on a CPU: expect it to take many times longer than on
+    a T4.
 
 ## You keep
 
-`outputs/smolvla/`, and your written predictions.
+The fine-tuned checkpoint, and your written predictions.

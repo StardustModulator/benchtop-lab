@@ -55,8 +55,15 @@ def wordings() -> None:
 
 def named(instruction: str) -> str:
     """The colour an instruction names."""
-    (colour,) = [word for word in words(instruction) if word in SORT_COLOURS]
-    return colour
+    colours = [word for word in words(instruction) if word in SORT_COLOURS]
+    if len(colours) != 1:
+        print(
+            f"The task {instruction!r} names {len(colours)} of the colours {', '.join(SORT_COLOURS)}, so "
+            "this is not a `sort` dataset. Record one with: "
+            "uv run benchtop demo sort --episodes 16 --cameras none --out outputs/recorded"
+        )
+        raise SystemExit(1)
+    return colours[0]
 
 
 def coverage(root: Path) -> None:

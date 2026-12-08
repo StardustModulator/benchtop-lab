@@ -66,8 +66,8 @@ before it has saved enough episodes.
 
 `lerobot-train` stops with `torch.OutOfMemoryError: CUDA out of memory` in the notebook's step&nbsp;3.
 
-**Cause.** The recipe's estimate is 13.0&nbsp;GiB of a T4's 16 at batch 32 (chapter&nbsp;5), with little
-room to spare. A larger `--batch_size`, a second process on the same GPU, a GPU with less memory, or running
+**Cause.** The recipe's estimate is 13.0&nbsp;GiB of the about 15&nbsp;GiB usable on a T4 at batch 32
+(chapter&nbsp;5), with little room to spare. A larger `--batch_size`, a second process on the same GPU, a GPU with less memory, or running
 in full fp32 instead of the notebook's fp16 can push it over.
 
 **Fix.** Restart the notebook's session so nothing else holds GPU memory, check that the training command
@@ -87,8 +87,27 @@ the change in your reflections.
 small `B` and `A` matrices and a pointer to the base model. The grader needs every weight in one checkpoint
 folder, and does not assemble a model from an adapter and a base fetched from elsewhere.
 
-**Fix.** Grade a checkpoint from the P6 recipe, which trains without LoRA. If you want to hand in a LoRA
-experiment, merge the adapter into the base model and save the result as a full checkpoint first.
+**Fix.** Hand in a checkpoint from the P6 recipe, which trains without LoRA. Merging an adapter into its
+base model (the PEFT library's `merge_and_unload`) and saving a full LeRobot checkpoint from it is beyond
+this project: keep a LoRA run as an experiment to write about, not as the policy you hand in.
+
+## The grader cannot import `transformers` { #the-grader-cannot-import-transformers }
+
+Grading your SmolVLA checkpoint on your own machine stops before the first episode with an error that names
+the `transformers` module, or the first load stops trying to reach `huggingface.co`.
+
+**Cause.** SmolVLA needs LeRobot's `smolvla` extra (`transformers` and friends), which the repository's
+environment does not install; the notebook does. And the first load of a SmolVLA checkpoint fetches
+SmolVLM2's configuration and processor from the Hugging Face Hub.
+
+**Fix.** Grade in the notebook (chapter&nbsp;6), or install the extra once, with an internet connection for
+the first load:
+
+```bash
+uv pip install 'lerobot[smolvla]>=0.7,<0.8'
+```
+
+`uv sync` removes it again, so run it after any `uv sync`.
 
 ## The grader refuses the checkpoint's inputs { #the-grader-refuses-the-checkpoints-inputs }
 

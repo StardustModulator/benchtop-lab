@@ -186,6 +186,7 @@ def _robustness(results: Results) -> tuple[RobustnessRow, ...]:
                     diff=rate - base_rate,
                     low=bounds.low,
                     high=bounds.high,
+                    held_out=_held_out(suite),
                 )
             )
     return tuple(rows)

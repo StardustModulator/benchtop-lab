@@ -160,14 +160,14 @@
 {%- if v.robustness %}
 <section class="section" id="robustness" aria-labelledby="robustness-h">
 {{ section_head("robustness") }}
-<div class="prose"><p>How much each perturbation{% if v.confusion | selectattr("held_out") | list %} (or the held-out wording){% endif %} changed the success rate against the unperturbed suite of the same task, split and region. Left of zero is a loss. Both suites usually start from the same exam seeds; the 95% Newcombe interval treats their outcomes as independent, which makes it wider (more cautious) when a policy tends to pass or fail the same seeds in both.</p></div>
+<div class="prose"><p>How much each perturbation{% if v.robustness | selectattr("held_out") | list %} (or the held-out wording){% endif %} changed the success rate against the unperturbed suite of the same task, split and region. Left of zero is a loss. Both suites usually start from the same exam seeds; the 95% Newcombe interval treats their outcomes as independent, which makes it wider (more cautious) when a policy tends to pass or fail the same seeds in both.</p></div>
 <figure>
   <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.robustness }}, scrollable">{{ charts.robustness }}</div>
   <figcaption><b>Figure {{ figure_number.robustness }}</b>Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Robustness">
 <table>
-  <thead><tr>{% if v.policies | length > 1 %}<th scope="col">Policy</th>{% endif %}<th scope="col">Suite</th><th scope="col">{% if v.confusion | selectattr("held_out") | list %}What changed{% else %}Perturbation{% endif %}</th><th scope="col">Baseline</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Change [95% CI]</th></tr></thead>
+  <thead><tr>{% if v.policies | length > 1 %}<th scope="col">Policy</th>{% endif %}<th scope="col">Suite</th><th scope="col">{% if v.robustness | selectattr("held_out") | list %}What changed{% else %}Perturbation{% endif %}</th><th scope="col">Baseline</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Change [95% CI]</th></tr></thead>
   <tbody>
   {%- for r in v.robustness %}
   <tr>
@@ -188,7 +188,7 @@
 {%- if v.confusion %}
 <section class="section" id="confusion" aria-labelledby="confusion-h">
 {{ section_head("confusion") }}
-<div class="prose"><p>Which cube was in the box when each episode ended, for each cube the instruction named. A policy that follows the words fills the diagonal (bold, shaded); one that ignores them puts the same column in every row; one that confuses two colours swaps their cells. An episode that ends with two cubes in the box counts in both columns, so a row can add up to more than its episodes. Shares are of the row’s episodes.</p></div>
+<div class="prose"><p>Which cube was in the box when each episode ended, for each cube the instruction named. A policy that follows the words fills the diagonal (bold, outlined); one that ignores them puts the same column in every row; one that confuses two colours swaps their cells. An episode that ends with two cubes in the box counts in both columns, so a row can add up to more than its episodes. Shares are of the row’s episodes.</p></div>
 {%- for c in v.confusion %}
 <div class="table-wrap" tabindex="0" role="region" aria-label="Confusion matrix of {{ c.suite_id }}{% if v.policies | length > 1 %} for {{ c.policy }}{% endif %}">
 <table class="confusion">

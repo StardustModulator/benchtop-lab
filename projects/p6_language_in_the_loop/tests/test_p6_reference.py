@@ -162,7 +162,8 @@ def test_parameter_and_memory_figures_are_the_measured_ones() -> None:
     gpu = _text("05-train-on-a-gpu.md")
     assert f"**{entry['t4_estimate_gib']:.1f}&nbsp;GiB at batch {entry['batch_size']}" in gpu
     assert f"leaving {entry['headroom_gib']:.1f}&nbsp;GiB**" in gpu
-    assert f"{entry['t4_estimate_gib']:.1f}&nbsp;GiB of a T4's 16" in _text("common-failures.md")
+    failures = _text("common-failures.md")
+    assert f"{entry['t4_estimate_gib']:.1f}&nbsp;GiB of the about 15&nbsp;GiB usable" in failures
 
 
 def test_chapter_5_shows_the_commands_the_recipe_runs() -> None:

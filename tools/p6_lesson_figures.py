@@ -131,7 +131,7 @@ def _panel(x0: float, y0: float, policy: str, suite_id: str, suite: dict[str, An
     parts.append(_text(x0, top + 17, "named", "sublabel muted"))
     for j, column in enumerate(COLUMNS):
         parts.append(_text(x0 + LABEL_W + (j + 0.5) * CELL_W, top + 17, column, "sublabel muted", "middle"))
-    parts.append(_text(x0 + PANEL_W - 4, top + 17, "of", "sublabel muted", "end"))
+    parts.append(_text(x0 + PANEL_W - 4, top + 17, "total", "sublabel muted", "end"))
     for i, row in enumerate(rows(suite)):
         y = top + HEAD_H + i * CELL_H
         parts.append(_text(x0, y + CELL_H / 2 + 5, row.named, "label"))

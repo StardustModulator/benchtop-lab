@@ -19,7 +19,8 @@ knows to point that knowledge at the arm. This chapter is about deciding which w
 **From scratch** means every weight starts random. A policy trained this way on chapter&nbsp;2's data sees
 16 sentences and 12 words besides the colours. It might well learn that the token for "blue" goes with the
 blue cube, but nothing else: "block" or "tray" would be tokens it never trained on, with embeddings no better
-than random. And it would have to learn to see from 200 demonstrations, as ACT did in P4.
+than random. And it would have to learn to see from 200 demonstrations, with at most an ImageNet image
+encoder to start from, as ACT in P4.
 
 **Full fine-tuning** starts from pretrained weights, here `lerobot/smolvla_base`, and updates all of them
 on your data. The backbone already knows images and words; `smolvla_base` was also pretrained to produce
@@ -37,8 +38,8 @@ SmolVLA, the `trained` line of chapter&nbsp;3:
 | `--policy.train_expert_only` | `true` | the whole backbone, language model included, is frozen; the action expert trains |
 | `--policy.train_state_proj` | `true` | the layer that turns the joint state into a token trains too |
 
-S39 built the recipe's model on a CPU and counted (`baselines/gpu/memory.json`): **99,880,992 of its
-450,046,176 parameters train, 22&nbsp;%**. So in the P6 recipe the backbone's understanding of words and
+A CPU measurement of the recipe's model, recorded in `baselines/gpu/memory.json`, counted: **99,880,992 of
+its 450,046,176 parameters train, 22&nbsp;%**. So in the P6 recipe the backbone's understanding of words and
 images does not change at all. What learns is the action expert: how to read the backbone's features for
 *this* arm, *these* cameras and *this* task. The paraphrases test whether the expert learned to read the
 colour in those features, or the whole sentence.
@@ -99,11 +100,17 @@ frozen `W` is still there underneath.
 | `--peft.r` | `16` | the rank |
 | `--peft.lora_alpha` | unset (the PEFT library's 8) | the scale α; `r` or `2r` are common choices |
 | `--peft.target_modules` | the policy's own default | which layers get an adapter (a name, a list or a regular expression) |
-| `--peft.full_training_modules` | the policy's own default | layers trained in full beside the adapters |
+| `--peft.full_training_modules` | the policy's own default (none for SmolVLA) | layers trained in full beside the adapters |
 
-For SmolVLA, LeRobot&nbsp;0.7.0's default targets are the query and value projections of the action
-expert's attention layers and the small state and action projections: the same part of the model that the
-default recipe trains in full, now adapted at rank 16 instead.
+For SmolVLA, LeRobot&nbsp;0.7.0's default targets are the query and value projections (`q_proj`, `v_proj`)
+of the action expert's attention layers, plus the small layers that project the state, the actions and the
+flow-matching time step. Everything else stays frozen, the expert's other attention projections and its
+feed-forward layers included: a much smaller change than the recipe's full training of the expert.
+
+With the recipe's `--policy.load_vlm_weights=false`, adding a `--peft.*` flag makes LeRobot log *"Training
+SmolVLA from scratch using PEFT. This is unlikely to yield good results."* Here that warning is misleading:
+`--policy.path=lerobot/smolvla_base` still loads every pretrained weight (chapter&nbsp;5). We have not run a
+LoRA fine-tune of SmolVLA ourselves.
 
 !!! warning "The P6 recipe trains without LoRA, and the grader needs a full checkpoint"
 
@@ -117,4 +124,5 @@ default recipe trains in full, now adapted at rank 16 instead.
 ## You keep
 
 The LoRA arithmetic, and a clear picture of which of SmolVLA's weights your fine-tune changes: the action
-expert and the state projection, not the parts that read words and images.
+expert and the state projection, not the parts that read words and images. The `architecture` reflection
+(Merit, chapter&nbsp;6) asks you to explain exactly this, for your own fine-tune.

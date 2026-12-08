@@ -77,8 +77,8 @@ container."
     confusion matrix will look like: which cells fill? Then the same for `held_out`. Which two listeners do
     you think the success rates alone will fail to tell apart?
 
-**Run.** The listeners read the cube positions, so they need no camera and the grade takes under two
-minutes on a laptop:
+**Run.** The listeners read the cube positions, so they need no camera, and the grade takes a few minutes
+on a laptop (an estimate: it depends on how many processor cores yours has):
 
 ```bash
 PYTHONPATH=. uv run benchtop grade warmup.yaml -p deaf=listeners:Deaf -p swapped=listeners:Swapped \
@@ -119,7 +119,7 @@ Report:  outputs/warmup/report.html
 <div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p6-warmup-confusion">
 --8<-- "projects/p6_language_in_the_loop/lesson/figures/warmup-confusion.svg"
 </div>
-<figcaption id="fig-p6-warmup-confusion">Confusion matrices from the warm-up's report card. Rows: the cube the instruction named; columns: the cube in the box when the episode ended, or an empty box; the named cube's cell is outlined and the tint grows with the cell's share of its row. Data: <code>reference/warmup.json</code>.</figcaption>
+<figcaption id="fig-p6-warmup-confusion">Confusion matrices of the warm-up for <code>deaf</code>, <code>swapped</code> and <code>parrot</code> on the training wordings, and <code>parrot</code> on the paraphrases (the expert's are a clean diagonal). Rows: the cube the instruction named; columns: the cube in the box when the episode ended, or an empty box; the named cube's cell is outlined and the tint grows with the cell's share of its row. Drawn by <code>tools/p6_lesson_figures.py</code> from <code>reference/warmup.json</code>, kept from the run above.</figcaption>
 </figure>
 
 **Explain.** Every listener moves *some* cube into the box in all 40 episodes; their motor skill is perfect.

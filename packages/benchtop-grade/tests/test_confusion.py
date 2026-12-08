@@ -16,15 +16,15 @@ from benchtop_grade.confusion import OBJECTS, confusion_matrix
 from benchtop_grade.episode import _named_object, assemble_suite, build_env
 from benchtop_grade.errors import SuiteRunnerError
 from benchtop_grade.examples import example_results, example_rubric
-from benchtop_grade.models import EpisodeMetrics, EpisodeRecord, Rubric, Suite
+from benchtop_grade.models import EpisodeMetrics, EpisodeRecord, MetricCriterion, Rubric, Suite
 from benchtop_grade.report.html import render_html
 from benchtop_grade.report.markdown import render_markdown
 from benchtop_grade.report.view import build_view
 from benchtop_grade.runner import SuiteRunner
+from benchtop_grade.scoring import _evaluate_metric, metric_value
 from benchtop_grade.scoring import _groups as groups
-from benchtop_grade.scoring import metric_value
 from benchtop_sim.env import EnvConfig
-from benchtop_sim.tasks.sort import SORT_HELD_OUT_INSTRUCTIONS, SORT_INSTRUCTIONS, SortTask
+from benchtop_sim.tasks.sort import SORT_COLOURS, SORT_HELD_OUT_INSTRUCTIONS, SORT_INSTRUCTIONS, SortTask
 
 SALT = "p6-test"
 
@@ -313,3 +313,55 @@ def test_a_report_without_sort_suites_has_no_confusion_section() -> None:
     assert 'id="confusion"' not in html
     assert "What changed" not in html
     assert Counter(r.label for r in view.robustness)  # the example's mass suite is still compared
+
+
+def _per_colour(results: object, *, strip: bool) -> object:
+    policy = results.policies[0]  # type: ignore[attr-defined]
+    if strip:  # a results.json written before episodes recorded the named cube
+        suite = policy.suites[0]
+        old = [e.model_copy(update={"named_object": None}) for e in suite.episodes]
+        policy = policy.model_copy(update={"suites": [suite.model_copy(update={"episodes": old})]})
+    criterion = MetricCriterion(
+        suite="nominal", metric="success_rate", op=">=", value=0.2, aggregate="min", group_by="named_object"
+    )
+    return _evaluate_metric("merit", criterion, {policy.id: policy})
+
+
+def test_a_per_colour_bar_is_measured_on_the_four_colours() -> None:
+    result = _per_colour(_sort_results(held_out=False), strip=False)
+    assert result.met is False  # type: ignore[attr-defined]  # only red succeeds: min over colours is 0
+    assert "over 4 groups by named_object" in result.detail  # type: ignore[attr-defined]
+
+
+def test_a_per_colour_bar_on_results_without_named_cubes_is_unmet_not_the_overall_rate() -> None:
+    result = _per_colour(_sort_results(held_out=False), strip=True)
+    assert result.met is False  # type: ignore[attr-defined]
+    assert "do not record which cube was named" in result.detail  # type: ignore[attr-defined]
+    assert "benchtop grade" in result.detail  # type: ignore[attr-defined]
+
+
+def test_the_colours_are_the_sort_task_s_in_scene_order() -> None:
+    assert tuple(SORT_COLOURS) == OBJECTS
+
+
+def test_a_held_out_suite_is_a_robustness_row_and_renames_the_column() -> None:
+    view = build_view(_sort_results(held_out=True), rubric=example_rubric())  # type: ignore[arg-type]
+    (row,) = view.robustness
+    assert (row.suite_id, row.label, row.held_out) == ("paraphrased", "held-out wording", True)
+    plain = build_view(example_results(), rubric=example_rubric())
+    assert not any(r.held_out for r in plain.robustness)
+    assert "What changed" not in render_markdown(plain)
+
+
+def test_a_quoted_instruction_in_the_gallery_keeps_its_own_full_stop_only() -> None:
+    results = _sort_results(held_out=False)
+    policy = results.policies[0]  # type: ignore[attr-defined]
+    suite = policy.suites[0]
+    failed = [
+        e if e.success else e.model_copy(update={"failure_category": "wrong_object"}) for e in suite.episodes
+    ]
+    policy = policy.model_copy(update={"suites": [suite.model_copy(update={"episodes": failed})]})
+    results = results.model_copy(update={"policies": [policy]})  # type: ignore[attr-defined]
+    markdown = render_markdown(build_view(results, rubric=example_rubric()))
+    assert "  Instruction: “Put the green cube in the box.”\n" in markdown
+    assert "”." not in markdown

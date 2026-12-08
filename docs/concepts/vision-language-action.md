@@ -55,8 +55,9 @@ the `sort` task:
 2. **Words.** "Put the blue cube in the box." gets a newline appended, and the tokenizer of the backbone,
    SmolVLM2, cuts it into at most 48 tokens.
 3. **State.** The six joint positions are padded with zeros to 32 numbers and projected to one token.
-4. **Backbone.** The first 16 layers of SmolVLM2's language model attend over all of these tokens at once, so
-   every image token can be influenced by the word "blue" and every word token by the image.
+4. **Backbone.** The first 16 layers of SmolVLM2's language model process these tokens together. Image and
+   word tokens attend to each other, so an image token can be influenced by the word "blue" and a word token
+   by the image; the state token reads them both, but they do not read it.
 5. **Action expert.** A transformer three quarters as wide reads the backbone's features through
    cross-attention. Starting from noise shaped like 50 actions, it takes 10 flow-matching steps to a chunk of
    50 joint targets: 1.7&nbsp;s of motion at 30&nbsp;fps, executed before the policy looks again.

@@ -26,13 +26,13 @@ episode draws its cube, and the wording, at random.
 
 !!! question "Predict"
 
-    Ten demonstrations are recorded below, plus a few more. If 16 episodes each draw one of the 16
-    instructions at random, how many different instructions do you expect the dataset to contain? And of
+    Sixteen demonstrations are recorded below. If each of the 16 episodes draws one of the 16 instructions
+    at random, how many different instructions do you expect the dataset to contain? And of
     the held-out paraphrases, "Drop the blue block into the container." and its three siblings, how many
     words does the policy never see in training?
 
-**Run.** Record 16 demonstrations without cameras (they take about a minute; chapter&nbsp;5 records 200 with
-cameras on the GPU machine), then count:
+**Run.** Record 16 demonstrations without cameras (a minute or two on a laptop, an estimate; chapter&nbsp;5
+records 200 with cameras on the GPU machine), then count:
 
 ```bash
 uv run benchtop demo sort --episodes 16 --cameras none --noise 1 --max-attempts 40 \
@@ -115,7 +115,7 @@ that moves the arm, is exactly what the `held_out` suite measures.
 !!! note "Grounding"
 
     *Grounding* a word means tying it to what it refers to in the world: "blue" to the blue cube in the
-    camera image, "box" to the tray. A policy can produce the right sentence features and still fail to
+    camera image, "box" to the open box. A policy can produce the right sentence features and still fail to
     ground them, which is the `swapped` listener of chapter&nbsp;1. In P6 nothing in the image says which
     cube is wanted, so grounding the colour word is the whole task.
 

@@ -61,9 +61,10 @@ for the P6 recipe (`baselines/gpu/memory.json`).
 ## Why it matters for robot learning
 
 - **Data decides the method.** A few hundred demonstrations can adapt a model; they cannot teach one to see
-  and read. Start from pretrained weights whenever a good starting point exists.
+  and read from scratch as well as a pretrained model already does. Start from pretrained weights whenever
+  a good starting point exists.
 - **Memory decides what fits.** The AdamW optimiser keeps two extra numbers for every trained weight, so
-  freezing most of a model, or training an adapter, is often what makes a fine-tune fit on a free 16&nbsp;GiB
+  freezing most of a model, or training an adapter, is often what makes a fine-tune fit on a free 16&nbsp;GB
   GPU at all.
 - **Frozen parts keep their knowledge, and their blind spots.** If the backbone is frozen, its handling of
   words is exactly as it was before fine-tuning; whether the trained part learned to use it is what a

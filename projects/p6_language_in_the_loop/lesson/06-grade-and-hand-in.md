@@ -27,31 +27,92 @@ training wordings, the wrong-object rate, which colour (if any) it will confuse 
 success it will lose on the held-out paraphrases. After grading: read the confusion matrices and say which
 predictions held and which did not.)
 
+## architecture
+
+(Merit, at least 100 words. Which parts of SmolVLA your fine-tune trained and which stayed frozen (chapters 3
+and 4), and why starting from smolvla_base is expected to beat training from scratch on the same 200
+demonstrations. Then what training the action expert through a rank-16 LoRA adapter instead would change: the
+number of trained weights, the memory, and what the policy could still learn.)
+
 ## paraphrases
 
 (Distinction, at least 250 words. Compare the nominal and held_out confusion matrices cell by cell; give
 both success rates with their intervals and say whether the drop is real or could be noise. Quote the
-instructions of at least three failed held-out episodes and say what the policy did instead: which cube, or
-nothing. Explain, from how SmolVLA turns words into tokens and how little wording variety the demonstrations
+instructions of at least three failed held-out episodes (all of them if fewer failed, and then say which
+paraphrase came closest to failing) and say what the policy did instead: which cube, or nothing. Explain, from how SmolVLA turns words into tokens and how little wording variety the demonstrations
 had, why the paraphrases cost what they did, and propose one change to the data or the fine-tuning that you
 expect would shrink the gap.)
 ```
 
 ## The official grade
 
-With the checkpoint in `outputs/smolvla/` (chapter&nbsp;5) and your predictions written:
+The exam runs 100 episodes of each of the two suites: 200 episodes, each rendering both cameras on every step
+and running SmolVLA once per 50-step chunk. Run it where the GPU is, in the P6 notebook, once its last cell has
+finished (no reference time is measured yet). Write your predictions first, then add a cell that puts your
+`reflections.md` into the project folder of the copy of Benchtop Lab the notebook installed from:
+
+```python
+%%writefile /tmp/benchtop-lab/projects/p6_language_in_the_loop/reflections.md
+## predictions
+
+(paste your reflections here, under the three headings above)
+```
+
+(`/tmp/benchtop-lab` is where the notebook's first cell clones the repository on Kaggle and Colab.) Then add
+a cell that grades the checkpoint the notebook trained and copies the report card next to it for download:
+
+```python
+import json, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+project = Path(tempfile.gettempdir()) / "benchtop-lab" / "projects" / "p6_language_in_the_loop"
+checkpoint = Path(ROOT) / "train" / "checkpoints" / "last" / "pretrained_model"
+shutil.copytree(checkpoint, project / "outputs" / "smolvla", dirs_exist_ok=True)
+renames = {
+    "observation.images.front": "observation.images.camera1",
+    "observation.images.wrist": "observation.images.camera2",
+}
+subprocess.run(
+    [
+        sys.executable,
+        "-m",
+        "benchtop_lab",
+        "grade",
+        ".",
+        "--policy",
+        "smolvla=outputs/smolvla",
+        "--device",
+        "cuda",
+        "--rename-map",
+        json.dumps(renames),
+    ],
+    cwd=project,
+    check=True,
+)
+shutil.copytree(project / "outputs" / "benchtop", Path(ROOT) / "benchtop", dirs_exist_ok=True)
+shutil.copy(project / "reflections.md", Path(ROOT) / "reflections.md")
+```
+
+The `--rename-map` gives the checkpoint the camera names it was trained with (chapter&nbsp;3). The grade
+writes `results.json` and the report card (`report.md` and a self-contained `report.html`) into
+`outputs/benchtop/grade/p6_language_in_the_loop/`, which the last lines copy into the run folder; download it
+with the checkpoint. On your own machine the same grade is one command from the project folder, once
+LeRobot's `smolvla` extra is installed (chapter&nbsp;5):
 
 ```bash
 uv run benchtop grade . --policy smolvla=outputs/smolvla --device auto \
   --rename-map '{"observation.images.front": "observation.images.camera1", "observation.images.wrist": "observation.images.camera2"}'
 ```
 
-The `--rename-map` gives the checkpoint the camera names it was trained with (chapter&nbsp;3). The command
-runs 100 exam episodes of each of the two suites: 200 episodes, each rendering both cameras on every step
-and running SmolVLA once per 50-step chunk, so run it on the notebook machine or let it run overnight
-(no reference time is measured yet). An interrupted grade resumes when you run the same command again. It
-writes `results.json` and the report card (`report.md` and a self-contained `report.html`) into
-`outputs/benchtop/grade/p6_language_in_the_loop/`.
+An interrupted grade resumes when you run the same command again. Running it again after it has finished,
+for example once you have written the "after grading" half of `predictions`, reuses every episode and only
+scores again: on the warm-up of chapter&nbsp;1 that took about a second.
+
+!!! note "Not yet run on a T4"
+
+    No reference run of P6 exists yet (ADR-051), so these two cells have not been run on Kaggle or Colab by
+    us. If one fails, [Common failures](common-failures.md#the-grader-cannot-import-transformers) and the
+    notebook's own printed commands are the places to start.
 
 ## Reading the report card
 
@@ -89,9 +150,12 @@ paraphrase, such as "Find the blue one and set it inside the tray", which names 
 
 ## Hand in
 
+The hand-in is the project folder the grade ran in (graded in the notebook, its copies in the run folder
+are what you download):
+
 ```text
 projects/p6_language_in_the_loop/
-  reflections.md              predictions and paraphrases
+  reflections.md              predictions, architecture and paraphrases
   outputs/smolvla/            the fine-tuned checkpoint
   outputs/benchtop/grade/p6_language_in_the_loop/   results.json and the report card
 ```

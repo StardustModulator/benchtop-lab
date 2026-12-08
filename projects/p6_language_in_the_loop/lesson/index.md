@@ -29,8 +29,8 @@ does what it is told, and then speak to it in words it has never heard.
    cube ended in the box for each cube the instruction named.
 2. **Explain** how a vision-language-action model turns an instruction into tokens, and what its pretrained
    backbone and its *action expert* each contribute.
-3. **Fine-tune** SmolVLA on 200 demonstrations on a free GPU, and **explain** why that beats training a
-   language-conditioned policy from scratch on the same data.
+3. **Fine-tune** SmolVLA on 200 demonstrations on a free GPU, and **explain** why that is expected to beat
+   training a language-conditioned policy from scratch on the same data.
 4. **Diagnose** language-grounding failures (ignoring the words, confusing two colours, memorising the
    wording) from a report card, and **test** generalisation with paraphrases held out of training.
 5. **Explain** what LoRA changes when you fine-tune, and what it costs in parameters.
@@ -76,8 +76,9 @@ why), so a lucky small sample cannot pass. Grades are cumulative: Merit needs Pa
 | --- | --- | --- |
 | Pass | `smolvla` succeeds with a lower bound ≥ 50&nbsp;% on the nominal suite | `benchtop grade` |
 | Merit | Pass, plus a success rate ≥ 40&nbsp;% for every colour named, red, green, blue and yellow (nominal suite) | `benchtop grade` |
-| | and a wrong-object rate ≤ 10&nbsp;%: another cube in the box in at most 1 episode in 10 | `benchtop grade` |
+| | and a wrong-object rate ≤ 10&nbsp;%: another cube entered the box in at most 1 episode in 10 | `benchtop grade` |
 | | Predictions written before grading, and checked after (≥ 80&nbsp;words) | `reflections.md`, section `predictions` |
+| | What your fine-tune changed and froze, why it beats starting from scratch, and what LoRA would change (≥ 100&nbsp;words) | `reflections.md`, section `architecture` |
 | Distinction | Merit, plus an analysis of the held-out paraphrases from the two confusion matrices (≥ 250&nbsp;words) | `reflections.md`, section `paraphrases` |
 
 The per-colour bar is a rate, not a lower bound: about 25 episodes name each colour, too few for a lower
