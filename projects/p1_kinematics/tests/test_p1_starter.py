@@ -29,6 +29,8 @@ MODULES = ("__init__.py", "kinematics.py", "ik.py", "expert.py")
 TODOS = {"1": ("kinematics.py", 2), "2": ("kinematics.py", 3), "3": ("ik.py", 4), "4": ("kinematics.py", 5)}
 TODOS |= {"5": ("ik.py", 5), "6": ("expert.py", 5)}
 HONOUR_RULE = re.compile(r"benchtop_sim\.(kinematics|ik|experts)")
+# MuJoCo functions that compute the frames or Jacobians the p1 package must derive itself (the tests may).
+MUJOCO_ANSWERS = re.compile(r"mj_(kinematics|forward|fwdPosition|comPos|jac[A-Za-z]*)")
 
 
 def _public(path: Path) -> dict[str, str]:
@@ -118,6 +120,40 @@ def _breaks_honour_rule(source: str) -> bool:
     return bool(HONOUR_RULE.search(names) or HONOUR_RULE.search(source))
 
 
+def _asks_mujoco_for_the_answers(source: str) -> bool:
+    """Whether code names a MuJoCo function that computes frames or Jacobians (comments do not count)."""
+    for node in ast.walk(ast.parse(source)):
+        if isinstance(node, ast.Attribute):
+            name = node.attr
+        elif isinstance(node, ast.Name):
+            name = node.id
+        elif isinstance(node, ast.alias):
+            name = node.name
+        else:
+            continue
+        if MUJOCO_ANSWERS.fullmatch(name):
+            return True
+    return False
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "mujoco.mj_kinematics(MODEL, data)",
+        "mujoco.mj_jacSite(MODEL, data, jacp, None, site)",
+        "from mujoco import mj_forward",
+    ],
+)
+def test_the_mujoco_rule_catches_functions_that_compute_the_answers(source: str) -> None:
+    assert _asks_mujoco_for_the_answers(source)
+
+
+def test_the_mujoco_rule_allows_helpers_and_comments() -> None:
+    assert not _asks_mujoco_for_the_answers(
+        "# Do not call mj_kinematics.\nmujoco.mju_quat2Mat(r, q)\nMODEL = mujoco.MjModel.from_xml_path(p)"
+    )
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -141,6 +177,8 @@ def test_the_honour_rule_allows_the_simulator_itself() -> None:
 def test_neither_package_uses_benchtop_labs_own_kinematics_ik_or_experts() -> None:
     for path in [*STARTER.rglob("*.py"), *SOLUTION.rglob("*.py")]:
         assert not _breaks_honour_rule(path.read_text(encoding="utf-8")), path
+    for path in [*(STARTER / "p1").glob("*.py"), *(SOLUTION / "p1").glob("*.py")]:
+        assert not _asks_mujoco_for_the_answers(path.read_text(encoding="utf-8")), path
 
 
 def test_the_starter_fails_with_a_pointer_to_the_lesson() -> None:

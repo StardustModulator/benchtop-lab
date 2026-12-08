@@ -378,13 +378,14 @@ Template for each entry (newest first):
   skips until `frames()` exists, with a regression test on the starter) and Should fixes: `is_code` no
   longer treats `expert:<task>` as learner code (test added), starter `test_expert.py` steps float32 actions
   as graded, lesson index says which TODOs raise; nit: `print_criteria` in `present.__all__`.
-  **Still open** from that review: Should fix, the honour check (`test_p1_starter.py:31`, chapter 7's
-  instructor grep) does not reject `mujoco.mj_kinematics` / `mj_jacSite` in learner code; nits: checkers
-  package docstring should point at ADR-056 for code-running checkers, `ik_within_1cm` printed as `1`,
-  `env.close()` not in `finally` in `tools/failure_evidence.py`.
+  The honour-check Should fix is also done: an AST check and chapter 7's instructor grep reject MuJoCo
+  functions that compute frames or Jacobians (`mj_kinematics`, `mj_forward`, `mj_jac*`, …) in the `p1/`
+  package. Comments and the learner tests, which compare against `mj_jacSite`, are exempt.
+  **Still open** (nits only): the checkers package docstring should point at ADR-056 for code-running
+  checkers; `ik_within_1cm` prints as `1`; `env.close()` is not in a `finally` in `tools/failure_evidence.py`.
 - **PARTIAL: resume from here.** PR #64 is open; the newest head is on `origin/wip/S44-r2`
   (`session/S44-p1-starter` on origin is stale; `land-pr.sh` pushes the local head with --force-with-lease).
-  (1) Fix the honour-check Should fix and the nits above. (2) Targeted tests: `test_p1_checker.py`,
+  (1) Optionally fix the nits above. (2) Targeted tests: `test_p1_checker.py`,
   `test_grade_cli.py`, `projects/p1_kinematics/tests` incl. slow. (3) One full gate (slow with
   `MUJOCO_GL=egl`; `-n 2` if the box is busy: 3 workers were OOM-killed). (4) `land-pr.sh --ci-timeout 5400`.
 - Dependencies: none added.

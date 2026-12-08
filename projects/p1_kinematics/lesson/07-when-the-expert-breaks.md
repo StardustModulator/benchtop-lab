@@ -162,7 +162,9 @@ commands: `PYTHONPATH=starter uv run benchtop grade rubric.yaml --verify outputs
 checks the task versions, the seeds and the grade and re-runs a sample of episodes with the handed-in expert;
 `uv run python tools/check_kinematics.py --out outputs/checks-again.json` measures the handed-in `fk()` and
 `ik()` again, to compare with the `checks.json` handed in; `grep -rnE "benchtop_sim[. ].*\b(kinematics|ik|experts)\b"
-starter/p1/` should print nothing (chapter&nbsp;5's honour rule; it also catches `from benchtop_sim import ik`).
+starter/p1/` and `grep -rnE "^[^#]*\bmj_(kinematics|forward|fwdPosition|comPos|jac[A-Za-z]*)\b" starter/p1/` should
+print nothing (chapter&nbsp;5's honour rule: no built-in kinematics, IK or experts, and no MuJoCo function that
+computes the frames or Jacobians for you; the first also catches `from benchtop_sim import ik`).
 
 `reflections.md` is plain Markdown; each answer is a second-level heading with the reflection's id, then
 your text:
