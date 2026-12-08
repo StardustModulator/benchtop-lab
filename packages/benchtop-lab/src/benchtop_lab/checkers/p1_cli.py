@@ -89,7 +89,7 @@ def main(project: Path, argv: Sequence[str] | None = None, *, console: Console |
     args = parser.parse_args(argv)
     package_dir: Path = args.package_dir or project / "starter"
     checks_file: Path = args.out or project / "checks.json"
-    rerun = ["uv", "run", "python", CHECKER]
+    rerun = ["uv", "run", "python", _shown(project / CHECKER)]  # works from any folder
     rerun += ["--package-dir", _shown(package_dir)] if args.package_dir else []
     rerun += ["--out", _shown(checks_file)] if args.out else []
     out = console or make_console()
@@ -110,6 +110,7 @@ def main(project: Path, argv: Sequence[str] | None = None, *, console: Console |
         f"[muted]fk() on {FK_CONFIGURATIONS:,} configurations, ik() on {IK_TARGETS} targets from the home "
         "pose; this takes a few seconds to a minute.[/muted]"
     )
+    write_checks({}, checks_file)  # if measuring crashes or is interrupted, no old value survives
     with out.status("Measuring\N{HORIZONTAL ELLIPSIS}") if out.is_terminal else nullcontext():
         measurement = measure(learner)
     print_measurement(out, measurement, rubric, heading="Measured from your code")
@@ -121,7 +122,8 @@ def main(project: Path, argv: Sequence[str] | None = None, *, console: Console |
         out.print("[muted]Next:[/muted]  fix what the table says, then rerun:")
         out.print(escape(shlex.join(rerun)), soft_wrap=True)
         return 1
-    grade = ["benchtop", "grade", "rubric.yaml", "-p", "p1.expert:PickLiftFSM", "--out", "outputs/grade"]
+    grade = ["benchtop", "grade", _shown(project / "rubric.yaml"), "-p", "p1.expert:PickLiftFSM"]
+    grade += ["--out", _shown(project / "outputs" / "grade")]
     if checks_file.resolve().parent != project.resolve():
         grade += ["--submission", _shown(checks_file.parent)]
     out.print("[muted]Next:[/muted]  grade your expert (chapter 6):")

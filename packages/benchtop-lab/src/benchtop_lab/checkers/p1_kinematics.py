@@ -165,7 +165,7 @@ def _vector(value: object, size: int) -> FloatArray | None:
     """`value` as `size` finite floats, or `None` when it is not that (wrong shape, NaN, not numbers)."""
     try:
         array = np.asarray(value, dtype=np.float64)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):  # OverflowError: a Python int too big for a float
         return None
     if array.size != size or array.ndim > 2 or not np.all(np.isfinite(array)):  # noqa: PLR2004
         return None
@@ -248,7 +248,7 @@ def measure_ik(
         reference: MuJoCo's kinematics (built when omitted).
 
     Returns:
-        `(median, within_1cm)`. The median has no value when more than half of the solves missed that way;
+        `(median, within_1cm)`. The median has no value when half or more of the solves missed that way;
         neither has a value when every solve did.
     """
     mujoco_fk = reference or MuJoCoReference()
@@ -283,7 +283,7 @@ def measure_ik(
         median_measured = Measured("ik_median_error_mm", median, f"{source}{suffix}")
     else:
         median_measured = Measured(
-            "ik_median_error_mm", None, f"more than half of the {count} solves missed: {misses}"
+            "ik_median_error_mm", None, f"half or more of the {count} solves missed: {misses}"
         )
     share = within / count
     return median_measured, Measured("ik_within_1cm", share, f"{within} of {count} within 1 cm{suffix}")

@@ -9,11 +9,13 @@ and a test keeps the two in step:
 
 1. Millimetres per degree at a grasp pose, from the solution's own jacobian() and fk().
 2. How far apart the jaws' pads are at a few gripper readings, and how far each jaw is from the cube when
-   the expert starts to close on the same two cubes without noise (nearest points, measured by MuJoCo).
-3. Two noise-suite failures of the recorded grade replayed outside the grader. The seed seeds the noise and
-   the actions are sent as float32, as the grader sends them, so each replay is the graded episode step for
-   step. It prints each state the expert enters with the gripper reading, the TCP's distance from the grasp
-   point, and how far the cube has moved from where it started.
+   the expert starts to close on the same three cubes without noise (nearest points, measured by MuJoCo).
+3. A census of every failed noise-suite episode of the recorded grade: does each replay match the grade, and
+   how far was the cube pushed before the first close?
+4. Three of those failures replayed outside the grader. The seed seeds the noise and the actions are sent as
+   float32, as the grader sends them, so each replay is the graded episode step for step. It prints each
+   state the expert enters with the gripper reading, the TCP's distance from the grasp point, and how far
+   the cube has moved from where it started.
 """
 
 import json
@@ -77,7 +79,9 @@ def jaw_clearance() -> None:
         expert = PickLiftFSM()
         obs, info = env.reset(seed=seed)
         expert.reset(obs, info)
-        while expert.state != "close":
+        for _ in range(PickLiftTask().episode_length):  # bounded: a broken expert must not hang the tool
+            if expert.state == "close":
+                break
             obs, *_, info = env.step(np.asarray(expert.act(obs, info), dtype=np.float32))
         print(
             f"  seed {seed} without noise, as the jaws start to close: fixed jaw "

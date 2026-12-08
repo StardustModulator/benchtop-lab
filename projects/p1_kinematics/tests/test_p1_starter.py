@@ -163,6 +163,7 @@ def test_the_starter_expert_runs_and_holds_still() -> None:
     np.testing.assert_allclose(action, pose)
 
 
+@pytest.mark.slow  # the full protocol / a pytest subprocess: over 5 s
 def test_the_learner_tests_pass_on_the_solution() -> None:
     env = {**os.environ, "P1_PACKAGE_DIR": str(SOLUTION), "NO_COLOR": "1"}
     done = subprocess.run(

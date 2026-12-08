@@ -17,7 +17,7 @@ import pytest
 
 from benchtop_core.errors import BenchtopError
 from benchtop_grade.documents import load_rubric
-from benchtop_lab.checkers import Measurement
+from benchtop_lab.checkers import Measured, Measurement, p1_cli
 from benchtop_lab.checkers.p1_cli import check_criteria, main
 from benchtop_lab.checkers.p1_kinematics import (
     FK_CONFIGURATIONS,
@@ -76,14 +76,15 @@ def test_the_protocol_is_the_calibrations() -> None:
     assert protocol.configurations_deg.shape == (FK_CONFIGURATIONS, 5)
     assert protocol.targets_m.shape == (IK_TARGETS, 3)
     expected = calibrate_kinematics.arm_configurations(CHAIN, calibrate_kinematics.SEED, FK_CONFIGURATIONS)
-    np.testing.assert_allclose(protocol.configurations_deg, np.degrees(expected))
+    np.testing.assert_array_equal(protocol.configurations_deg, np.degrees(expected))
     targets, _ = CHAIN.fk_batch(
         calibrate_kinematics.arm_configurations(CHAIN, calibrate_kinematics.SEED + 1, IK_TARGETS)
     )
-    np.testing.assert_allclose(protocol.targets_m, targets)
+    np.testing.assert_array_equal(protocol.targets_m, targets)
     np.testing.assert_array_equal(protocol.start_deg, HOME_DEG)
 
 
+@pytest.mark.slow  # the full protocol / a pytest subprocess: over 5 s
 def test_the_reference_solutions_reproduce_the_calibration_record() -> None:
     record = json.loads(RECORD.read_text(encoding="utf-8"))
     measured = measure(Learner(fk=exact_fk, ik=reference_ik, origin="reference"))
@@ -117,8 +118,9 @@ def test_a_missing_tool_offset_is_measured_at_its_known_size() -> None:
         (lambda q: np.zeros(4), "not three finite numbers"),
         (lambda q: np.full(3, np.nan), "not three finite numbers"),
         (lambda q: "here", "not three finite numbers"),
+        (lambda q: [10**400, 0, 0], "not three finite numbers"),
     ],
-    ids=["raises", "wrong-shape", "nan", "not-numbers"],
+    ids=["raises", "wrong-shape", "nan", "not-numbers", "int-too-big-for-a-float"],
 )
 def test_fk_that_fails_has_no_value_and_says_where(fk: object, says: str) -> None:
     result = measure_fk(fk, SMALL)  # type: ignore[arg-type]
@@ -181,7 +183,7 @@ def test_answers_outside_the_limits_or_malformed_are_misses() -> None:
     assert "3 did not return five finite angles in degrees" in within.detail
     assert "3 returned angles outside the joint limits" in within.detail
     assert median.value is None  # the median of 12 with 6 misses is infinite
-    assert "more than half of the 12 solves missed" in median.detail
+    assert "half or more of the 12 solves missed" in median.detail
 
 
 def test_a_few_misses_keep_the_median() -> None:
@@ -276,7 +278,8 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.mark.usefixtures("quick")
-def test_main_writes_checks_json_and_shows_the_bars(tmp_path: Path) -> None:
+def test_main_writes_checks_json_and_shows_the_bars(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(PROJECT)  # where the lesson runs it
     folder = _package(
         tmp_path / "pkg",
         "import numpy as np\nfrom benchtop_lab_test_helpers import exact_fk as fk\n",
@@ -307,12 +310,16 @@ def test_main_writes_checks_json_and_shows_the_bars(tmp_path: Path) -> None:
     assert "Measured from your code" in text
     assert text.count("✓ met") == 3
     assert "\x1b[" not in text
-    assert f"PYTHONPATH={folder} uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM" in text
+    grade = "uv run benchtop grade rubric.yaml -p p1.expert:PickLiftFSM --out outputs/grade"
+    assert f"PYTHONPATH={folder} {grade}" in text
     assert f"--submission {tmp_path}" in text  # checks.json is not in the project folder
 
 
 @pytest.mark.usefixtures("quick")
-def test_main_on_the_unfinished_starter_writes_no_values_and_exits_1(tmp_path: Path) -> None:
+def test_main_on_the_unfinished_starter_writes_no_values_and_exits_1(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(PROJECT)
     out = tmp_path / "checks.json"
     out.write_text('{"fk_max_error_mm": 0.5}', encoding="utf-8")  # a stale value must not survive
     console, buffer = _console()
@@ -343,6 +350,58 @@ def test_main_on_a_package_that_does_not_load_empties_checks_json(tmp_path: Path
     assert "Next step:" in text
     if broken == "syntax":  # the rerun command keeps the learner's options
         assert f"--package-dir {folder} --out {out}" in " ".join(text.split())
+
+
+@pytest.mark.usefixtures("quick")
+def test_main_prints_commands_that_work_from_another_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)  # neither the project nor its parent
+    console, buffer = _console()
+    out = tmp_path / "checks.json"
+    assert main(PROJECT, ["--out", str(out)], console=console) == 1  # the unfinished starter
+    text = " ".join(buffer.getvalue().split())
+    assert f"uv run python {PROJECT / 'tools' / 'check_kinematics.py'} --out checks.json" in text
+
+
+@pytest.mark.usefixtures("quick")
+def test_main_prints_a_grade_command_that_works_from_the_repository_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(PROJECT.parent.parent)
+    monkeypatch.setattr(p1_cli, "measure", lambda learner: _all_met())
+    console, buffer = _console()
+    assert main(PROJECT, ["--out", str(tmp_path / "checks.json")], console=console) == 0
+    text = " ".join(buffer.getvalue().split())
+    project = os.path.relpath(PROJECT)
+    assert f"PYTHONPATH={project}/starter uv run benchtop grade {project}/rubric.yaml" in text
+    assert f"--out {project}/outputs/grade --submission {tmp_path}" in text
+
+
+@pytest.mark.usefixtures("quick")
+def test_an_interrupted_measurement_leaves_no_old_value(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def interrupted(learner: Learner) -> Measurement:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(p1_cli, "measure", interrupted)
+    out = tmp_path / "checks.json"
+    out.write_text('{"fk_max_error_mm": 0.5}', encoding="utf-8")
+    console, _ = _console()
+    with pytest.raises(KeyboardInterrupt):
+        main(PROJECT, ["--package-dir", str(PROJECT / "starter"), "--out", str(out)], console=console)
+    assert json.loads(out.read_text(encoding="utf-8")) == {}
+
+
+def _all_met() -> Measurement:
+    return Measurement(
+        (
+            Measured("fk_max_error_mm", 1e-10, "exact"),
+            Measured("ik_median_error_mm", 0.05, "exact"),
+            Measured("ik_within_1cm", 1.0, "all"),
+        )
+    )
 
 
 def test_fk_with_overflowing_coordinates_has_no_value() -> None:

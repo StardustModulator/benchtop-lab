@@ -2232,7 +2232,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      that Benchtop Lab's reference solvers reproduce the calibration record through the checker.
   3. **Measured, not trusted.** Every IK answer is scored with MuJoCo's forward kinematics, never the
      learner's; an answer that raises, is not five finite angles or leaves the joint limits (1e-6° slack) is a
-     miss; the median has no value when more than half are misses. Learner code gets copies of its inputs.
+     miss; the median has no value when half or more are misses. Learner code gets copies of its inputs.
      The checker runs the learner's code, as grading already runs the learner's expert: it is for a learner's
      own work and for an instructor re-measuring a hand-in, not for untrusted batch grading.
   4. **The starter's tests live in `starter/tests/`** and import `p1` through a conftest (from `starter/`,

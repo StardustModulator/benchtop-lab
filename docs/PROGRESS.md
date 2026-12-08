@@ -328,7 +328,7 @@ Template for each entry (newest first):
     exceptions, malformed or out-of-limit answers, the Pass bars shown with the grade's own evaluation,
     `checks.json` always rewritten (empty + exit 1 when nothing measurable). Not in `CHECKERS` (it runs code).
     `benchtop_lab.grade.present.print_criteria` (additive).
-  - **Solution** `solution/`: a complete hand-in (`p1/`, `checks.json`, a 484-word `failure_modes`
+  - **Solution** `solution/`: a complete hand-in (`p1/`, `checks.json`, a 618-word `failure_modes`
     analysis from the real run). Its closed-loop FSM (arrival checks, gripper-reading grasp check, retry)
     scores 100/100 nominal, mass and friction and 88/100 under noise (built-in open-loop expert: 84), and
     30, 30, 28, 16 and 30, 30, 30 of 30 on `practice.yaml` (built-in: 30, 29, 24, 11, 30, 30, 30).
