@@ -313,7 +313,8 @@ Template for each entry (newest first):
 
 ### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — DONE
 - Date (IST): 2026-12-05 19:17 – 21:40 (lane 2, cut off by the usage limit), 22:11 – 23:10 (lane 1, resumed,
-  cut off again), 2026-12-06 04:06 – landing (lane 1, resumed from WIP `44996be`)
+  cut off again), 2026-12-06 04:06 – 04:14 (lane 1, cut off), 2026-12-08 19:48 – 20:15 (lane 2, cut off),
+  2026-12-08 20:18 – landing (lane 2, resumed from `wip/S44-r2` on main `d85db73`)
 - Branch / PR: `session/S44-p1-starter` → PR, landed by `land-pr.sh` once CI is green. ADR-056 (next free).
 - Done:
   - **Starter** `projects/p1_kinematics/starter/`: package `p1/` exactly as ADR-054 §3 (`kinematics.fk`,
@@ -337,7 +338,7 @@ Template for each entry (newest first):
     the recorded checker output) before grading, plus the reference solution's grade; chapters 2–5 name the
     starter tests to run; chapter 7's instructor commands fixed (`--verify` needs `-p p1.expert:PickLiftFSM`)
     and gain a re-run of the checker; README/index list starter, solution, reference, checker.
-  - **Tests**: `packages/benchtop-lab/tests/test_p1_checker.py` (23: protocol identity, calibration record
+  - **Tests**: `packages/benchtop-lab/tests/test_p1_checker.py` (24 test functions: protocol identity, calibration record
     reproduced, the missing-offset bug at its known size, every failure path, copies, `main` output under
     `NO_COLOR`); `projects/p1_kinematics/tests/test_p1_starter.py` (interface parity, TODO numbering, honour
     rule by AST, learner tests on the solution in a subprocess, collection exclusion, recorded grade vs
@@ -358,7 +359,12 @@ Template for each entry (newest first):
   and 8 nits fixed (named `frames()`, IK rotation stop and attempt cost, starter constants explained, the
   verify hint, recorded practice results, the margin in millimetres, commands shown) except the loose
   unreachable-target bound in `starter/tests/test_ik.py` (kept: it guides without giving the answer away).
-  Final `reviewer` pass on the whole diff: see the landing notes.
+  Final `reviewer` pass on the whole diff (2026-12-08): APPROVE, no Must fix; its 4 Should fix and 4 nits
+  fixed in `cd3d6f6`: `checks.json` emptied *before* measuring (a crash or Ctrl-C cannot leave an old
+  value), an `fk()` returning an int too big for a float is a malformed answer (not a traceback), the
+  printed next-step commands are built from the project folder so they work from the repository root, the
+  two tests over 5 s are marked `slow`, "half or more" for a median with no value, `failure_evidence.py`
+  bounded and documented, the word count above. Regression tests for each.
 - Tests: see the landing notes (full gate via `test-runner`).
 - Dependencies: none added.
 - Next: S45/S46 (P2), S48 (P3 b), S50 (P4 b) as the dependency graph allows.
