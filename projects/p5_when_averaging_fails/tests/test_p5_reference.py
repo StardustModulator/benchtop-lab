@@ -190,7 +190,7 @@ def test_lerobots_settings_quoted_are_the_recorded_ones() -> None:
         int(facts["num_train_timesteps"]),
     )
     assert f"predicts a {horizon}-step **horizon**" in chapter
-    assert f"executes the first {executed} of\n    them" in chapter
+    assert f"executes {executed} of\n    them" in chapter
     assert f"every one of its {levels} training noise levels" in chapter
     calls = math.ceil(290 / executed)
     assert f"is {calls} calls (rounding up)" in chapter

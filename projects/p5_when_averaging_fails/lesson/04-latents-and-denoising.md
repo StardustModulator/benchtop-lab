@@ -101,7 +101,7 @@ routes; each run gives one clean route, not their average.
 
 !!! question "Predict"
 
-    LeRobot's Diffusion Policy predicts a 64-step **horizon** of actions per call and executes the first 32 of
+    LeRobot's Diffusion Policy predicts a 64-step **horizon** of actions per call and executes 32 of
     them before it plans again. By default it denoises with every one of its 100 training noise levels. How
     many network passes is that for an episode of about 290 control steps (one demonstration's length)? And
     what would you change to make it ten times cheaper?

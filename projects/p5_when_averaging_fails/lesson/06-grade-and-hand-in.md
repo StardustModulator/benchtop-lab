@@ -30,7 +30,8 @@ did not.)
 
 ## collisions
 
-(Distinction, at least 250 words. Both policies' rate of touching the wall with its interval, Newcombe's
+(Distinction, at least 250 words. Which path both policies took: the GPU path from the cameras, or the
+CPU path from the object poses; both must take the same one, or the comparison is not fair. Both policies' rate of touching the wall with its interval, Newcombe's
 interval of the difference, and whether the difference is real or could be noise. Then why the policy that
 touches the wall more does so, from how each turns an observation into actions (regression with a latent
 fixed at zero, against sampling by denoising); where along the path it happens; what you would change to
@@ -46,7 +47,7 @@ uv run benchtop grade . --policy diffusion=outputs/diffusion --policy act=output
 ```
 
 This runs 100 exam episodes for each policy, each rendering both cameras on every step, so let it run
-overnight (chapter&nbsp;3 timed the practice grade of 60 episodes). Aiming for Pass or Merit
+overnight (chapter&nbsp;3 quotes the time of a practice grade of 60 episodes). Aiming for Pass or Merit
 only? Leave out the second `--policy`: those grades need `diffusion` alone, and the run halves. An
 interrupted grade resumes when you run the same command again. It writes `results.json` and the report card
 (`report.md` and a self-contained `report.html`) into `outputs/benchtop/grade/p5_when_averaging_fails/`.

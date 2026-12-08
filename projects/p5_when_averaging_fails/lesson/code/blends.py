@@ -48,15 +48,21 @@ class Blend:
     def __init__(self, weight: float | None = None) -> None:
         if weight is not None:
             self.weight = weight
-        if not 0.0 <= self.weight <= 1.0:
-            raise ValueError(f"Blend: weight must be in [0, 1], got {self.weight}.")
+        if not 0.0 <= self.weight <= 1.0:  # also refuses NaN
+            raise ValueError(
+                f"Blend: weight must be in [0, 1], got {self.weight}. Next: Blend(0.5) for the average, "
+                "or any weight from 0 (the right expert) to 1 (the left expert)."
+            )
         self._experts: tuple[ObstaclePlaceExpert, ObstaclePlaceExpert] | None = None
 
     def bind(self, env: BenchtopEnv) -> None:
         """Build the two experts for `env` (the grader calls this once per worker)."""
         base = make_expert(env)
         if not isinstance(base, ObstaclePlaceExpert):
-            raise TypeError(f"Blend needs an obstacle_place environment, got task {env.task!r}.")
+            raise TypeError(
+                f"Blend needs an obstacle_place environment, got task {env.task!r}. Next: "
+                "BenchtopEnv(ObstaclePlaceTask(), EnvConfig(cameras=(), environment_state=True))."
+            )
         self._experts = tuple(  # type: ignore[assignment]
             ObstaclePlaceExpert(base.chain, fps=base.fps, object_names=base.object_names, route=side)
             for side in ("left", "right")
@@ -74,7 +80,7 @@ class Blend:
 
     def _bound(self) -> tuple[ObstaclePlaceExpert, ObstaclePlaceExpert]:
         if self._experts is None:
-            raise RuntimeError("Blend: call bind(env) before reset or act.")
+            raise RuntimeError("Blend: no experts yet. Next: call bind(env) before reset or act.")
         return self._experts
 
 
