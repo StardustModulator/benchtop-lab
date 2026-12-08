@@ -365,9 +365,18 @@ Template for each entry (newest first):
   printed next-step commands are built from the project folder so they work from the repository root, the
   two tests over 5 s are marked `slow`, "half or more" for a median with no value, `failure_evidence.py`
   bounded and documented, the word count above. Regression tests for each.
-- Tests: see the landing notes (full gate via `test-runner`).
+- Tests (full gate via `test-runner` on `74d2677`, 2026-12-08 20:23–23:50, 5 lanes sharing a 15 GB box):
+  pre-commit over `origin/main..HEAD`, ruff, ruff format, mypy (540 files), lint-imports (4 kept) and
+  `mkdocs build --strict` green. pytest: default 6204 passed with 2 (then 1) workers OOM-killed, render 43
+  passed with 1 OOM kill, slow 454 passed with 15 failures (9 OOM kills, 4 run without `MUJOCO_GL=egl`
+  against a dead X display, 1 keyboard-teleop deadline under load). Every one of those 18 tests passed
+  when rerun (slow ones serially with `MUJOCO_GL=egl`, as CI runs them); none is in code this branch
+  touches. Coverage could not be measured validly locally (killed workers drop their data): CI's
+  `--cov-fail-under=85` job is the authority. P1 targeted: 119 passed (default) + 57 incl. slow.
+- Resume (if this entry is not yet on main): landing only. Do not re-gate; run
+  `land-pr.sh --ci-timeout 5400` on `session/S44-p1-starter` (PR open, CI started 2026-12-08).
 - Dependencies: none added.
-- Next: S45/S46 (P2), S48 (P3 b), S50 (P4 b) as the dependency graph allows.
+- Next: S46 (P2 b), S50 (P4 b) and whatever the dependency graph allows.
 - Usage: two earlier runs stopped at the usage limit (WIP checkpoints `85ac191`, `44996be`); resumed, not
   restarted.
 - Blockers: none.
