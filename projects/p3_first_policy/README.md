@@ -76,9 +76,7 @@ experiment and the written analysis, with no success bar beyond Pass on a CPU.
 | --- | --- |
 | `lesson/` | The chapters (CC BY 4.0), rendered on the docs site |
 | `rubric.yaml` | What `benchtop grade` runs and the thresholds |
-| `starter/` | Your starting point: `reflections.md` (copy it to this folder) and `scaling.py`, the chapter 7 script |
+| `starter/` | Your starting point: `reflections.md` (copy it to this folder) and `scaling.py`, the finished chapter 7 script (you run it; P3 asks for no Python of your own) |
 | `solution/` | The reference `reflections.md` (instructors; it quotes the reference run's numbers) |
 | `reference/` | The reference run, recorded: the scaling experiment and the official grade that earned Distinction (see its README) |
 | `tests/` | Tests that keep the rubric, the lesson, the starter code and the evidence consistent |
-
-Starter code, the reference solution and the scaling script arrive with the project's second part.

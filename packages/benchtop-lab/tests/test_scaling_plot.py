@@ -60,13 +60,21 @@ def test_is_a_well_formed_svg_with_a_title_and_a_description_of_every_point() ->
     assert root.findtext(f"{SVG}title") == "Practice success against the number of demonstrations"
 
 
+def test_the_legend_cannot_overlap_and_narrow_windows_scroll() -> None:
+    svg = scaling_svg(RECORD)
+    assert "min-width:560px" in svg
+    legend = re.search(r'<polygon class="predicted" points="([\d.]+),', svg)
+    assert legend is not None
+    assert float(legend.group(1)) > 78 + 14 + len("measured, 95% interval") * 7.5
+
+
 def test_draws_one_interval_and_label_per_point_and_one_diamond_per_prediction() -> None:
     svg = scaling_svg(RECORD)
     root = parse(svg)
     whiskers = root.findall(f".//{SVG}path[@class='whisker']")
     circles = root.findall(f".//{SVG}circle[@class='measured']")
     diamonds = root.findall(f".//{SVG}polygon[@class='predicted']")
-    assert (len(whiskers), len(circles), len(diamonds)) == (4, 4 + 1, 3 + 1)  # + the legend's marks
+    assert (len(whiskers), len(circles), len(diamonds)) == (4 + 1, 4 + 1, 3 + 1)  # + the legend's marks
     labels = [text.text for text in root.iter(f"{SVG}text")]
     assert [label for label in labels if label and "/" in label] == ["3/30", "3/30", "10/30", "14/30"]
     assert {"3", "6", "9"} <= set(labels)

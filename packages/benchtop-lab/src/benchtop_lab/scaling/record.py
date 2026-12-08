@@ -234,7 +234,11 @@ def read_record(path: Path) -> ScalingRecord | None:
         raise BenchtopError(
             f"{path} is not a scaling record ({first}).",
             cause="The file was edited by hand or written by another program.",
-            fix=f"Delete {path} and run the scaling script again: it re-reads every finished grade.",
+            fix=(
+                f"Delete {path} and the outputs/scaling/grade-N folders, then run the scaling script again: "
+                "it grades each size again just after reading its prediction (a finished grade it finds is "
+                "recorded, but a prediction read after it does not count)."
+            ),
         ) from error
 
 

@@ -1,4 +1,9 @@
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
+<!--
+The instructor's reference answers for P3 (the grader ignores this comment). Every number comes from the
+reference run: reference/scaling.json, reference/grade.txt and baselines/calibration/p3-lesson.json and
+p3-seeds.json. A learner's own run gives other numbers, so an answer copied from here is easy to spot.
+-->
 
 ## exam_comparison
 
@@ -20,7 +25,7 @@ practice-grading both checkpoints on the same 30 `val` seeds before touching the
 - 100 demonstrations: 9 of 30
 
 Why: the 400-demonstration MLP completed 14 of 30 practice seeds, so I expect fewer with less data, but not
-in proportion. With 20,000 steps at every size, 25 demonstrations are seen about 780 times, so the network
+in proportion. With 20,000 steps at every size, 25 demonstrations are seen about 790 times, so the network
 memorises those trajectories and has few recoveries to copy once it drifts off them: compounding error
 should hit hardest there. Each doubling adds new cube and box positions and more pushed-and-recovered
 moments, so I expect roughly three more successes per doubling, flattening towards 400.
@@ -45,7 +50,15 @@ few trajectories and has little to say once a small error takes it somewhere new
 demonstrations show recoveries from exactly such drifts, so each extra demonstration adds both coverage and
 corrections, which is why I would expect more of them to keep helping, unlike chapter 4's 1,000 clean
 demonstrations, which scored only 35 of 100 on the exam. More clean data adds coverage without corrections.
+A different policy is the other lever, but not the first one I would pull here: ACT on the same 400
+demonstrations completed 26 of 100 exam seeds, failing almost only at the grasp, so on this CPU budget
+switching to ACT would not help, and more of the right data is the cheaper bet.
 
 The experiment I would run next is the same recipe at 200 and 800 noise-injected demonstrations, graded on
-100 `val` seeds rather than 30: with 100 episodes per point the interval of a difference shrinks to about
-±0.14, enough to see whether the curve really flattens above 100.
+more `val` seeds than 30. The step I most want to know about, 100 to 400, was +0.13. Around success rates
+of 0.33 and 0.47, the 95% interval of a difference is about 1.96 × √((0.22 + 0.25) / n) wide on each side,
+so excluding zero at +0.13 needs n ≈ 110 seeds per point, and detecting it four times out of five needs
+about 220. I would also train each size with three seeds, because training-seed variance is not in these
+intervals: the 400-demonstration recipe scored 54, 56 and 59 of 100 on the exam with three seeds. A second,
+smaller experiment would test my clean-versus-noise claim directly: 100 clean against 100 noise-injected
+demonstrations, same recipe, same seeds.

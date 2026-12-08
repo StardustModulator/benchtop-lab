@@ -1,14 +1,16 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P3 end to end: the scaling script runs chapter 7's real commands, and the checker counts what they left.
+"""P3 end to end: the scaling experiment runs chapter 7's real commands; the checker counts what they left.
 
-In a fresh project folder with the solution's reflections (its predictions moved to the tiny sizes used
-here), the script records 1, 2 and 3 demonstrations with `benchtop demo`, trains the chapter 2 MLP on each
-with `lerobot-train` for a few steps, and practice-grades each checkpoint on all 30 practice seeds with
-`benchtop grade`. Then P3's checker must count all three sizes as trained, graded and predicted, a second run
-must reuse everything, and the hand-in, with the reference policies' recorded exam results, must earn
-Distinction. Only the step count and the sizes differ from the lesson; the reference run of the real
-recipe is recorded in `reference/` (`test_p3_reference.py`).
+In a fresh project folder with the solution's reflections (its predictions moved to the tiny sizes used here),
+`run_experiment` (what `starter/scaling.py` calls, here with a tiny recipe) records 1, 2 and 3 demonstrations
+with `benchtop demo`, trains the chapter 2 MLP on each with `lerobot-train` for a few steps, and
+practice-grades each checkpoint on all 30 practice seeds with `benchtop grade`. Then P3's checker, told the
+tiny recipe, must count all three sizes as trained, graded and predicted, a second run must reuse
+everything, and the hand-in, with the reference policies' recorded exam results, must earn Distinction.
+Under chapter 2's recipe, which the rubric grades, the same tiny runs count for nothing. Only the recipe and
+the sizes differ from the lesson; the reference run of the real recipe is recorded in `reference/`
+(`test_p3_reference.py`).
 """
 
 from __future__ import annotations
@@ -78,8 +80,18 @@ def test_every_size_is_recorded_trained_and_practice_graded(experiment: tuple[Pa
 
 def test_the_checker_counts_every_size_as_graded_and_predicted(experiment: tuple[Path, list[str]]) -> None:
     project, _ = experiment
-    measured = measure(project, project)
+    measured = measure(project, project, recipe=TINY)
     assert measured.values == {"scaling_sizes": 3, "scaling_predicted": 3}
+
+
+def test_the_grader_counts_no_size_trained_short_of_chapter_2s_recipe(
+    experiment: tuple[Path, list[str]],
+) -> None:
+    """Adversarial: the same files under the real rubric's recipe (20,000 steps of 256) count for nothing."""
+    project, _ = experiment
+    measured = measure(project, project)
+    assert measured.values == {"scaling_sizes": 0, "scaling_predicted": 0}
+    assert "trained for 20 steps of 8, not chapter 2's" in measured.notes["scaling_sizes"]
 
 
 def test_a_second_run_reuses_every_finished_size(experiment: tuple[Path, list[str]]) -> None:
@@ -96,7 +108,7 @@ def test_the_hand_in_with_the_reference_exam_results_earns_distinction(
     project, _ = experiment
     rubric = load_rubric(project / "rubric.yaml")
     submission = read_submission(project, rubric, read_checks_file=False)
-    submission = replace(submission, checks=measure(project, project).values)
+    submission = replace(submission, checks=measure(project, project, recipe=TINY).values)
     policies = load_results(PROJECT / "reference" / "results.json").policies
     grade = evaluate_grade(rubric, policies, submission)
     assert [result.detail for result in grade.criteria if not result.met] == []

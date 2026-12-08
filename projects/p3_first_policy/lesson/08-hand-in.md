@@ -36,7 +36,8 @@ that the files do not bear out counts for nothing.
 
 ## The reflections
 
-Write `reflections.md` in the project folder with one section per reflection, headed by its id. Write
+Write `reflections.md` in the project folder with one section per reflection, headed by its id. If you did
+not copy the template in chapter 7, start from it now (`cp starter/reflections.md reflections.md`). Write
 `scaling_prediction` *before* the scaling runs (chapter 7) and leave it as it was.
 
 ```markdown
@@ -94,9 +95,10 @@ The first policy named is the primary one (the report leads with it); both are g
 
     To film failures the grader renders every frame of every episode, because it cannot know in advance
     which ones will fail. On the reference machine, with no GPU and other jobs running, that went at about
-    two episodes a minute, so this run's 260 episodes can take two and a quarter hours: start it and leave it. If you
-    cannot wait, add `--no-videos`. The grade is exactly the same (chapter 6's took 1½&nbsp;minutes); only
-    the report card's failure videos are missing.
+    two episodes a minute, so this run's 260 episodes can take two and a quarter hours: start it and leave
+    it. If you cannot wait, add `--no-videos`. The grade is exactly the same (chapter 6's took
+    1½&nbsp;minutes); only the report card's failure videos are missing.
+
 The report card is `outputs/benchtop/grade/p3_first_policy/report.html`; open it in a browser.
 
 !!! warning "Do not tune on the exam"
@@ -116,8 +118,8 @@ The report card is `outputs/benchtop/grade/p3_first_policy/report.html`; open it
     `scaling_predicted` counts the sizes whose prediction was in `reflections.md` when the scaling script
     started that size's grade, and still says the same number at hand-in. It shows the learner followed the
     order, not that the prediction was written blind: the file is the learner's own, and nothing stops
-    someone from editing it after seeing a result. Read the predictions next to the results; implausibly
-    exact predictions are worth a conversation.
+    someone from editing it after seeing a result, or from deleting a grade and running it again. Read the
+    predictions next to the results; implausibly exact predictions are worth a conversation.
 
 ## Grades at a glance
 

@@ -373,7 +373,7 @@ def _grade(
     )
     if options.videos and not _videos_work(console):
         options = replace(options, videos=False)
-    handed_in = _hand_in(console, rubric, rubric_path, folder, run_dir)
+    handed_in = _hand_in(console, rubric, rubric_path, folder, run_dir, measure=official)
     outcome = grade(
         rubric,
         rubric_path,
@@ -390,11 +390,15 @@ def _grade(
     print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
 
 
-def _hand_in(console: Console, rubric: Rubric, rubric_path: Path, folder: Path, run_dir: Path) -> Submission:
+def _hand_in(
+    console: Console, rubric: Rubric, rubric_path: Path, folder: Path, run_dir: Path, *, measure: bool = True
+) -> Submission:
     """Read the hand-in; a project with a registered checker has its checks measured, not read (ADR-053).
 
     The measured values are written to the run folder's `checks.json`; a `checks.json` in the hand-in is then
-    ignored, whether the rubric grades policies (P3) or only files (P0).
+    ignored, whether the rubric grades policies (P3, ADR-056) or only files (P0). With `measure` false (a
+    practice run, which grades nothing official) a project with a checker has no checks at all: its checks
+    are measured only when they count, and a hand-written `checks.json` never counts.
     """
     from dataclasses import replace  # noqa: PLC0415
 
@@ -404,7 +408,7 @@ def _hand_in(console: Console, rubric: Rubric, rubric_path: Path, folder: Path, 
 
     checker = checker_for(rubric.project)
     handed_in = read_submission(folder, rubric, read_checks_file=checker is None)
-    if checker is None:
+    if checker is None or not measure:
         return handed_in
     with (
         console.status("Measuring the hand-in\N{HORIZONTAL ELLIPSIS}") if console.is_terminal else _nothing()
