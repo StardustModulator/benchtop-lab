@@ -25,5 +25,6 @@ lesson that uses it.
 | [Normalization statistics](normalization.md) | P3, P7 | Available |
 | [Visual encoders and image normalisation](visual-encoders.md) | P4, P5, P6 | Available |
 | [Shortcut learning and out-of-distribution tests](shortcut-learning.md) | P4, and every vision project | Available |
-| Multimodal demonstrations | P5 | Planned |
+| [Multimodal demonstrations](multimodal-actions.md) | P5, P6 | Available |
+| [Diffusion Policy](diffusion-policy.md) | P5 | Available |
 | The sim-to-real gap | P8 | Planned |

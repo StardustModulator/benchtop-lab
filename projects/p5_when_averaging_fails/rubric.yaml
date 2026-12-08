@@ -26,8 +26,9 @@ artifacts:
     policies: [diffusion, act]
     suites: [nominal]
     description: >-
-      Diffusion Policy against ACT trained on the same demonstrations, on the same exam seeds: success,
-      routes and contact with the wall, side by side.
+      Diffusion Policy against ACT trained on the same demonstrations, on the same exam seeds: the report
+      card compares their success; mode_coverage.py reads their routes and contact with the wall from the
+      same results.json.
 
 reflections:
   - id: predictions
