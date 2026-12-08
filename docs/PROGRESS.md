@@ -311,7 +311,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — DONE
+### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — PARTIAL
 - Date (IST): 2026-12-05 19:17 – 21:40 (lane 2, cut off by the usage limit), 22:11 – 23:10 (lane 1, resumed,
   cut off again), 2026-12-06 04:06 – 04:14 (lane 1, cut off), 2026-12-08 19:48 – 20:15 (lane 2, cut off),
   2026-12-08 20:18 – landing (lane 2, resumed from `wip/S44-r2` on main `d85db73`)
@@ -373,8 +373,20 @@ Template for each entry (newest first):
   when rerun (slow ones serially with `MUJOCO_GL=egl`, as CI runs them); none is in code this branch
   touches. Coverage could not be measured validly locally (killed workers drop their data): CI's
   `--cov-fail-under=85` job is the authority. P1 targeted: 119 passed (default) + 57 incl. slow.
-- Resume (if this entry is not yet on main): landing only. Do not re-gate; run
-  `land-pr.sh --ci-timeout 5400` on `session/S44-p1-starter` (PR open, CI started 2026-12-08).
+- Cross-review (grok, `coord/reviews/S44-2c3d9e066aa3.md`, 2026-12-08 23:59): CHANGES. Fixed in
+  `dd945a0`: the Must fix (chapter 4's `test_ik.py` rotation test called `frames()` before chapter 5: it now
+  skips until `frames()` exists, with a regression test on the starter) and Should fixes: `is_code` no
+  longer treats `expert:<task>` as learner code (test added), starter `test_expert.py` steps float32 actions
+  as graded, lesson index says which TODOs raise; nit: `print_criteria` in `present.__all__`.
+  **Still open** from that review: Should fix, the honour check (`test_p1_starter.py:31`, chapter 7's
+  instructor grep) does not reject `mujoco.mj_kinematics` / `mj_jacSite` in learner code; nits: checkers
+  package docstring should point at ADR-056 for code-running checkers, `ik_within_1cm` printed as `1`,
+  `env.close()` not in `finally` in `tools/failure_evidence.py`.
+- **PARTIAL: resume from here.** PR #64 is open; the newest head is on `origin/wip/S44-r2`
+  (`session/S44-p1-starter` on origin is stale; `land-pr.sh` pushes the local head with --force-with-lease).
+  (1) Fix the honour-check Should fix and the nits above. (2) Targeted tests: `test_p1_checker.py`,
+  `test_grade_cli.py`, `projects/p1_kinematics/tests` incl. slow. (3) One full gate (slow with
+  `MUJOCO_GL=egl`; `-n 2` if the box is busy: 3 workers were OOM-killed). (4) `land-pr.sh --ci-timeout 5400`.
 - Dependencies: none added.
 - Next: S46 (P2 b), S50 (P4 b) and whatever the dependency graph allows.
 - Usage: two earlier runs stopped at the usage limit (WIP checkpoints `85ac191`, `44996be`); resumed, not
