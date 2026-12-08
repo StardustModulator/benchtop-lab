@@ -74,7 +74,9 @@ position targets, in degrees):
 - `Blend(w)` sends `w` times the left command plus `1 − w` times the right one, for any `w` from 0 to 1.
 
 These read the object poses, like the expert itself. They are not policies you could train; they are
-experiments that show what averaging *does*, with nothing learned in the way.
+experiments that show what averaging *does*, with nothing learned in the way. They also average *joint
+angles*, command by command, as a policy does, not positions in space: halfway between two arm poses is not
+always halfway between where the two grippers are.
 
 !!! question "Predict"
 
@@ -114,7 +116,7 @@ wall and stops there, pressed against it. Data: <code>reference/blends.json</cod
 </figure>
 
 The two experts agree on the first part of the job (reach, grasp, lift), so their average does it too. As
-soon as they part, one sliding the cube along the wall to the left and the other to the right, the sideways
+soon as they part, one carrying the cube parallel to the wall to the left and the other to the right, the sideways
 parts of their commands cancel and only the forward part is left: straight at the wall. That is
 the D10 warning of chapter&nbsp;1, made visible.
 
@@ -129,11 +131,14 @@ all-left (`w`&nbsp;=&nbsp;1), on the same ten seeds.
     Draw the curve you expect before you look: success against `w`. Is it a V, a U, or something steeper? And
     is it symmetric about 0.5?
 
-**Run.** The tool lives in the repository's `tools/` folder, two levels up; it re-runs the 110 episodes,
-rewrites the record the figures are drawn from and redraws them:
+**Run.** The tool lives in the repository's `tools/` folder, two levels up. It re-runs the 110 episodes
+without cameras and, unlike every other command in this project, rewrites files in the repository itself:
+the record the figures are drawn from and the figures. The simulator is deterministic, so afterwards
+`git status` should show nothing changed (if it does, `git checkout -- .` restores the committed files):
 
 ```bash
 uv run python ../../tools/p5_lesson_figures.py --measure
+git status --short .
 ```
 
 <figure class="chart-figure">
@@ -156,5 +161,11 @@ why leaning on one route is not the same as leaning on the other.
 The lesson for a learned policy is that *partly* averaging is already fatal: it does not need to output the
 exact mean to end up in the wall. A policy for this task has to **commit** to one route per episode, and do
 so consistently for the whole way around. Chapter&nbsp;3 shows how to measure whether it does.
+
+Do not read the sweep as a forecast for a trained policy, though. `Blend(w)` keeps the same mix all
+episode, whatever happens. A real policy acts in a loop: if it leans slightly left, the cube moves slightly
+left, and its next observation shows a cube that is already on its way around the left end, which may be
+enough for it to commit. The stand-ins have no such feedback; they show what averaging does, not how often
+a trained policy will do it.
 
 **You keep:** the paths figure, as the picture of what you are trying to avoid.

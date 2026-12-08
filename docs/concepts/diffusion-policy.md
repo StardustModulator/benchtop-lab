@@ -38,18 +38,23 @@ network is a 1-D U-Net over the time axis of the action sequence, conditioned on
 FiLM layers (a per-channel scale and shift computed from the observation), and the observation is the last
 `n_obs_steps` frames, two by default, each camera's image encoded by its own ResNet-18 (LeRobot 0.7's default: a separate encoder per camera).
 
-Squared error usually averages (see [Multimodal demonstrations](multimodal-actions.md)), so why not here?
-Because the target is the noise. Given a noisy sequence that already leans towards the left route, the
-expected noise is the part that does not look like a left-route sequence; removing it moves the sample
-further towards the left mode. The averaging happens over noise, where it is harmless.
+Squared error usually averages (see [Multimodal demonstrations](multimodal-actions.md)), and it does here
+too, but over something narrower. Because $A^k$ is a known mix of $A^0$ and $\varepsilon$, predicting the noise
+is the same as predicting the clean sequence from the noisy one: the best $\varepsilon_\theta$ corresponds to
+$\mathbb{E}[A^0 \mid A^k, k, o]$, the average of the demonstrations that could have produced *this* noisy
+sequence. At high noise that average lies between the modes. At low noise $A^k$ already shows which mode it
+is near, and the average given it lies inside that mode. (That is also why `prediction_type: sample`, which
+predicts $A^0$ directly, works as well.)
 
 ## Acting: the reverse process
 
 To act, start from $A^K \sim \mathcal{N}(0, I)$, pure noise. For $k = K, K-1, \dots, 1$: predict the noise
 with $\varepsilon_\theta(A^k, k, o)$, remove the right fraction of it, and (in DDPM) add back a little fresh
 noise. Each step is one pass through the network, a **denoising step**. The last step leaves an action
-sequence $A^0$. The random start decides which mode the sample ends in; the denoising makes it a clean member
-of that mode instead of a blend.
+sequence $A^0$. Each step moves only a little towards the current average, and the
+next step's average is taken given the new, slightly less noisy sequence, so the sample drifts into one mode
+and is then cleaned within it. The random start, and in DDPM the fresh noise of each step, decide which mode;
+the denoising makes the sample a clean member of that mode instead of a blend.
 
 Diffusion Policy then plays the first `n_action_steps` actions of the sequence (32 of 64 by default) and
 plans again from the new observation: a **receding horizon**. Because each new plan is conditioned on the

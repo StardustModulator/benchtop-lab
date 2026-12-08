@@ -14,3 +14,6 @@ Diffusion Policy
   num_train_timesteps  100      noise levels in training
   num_inference_steps  None     denoising steps per call (None: all of them)
   prediction_type      epsilon  what the network predicts
+Diffusion Policy from the joint state and object poses (chapter 5's CPU path)
+  down_dims [512, 1024, 2048]   249.3 M parameters (the default)
+  down_dims [128, 256, 512]      16.7 M parameters (smaller)

@@ -23,8 +23,9 @@ about the same distance away. Each episode moves the wall, the cube and the goal
 where), but the picture is always the same: cube, wall, goal, in a line away from the arm.
 
 An episode **succeeds** when the cube went around one end of the wall and is resting inside the goal circle
-with no part of the arm touching it. Lifting the cube over the wall does not count: it is 5&nbsp;cm tall and the
-expert carries the cube lower than that, so going around is the only way. The task also reports, every step:
+with no part of the arm touching it. Lifting the cube over the wall, or pushing it through, does not count: the
+task only accepts a cube that went around an end (route `left` or `right`, below), so going around is the only
+way to succeed. The task also reports, every step:
 
 - `route`: which end the cube went around, `left` (the end on the arm's left), `right`, or `none` (it is
   still on the arm's side, or crossed over or through the wall);
@@ -50,7 +51,7 @@ primer has the definition and more examples), and each peak is a **mode**.
 ## Record 20 demonstrations
 
 Twenty demonstrations are enough to look at; the notebook in chapter&nbsp;5 records 200 for training. These
-are state-only, like P3's: no cameras, so recording takes about a minute.
+are state-only, like P3's: with no cameras to render, recording is quick.
 
 !!! question "Predict"
 
@@ -120,6 +121,11 @@ Dataset doctor  outputs/data/demos
 ⋮
     groups bend apart most in wrist_roll.pos, by up to 83.6°. A policy that represents one way of acting may
     average the strategies into a path that follows neither.
+    Fix: watch the typical episodes (10 and 8). If only one strategy is intended, re-record or delete the
+⋮
+    15, 16, 18]". If several are intended (going round an obstacle either way, say), keep them, record enough
+    of each, and train a policy that can represent several modes, such as Diffusion Policy or ACT with its
+    variational encoder. Groups can also come from objects placed in a few separate spots (see D11).
 ⋮
 ✓ Score 96/100: 0 errors, 1 warning, 3 info. Passes --fail-on error.
 ```

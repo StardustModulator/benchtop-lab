@@ -40,10 +40,11 @@ reflections:
   - id: collisions
     prompt: >-
       Compare how often ACT and Diffusion Policy touch the wall, from your report card and mode_coverage.py.
-      Give both collision rates with their intervals and say whether the difference is real or could be
-      noise. Then explain, from how each policy turns an observation into actions (regression with a
-      latent fixed at zero against sampling by denoising), why the policy that touches the wall more does
-      so, where along the path it happens, and what you would change to reduce it.
+      Give both rates of touching the wall with their intervals, and Newcombe's interval of their difference,
+      and say whether the difference is real or could be noise. Then explain, from how each policy turns an
+      observation into actions (regression with a latent fixed at zero against sampling by denoising), why the policy that touches the wall more does
+      so, where along the path it happens, and what you would change to reduce it. End with what each policy
+      costs when it acts (network passes per episode) and whether the cheaper one paid for it in collisions.
 
 grades:
   pass:

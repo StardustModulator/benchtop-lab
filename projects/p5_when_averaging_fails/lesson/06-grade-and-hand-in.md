@@ -30,10 +30,11 @@ did not.)
 
 ## collisions
 
-(Distinction, at least 250 words. Both policies' rate of touching the wall with its interval, and whether
-the difference is real or could be noise. Then why the policy that touches the wall more does so, from how
-each turns an observation into actions (regression with a latent fixed at zero, against sampling by
-denoising); where along the path it happens; and what you would change to reduce it.)
+(Distinction, at least 250 words. Both policies' rate of touching the wall with its interval, Newcombe's
+interval of the difference, and whether the difference is real or could be noise. Then why the policy that
+touches the wall more does so, from how each turns an observation into actions (regression with a latent
+fixed at zero, against sampling by denoising); where along the path it happens; what you would change to
+reduce it; and what each policy costs when it acts (network passes per episode, chapter 4).)
 ```
 
 ## The official grade
@@ -44,8 +45,8 @@ With both checkpoints in `outputs/` (chapter&nbsp;5) and your predictions writte
 uv run benchtop grade . --policy diffusion=outputs/diffusion --policy act=outputs/act --device auto
 ```
 
-This runs 100 exam episodes for each policy, each rendering both cameras on every step, so start it on the
-notebook machine or let it run overnight (chapter&nbsp;3 timed the practice grade). Aiming for Pass or Merit
+This runs 100 exam episodes for each policy, each rendering both cameras on every step, so let it run
+overnight (chapter&nbsp;3 timed the practice grade of 60 episodes). Aiming for Pass or Merit
 only? Leave out the second `--policy`: those grades need `diffusion` alone, and the run halves. An
 interrupted grade resumes when you run the same command again. It writes `results.json` and the report card
 (`report.md` and a self-contained `report.html`) into `outputs/benchtop/grade/p5_when_averaging_fails/`.
@@ -65,7 +66,9 @@ zero. The [Comparing two policies](../../concepts/comparing-policies.md) primer 
 
 **The failure taxonomy** sorts each policy's failed episodes into categories. On this task the one to look at
 is *Collision* (the arm or the cube ran into the wall); a policy that averages the two routes, as in
-chapter&nbsp;2, fails there almost every time.
+chapter&nbsp;2, fails there almost every time. A failure counts as a collision only after at least three
+control steps in contact, so a failed episode that grazed the wall once is filed under another category while
+still counting as "touched the wall" below: the two numbers measure different things.
 
 The report card does not list routes or the rate of touching the wall for *every* episode, successful or
 not; `mode_coverage.py` reads both from the same `results.json`, as in chapter&nbsp;3:
