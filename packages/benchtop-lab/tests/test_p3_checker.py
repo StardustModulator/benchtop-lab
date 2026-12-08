@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 import yaml
 
+from benchtop_grade.documents import load_results
 from benchtop_lab.checkers import Measurement, checker_for
 from benchtop_lab.checkers.p3_first_policy import RERUN, measure
 from benchtop_lab.scaling import RECORD, read_record, run_experiment, write_record
@@ -42,6 +43,38 @@ def edit_run(project: Path, demonstrations: int, **update: Any) -> None:
         run.model_copy(update=update) if run.demonstrations == demonstrations else run for run in record.runs
     ]
     write_record(record.model_copy(update={"runs": runs}), project / RECORD)
+
+
+CHECKPOINT_25 = "outputs/scaling/mlp-25/checkpoints/020000/pretrained_model"
+
+
+def retrain(project: Path, **update: Any) -> None:
+    """Rewrite the 25-demonstration checkpoint's train_config.json with other settings."""
+    path = project / CHECKPOINT_25 / "train_config.json"
+    config = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**config, **update}), encoding="utf-8")
+
+
+def escape(project: Path, relative: str) -> None:
+    """Move a file out of the hand-in and leave a symbolic link to it: the same bytes, outside the folder."""
+    path = project / relative
+    outside = project.parent / f"outside-{path.name}"
+    shutil.move(path, outside)
+    path.symlink_to(outside)
+
+
+def edit_grade(project: Path, *, seeds: bool = False, **suite_update: Any) -> None:
+    """Edit the 25-demonstration practice grade's suite (or shift its seeds) as another run would have it."""
+    path = project / "outputs/scaling/grade-25/results.json"
+    results = load_results(path)
+    policy = results.policies[0]
+    suite = policy.suites[0]
+    if seeds:
+        episodes = [e.model_copy(update={"seed": e.seed + 1}) for e in suite.episodes]
+        suite_update["episodes"] = episodes
+    suite = suite.model_copy(update=suite_update)
+    policy = policy.model_copy(update={"suites": [suite]})
+    path.write_text(results.model_copy(update={"policies": [policy]}).model_dump_json(), encoding="utf-8")
 
 
 def test_a_finished_experiment_has_three_sizes_all_predicted(hand_in: Path) -> None:
@@ -113,9 +146,36 @@ def test_successes_typed_into_the_record_do_not_count(hand_in: Path) -> None:
         (
             lambda p: (
                 p / "outputs/scaling/mlp-25/checkpoints/020000/pretrained_model/train_config.json"
-            ).write_text(json.dumps({"dataset": {"root": "../../elsewhere"}, "steps": 1, "batch_size": 1})),
+            ).write_text(
+                json.dumps(
+                    {
+                        "policy": {"type": "benchtop_mlp"},
+                        "dataset": {"root": "../../elsewhere"},
+                        "steps": 20_000,
+                        "batch_size": 256,
+                    }
+                )
+            ),
             "is outside the hand-in folder",
         ),
+        (
+            lambda p: retrain(p, steps=20, batch_size=8),
+            "trained for 20 steps of 8, not chapter 2's benchtop_mlp recipe (20,000 steps of 256)",
+        ),
+        (
+            lambda p: retrain(p, policy={"type": "act"}),
+            "its checkpoint is a act trained for 20,000 steps of 256, not chapter 2's",
+        ),
+        (lambda p: escape(p, "outputs/scaling/demos-25/meta/info.json"), "is outside the hand-in folder"),
+        (
+            lambda p: escape(
+                p, "outputs/scaling/mlp-25/checkpoints/020000/pretrained_model/model.safetensors"
+            ),
+            "are not the ones its grade graded",
+        ),
+        (lambda p: edit_grade(p, split="train"), "did not run the rubric's practice suite"),
+        (lambda p: edit_grade(p, region="extrapolation"), "did not run the rubric's practice suite"),
+        (lambda p: edit_grade(p, seeds=True), "did not run the rubric's practice seeds"),
         (
             lambda p: (
                 p / "outputs/scaling/mlp-25/checkpoints/020000/pretrained_model/train_config.json"

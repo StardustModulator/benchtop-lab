@@ -20,7 +20,7 @@ what happened, with intervals.
 | Choice | Setting | Why |
 | --- | --- | --- |
 | Policy | the chapter 2 MLP recipe, unchanged | change one variable at a time |
-| Data | 25, 50 and 100 demonstrations with `--noise 1.0`; your 400 from chapter 1 as the fourth point | the same recording settings as your graded policy |
+| Data | 25, 50 and 100 demonstrations with `--noise 1.0`; your chapter 2 policy (400 demonstrations) as the fourth point | the same recording settings as your graded policy |
 | Training budget | 20,000 steps of 256 samples at every size | the same number of updates, so only the data differs |
 | Measurement | the `practice` suite: 30 `val` seeds | cheap, and it keeps the exam seeds unseen |
 
@@ -36,24 +36,32 @@ whether you think it helped or hurt the small sizes.
 
 !!! question "Predict, and write it down before any run"
 
-    For 25, 50 and 100 demonstrations, how many of the 30 practice seeds will the MLP complete? Your 400
-    demonstration policy's practice grade from chapter 3 is the fourth point (the reference run completed
-    14 of 30). Write the three numbers, and one or two sentences
-    on *why*, as the `scaling_prediction` section of `reflections.md` now, one line per size:
+    For 25, 50 and 100 demonstrations, how many of the 30 practice seeds will the MLP complete? Your
+    400-demonstration policy from chapter 2 is the fourth point: its practice grade in chapter 3 (the
+    reference run completed 14 of 30). Write the three numbers, and one or two sentences on *why*, as the
+    `scaling_prediction` section of `reflections.md` now, one line per size. If you have no
+    `reflections.md` yet, copy the template first; it has the three headings the grader looks for, with
+    a `?` for each prediction:
+
+    ```bash
+    cp starter/reflections.md reflections.md
+    ```
+
+    Then replace each `?`:
 
     ```markdown
     ## scaling_prediction
 
-    - 25 demonstrations: 4 of 30
-    - 50 demonstrations: 7 of 30
-    - 100 demonstrations: 10 of 30
+    - 25 demonstrations: 3 of 30
+    - 50 demonstrations: 6 of 30
+    - 100 demonstrations: 9 of 30
 
     Why: …
     ```
 
     (Those numbers are placeholders, not a hint.)
 
-The grade checks that each prediction was saved before its run. That is not bureaucracy: a prediction
+The grade checks that each prediction was saved before that size's practice grade ran. That is not bureaucracy: a prediction
 written after the result is a rationalization, and the gap between what you expected and what happened is
 the most useful thing this experiment can teach you.
 
@@ -100,7 +108,8 @@ uv run python starter/scaling.py
 For each size it records the demonstrations, trains, reads your prediction for that size again, and
 practice-grades the checkpoint, printing each command before it runs. Your chapter 2 policy, trained on the
 400 demonstrations in `outputs/demos-noise`, is practice-graded as a fourth point with no prediction (add
-`--no-baseline` to leave it out). After every size the script rewrites the two hand-in files:
+`--no-baseline` to leave it out): the same checkpoint on the same 30 seeds as chapter 3, so it scores what
+it scored there. After every size the script rewrites the two hand-in files:
 
 | File | What it holds |
 | --- | --- |
@@ -132,14 +141,17 @@ practice grade fewer worker processes.
     ```
 
     Typing them gives you the same datasets, checkpoints and grades, but not the two hand-in files: run
-    `uv run python starter/scaling.py` afterwards, which finds every finished step, runs nothing again and
-    writes `outputs/scaling.json` and `outputs/scaling.svg`. It reads your predictions at that point, so
-    they still count only if they were saved before the grades ran.
+    `uv run python starter/scaling.py` afterwards. It finds every finished step, runs nothing again, and
+    writes `outputs/scaling.json` and `outputs/scaling.svg`. It reads your predictions at that point, after
+    the grades you typed, so `scaling_predicted` does not count them. To have a size's prediction count,
+    delete its `outputs/scaling/grade-N` folder before you run the script: it then grades that size again
+    just after reading the prediction (about a minute per size).
 
 ## Reading the result
 
 Open `outputs/scaling.svg`. It plots success against the number of demonstrations on a logarithmic axis
 (each doubling of the data is the same step), with each point's 95% interval and your prediction beside it.
+(The reference figure below lays the same data out as one row per size.)
 
 !!! question "Before you explain it"
 
@@ -158,33 +170,49 @@ Things worth discussing in your `scaling_explanation`:
 
 ## The reference run
 
-Read this after your own run, not before your prediction: the point of predicting is to find out what *you*
-expected. The reference run of the script, with the predictions in the reference solution's reflections, recorded
-[`reference/scaling.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p3_first_policy/reference/scaling.json)
-and the practice grades beside it:
+Open this after your own run, not before your prediction: the point of predicting is to find out
+what *you* expected.
 
-| Demonstrations | Predicted | Completed of 30 | 95% interval |
-| ---: | ---: | ---: | --- |
-| 25 | 3 | 3 | [0.03, 0.26] |
-| 50 | 6 | 3 | [0.03, 0.26] |
-| 100 | 9 | 10 | [0.19, 0.51] |
-| 400 (chapter 3) | – | 14 | [0.30, 0.64] |
+??? example "The reference run (open it after your own run)"
 
-<figure class="chart-figure">
-<div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p3-scaling">
---8<-- "projects/p3_first_policy/lesson/figures/scaling.svg"
-</div>
-<figcaption id="fig-p3-scaling">The reference run of the scaling script: practice success of the chapter 2 MLP recipe at 25, 50 and 100 noise-injected demonstrations, each with its 95% Wilson interval and the prediction written before it ran, and chapter 3's 400-demonstration policy as the last row. Every interval spans more than a fifth of the axis: 30 seeds per point resolve only large steps. Data: <code>reference/scaling.json</code> and <code>baselines/calibration/p3-lesson.json</code>.</figcaption>
-</figure>
+    The reference run of the script, with the predictions in the reference solution's reflections, recorded
+    [`reference/scaling.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p3_first_policy/reference/scaling.json)
+    and the practice grades beside it. Its 400-demonstration row is the chapter 3 practice grade of the
+    reference policy (`baselines/calibration/p3-lesson.json`): that checkpoint was trained on a dataset
+    outside the project folder, so the script left it out, and `scaling.json` has three rows where yours will
+    have four.
 
-!!! question "Explain before you read on"
+    | Demonstrations | Predicted | Completed of 30 | 95% interval |
+    | ---: | ---: | ---: | --- |
+    | 25 | 3 | 3 | [0.03, 0.26] |
+    | 50 | 6 | 3 | [0.03, 0.26] |
+    | 100 | 9 | 10 | [0.19, 0.51] |
+    | 400 (your chapter 2 policy) | – | 14 | [0.30, 0.64] |
 
-    Is the flat step from 25 to 50 demonstrations a real plateau? Work out the interval of the difference
-    for 3 of 30 against 3 of 30, and for 3 of 30 against 10 of 30.
+    <figure class="chart-figure">
+    <div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p3-scaling">
+    --8<-- "projects/p3_first_policy/lesson/figures/scaling.svg"
+    </div>
+    <figcaption id="fig-p3-scaling">The reference run of the scaling script: practice success of the chapter 2 MLP recipe at 25, 50 and 100 noise-injected demonstrations, each with its 95% Wilson interval and the prediction written before it ran, and chapter 3's 400-demonstration policy as the last row. Every interval spans more than a fifth of the axis: 30 seeds per point resolve only large steps. Data: <code>reference/scaling.json</code> and <code>baselines/calibration/p3-lesson.json</code>.</figcaption>
+    </figure>
 
-Of the three steps between neighbouring sizes, only one is resolved at 95% (Newcombe): 50 to 100
-demonstrations, +0.23 with an interval of +0.02 to +0.42, and only just. The step from 25 to 50 is zero,
-−0.17 to +0.17, and the step from 100 to 400 is +0.13, −0.11 to +0.36: with 30 seeds per point neither can
-be told apart from no change. Further apart, the differences grow and are resolved (25 or 50 against 400:
-+0.37, +0.14 to +0.55). Your own run will give other numbers, since training on another machine does not
-repeat bit for bit; that is why each claim needs its interval.
+    !!! question "Explain before you read on"
+
+        Is the flat step from 25 to 50 demonstrations a real plateau? Work out the interval of the difference
+        for 3 of 30 against 3 of 30, and for 3 of 30 against 10 of 30.
+
+    ??? success "The intervals, worked out"
+
+        Of the three steps between neighbouring sizes, only one is resolved at 95% (Newcombe): 50 to 100
+        demonstrations, +0.23 with an interval of +0.02 to +0.42, and only just. The step from 25 to 50 is
+        zero, −0.17 to +0.17, and the step from 100 to 400 is +0.13, −0.11 to +0.36: with 30 seeds per point
+        neither can be told apart from no change. Further apart, the differences grow and are resolved (25
+        against 100: +0.23, +0.02 to +0.42; 25 or 50 against 400: +0.37, +0.14 to +0.55).
+
+        Hold even the resolved steps loosely. Three comparisons at 95% each give roughly three chances in
+        twenty that one of them is a fluke, and a lower end of +0.02 would not survive a correction for that.
+        Each size was also trained once, so training-seed variance is not in these intervals (the
+        400-demonstration recipe scored 54, 56 and 59 of 100 on the exam with three seeds). And the sizes were
+        graded on the same 30 seeds; an interval that pairs the seeds would be a little narrower than these
+        unpaired ones. Your own run will give other numbers, since training on another machine does not repeat
+        bit for bit; that is why each claim needs its interval.

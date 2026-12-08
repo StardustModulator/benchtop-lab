@@ -335,7 +335,7 @@ def test_a_registered_checker_also_measures_a_rubric_that_grades_policies(
     monkeypatch.setitem(checkers.CHECKERS, "p0_cli", measure)
     (project / "rubric.yaml").write_text(rubric)
     (project / "checks.json").write_text('{"sizes": 0}')  # a hand-written value is not trusted
-    args = ("grade", "p0", "--policy", "expert", "--suites", "nominal", "--no-videos", "--workers", "1")
+    args = ("grade", "p0", "--policy", "expert", "--no-videos", "--workers", "1")
     result = _run(*args, "--out", "measured")
     assert result.exit_code == 0, result.output
     assert "Measured from your hand-in" in result.output
@@ -344,6 +344,14 @@ def test_a_registered_checker_also_measures_a_rubric_that_grades_policies(
     assert json.loads((run / "checks.json").read_text()) == {"sizes": 3}
     met = [c for c in json.loads((run / "results.json").read_text())["grade"]["criteria"] if c["met"]]
     assert {"check": "sizes", "op": ">=", "value": 3.0} in [c["criterion"] for c in met]
+
+    # A practice run counts for nothing, so the hand-in is not measured, and checks.json is still not read.
+    practice = _run(*args, "--suites", "nominal", "--out", "practice")
+    assert practice.exit_code == 0, practice.output
+    assert "Measured from your hand-in" not in practice.output
+    assert not (tmp_path / "practice" / "checks.json").exists()
+    criteria = json.loads((tmp_path / "practice" / "results.json").read_text())["grade"]["criteria"]
+    assert [c["met"] for c in criteria if c["criterion"].get("check") == "sizes"] == [False]
 
     monkeypatch.delitem(checkers.CHECKERS, "p0_cli")  # without a checker, checks.json is read as before
     plain = _run(*args, "--out", "read")

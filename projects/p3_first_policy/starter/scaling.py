@@ -8,7 +8,7 @@ unless `reflections.md` predicts every size, reads each prediction again just be
 writes `outputs/scaling.json` and `outputs/scaling.svg` after every size. Run it from the project folder:
 
     uv run python starter/scaling.py --dry-run    # check your predictions and see the plan
-    uv run python starter/scaling.py              # about three hours on a CPU-only laptop
+    uv run python starter/scaling.py              # about two hours on an 8-core CPU; longer on a laptop
 
 Interrupt it whenever you like: finished datasets, checkpoints and grades are kept, and the next run carries
 on from there. `benchtop grade` measures the `scaling_sizes` and `scaling_predicted` checks from these files.
