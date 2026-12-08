@@ -170,7 +170,12 @@ and the practice grades beside it:
 | 100 | 9 | 10 | [0.19, 0.51] |
 | 400 (chapter 3) | – | 14 | [0.30, 0.64] |
 
+<figure class="chart-figure">
+<div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p3-scaling">
 --8<-- "projects/p3_first_policy/lesson/figures/scaling.svg"
+</div>
+<figcaption id="fig-p3-scaling">The reference run of the scaling script: practice success of the chapter 2 MLP recipe at 25, 50 and 100 noise-injected demonstrations, each with its 95% Wilson interval and the prediction written before it ran, and chapter 3's 400-demonstration policy as the last row. Every interval spans more than a fifth of the axis: 30 seeds per point resolve only large steps. Data: <code>reference/scaling.json</code> and <code>baselines/calibration/p3-lesson.json</code>.</figcaption>
+</figure>
 
 !!! question "Explain before you read on"
 

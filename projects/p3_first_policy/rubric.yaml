@@ -10,7 +10,7 @@
 # The exam salt is the project id, the same seeds the bar was measured on. ACT-state's GPU bars (0.60 and
 # 0.80) are not graded here: they wait for a GPU recipe and stay provisional (ADR-051).
 #
-# The scaling checks are measured by P3's checker (benchtop_lab.checkers.p3_first_policy, ADR-056) when
+# The scaling checks are measured by P3's checker (benchtop_lab.checkers.p3_first_policy) when
 # `benchtop grade` runs, from outputs/scaling.json, which the scaling script (starter/scaling.py) writes, and
 # the grades, checkpoints and datasets it names; a checks.json in the folder is ignored. `scaling_sizes`
 # counts the dataset sizes (25, 50 and 100 demonstrations at least) that were trained and practice-graded,
