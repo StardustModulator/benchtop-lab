@@ -122,6 +122,10 @@ ReplayAdapter` works; each class is documented once, in the module that defines 
     options:
       heading_level: 3
 
+::: benchtop_grade.confusion
+    options:
+      heading_level: 3
+
 ::: benchtop_grade.submission
     options:
       heading_level: 3

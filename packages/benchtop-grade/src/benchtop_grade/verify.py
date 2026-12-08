@@ -265,6 +265,7 @@ def _suite_of(result: SuiteResult) -> Suite:
         episodes=result.n,
         perturbation=result.perturbation,
         region=result.region,
+        instructions=result.instructions,
     )
 
 

@@ -22,6 +22,7 @@ __all__ = [
     "FailureCategory",
     "Fraction",
     "Identifier",
+    "InstructionSet",
     "NonNegative",
     "PerturbationFamily",
     "PerturbationSpec",
@@ -100,6 +101,9 @@ Split = Literal["train", "val", "exam"]
 
 Region = Literal["in_distribution", "extrapolation"]
 """Workspace region objects are placed in (PLAN §6.4)."""
+
+InstructionSet = Literal["train", "held_out"]
+"""Which instruction wordings a `sort` suite uses: the training templates or the held-out paraphrases (P6)."""
 
 PerturbationFamily = Literal[
     "lighting", "camera_pose", "distractors", "textures", "object_mass", "friction", "action_noise", "latency"

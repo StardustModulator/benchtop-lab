@@ -21,18 +21,22 @@ from benchtop_core.stats import wilson_interval
 from benchtop_grade._metrics import episode_metrics
 from benchtop_grade.adapters import PolicyAdapter, as_action
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
-from benchtop_grade.models import TASK_NAMES, EpisodeRecord, Region, StageCount, SuiteResult
+from benchtop_grade.models import TASK_NAMES, EpisodeMetrics, EpisodeRecord, Region, StageCount, SuiteResult
 from benchtop_grade.taxonomy import classify, taxonomy_counts
 from benchtop_grade.trace import TraceRecorder
 from benchtop_sim.env import BenchtopEnv, EnvConfig
+from benchtop_sim.experts import ExpertError, named_colour
 from benchtop_sim.perturbations import PerturbationSpec as SimPerturbationSpec
 from benchtop_sim.splits import SeedSplits
 from benchtop_sim.tasks import make_task
+from benchtop_sim.tasks.sort import SortTask
 
 if TYPE_CHECKING:
     from benchtop_grade.checkpoint import RunPlan
     from benchtop_grade.models import FailureCategory, PerturbationSpec, Split
     from benchtop_grade.video import EpisodeCapture
+    from benchtop_sim.task import Task
+    from benchtop_sim.tasks.sort import InstructionSet
 
 __all__ = [
     "assemble_suite",
@@ -147,7 +151,9 @@ def resolved_config(base: EnvConfig, *, region: str, task: str, environment_stat
     return replace(base, region=cast("Region", region), environment_state=state, episode_length=length)
 
 
-def build_env(task: str, config: EnvConfig, perturbation: PerturbationSpec | None) -> BenchtopEnv:
+def build_env(
+    task: str, config: EnvConfig, perturbation: PerturbationSpec | None, *, instructions: str | None = None
+) -> BenchtopEnv:
     """Build one environment for a worker.
 
     A perturbation spec is converted to the simulator's own spec and built here, so each worker owns a
@@ -157,6 +163,7 @@ def build_env(task: str, config: EnvConfig, perturbation: PerturbationSpec | Non
         task: Task name.
         config: Resolved options from `resolved_config`.
         perturbation: The suite's perturbation, or `None`.
+        instructions: `sort` only: `"train"` or `"held_out"` wordings; `None` keeps the task's default.
 
     Returns:
         An environment reset has not been called on. The caller closes it.
@@ -175,7 +182,7 @@ def build_env(task: str, config: EnvConfig, perturbation: PerturbationSpec | Non
                 fix="Use a family from the rubric schema (lighting, object_mass, ...) at severity 1, 2 or 3.",
             ) from exc
     try:
-        return BenchtopEnv(make_task(task), config, perturbation=sim_perturbation)
+        return BenchtopEnv(_task(task, instructions), config, perturbation=sim_perturbation)
     except (TypeError, ValueError) as exc:
         raise SuiteRunnerError(
             f"Could not build the {task!r} environment: {exc}.",
@@ -373,6 +380,7 @@ def assemble_suite(plan: RunPlan, episodes: Sequence[EpisodeRecord]) -> SuiteRes
             split=plan.split,
             region=plan.region,
             perturbation=plan.perturbation,
+            instructions=plan.instructions,
             n=n,
             successes=successes,
             rate=successes / n,
@@ -425,6 +433,7 @@ def _record(
         )
     instruction = env.task_description
     text = instruction.strip() or None
+    metrics = _metrics_or_error(raw, seed=seed, success=success, steps=env.elapsed_steps, fps=env.fps)
     if text is not None and len(text) > 500:  # noqa: PLR2004  (EpisodeRecord.instruction max_length)
         raise SuiteRunnerError(
             f"Episode {seed} instruction is {len(text)} characters; the maximum stored is 500.",
@@ -437,16 +446,61 @@ def _record(
             success=success,
             stage_reached=stage,
             steps=env.elapsed_steps,
-            metrics=episode_metrics(raw, success=success, steps=env.elapsed_steps, fps=env.fps),
+            metrics=metrics,
             failure_category=category,
             video=video,
             instruction=text,
+            named_object=_named_object(text, metrics.objects_in_box, seed),
         )
     except (ValidationError, ValueError) as exc:
         raise SuiteRunnerError(
             f"Episode {seed} produced a record the results schema rejected: {exc}.",
             cause="A metric was negative or infinite, or the outcome contradicts itself.",
             fix="This is a bug in the task metrics or the runner; report it with the seed.",
+        ) from exc
+
+
+def _task(name: str, instructions: str | None) -> Task:
+    """The task `name`; for `sort`, worded with the given instruction set (`None`: the default)."""
+    if instructions is None:
+        return make_task(name)
+    if name != "sort":
+        msg = f"only the sort task has instruction sets, not {name!r}"
+        raise ValueError(msg)
+    if instructions not in ("train", "held_out"):
+        msg = f"unknown instruction set {instructions!r}; use train or held_out"
+        raise ValueError(msg)
+    return SortTask(instructions=cast("InstructionSet", instructions))
+
+
+def _metrics_or_error(
+    raw: Mapping[str, object], *, seed: int, success: bool, steps: int, fps: float
+) -> EpisodeMetrics:
+    try:
+        return episode_metrics(raw, success=success, steps=steps, fps=fps)
+    except ValidationError as exc:
+        raise SuiteRunnerError(
+            f"Episode {seed} produced metrics the results schema rejected: {exc}.",
+            cause="A metric was negative or infinite, or an object name is not an identifier.",
+            fix="This is a bug in the task metrics; report it with the seed.",
+        ) from exc
+
+
+def _named_object(text: str | None, objects_in_box: Sequence[str] | None, seed: int) -> str | None:
+    """The colour a `sort` instruction names; `None` for a task that reports no box contents.
+
+    The instruction is what the policy was told, so it decides the confusion-matrix row (ADR-056).
+    """
+    if objects_in_box is None:
+        return None
+    try:
+        return named_colour(text or "")
+    except ExpertError as exc:
+        raise SuiteRunnerError(
+            f"Episode {seed} reports which cubes are in the box but its instruction {text!r} does not name "
+            "exactly one cube.",
+            cause="Every sort instruction names one of red, green, blue or yellow.",
+            fix="This is a bug in the task's instruction templates; report it with the seed.",
         ) from exc
 
 

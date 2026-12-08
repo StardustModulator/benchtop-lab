@@ -157,4 +157,6 @@ def condition(row: SuiteRow) -> str:
     if row.perturbation:
         family, _, severity = row.perturbation.partition(":")
         parts.append(f"{family.replace('_', ' ')} {severity}")
+    if row.instructions == "held_out":
+        parts.append("held-out wording")
     return " · ".join(parts)

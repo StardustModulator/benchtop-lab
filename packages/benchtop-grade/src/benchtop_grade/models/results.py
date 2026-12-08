@@ -26,6 +26,7 @@ from benchtop_grade.models._common import (
     FailureCategory,
     Fraction,
     Identifier,
+    InstructionSet,
     NonNegative,
     PerturbationSpec,
     PolicyName,
@@ -67,6 +68,9 @@ class EpisodeMetrics(StrictModel):
         wrong_object: Whether a cube other than the named one was moved into the box (`sort`).
         final_object_error_m: Distance from the object to its target at the end, in metres.
         route: Which way around the wall the object went (`obstacle_place`), e.g. `left`.
+        objects_in_box: The cubes in the box when the episode ended (`sort`: colour words in scene order,
+            e.g. `["red"]`; empty when the box was empty). With `EpisodeRecord.named_object` it places the
+            episode in the per-instruction confusion matrix.
     """
 
     time_to_success: NonNegative | None = None
@@ -78,6 +82,14 @@ class EpisodeMetrics(StrictModel):
     wrong_object: bool | None = None
     final_object_error_m: NonNegative | None = None
     route: Identifier | None = None
+    objects_in_box: list[Identifier] | None = None
+
+    @model_validator(mode="after")
+    def _check_objects(self) -> Self:
+        if self.objects_in_box is not None and len(set(self.objects_in_box)) != len(self.objects_in_box):
+            msg = f"objects_in_box lists an object twice: {self.objects_in_box}"
+            raise ValueError(msg)
+        return self
 
 
 class EpisodeRecord(StrictModel):
@@ -93,6 +105,8 @@ class EpisodeRecord(StrictModel):
         metrics: Measurements of the episode.
         video: Path of the episode video inside the run folder, if one was recorded.
         instruction: The language instruction the policy was given, if the task has one.
+        named_object: The object that instruction names (`sort`: the cube's colour word, e.g. `red`), the
+            row of the per-instruction confusion matrix and the key of `group_by: named_object`.
     """
 
     seed: Annotated[int, Field(ge=0, lt=2**63)]
@@ -103,6 +117,7 @@ class EpisodeRecord(StrictModel):
     metrics: EpisodeMetrics = EpisodeMetrics()
     video: RelativePath | None = None
     instruction: Annotated[str, StringConstraints(min_length=1, max_length=500)] | None = None
+    named_object: Identifier | None = None
 
     @model_validator(mode="after")
     def _check_outcome(self) -> Self:
@@ -139,6 +154,8 @@ class SuiteResult(StrictModel):
         split: Seed split the seeds came from.
         region: Workspace region objects were placed in.
         perturbation: Perturbation applied, if any.
+        instructions: `sort` only: which instruction wordings the episodes used (`None`: the task's default,
+            the training templates).
         n: Number of episodes.
         successes: Number of successful episodes.
         rate: Success rate, `successes / n`.
@@ -157,6 +174,7 @@ class SuiteResult(StrictModel):
     split: Split
     region: Region = "in_distribution"
     perturbation: PerturbationSpec | None = None
+    instructions: InstructionSet | None = None
     n: Annotated[int, Field(ge=1)]
     successes: Count
     rate: Fraction

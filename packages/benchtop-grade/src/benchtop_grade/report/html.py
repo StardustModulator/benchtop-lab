@@ -76,6 +76,7 @@ _SECTIONS: Final = (
     ("success", "Success by suite"),
     ("comparisons", "Comparisons"),
     ("robustness", "Robustness"),
+    ("confusion", "Per-instruction confusion"),
     ("stages", "Stage funnel"),
     ("failures", "Failure taxonomy"),
     ("gallery", "Failure gallery"),
@@ -83,7 +84,9 @@ _SECTIONS: Final = (
     ("reproduce", "Reproduce this run"),
 )
 
-_POLICY_SECTIONS: Final = frozenset({"success", "comparisons", "robustness", "stages", "failures", "gallery"})
+_POLICY_SECTIONS: Final = frozenset(
+    {"success", "comparisons", "robustness", "confusion", "stages", "failures", "gallery"}
+)
 """Sections about policy runs, which a checks-only report card (ADR-052) leaves out."""
 
 
@@ -333,6 +336,7 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
         if (key not in _POLICY_SECTIONS or not view.checks_only)
         and (key != "comparisons" or view.comparisons)
         and (key != "robustness" or view.robustness)
+        and (key != "confusion" or view.confusion)
         and (key != "stages" or view.funnels)
         and (key != "reflections" or view.reflections or view.reflections_note)
     ]

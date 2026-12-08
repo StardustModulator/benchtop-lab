@@ -112,9 +112,38 @@ def _robustness(view: ReportView) -> list[str]:
         ]
         for r in view.robustness
     ]
-    head = [*(["Policy"] if many else []), "Suite", "Perturbation", "Baseline", "Rate", "Change [95% CI]"]
+    changed = "What changed" if any(r.held_out for r in view.robustness) else "Perturbation"
+    head = [*(["Policy"] if many else []), "Suite", changed, "Baseline", "Rate", "Change [95% CI]"]
     first = 1 if many else 0
     return _table(head, rows, {first + 3, first + 4})
+
+
+def _confusion(view: ReportView) -> list[str]:
+    lines = []
+    for c in view.confusion:
+        who = f" · {_code(c.policy)}" if len(view.policies) > 1 else ""
+        wording = " · held-out wording" if c.held_out else ""
+        lines += [f"**{_code(c.suite_id)}**{who} · {c.matrix.episodes} episodes{wording}", ""]
+        head = [
+            "Instruction named",
+            *(f"{o} in box" for o in c.matrix.objects),
+            "Box empty",
+            "Episodes",
+            "Succeeded",
+        ]
+        rows = []
+        for r in c.matrix.rows:
+            cells = [
+                (f"**{n}** ({number(n / r.episodes)})" if o == r.named else f"{n} ({number(n / r.episodes)})")
+                if r.episodes
+                else "–"
+                for o, n in zip(c.matrix.objects, r.in_box, strict=True)
+            ]
+            empty = f"{r.empty} ({number(r.empty / r.episodes)})" if r.episodes else "–"
+            done = f"{r.successes} ({number(r.successes / r.episodes)})" if r.episodes else "not named"
+            rows.append([r.named, *cells, empty, str(r.episodes), done])
+        lines += _table(head, rows, set(range(1, len(head))))
+    return lines
 
 
 def _funnels(view: ReportView) -> list[str]:
@@ -167,7 +196,7 @@ def _gallery(view: ReportView) -> list[str]:
             f"- **{item.title}**: {where}{_code(item.suite_id)} seed {item.seed}, {item.steps} steps{stage}."
         )
         if item.instruction:
-            lines.append(f"  Instruction: “{_text(_cell(item.instruction))}”.")
+            lines.append(f"  Instruction: “{_text(_cell(item.instruction))}”")
         media = []
         if item.gif:
             alt = f"Thumbnail of seed {item.seed}: {item.summary.rstrip('.').lower()}"
@@ -285,6 +314,17 @@ def _policy_sections(view: ReportView) -> list[str]:
             "",
         ]
         lines += _robustness(view)
+    if view.confusion:
+        lines += [
+            "## Per-instruction confusion",
+            "",
+            "Which cube was in the box when each episode ended, for each cube the instruction named. "
+            "Following the words fills the diagonal (bold); ignoring them puts the same column in every "
+            "row. An episode with two cubes in the box counts in both columns. Shares are of the row's "
+            "episodes.",
+            "",
+            *_confusion(view),
+        ]
     if view.funnels:
         lines += [
             "## Stage funnel",

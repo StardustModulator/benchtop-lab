@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.stats import newcombe_interval, wilson_interval
+from benchtop_grade.confusion import confusion_matrix
 from benchtop_grade.models import ArtifactCriterion, CheckCriterion, MetricCriterion, ReflectionCriterion
 from benchtop_grade.report._format import criterion_text, episodes_for_half_width, interval, number
 from benchtop_grade.report._sections import (
@@ -29,6 +30,7 @@ from benchtop_grade.report._sections import (
 )
 from benchtop_grade.report.content import (
     ComparisonRow,
+    ConfusionView,
     CriterionRow,
     FunnelSeries,
     FunnelView,
@@ -79,6 +81,7 @@ def _suite_row(policy: PolicyRecord, index: int, suite: SuiteResult) -> SuiteRow
         low=bounds.low,
         high=bounds.high,
         to_target=episodes_for_half_width(rate, suite.n),
+        instructions=suite.instructions,
     )
 
 
@@ -163,11 +166,11 @@ def _robustness(results: Results) -> tuple[RobustnessRow, ...]:
         baselines = {
             (suite.task, suite.split, suite.region): suite
             for suite in reversed(policy.suites)
-            if suite.perturbation is None
+            if suite.perturbation is None and not _held_out(suite)
         }
         for suite in policy.suites:
             base = baselines.get((suite.task, suite.split, suite.region))
-            if suite.perturbation is None or base is None:
+            if (suite.perturbation is None and not _held_out(suite)) or base is None:
                 continue
             bounds = newcombe_interval(suite.successes, suite.n, base.successes, base.n)
             rate, base_rate = suite.successes / suite.n, base.successes / base.n
@@ -176,16 +179,41 @@ def _robustness(results: Results) -> tuple[RobustnessRow, ...]:
                     policy=policy.id,
                     index=index,
                     suite_id=suite.suite_id,
-                    label=_perturbation_label(suite.perturbation.family, suite.perturbation.severity),
+                    label=_change_label(suite),
                     baseline=base.suite_id,
                     rate=rate,
                     baseline_rate=base_rate,
                     diff=rate - base_rate,
                     low=bounds.low,
                     high=bounds.high,
+                    held_out=_held_out(suite),
                 )
             )
     return tuple(rows)
+
+
+def _held_out(suite: SuiteResult) -> bool:
+    return suite.instructions == "held_out"
+
+
+def _change_label(suite: SuiteResult) -> str:
+    """What makes a suite differ from its baseline, e.g. `lighting · severity 2` or `held-out wording`."""
+    parts = []
+    if suite.perturbation is not None:
+        parts.append(_perturbation_label(suite.perturbation.family, suite.perturbation.severity))
+    if _held_out(suite):
+        parts.append("held-out wording")
+    return " · ".join(parts)
+
+
+def _confusion(results: Results) -> tuple[ConfusionView, ...]:
+    views = []
+    for index, policy in enumerate(results.policies):
+        for suite in policy.suites:
+            matrix = confusion_matrix(suite.episodes)
+            if matrix is not None:
+                views.append(ConfusionView(policy.id, index, suite.suite_id, _held_out(suite), matrix))
+    return tuple(views)
 
 
 def _perturbation_label(family: str, severity: int) -> str:
@@ -392,6 +420,7 @@ def build_view(
         ),
         comparisons=_comparisons(results),
         robustness=_robustness(results),
+        confusion=_confusion(results),
         funnels=_funnels(results),
         taxonomy=_taxonomy(results),
         gallery=gallery,
