@@ -68,8 +68,11 @@ def project(tmp_path: Path) -> Path:
 
 
 def test_the_starter_and_solution_hold_what_the_lesson_names() -> None:
-    assert sorted(path.name for path in STARTER.iterdir()) == ["reflections.md", "scaling.py"]
-    assert sorted(path.name for path in SOLUTION.iterdir()) == ["reflections.md"]
+    def files(folder: Path) -> list[str]:
+        return sorted(path.name for path in folder.iterdir() if path.name != "__pycache__")
+
+    assert files(STARTER) == ["reflections.md", "scaling.py"]
+    assert files(SOLUTION) == ["reflections.md"]
 
 
 @pytest.mark.parametrize("folder", [STARTER, SOLUTION], ids=["starter", "solution"])
