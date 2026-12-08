@@ -328,11 +328,16 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S51 · P5 When averaging fails: (a) lesson, rubric, mode-coverage metric — DONE
+### S51 · P5 When averaging fails: (a) lesson, rubric, mode-coverage metric — PARTIAL (landing only)
 - Date (IST): 2026-12-05 22:11 – 12-06 04:08 (lane 4, two runs cut off by the usage limit: metric, stand-ins,
   figure tool, records, rubric; runner WIP checkpoints) and 2026-12-08 19:48 – (lane 4: resumed from `f845700`,
-  lesson, primers, tests, ADR, reviews, landing)
-- Branch / PR: `session/S51-p5-lesson` → PR, landed by `land-pr.sh` once CI is green. ADR-056.
+  lesson, primers, tests, ADR, reviews; landing stopped at the 00:18 cap)
+- Branch / PR: `session/S51-p5-lesson` → PR #61, **not merged**. ADR-056. All work is done and reviewed (grok
+  cross-review APPROVE). `land-pr.sh` stopped at 23:59: on `ec8c076` every CI job passed except *Slow tests
+  (integration)*, which GitHub **cancelled at its 45-minute job limit** (no test failed); main's last
+  integration run took 37 of those 45 minutes. **Resume:** rerun `land-pr.sh` (CI reruns on this head); if
+  the integration shard times out again, raise its `timeout-minutes` or split the shard in `.github/` (a CI
+  change, ask the parent first) rather than dropping tests.
 - Done:
   - **Lesson** `projects/p5_when_averaging_fails/lesson/`: index (spec rows, objectives, grade table, provisional
     warning) and six chapters (two ways around the wall; regression to the mean; measure mode coverage; latents
@@ -398,7 +403,7 @@ Template for each entry (newest first):
     cheaper path.
   - `mode_coverage.py` is not covered by mypy's configured `files`; check it by hand (`uv run mypy --strict
     projects/p5_when_averaging_fails/*.py`) until the config covers project scripts.
-- Usage: stopped early due to usage limit? no (this run; the two earlier runs were cut off).
+- Usage: stopped early due to usage limit? no; stopped by the runner's wall-clock cap while CI ran (the two earlier runs hit the usage limit).
 
 ### S49 · P4 Seeing is believing: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 16:11 – 18:40 (lane 1); resumed 19:17 for landing: replayed as one commit on main after
