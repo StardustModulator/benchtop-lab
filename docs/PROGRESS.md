@@ -375,7 +375,14 @@ Template for each entry (newest first):
   results file give a one-line error, fast `blends.py` tests and next-step messages, both policies on the same
   path in ADR-056, the `collisions` prompt and PLAN §5.3, the sweep's rows labelled `w = …`, no off-scale
   12 px label). Not done: recording the wall thickness and goal radius in `blends.json` (Ideas).
-- Tests: GATE_LINE
+- Tests: on `c440f0d`, ruff, ruff format, mypy (strict), lint-imports, `mkdocs build --strict` and
+  `tools/check_site.py` (111 pages) green locally; P5 and figure tests 91 passed (+3 slow, all passing:
+  the lesson programs and a seed-0 re-measure reproduce their records). The local full `pytest --cov` run
+  was OOM-killed twice (exit 137) on the shared 15 GB machine while four other lanes ran their suites; by
+  chunk: benchtop-core 480, benchtop-data 569, benchtop-lab 650, benchtop-real 472, projects 277 passed,
+  benchtop-grade killed again (its grading worker pools). CI on the same head is the full gate: Test
+  (Python 3.12 and 3.13, with the 85 % coverage bar), Render (EGL), Slow (sim, packages, experts), lint,
+  mypy, docs, REUSE and gitleaks all green; Slow (integration) is checked by `land-pr.sh`.
 - Dependencies: none added.
 - Next: S52 · P5 (b): starter, solution, notebooks.
 - Blockers: D11 (P4–P6 Distinction without a GPU) and D2 (calibrates the provisional bars).
