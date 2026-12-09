@@ -83,8 +83,8 @@ small dataset leaves gaps (on average a draw of 16 from 16 misses about 6). With
 episodes every instruction appears about 12 times; the chance that one of the 16 is missing altogether is
 below one in ten thousand. Run `instructions.py` on that dataset too and check.
 
-The words tell the more important story. All 16 training sentences share 12 words, and in every one of them
-exactly one word decides which cube to move: the colour. The other words carry no information about the
+The words tell the more important story. Between them, the 16 training sentences use only 12 words besides
+the colour, and in every one of them exactly one word decides which cube to move: the colour. The other words carry no information about the
 answer, so whatever a fine-tuned policy learns, it has never been taught that they matter. The paraphrases
 then change almost everything *except* the colour: 14 words the demonstrations never used, among them
 "block", "container" and "tray" for the very objects of the task. "Find the blue one and set it inside the
