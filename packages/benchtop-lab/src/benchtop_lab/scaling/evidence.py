@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""What the scaling experiment's files say, and whether they bear one size out (ADR-056).
+"""What the scaling experiment's files say, and whether they bear one size out (ADR-057).
 
 The record `outputs/scaling.json` only says where to look. `check_run` asks the files themselves: the
 practice grade's `results.json` (project, suite, seeds, successes, the checkpoint it graded and its weights),
