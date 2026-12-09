@@ -1,6 +1,6 @@
 ---
 title: "P5 · 5. Train both on a free GPU"
-description: Train Diffusion Policy with the P5 notebook and ACT on the same 200 two-route demonstrations, bring both checkpoints home, the untimed CPU path from object poses, and your written predictions.
+description: Train Diffusion Policy and ACT on the same 200 two-route demonstrations with the P5 notebook, bring both checkpoints home in one zip, the untimed CPU path from object poses, and your written predictions.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -26,11 +26,11 @@ chapters&nbsp;2 to&nbsp;4. Chapter&nbsp;6 shows the whole file.
 
 ## The P5 notebook
 
-`notebooks/p5_diffusion.ipynb`, at the root of the repository, runs the whole Diffusion Policy recipe top to
-bottom. The [GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose
+`notebooks/p5_diffusion.ipynb`, at the root of the repository, runs the whole recipe top to bottom: both
+policies, from the same demonstrations. The [GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose
 *GPU T4 x2* and switch *Internet* on; on Colab choose the *T4 GPU* runtime; then *Run all*. Like P4's
 notebook, it installs Benchtop Lab, picks the mixed precision your GPU supports (`fp16` on a T4) and runs
-four commands in its run folder, which it prints and keeps in the Python variable `plan.root`
+five commands in its run folder, which it prints and keeps in the Python variable `plan.root`
 (`/kaggle/working/p5_diffusion` on Kaggle, `/content/p5_diffusion` on Colab). Written with `outputs/` for
 that folder, they are:
 
@@ -49,12 +49,18 @@ lerobot-train --policy.type=diffusion "--policy.crop_shape=[112,112]" \
   --dataset.repo_id=local/p5_diffusion-train --dataset.root=outputs/data/train \
   --steps=50000 --batch_size=64 --num_workers=4 --seed=1000 \
   --output_dir=outputs/train --job_name=p5_diffusion
-# 4. A practice grade on 30 validation seeds (not the exam), from a rubric the notebook writes
+# 4. Train ACT on the same training set: P4's recipe (50-action chunks, colour augmentation)
+lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
+  --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
+  --dataset.repo_id=local/p5_diffusion-train --dataset.root=outputs/data/train \
+  --steps=40000 --batch_size=32 --num_workers=4 --seed=1000 \
+  --output_dir=outputs/train-act --job_name=p5_act
+# 5. A practice grade of Diffusion Policy on 30 validation seeds (not the exam), from a rubric the notebook writes
 benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/last/pretrained_model \
   --device cuda --out outputs/grade
 ```
 
-The training command is shortened here: the notebook adds the precision flag and turns off LeRobot's
+The training commands are shortened here: the notebook adds the precision flag and turns off LeRobot's
 periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
 exact command before it runs it.
 
@@ -66,35 +72,27 @@ is 3.2&nbsp;million samples.
 
 !!! warning "Time and memory on a T4 are estimates until measured"
 
-    The recipe is sized for a 4-hour budget on one T4, but no reference run has been timed on a T4 yet
+    Diffusion Policy's recipe is sized for a 4-hour budget on one T4, and ACT's (P4's) for about 4 more,
+    but no reference run has been timed on a T4 yet
     (ADR-051). If yours takes much longer, see
     [Common failures](common-failures.md#training-is-much-slower-than-4-hours). Kaggle gives about
     30&nbsp;GPU hours a week, enough for both policies and a retry.
 
 ## ACT on the same demonstrations
 
-The notebook trains Diffusion Policy only. For the comparison (Distinction), train ACT on the *same*
-training set in the same session, so do this on Kaggle: its sessions last up to 12&nbsp;hours, while a free Colab
-runtime usually disconnects long before two trainings finish. Once the notebook's last cell has finished,
-add a new cell with the lines below: the P4 recipe for ACT from two cameras (50-action chunks, an
-ImageNet-pretrained ResNet-18, LeRobot's colour augmentation), pointed at P5's training set. A line starting
-with `!` runs a shell command, and `{plan.root}` and `{sys.executable}` are replaced by the run folder and
-the notebook's Python, which is how the notebook itself starts LeRobot. Copy the precision flag from the
-command the notebook printed for step&nbsp;3 (on a T4 it is `fp16`, shown here):
+For the comparison (Distinction), ACT learns from the *same* training set as Diffusion Policy. The notebook
+does this as its fourth command: with `COMPARE = True` in its first code cell (the default), section 6
+trains ACT right after Diffusion Policy, with P4's recipe for ACT from two cameras (50-action chunks, an
+ImageNet-pretrained ResNet-18, LeRobot's colour augmentation), the same seed and the same precision, into
+`train-act/` in the run folder.
 
-```python
-import sys
-!{sys.executable} -m lerobot.scripts.lerobot_train --policy.type=act --policy.chunk_size=50 \
-  --policy.n_action_steps=50 --dataset.image_transforms.enable=true --policy.device=cuda \
-  --policy.push_to_hub=false --dataset.repo_id=local/p5_diffusion-train \
-  --dataset.root={plan.root}/data/train --accelerator.mixed_precision=fp16 --steps=40000 \
-  --batch_size=32 --num_workers=4 --log_freq=100 --save_freq=40000 --env_eval_freq=0 --eval_steps=0 \
-  --trackio.enable=false --seed=1000 --output_dir={plan.root}/train-act --job_name=p5_act
-```
+The two trainings together are estimated at about 8&nbsp;hours on a T4, so run the notebook on Kaggle: its
+sessions last up to 12&nbsp;hours, while a free Colab runtime usually disconnects long before both finish.
+If you aim for Pass or Merit only, or must use Colab, set `COMPARE = False` before *Run all*: those grades
+need `diffusion` alone, and the notebook then trains Diffusion Policy only.
 
 Each policy keeps its own recipe (Diffusion Policy its random crops, ACT its colour augmentation), as a
-practitioner would use them; what they share is the data, the cameras, the training seed and the exam. If you
-aim for Pass or Merit only, you can skip this run: those grades need `diffusion` alone.
+practitioner would use them; what they share is the data, the cameras, the training seed and the exam.
 
 !!! question "Predict"
 
@@ -103,7 +101,8 @@ aim for Pass or Merit only, you can skip this run: those grades need `diffusion`
     normalised numbers (each joint's actions shifted and scaled by the dataset's statistics). Which will end lower? And does
     the answer tell you which policy will touch the wall less?
 
-**Run.** Train both, then read the last `loss` line of each run in the notebook's output.
+**Run.** Run the notebook, then read the last `loss` line of each training in its output (the logs are
+also in the run folder's `logs/train.log` and `logs/train-act.log`).
 
 **Explain.** The two losses measure different things on different scales (an error in normalised action units
 plus a KL term, against an error in units of noise), so comparing them says nothing about which policy is better. Even
@@ -114,22 +113,23 @@ chapter&nbsp;6 is the only judge.
 
 ## Bring the checkpoints home
 
-Each run's policy is the folder `checkpoints/last/pretrained_model/` under its `--output_dir`: a
-`config.json`, the weights in `model.safetensors`, and the normalisation statistics. The notebook's own
-archive leaves the checkpoints out, so pack both into one file with one more cell:
+Each training leaves its policy in the folder `checkpoints/last/pretrained_model/` under its output folder:
+a `config.json`, the weights in `model.safetensors`, and the normalisation statistics. The notebook's last
+cell packs both into one file, `checkpoints.zip` in the run folder, with one folder per policy named as the
+rubric names it, and prints its path. It is large (Diffusion Policy alone has 278&nbsp;million parameters,
+over a gigabyte of weights), so download it from the notebook's *Output* panel (Kaggle) or the file browser
+(Colab) when the run has finished, and unzip it into the project's `outputs/` folder:
 
-```python
-!cd {plan.root} && zip -qr p5-checkpoints.zip train/checkpoints/last/pretrained_model \
-  train-act/checkpoints/last/pretrained_model
+```bash
+unzip checkpoints.zip -d projects/p5_when_averaging_fails/outputs/
 ```
 
-Download `p5-checkpoints.zip` from the notebook's *Output* panel (Kaggle) or the file browser (Colab), unzip
-it, and put the two folders into your project folder:
+which gives:
 
 ```text
 projects/p5_when_averaging_fails/outputs/
-  diffusion/    ← train/checkpoints/last/pretrained_model/
-  act/          ← train-act/checkpoints/last/pretrained_model/
+  diffusion/    config.json, model.safetensors, ... (train/checkpoints/last/pretrained_model/)
+  act/          config.json, model.safetensors, ... (train-act/checkpoints/last/pretrained_model/)
 ```
 
 They stay on your machine: the grader reads them locally, and nothing is uploaded anywhere.
