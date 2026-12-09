@@ -34,6 +34,8 @@ DEFAULT_OUT = Path("outputs") / "benchtop" / "grade"
 """Run folders go in `outputs/benchtop/grade/<project>/` unless `--out` says otherwise."""
 INTERRUPTED = 130
 DEFAULT_SAMPLE = 5
+PRACTICE_NOTE = "a practice run measures no checks; grade without --suites or --episodes to measure them"
+"""Why a project's measured checks are missing from a practice run's grade (ADR-056)."""
 _ONLY_WITH = {
     "verify": ("--suites", "--episodes", "--out"),
     "batch": ("--submission", "--rename-map", "--sample", "--sample-seed"),
@@ -390,6 +392,13 @@ def _grade(
     print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
 
 
+def _unmeasured(rubric: Rubric) -> Measurement:
+    """Every check of the rubric without a value, each saying a practice run does not measure it."""
+    from benchtop_lab.checkers import Measured, Measurement  # noqa: PLC0415
+
+    return Measurement(tuple(Measured(check.id, None, PRACTICE_NOTE) for check in rubric.checks))
+
+
 def _hand_in(
     console: Console, rubric: Rubric, rubric_path: Path, folder: Path, run_dir: Path, *, measure: bool = True
 ) -> Submission:
@@ -397,8 +406,8 @@ def _hand_in(
 
     The measured values are written to the run folder's `checks.json`; a `checks.json` in the hand-in is then
     ignored, whether the rubric grades policies (P3, ADR-056) or only files (P0). With `measure` false (a
-    practice run, which grades nothing official) a project with a checker has no checks at all: its checks
-    are measured only when they count, and a hand-written `checks.json` never counts.
+    practice run, which grades nothing official) a project with a checker has no checks at all, only a note
+    saying why: its checks are measured only when they count, and a hand-written `checks.json` never counts.
     """
     from dataclasses import replace  # noqa: PLC0415
 
@@ -408,8 +417,10 @@ def _hand_in(
 
     checker = checker_for(rubric.project)
     handed_in = read_submission(folder, rubric, read_checks_file=checker is None)
-    if checker is None or not measure:
+    if checker is None:
         return handed_in
+    if not measure:
+        return replace(handed_in, check_notes=_unmeasured(rubric).notes)
     with (
         console.status("Measuring the hand-in\N{HORIZONTAL ELLIPSIS}") if console.is_terminal else _nothing()
     ):
@@ -559,7 +570,8 @@ def _batch(
 
     def measure(folder: Path) -> Measurement:
         assert checker is not None  # noqa: S101  (only passed on when there is a checker)
-        return checker(rubric_path.parent, folder)
+        # A practice batch counts for nothing, so it measures nothing, as a single practice run (ADR-056).
+        return checker(rubric_path.parent, folder) if official else _unmeasured(rubric)
 
     run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch{'' if official else '-practice'}"
 

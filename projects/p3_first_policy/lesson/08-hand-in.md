@@ -29,7 +29,8 @@ Everything lives in the project folder; git ignores `outputs/` and `reflections.
 
 The grader *measures* the two scaling checks from these files rather than taking your word for them:
 `scaling_sizes` counts the sizes in `outputs/scaling.json` whose practice grade in `outputs/scaling/` really
-graded that size's checkpoint, trained on a dataset of that many demonstrations; `scaling_predicted` counts
+graded that size's checkpoint, trained with chapter 2's recipe (`benchtop_mlp`, 20,000 steps in batches of
+256) on a dataset of that many demonstrations; `scaling_predicted` counts
 those whose prediction was in `reflections.md` before the grade ran and still says the same number. So keep
 `outputs/scaling/` until you have graded, and do not edit the numbers in `scaling.json` by hand: a number
 that the files do not bear out counts for nothing.
