@@ -107,3 +107,22 @@ def test_case_digests_are_stable_and_distinct() -> None:
     assert case_digest(7, "case-1") != case_digest(7, "case-2")
     assert case_digest(7, "case-1") != case_digest(8, "case-1")
     assert 0 <= case_digest(0, "case-6") < 2**64
+
+
+def test_a_contributed_fault_left_out_of_the_draw_changes_no_answer_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import sys
+    from types import MappingProxyType
+
+    from benchtop_lab.clinic.faults import FAULTS, Fault
+
+    assign_module = sys.modules["benchtop_lab.clinic.assign"]  # the package re-exports the function by name
+
+    before = {seed: assign(seed) for seed in (*GOLDEN, 12345)}
+    new = Fault("new-fault", 10, "Something new.", "What was done.", "dataset", assigned=False)
+    monkeypatch.setattr(assign_module, "FAULTS", MappingProxyType({**FAULTS, new.id: new}))
+    assert {seed: assign(seed) for seed in before} == before
+    drawn = Fault("new-fault", 10, "Something new.", "What was done.", "dataset")
+    monkeypatch.setattr(assign_module, "FAULTS", MappingProxyType({**FAULTS, drawn.id: drawn}))
+    assert any(assign(seed) != cases for seed, cases in before.items())  # why it must be opt-in

@@ -28,6 +28,10 @@
               "type": "integer"
             },
             {
+              "pattern": "^[1-9]$",
+              "type": "string"
+            },
+            {
               "type": "null"
             }
           ],

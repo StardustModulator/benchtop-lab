@@ -70,7 +70,9 @@ def assign(seed: int, *, vision: bool = False) -> tuple[AssignedCase, ...]:
     """
     if isinstance(seed, bool) or not 0 <= seed <= _MAX_SEED:
         raise ValueError(f"A clinic seed is a whole number from 0 to {_MAX_SEED}, got {seed!r}.")
-    state = sorted((f for f in FAULTS.values() if not f.vision), key=lambda f: _rank(seed, f.id))
+    state = sorted(
+        (f for f in FAULTS.values() if f.assigned and not f.vision), key=lambda f: _rank(seed, f.id)
+    )
     chosen = (
         [*state[: CASES_PER_LEARNER - 1], FAULTS["camera-moved"]] if vision else state[:CASES_PER_LEARNER]
     )

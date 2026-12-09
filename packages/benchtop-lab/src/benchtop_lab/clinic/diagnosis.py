@@ -86,16 +86,27 @@ class CaseAnswer(StrictModel):
         str | None,
         WithJsonSchema(
             {
+                "description": (
+                    "What is wrong: a fault id as `benchtop clinic list` prints it, or its option number. "
+                    "The sheet also accepts an id in other letter cases; empty means not answered yet."
+                ),
                 "anyOf": [
                     {"enum": list(FAULTS)},
                     {"type": "integer", "minimum": 1, "maximum": len(FAULTS)},
+                    {"type": "string", "pattern": f"^[1-{len(FAULTS)}]$"},
                     {"type": "null"},
-                ]
+                ],
             }
         ),
     ] = None
     evidence: str = ""
     fix: str = ""
+
+    @field_validator("evidence", "fix", mode="before")
+    @classmethod
+    def _blank_is_empty(cls, value: object) -> object:
+        """A field left blank in YAML (`evidence:` with nothing after it) is empty text, not an error."""
+        return "" if value is None else value
 
     @field_validator("diagnosis", mode="before")
     @classmethod
@@ -133,9 +144,19 @@ class DiagnosisSheet(VersionedModel):
 
     schema_version: Literal[1] = 1
     kind: Literal["benchtop-clinic-diagnoses"] = "benchtop-clinic-diagnoses"
-    seed: int = Field(ge=0, le=2**63 - 1)
-    vision: bool = False
+    seed: int = Field(ge=0, le=2**63 - 1, strict=True)
+    vision: bool = Field(default=False, strict=True)
     cases: dict[str, CaseAnswer] = Field(default_factory=dict)
+
+    @field_validator("cases", mode="before")
+    @classmethod
+    def _blank_cases(cls, value: object) -> object:
+        """`cases:` or `case-1:` left blank in YAML means not answered yet, not an error."""
+        if value is None:
+            return {}
+        if isinstance(value, dict):
+            return {label: {} if answer is None else answer for label, answer in value.items()}
+        return value
 
     @field_validator("cases")
     @classmethod

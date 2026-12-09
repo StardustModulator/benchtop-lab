@@ -70,7 +70,8 @@ case-6         50     260      8.7          91            6               0
   the same task does not suddenly move twice as fast. The motions are complete (every episode succeeds) but
   each took half as many frames: the recorder kept every other frame, at 15 frames a second, while the
   metadata say 30. Diagnosis: **the frame rate in the metadata is wrong** (`wrong-fps`). A policy trained on
-  it learns targets that move twice as far per step as the deployed arm, run at 30, can follow.
+  it learns every motion twice as fast as the expert made it; how much that costs a trained policy at
+  deployment has not been measured yet (provisional).
 - **case-3** has 40&nbsp;% wide grasps where the others have 2–6&nbsp;%. The cube can be gripped by either
   pair of opposite faces; the expert picks the pair that needs the smaller wrist roll, so its roll stays
   within about ±50°. In case-3, many episodes roll a quarter turn further, through the wider angles: a second
@@ -95,28 +96,66 @@ is what makes 40&nbsp;% stand out.
 One probe is a lead; a diagnosis needs a second observation that the fault predicts and the alternatives do
 not. For the worked example:
 
-- `wrong-fps`: if frames were dropped, the timestamps step by exactly 1/30&nbsp;s (the metadata's claim) while
-  the joints move twice as far between frames as in the other cases. Plot `shoulder_pan.pos` of one episode
-  from case-2 and one from case-4 against the frame index: the same shape, half as long. A *slow* recording
-  (a lower true frame rate that the metadata state honestly) would not give the same shape at half the length
-  in frames.
-- `mixed-strategies`: plot the histogram of the wrist roll at the grasp for case-3. Two humps a quarter turn
-  apart, not one wide one. Every episode still succeeds, so the success labels cannot reveal it.
-- `leader-in-view`: compare the tracker with the gripper's commanded position. The tracker reading of case-1
-  follows where the action sends the gripper, frame by frame, not where the cube is. At deployment it will
-  read the parked leader, like the other five cases do throughout.
+### `wrong-fps`: one cause for both odd numbers
+
+One hypothesis should explain *both* of case-2's odd numbers at once. Suppose the true rate was 15 frames a
+second: then its 130 frames last 130 / 15 ≈ 8.7&nbsp;s, exactly the other cases' episode length, and its peak
+speed becomes 172 / 2 = 86°/s, inside the others' 85–91°/s. Nothing else on the list of faults makes the
+episodes shorter and the joints faster by the same factor of two. (Idle starts make episodes *longer*; a
+calibration offset changes no speed.)
+
+### `mixed-strategies`: which episodes grasp wide
+
+If the wide grasps came from where the cube happened to lie, they would fall on random episodes; a second
+habit would follow the recording.
+
+!!! question "Predict"
+
+    Which episodes of case-3 do you expect to grasp wide: a random-looking set, the first or last half of the
+    recording, or some other pattern?
+
+**Run.** One row per episode of one case:
+
+```bash
+uv run python lesson/code/probes.py --episodes outputs/cases/case-3
+```
+
+<!-- benchtop:output reference/probes-seed0-case-3-episodes.txt -->
+```text
+episode frames grasp roll °  wide
+      0    260          -43
+      1    260           89  yes
+      2    260            0
+      3    260          106  yes
+⋮
+wide grasps: 20 of 50 episodes: 1, 3, 7, 9, 11, 13, 15, 17, 19, 21, 25, 27, 29, 31, 35, 37, 39, 41, 47, 49
+```
+
+**Explain.** Every wide grasp is on an odd-numbered episode, and most odd episodes have one: the expert
+switched habit every other demonstration, which no cube position explains. (An odd episode without a wide
+grasp is one where the other pair of faces happened to need less than 60° of roll.) The same listing for
+case-4 finds one wide grasp in 50, episode 48 at 68°: the expert gripping across beside the box.
+
+<!-- benchtop:output reference/probes-seed0-case-4-episodes.txt -->
+```text
+     48    260           68  yes
+wide grasps: 1 of 50 episodes: 48
+```
+
+### `leader-in-view`: what the tracker follows
+
+Compare the tracker with the gripper's commanded position. If the tracker followed the leader, its reading
+moves with where the action sends the gripper, frame by frame, not with where the cube is; in the other five
+cases it stays at the parked position throughout, as it will at deployment.
 
 Write both observations, with their numbers, in the `evidence` field of each case.
 
 ## The faults that are not in this example
 
-Seed&nbsp;0 does not contain `idle-start`, `flipped-gripper` or `camera-moved`. If your seed does:
+Seed&nbsp;0 does not contain `idle-start`, `flipped-gripper` or `camera-moved`. The first two live in the
+files, and the doctor has a check aimed at each (chapter&nbsp;2): read its warning the way chapter&nbsp;2
+reads D6 and D16, then find your own second observation. The third is different:
 
-- `idle-start`: each episode opens with the arm standing still for 1.5–3&nbsp;s. The doctor's D4 reports idle
-  frames; the episodes are also longer than the others' without being slower.
-- `flipped-gripper`: the gripper reads and is commanded 100 when closed and 0 when open, the reverse of the
-  SO-101 convention (0 closed, 100 open). The doctor's D5 checks units and ranges; a plot of the gripper
-  through one episode shows it rising, not falling, as the jaws close on the cube.
 - `camera-moved` (only with `--vision`): the dataset is fine, and its policy sees pictures. It is the only case
   filmed by a camera, so the diagnosis is the easy part; what you have to work out is how to make a policy
   that still works when the camera has been knocked (chapter&nbsp;4).

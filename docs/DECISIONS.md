@@ -2408,8 +2408,9 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   2. **The P7 checker** (`benchtop_lab.checkers.p7_debugging_clinic`, registered for `p7_debugging_clinic`)
      recomputes the key from the sheet's seed and measures `diagnoses_correct` (multiple choice),
      `diagnoses_explained` (a diagnosis with ≥ 30 words of evidence) and `fixes_described` (≥ 20 words), as
-     counts out of 6. It never says which diagnoses are wrong, so the report cannot be used to probe the key one
-     case at a time. When the generated cases are in `outputs/cases/`, every `case.json` there must carry the
+     counts out of 6. It never says which diagnoses are wrong, only how many. (Changing one answer at a time
+     and re-grading still reveals whether it was right; like the public code of the key, that is left to the
+     honour system.) When the generated cases are in `outputs/cases/`, every `case.json` there must carry the
      sheet's seed and `vision` and be an assigned case (not a clean variant), or nothing is marked: a typo in
      the seed cannot mark the sheet against another learner's key. Grading stays on the honour system
      (ADR-043): the key's code is public.
@@ -2431,9 +2432,16 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      their instructor's seed or any seed but 0. `lesson/code/probes.py` measures what the doctor does not
      (frames and seconds per episode, peak joint speed, wide grasps, tracker travel); on seed 0 each
      doctor-silent fault stands out on one probe (wrong fps: 130 frames and 172°/s against 260 and 85–91°/s;
-     mixed strategies: 40 % wide grasps against 2–6 %; leader in view: 218 mm of tracker travel against 0).
+     mixed strategies: 40 % wide grasps against 2–6 %, all on odd-numbered episodes; leader in view: 218 mm
+     of tracker travel against 0). The probes come complete (learners run and extend them); the worked sheet
+     gives every diagnosis a second observation, as the lesson asks.
+  7. **Contributed faults are opt-in** (`Fault.assigned`, default `True`). `assign` ranks every drawn fault by
+     a hash of the seed, so a tenth fault in the draw would change most seeds' six cases and answer keys,
+     including the contributor's own. A contributed fault (P7's Distinction) is added with `assigned=False`;
+     a release that adds one to the draw does so on purpose and says so. The golden assignments are unchanged.
 - Alternatives: JSON answers like P0's quiz (rejected: free text in JSON strings is error-prone to write by
-  hand); reporting which diagnoses are wrong (rejected: it turns the grade into an oracle); requiring only 5
+  hand); reporting which diagnoses are wrong (rejected: it turns every grade into an answer key, where today a
+  learner would have to probe deliberately, one answer per re-grade); requiring only 5
   explanations (rejected: PLAN asks for the free text for each case); a placeholder `fixes_restored` read from
   a learner-written number (rejected: it would grade a claim, not a measurement); refusing seed 0 in the
   checker (rejected: the honour system already applies, and the worked example must grade to show the report).

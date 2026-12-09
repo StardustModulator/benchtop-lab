@@ -12,7 +12,8 @@
 The answer key is recomputed from the sheet's seed (`benchtop_lab.clinic.assign`). When the generated case
 folders are in `outputs/cases/`, their `case.json` files must agree with the sheet's seed and `--vision`, so
 a typo in the seed cannot silently mark the sheet against someone else's cases. The details never say which
-diagnoses are wrong, so the grade cannot be used to guess the answers one case at a time.
+diagnoses are wrong, only how many. (Editing one answer at a time and re-grading still reveals whether that
+answer was right; like the public code of the key, that is covered by the honour system, ADR-058.)
 """
 
 from __future__ import annotations
@@ -96,7 +97,9 @@ def measure(project: Path, hand_in: Path) -> Measurement:
     """
     path = hand_in / SHEET
     if not path.is_file():
-        return _unmeasured(f"no `{SHEET}`: write it from the template (`benchtop clinic sheet`, chapter 6)")
+        return _unmeasured(
+            f"no `{SHEET}`: write it from the template (`benchtop clinic sheet`, P7 chapter 1)"
+        )
     try:
         sheet = load_sheet(path)
     except BenchtopError as error:

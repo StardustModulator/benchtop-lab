@@ -30,10 +30,10 @@ the fault broke: a fix that also throws away half the good data costs success of
 
 | Fault | Fix at the source | The symptom that must go |
 | --- | --- | --- |
-| `calibration-offset` | subtract the offset from that joint in `observation.state` and `action`, or restore the old calibration and re-record | D17: rest pose within 2° of the reference |
+| `calibration-offset` | undo the offset on that joint in `observation.state` and `action` (seed 0: +15° on `elbow_flex.pos`), or restore the old calibration and re-record | D17: rest pose within 2° of the reference |
 | `camera-moved` | train so the policy does not depend on the exact camera pose: camera-pose and crop augmentation (P4), more weight on the wrist view if there is one | success under a moved camera; graded with a camera-pose perturbation |
 | `leader-in-view` | leave the `tracker.*` inputs out of what the policy reads (or, in training, replace them with the parked reading they will have at deployment) | the policy's input list has no `tracker.*` |
-| `mixed-strategies` | keep one strategy (drop the other's episodes with `lerobot-edit-dataset --operation.type delete_episodes`), or train a policy that keeps both modes (Diffusion Policy, P5) | wide grasps at the level of the other cases |
+| `mixed-strategies` | keep one strategy (drop the other's episodes with `lerobot-edit-dataset --operation.type delete_episodes --operation.episode_indices "[1, 3, …]"`, the list `probes.py --episodes` prints), or train a policy that keeps both modes (Diffusion Policy, P5) | wide grasps at the level of the other cases |
 | `wrong-fps` | resample to 30 frames a second, interpolating the dropped frames | frames and peak speed like the other cases' |
 | `stale-stats` | recompute `meta/stats.json` from the data | D16 passes |
 | `action-lag` | shift the action column earlier by the lag, dropping the frames at the end that have no action | D6 passes |
@@ -65,10 +65,10 @@ and run the doctor again:
 
 ```bash
 mkdir -p outputs/fixes && cp -r outputs/cases/case-6 outputs/fixes/case-6
-cd outputs/fixes/case-6
-time uv run lerobot-edit-dataset --repo_id local/dataset --root dataset --new_repo_id local/dataset \
-  --new_root dataset --operation.type recompute_stats --operation.overwrite true
-uv run benchtop data check dataset --calibration-reference dataset/meta/benchtop/calibration-reference.json
+(cd outputs/fixes/case-6 && time uv run lerobot-edit-dataset --repo_id local/dataset --root dataset \
+  --new_repo_id local/dataset --new_root dataset --operation.type recompute_stats --operation.overwrite true)
+(cd outputs/fixes/case-6 && uv run benchtop data check dataset \
+  --calibration-reference dataset/meta/benchtop/calibration-reference.json)
 ```
 
 <!-- benchtop:output reference/fix-stats-case-6.txt -->
@@ -102,13 +102,15 @@ that the same way for every case:
 
 1. **The clean baseline.** Every case has a *clean variant*, the same demonstrations recorded without the
    fault. Your instructor trains a policy on it with the project's recipe and deploys it the way the case
-   says: its success rate is the most this case could give.
+   says: its success rate is what the case gives without its fault.
 2. **Your fixed policy.** You train the same recipe on your fixed dataset (with your training settings) and
    it is deployed the same way, on the same evaluation seeds.
 3. **The bar.** Your fix restores the case if your policy's success is within 10 percentage points of the
-   clean baseline's: a baseline of 60&nbsp;% needs 50&nbsp;% or more. The bar compares point estimates, not
-   interval bounds, because both rates come from the same seeds; the 10 points leave room for training
-   noise.
+   clean baseline's: a baseline of 60&nbsp;% needs 50&nbsp;% or more. The 10 points are PLAN's bar and
+   compare point estimates. They are not a statistical test: on 50 episodes each, two policies that are
+   equally good differ by about 10 points from chance alone (a 60&nbsp;% rate has a standard error of about
+   7 points, so a difference of two has about 10), which is why the bar is provisional until it is measured
+   with trained policies and an evaluation size is fixed.
 
 !!! warning "Provisional"
 

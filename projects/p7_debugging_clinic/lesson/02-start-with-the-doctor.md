@@ -23,6 +23,8 @@ do not. Diagnosis is choosing the next observation that splits your hypotheses b
 
 ```mermaid
 flowchart LR
+    accTitle: A method for diagnosing a clinic case
+    accDescr: Start from six cases and nine possible faults. Run the dataset doctor, seconds per case. If it warns, read the warning and ask which fault would produce it; if it is silent, compare the cases with probes (chapter 3). Either way, confirm with a second, independent observation, then fix at the source and check that the symptom is gone (chapter 4).
     A[Six cases,<br/>nine possible faults] --> B[Dataset doctor<br/>seconds per case]
     B -->|a warning| C[Read it: which fault<br/>would produce it?]
     B -->|silent| D[Probes: compare<br/>the cases, chapter 3]
@@ -128,13 +130,16 @@ measures 5.3 frames from the motion itself; the exact shift is a whole number of
     observation.state shoulder_lift.pos min: −1.098 stored, −62.886 in the data; observation.state
     elbow_flex.pos min: −0.579 stored, −33.173 in the data (and 44 more). They are stale (episodes
     were deleted, added or edited after they were computed), so a policy normalises with the wrong
+    ranges. ...
 ```
 
 A policy does not see raw degrees: it **normalises** each input with the mean and spread in
 `meta/stats.json`. Here the stored minimum of `shoulder_pan.pos` is −0.922 while the data go down to −52.8.
 Look at the ratio: 52.835 / 0.922 ≈ 57.3, the number of degrees in a radian. The statistics were computed
 when the data were still in radians, before the conversion to degrees: the **normalisation statistics are
-stale** (`stale-stats`), and every normalised input is about 57 times too large.
+stale** (`stale-stats`), and every normalised joint angle is about 57 times too large. Check the other two
+joints quoted: 62.886 / 1.098 and 33.173 / 0.579 give the same 57.3, a unit conversion rather than a few
+episodes added after the statistics were computed, which would change each joint's range differently.
 
 ## What the doctor sees, and what it cannot
 

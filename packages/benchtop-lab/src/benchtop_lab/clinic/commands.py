@@ -168,7 +168,8 @@ def sheet(
         soft_wrap=True,
     )
     console.print(
-        "[muted]Next:[/muted] for each case, fill in diagnosis, evidence and fix; then benchtop grade .",
+        "[muted]Next:[/muted] for each case, fill in diagnosis, evidence and fix; then run "
+        "uv run benchtop grade . in the project folder",
         soft_wrap=True,
     )
 
