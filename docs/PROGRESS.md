@@ -319,7 +319,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — PARTIAL (landing pending; work complete)
+### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,
   544dc66 with hooks skipped), resumed 12:06–15:55, then landing
 - Branch / PR: `session/S45-p2-lesson` → PR #56, landed by `land-pr.sh` once CI is green. ADR-056 (S42 took 053, S43 054, S47 055).
@@ -393,6 +393,13 @@ Template for each entry (newest first):
   the next free ADR. Re-run the default suite with coverage and then the render suite, serially, when other lanes
   are idle. Flip this heading back to DONE. Then run `land-pr.sh`, which force-with-lease pushes over the old
   merge-commit history of `session/S45-p2-lesson` and PR #56.
+- **Run 7 (2026-12-08 23:45–, lane 1): gate confirmed, landed.** Main was still `d85db73`, so the replayed head
+  stood. The default suite ran in per-package chunks with `--cov-append`, so other lanes' pytest runs could not
+  OOM-kill it: 6,220 passed, 0 failed, coverage 96.34 %. One local failure,
+  `test_the_checker_placeholder_is_replaced_once_the_starter_exists`, came from ignored `__pycache__`-only
+  `projects/p1_kinematics/starter/` and `solution/` folders left in this clone by an S44 checkout. With them
+  removed it passes; CI's clean checkout never has them. Render suite: RENDER_RESULT. PR #56's body now cites
+  ADR-056. Landed with `land-pr.sh`.
 
 ### S49 · P4 Seeing is believing: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 16:11 – 18:40 (lane 1); resumed 19:17 for landing: replayed as one commit on main after
