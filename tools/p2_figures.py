@@ -28,7 +28,7 @@ RECORD: Final = PROJECT / "reference" / "runs.json"
 ASSETS: Final = PROJECT / "lesson" / "assets"
 
 _MONO: Final = '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace'
-_SANS: Final = 'Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'
+_SANS: Final = 'Geist, "Geist Fallback", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif'
 # Tokens of the ui-excellence skill: paper/charcoal roles and the Okabe–Ito series colours (light, dark).
 _STYLE: Final = f"""<style>
   .bg {{ fill: #F2F1EC; }}
@@ -39,9 +39,10 @@ _STYLE: Final = f"""<style>
   .axis {{ stroke: #7E7B74; stroke-width: 1; }}
   .dot {{ fill: #0072B2; stroke: #F2F1EC; stroke-width: 0.75; }}
   .usual {{ stroke: #0072B2; }}
-  .other {{ stroke: #D55E00; }}
+  .other {{ stroke: #D55E00; stroke-dasharray: 5 3; }}
   .ink {{ stroke: #1F1F1F; }}
   .thin {{ fill: none; stroke-width: 1.25; stroke-opacity: 0.9; stroke-linejoin: round; }}
+  .thin.other {{ stroke-opacity: 1; }}
   .bold {{ fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }}
   .dash {{ stroke-dasharray: 7 5; }}
   .dash2 {{ stroke-dasharray: 2 4; }}
@@ -62,7 +63,7 @@ _STYLE: Final = f"""<style>
     .usual {{ stroke: #56B4E9; }}
     .other {{ stroke: #E69F00; }}
     .ink {{ stroke: #F2F1EC; }}
-    .thin {{ stroke-opacity: 0.7; }}
+    .thin, .thin.other {{ stroke-opacity: 0.7; }}
     text {{ fill: #F2F1EC; }}
     .muted, .label {{ fill: #C5C4C0; }}
     .count {{ stroke: #1F1F1F; }}
@@ -252,10 +253,13 @@ def averaging_svg(pan: dict[int, npt.NDArray[np.float64]], minority: set[int]) -
         lines.append(f'<line class="{cls}" x1="{x}" y1="{y - 5}" x2="{x + 28}" y2="{y - 5}"{style}/>')
         lines.append(f'<text x="{x + 36}" y="{y}">{escape(text)}</text>')
     swing = {name: float(values[np.argmax(np.abs(values[:60]))]) for name, values in paths.items()}
-    deg = {name: _f(round(value)).replace("-", "−") for name, value in swing.items()}
+    deg = {
+        name: ("+" if round(value) > 0 else "") + _f(round(value)).replace("-", "−")
+        for name, value in swing.items()
+    }
     desc = (
         "shoulder_pan over each of the 20 episodes of benchtop data broken mixed-strategies: "
-        f"{usual} swing to about {deg['usual']}° and {other} to about +{deg['other']}° before settling. "
+        f"{usual} swing to about {deg['usual']}° and {other} to about {deg['other']}° before settling. "
         f"The mean of all 20 swings only to {deg['mean']}°, a path no episode took; the median "
         f"follows the majority, to {deg['median']}°."
     )

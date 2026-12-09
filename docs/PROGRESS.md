@@ -70,7 +70,15 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 - **P2 follow-ups (S45, figures and doctor text).** (1) The P2 SVG figures are shown through `<img>`, so
   they use the system sans (the page's Geist is out of reach) and follow the OS colour scheme rather than the
   site's theme toggle; consider light/dark variants with Material's `#only-light`/`#only-dark`. (2) D10's
-  advice changed (no ACT latent claim); regenerate the committed `baselines/datasets/*/doctor-report.*`.
+  fix line says a policy "such as Diffusion Policy or ACT with its variational encoder" can represent several
+  modes, but ACT's latent is fixed at inference (P2's chapter 4); `docs/reference/dataset-doctor.md` gives a
+  third wording. S45 reverted its own rewording of `strategy.py` (cross-review: P5's chapter 1, P5's
+  `reference/doctor.txt` and the committed `baselines/datasets/{push,obstacle_place}/doctor-report.*` quote
+  the old line). Reword it once, then regenerate those four artifacts, update P5's quote and lock the
+  sentence in `test_d10_strategy.py`, in one session. (3) Record 768 and 1280 px screenshots of P2's chapters.
+  (4) `pick_place_key_script`'s replay reads `words[1]` for `wait` lines (only its own output), and the
+  blind-draw script in chapter 7 uses `check=True` for the calibration copy (a traceback, not a message);
+  `docs/ARCHITECTURE.md` should name `pick_place_key_script` beside `reach_key_script`.
 - **P2 follow-ups (S45).** (1) `benchtop data broken`'s existing-folder error says "resume it with the same
   settings" and "a new recording", which do not apply to that command; reword it. (2) D11 could report the
   measured coverage fraction in `doctor-report.json` even when it passes, so learners need no script.
@@ -371,7 +379,7 @@ Template for each entry (newest first):
   "every objective graded" overclaimed; the same hang; the coverage grid and the averaged path shown only as
   arrays), all fixed: a safer blind draw that gives every draw the same side files, honest objective
   mapping, and two figures (`tools/p2_figures.py`, drawn from `reference/runs.json` and the data, tested);
-  plus the should-fixes (D10's advice no longer says ACT's latent picks a mode, teleop platform basics,
+  plus the should-fixes (D10's advice no longer says ACT's latent picks a mode, reverted in run 8, teleop platform basics,
   re-record commands, a "not met" guide for markers, ADR-058's side-file and exam-secrecy limits). A third,
   delta-only `reviewer` pass (2 must: the blind draw could still reveal `same-place`; light-mode episode
   lines under 3:1) was fixed: `same-place` left out of the draw, opacity 0.9, groups named by direction in
@@ -424,6 +432,15 @@ Template for each entry (newest first):
   coverage 96.34 % (serial; one earlier attempt was OOM-killed by other lanes' load, no failures); render 44/44;
   slow `benchtop-sim`, `benchtop-data`, `p2_demonstrations` 340/340; `mkdocs build --strict` and
   `tools/check_site.py` clean (122 pages).
+  Grok's second cross-review (`S45-b91643b06bdb`): CHANGES, one must-fix: S45's rewording of D10's fix
+  line made P5's quoted doctor output and the committed baseline doctor reports stale. Fixed by reverting
+  that line to main's (a follow-up rewords it everywhere at once). Should-fixes done: the coverage primer
+  says which rows P2 re-measures; chapter 7's "Read from" column says the checker re-runs the doctor on
+  the dataset; the minority series in the averaging figure is drawn at full opacity (3.4:1 on paper, was
+  3.0:1) and dashed as a second cue, with captions saying so and that the figure follows the system theme;
+  the common-failures quote notes which advice does not apply; figure font stack gains "Geist Fallback"
+  and positive degrees carry an explicit sign. Deferred to follow-ups: desktop screenshots, the `wait`
+  parsing nit, the chapter 7 `check=True` nit, ARCHITECTURE's teleop-script line.
 
 ### S48 · P3 Your first policy: (b) starter, scaling script, solution, e2e — DONE
 - Date (IST): 2026-12-05 20:38 – 23:11 and 2026-12-06 04:06 – 04:14 (lanes 4 and 3; both runs hit the usage

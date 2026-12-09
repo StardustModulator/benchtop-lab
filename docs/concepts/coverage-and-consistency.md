@@ -34,7 +34,7 @@ never moved at all. P2 also grades the plain fraction of occupied cells.
 
 **Worked example.** Random starts over `pick_place`'s training region, measured for the calibration record
 [`baselines/calibration/p2-dataset.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/calibration/p2-dataset.json)
-and again in P2's lesson:
+(P2's lesson measures the 3-, 25- and 100-episode rows again):
 
 | Episodes | Cells with at least one cube start | Fraction |
 | ---: | ---: | ---: |

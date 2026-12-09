@@ -237,8 +237,8 @@ projects/p2_demonstrations/
 | Grade | Criterion | Threshold | Read from |
 | --- | --- | --- | --- |
 | Pass | Episodes in the expert dataset | ≥ 100 | `outputs/pick_place-expert/` |
-| | Error-level findings of `benchtop data check` on it | 0 | `outputs/pick_place-expert-doctor/` |
-| | Its dataset doctor score | ≥ 90 / 100 | `outputs/pick_place-expert-doctor/` |
+| | Error-level findings of `benchtop data check` on it | 0 | `outputs/pick_place-expert/` (doctor re-run) |
+| | Its dataset doctor score | ≥ 90 / 100 | `outputs/pick_place-expert/` (doctor re-run) |
 | | Workspace coverage: share of D11's 9 cells where the cube starts | ≥ 0.8 | `outputs/pick_place-expert/` |
 | | Planted problems named | 3 of 3 | `outputs/diagnosis.yaml` |
 | | Problems named that were not planted | 0 | `outputs/diagnosis.yaml` |
