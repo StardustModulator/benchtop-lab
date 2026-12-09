@@ -149,7 +149,7 @@ class GpuRecipe:
         extras: LeRobot extras the notebook installs beyond Benchtop Lab's own (`smolvla`).
         rename_map: `(dataset key, policy key)` pairs for a pretrained policy whose cameras have other names
             (LeRobot's `--rename_map`, also given to `benchtop grade`).
-        num_workers: Data-loader processes (Kaggle and Colab give 4 CPU cores).
+        num_workers: Data-loader processes (Kaggle gives 4 CPU cores, a free Colab runtime 2).
         seed: LeRobot's `--seed`.
         rationale: Why these numbers.
         hand_in: The policy id the project's rubric grades this checkpoint as (P5's `diffusion`), or `""`.

@@ -18,7 +18,7 @@ Reference recipes
 | Notebook | Task | Policy | Demos | Steps × batch | Budget |
 | --- | --- | --- | ---: | ---: | ---: |
 | [P4 · ACT from cameras](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) | pick_place | ACT on the front and wrist cameras and the joint state | 200 | 40,000 × 32 | 4 h |
-| [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state | 200 | 50,000 × 64 | 4 h |
+| [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state; then ACT on the same training set for the comparison (P4's recipe, `COMPARE = False` skips it) | 200 | 50,000 × 64; ACT 40,000 × 32 | 4 h; about 4 more for ACT |
 | [P6 · SmolVLA](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p6_smolvla.ipynb) | sort | SmolVLA fine-tuned from LeRobot's smolvla_base, on the cameras, the state and the instruction | 200 | 10,000 × 32 | 6 h |
 
 The step counts, times and the practice Pass bars are **provisional**: no recipe has run on a T4 yet (the build
@@ -36,6 +36,10 @@ Kaggle
 Colab
 :   Open the notebook (*Open in Colab*), choose *Runtime → Change runtime type → T4 GPU*, then *Run all*. Colab's
     `/content` disappears with the runtime: the last cell zips the record, logs and grade for you to download.
+
+P5's notebook also packs its two trained policies into `checkpoints.zip` in the run folder, one folder per
+policy named as P5's rubric names it (`diffusion/`, `act/`), ready to unzip into the project's `outputs/`
+folder (P5 chapter 5). Download it from Kaggle's *Output* panel or Colab's file browser.
 
 How much GPU time you get (checked 4 December 2026):
 
@@ -116,7 +120,8 @@ BENCHTOP_DRY_RUN=1 MUJOCO_GL=egl uv run --with 'transformers>=5.22,<5.23' \
   --with 'num2words>=0.5.14,<0.6' python tools/notebooks.py run p6_smolvla
 ```
 
-CI runs the P4 and P5 dry runs with the slow tests on every pull request, and the P6 one nightly (it needs
+CI runs the P4 and P5 dry runs with the slow tests on every pull request (P5's as its project's end-to-end
+test, which also grades the bundle from a project folder), and the P6 one nightly (it needs
 LeRobot's `smolvla` extra and SmolVLM2's configuration from the Hugging Face Hub).
 
 ## The run's record
