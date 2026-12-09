@@ -25,6 +25,7 @@ from benchtop_grade.scoring import evaluate_grade
 from benchtop_grade.submission import read_submission
 from benchtop_grade.verify import static_findings
 from benchtop_lab.scaling import PRACTICE_EPISODES, parse_predictions, read_record
+from benchtop_lab.scaling.plot import scaling_svg
 
 PROJECT: Final = Path(__file__).resolve().parents[1]
 REFERENCE: Final = PROJECT / "reference"
@@ -103,6 +104,13 @@ def test_the_record_holds_the_solution_predictions_and_the_recorded_practice_gra
         assert (practice["successes"], practice["n"]) == (run.successes, run.episodes) == (run.successes, 30)
         assert grade["policies"][0]["ref"].startswith(f"outputs/scaling/mlp-{run.demonstrations}/")
         assert (run.low, run.high) == pytest.approx((practice["lb95"], practice["ub95"]))
+
+
+def test_the_reference_plot_is_drawn_from_the_reference_record() -> None:
+    """`reference/scaling.svg` is what the scaling script draws from `scaling.json` now, not an old plot."""
+    record = read_record(REFERENCE / "scaling.json")
+    assert record is not None
+    assert (REFERENCE / "scaling.svg").read_text(encoding="utf-8") == scaling_svg(record)
 
 
 def test_the_recorded_terminal_output_is_the_recorded_grade() -> None:
