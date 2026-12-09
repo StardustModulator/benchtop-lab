@@ -138,16 +138,19 @@ chapter&nbsp;1, and leaves you four small functions to write, in order:
 
 1. `regression_answer`: the one number a policy trained by squared error gives (chapter&nbsp;2).
 2. `add_noise`: training's noising, √ᾱ of the clean value plus √(1&nbsp;&minus;&nbsp;ᾱ) of the noise, where
-   ᾱ (*alpha bar*) is how much of the clean signal is left at a noise level.
+   ᾱ (*alpha bar*) is how much of the clean signal is left at a noise level: close to 1 at the weakest
+   strength *k* above, close to 0 at the strongest.
 3. `ideal_denoiser`: the average of the demonstrations *that could have produced* a given noisy number, each
    weighted by how likely it was to produce it. A Diffusion Policy's network learns to approximate exactly
    this from data; here it is computed, so nothing is trained.
-4. `ddim_step`: one **DDIM** step (*denoising diffusion implicit models*, the scheme the P5 notebook acts
-   with): work out the noise that the clean guess implies, then mix the guess and that noise at the next,
-   weaker noise level.
+4. `ddim_step`: one **DDIM** step (*denoising diffusion implicit models*, the idea behind the scheme the
+   P5 notebook acts with): work out the noise that the clean guess implies, then mix the guess and that
+   noise at the next, weaker noise level.
 
 The rest of the program (the noise schedule, LeRobot's `squaredcos_cap_v2`, and the loop that denoises
-1,000 samples from pure noise) is written for you. Each unfinished function stops the program with a hint.
+1,000 samples from pure noise, strongest noise first) is written for you. LeRobot spaces its ten DDIM levels
+a little differently and clips each clean guess to [&minus;1,&nbsp;1]; the program's docstring says where
+that matters. Each unfinished function stops the program with a hint.
 To check your four functions, run `P5_CHECK=starter uv run pytest tests/test_p5_denoise.py -q`: the tests
 check what each function does, not how it is written.
 
@@ -165,10 +168,11 @@ uv run python starter/denoise_by_hand.py
 
 <!-- benchtop:output reference/denoise-by-hand.txt -->
 ```text
-Denoising by hand: 200 demonstrations, 89 left (about -1), 111 right (about +1); the wall is -0.5 < a < 0.5
-  regression (squared error)  one answer: +0.10, in the wall
-  denoise in 1 step           1000 samples: left   0.0%  right   0.0%  wall 100.0%
-  denoise in 10 steps         1000 samples: left  45.5%  right  54.4%  wall   0.1%
+Denoising by hand: 200 demonstrations, 89 left (about -1), 111 right (about +1).
+The wall is -0.5 < a < 0.5.
+  regression (squared error)        one answer +0.10: in the wall
+  denoise, 1 step, 1000 samples     left   0.0%  right   0.0%  wall 100.0%
+  denoise, 10 steps, 1000 samples   left  45.5%  right  54.4%  wall   0.1%
 ```
 
 **Explain.** Regression gives one answer, the mean of the demonstrations: +0.10, slightly right of centre
@@ -179,7 +183,8 @@ each sample only a little towards the mean; by the next, the sample is slightly 
 route's demonstrations get more of the weight, and each later step pulls it further in. The samples end on
 a route, in close to the demonstrations' own split (45.5&nbsp;% left against 89 of 200, 44.5&nbsp;%), with one
 sample in a thousand left in the wall. That is Merit's mode coverage in miniature: both routes, each in
-proportion. Try `--steps 2` or `--steps 3` to see where between one and ten steps the averaging stops.
+proportion. Try `--steps 2` or `--steps 3` to see how fast the share in the wall falls between one step and
+ten.
 
 ## Speed against quality
 
@@ -187,8 +192,8 @@ A thousand network passes per episode is slow on a CPU and still noticeable on a
 episodes multiplies it. The P5 recipe therefore changes two settings (chapter&nbsp;5 shows them in the
 training command):
 
-- `--policy.noise_scheduler_type=DDIM`: **DDIM** (*denoising diffusion implicit models*) trains the same way,
-  but can skip noise levels when it samples, taking larger steps;
+- `--policy.noise_scheduler_type=DDIM`: DDIM (the scheme of the exercise above) trains the same way, but
+  can skip noise levels when it samples, taking larger steps;
 - `--policy.num_inference_steps=10`: so each call takes 10 denoising steps instead of 100, ten times fewer
   network passes.
 

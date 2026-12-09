@@ -109,8 +109,8 @@ def test_ten_steps_land_on_the_routes_and_one_step_in_the_wall() -> None:
     left_data = float(np.mean(demos < 0))
     left, right, wall = dbh.shares(dbh.sample(rng, demos, samples=1000, steps=10))
     assert wall < 0.02
-    assert left == pytest.approx(left_data, abs=0.06)  # the routes keep the demonstrations' split
-    assert right == pytest.approx(1 - left_data, abs=0.06)
+    assert left == pytest.approx(left_data, abs=0.03)  # the routes keep the demonstrations' split (not 50/50)
+    assert right == pytest.approx(1 - left_data, abs=0.03)
     assert dbh.shares(dbh.sample(rng, demos, samples=1000, steps=1))[2] > 0.95
 
 
@@ -119,3 +119,11 @@ def test_one_route_only_never_reaches_the_other() -> None:
     demos = -1.0 + 0.1 * rng.normal(size=50)
     left, right, _ = dbh.shares(dbh.sample(rng, demos, samples=300, steps=10))
     assert (left, right) == (pytest.approx(1.0, abs=0.01), 0.0)
+
+
+def test_more_samples_than_one_chunk_are_all_drawn() -> None:
+    rng = np.random.default_rng(5)
+    demos = dbh.demonstrations(rng, 40)
+    drawn = dbh.sample(rng, demos, samples=dbh.CHUNK * 2 + 7, steps=4)
+    assert drawn.shape == (dbh.CHUNK * 2 + 7,)
+    assert np.all(np.isfinite(drawn))

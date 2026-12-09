@@ -30,7 +30,7 @@ def test_chapter_5_shows_the_notebooks_five_commands_in_order() -> None:
         get_recipe("p5_diffusion"), Path("outputs"), device="cuda", precision="fp16", dry_run=False
     )
     shown = _notebook_block()
-    assert [name for name, _ in plan.steps] == ["record", "strip", "train", "train-act", "grade"]
+    assert [name for name, _ in plan.steps] == ["record", "strip", "train", "grade", "train-act"]
     assert len(shown) == len(plan.steps)
     for (name, command), words in zip(plan.steps, shown, strict=True):
         real = shlex.split(display_command(command))
@@ -42,7 +42,7 @@ def test_chapter_5_shows_the_notebooks_five_commands_in_order() -> None:
 def test_chapter_5_says_how_to_skip_act_and_unzip_the_bundle() -> None:
     text = CHAPTER_5.read_text(encoding="utf-8")
     assert "COMPARE = False" in text
-    assert "unzip checkpoints.zip -d projects/p5_when_averaging_fails/outputs/" in text
+    assert "uv run python -m zipfile -e checkpoints.zip outputs/" in text
     assert "{plan.root}" not in text, "no hand-written notebook cells any more"
 
 

@@ -73,7 +73,7 @@ def test_full_plan_on_a_t4(name: str, tmp_path: Path) -> None:
     recipe = get_recipe(name)
     plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False)
     compare = ["train-act"] if name == "p5_diffusion" else []
-    assert [step for step, _ in plan.steps] == ["record", "strip", "train", *compare, "grade"]
+    assert [step for step, _ in plan.steps] == ["record", "strip", "train", "grade", *compare]
     assert plan.record[:4] == ("-m", "benchtop_lab", "demo", recipe.demo.task)
     assert plan.record[plan.record.index("--episodes") + 1] == str(recipe.demo.episodes)
     assert plan.record[plan.record.index("--height") + 1] == "128"

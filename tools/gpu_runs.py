@@ -52,9 +52,11 @@ def recipe_problems(record: Mapping[str, Any]) -> list[str]:
     recipe = get_recipe(str(record["recipe"]))
     plan = plan_run(recipe, root, device="cuda", precision=precision, dry_run=False)
     expected = dict(plan.steps) | {"exam": plan_measurement(plan).command}
+    # A comparison training (P5's ACT, ADR-057) is checked when the run has one (COMPARE = False has none).
+    compared = (plan.compare_step,) if plan.compare_step is not None and plan.compare_step in commands else ()
     return [
         f"the {step} step ran `{commands.get(step)}`, the recipe's is `{display_command(expected[step])}`"
-        for step in _STEPS
+        for step in (*_STEPS, *compared)
         if commands.get(step) != display_command(expected[step])
     ]
 
