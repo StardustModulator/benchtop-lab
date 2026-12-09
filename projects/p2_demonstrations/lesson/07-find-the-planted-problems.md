@@ -1,0 +1,266 @@
+---
+title: "P2 · 7. Find the planted problems"
+description: Practise diagnosing a dataset with planted problems, write your diagnosis of the exam dataset in the answer format, and assemble the P2 hand-in with its two reflections.
+---
+
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
+
+P2 · Chapter 7 of 7
+{ .eyebrow }
+
+# Find the planted problems
+
+Somebody hands you a dataset and asks you to train on it. Before you do, you find out what is wrong with it.
+In this chapter you practise on a dataset whose problems you choose, then diagnose the exam dataset, whose
+three problems you do not know.
+{ .lead }
+
+## Practise on problems you planted
+
+`benchtop data broken` writes a synthetic SO-101 dataset (20 episodes by default, no cameras) with
+known problems planted in it. `--list` shows the 18 it can plant:
+
+```bash
+uv run benchtop data broken --list
+```
+
+```text
+Problem            Check  Severity  Where   What was done
+renamed-joints     D1     error     folder  The joint names were replaced by joint_0 … joint_5.
+wrong-fps          D2     error     folder  meta/info.json says 60 fps; the frames are 30 fps apart.
+dropped-frames     D2     warning   memory  Six frames went missing halfway through.
+abandoned-episode  D3     warning   folder  Recording stopped after 0.6 s.
+idle-start         D4     warning   folder  The arm waits 1 s before it moves.
+flipped-gripper    D5     warning   folder  The gripper reads 100 when closed and 0 when open.
+lagging-actions    D6     warning   folder  Every action was logged 6 frames late.
+jittery-actions    D7     warning   folder  The commands shake by about 1° from frame to frame.
+gripper-chatter    D8     warning   folder  The gripper opens and closes every 0.1 s for a second.
+failed-episodes    D9     warning   folder  Episodes that failed were kept.
+mixed-strategies   D10    warning   folder  Most reaches swing 60° round one side, a few round the other.
+same-place         D11    warning   folder  The cube starts in the same spot every time.
+same-start-pose    D12    warning   folder  Every episode starts from exactly the same pose.
+camera-moved       D13    warning   memory  The front camera was knocked sideways.
+exposure-jump      D14    warning   memory  The front camera's exposure jumped up.
+frozen-frames      D15    warning   memory  The front camera stalled for half a second.
+stale-stats        D16    warning   folder  meta/stats.json was computed before the data changed.
+recalibrated-arm   D17    warning   folder  The wrist was recalibrated: it reads 12° off.
+folder: benchtop data broken can write it; memory: Python only (benchtop_data.broken.broken_dataset).
+```
+
+!!! question "Predict"
+
+    Plant `gripper-chatter`, `same-place` and `mixed-strategies` together. Which checks will warn, and
+    which episodes will each one name: all twenty, a few, or none in particular?
+
+**Run.**
+
+```bash
+uv run benchtop data broken gripper-chatter same-place mixed-strategies --out outputs/practice
+uv run benchtop data check outputs/practice --annotations outputs/practice/meta/benchtop/annotations.json
+```
+
+The second command is the one the first prints: the annotations file carries what a real dataset would
+have from a person's labelling (success labels for D9, the area the objects should cover for D11).
+
+```text
+✓ Wrote 20 episodes to outputs/practice with 3 planted problems.
+⋮
+Findings
+  ▲ warning  D8 · Gripper chatter in the action
+    Episode 10
+    The gripper command swings (opens or closes) at least 4 times within 2 s (by 20 points or more
+    each time) in episode 10. The worst is episode 10: 8 swings in 0.8 s from frame 50.
+    ⋮
+  ▲ warning  D10 · Episodes follow 2 different strategies
+    Episodes 2, 5, 9, 12, 18
+    Compared by dynamic time warping, the shapes of the arm paths (action) of all 20 episodes fall
+    into 2 well-separated groups of 15 and 5 episodes.
+    ⋮
+  ▲ warning  D11 · Every episode starts with the objects in the same place
+    In 20 episodes, the start position of the cube varies by less than 5 mm (standard deviation,
+    from observation.environment_state; the widest is cube at 0.6 mm). A policy trained on them has
+    only seen this layout, and may fail as soon as an object is somewhere else.
+    ⋮
+
+✓ Score 95/100: 0 errors, 3 warnings, 0 info. Passes --fail-on error.
+```
+
+**Explain.** Three warnings, one per planted problem, and three different shapes:
+
+- **D8 names one episode.** Chatter was planted in a single episode, so it costs D8 a little over a fifth
+  of its share. It is the easiest to miss by watching and the easiest to fix: delete episode 10.
+- **D10 names five.** The planted minority swings the other way; the doctor cannot know which way you
+  intended, so it names the smaller group and says to watch the typical episode of each.
+- **D11 names none.** The cube never moved, which is a property of the whole dataset: a *dataset-wide*
+  warning. No episode is wrong on its own; together they teach one layout.
+
+The score is 95, above P2's bar of 90, with three serious problems in it. **A passing score is not a clean
+bill of health.** Read the findings, not just the number.
+
+## Diagnose the exam dataset
+
+The exam dataset is like the practice one, except that you do not know which three problems were planted.
+It will come with P2's starter code, together with the checker that grades your diagnosis. Until then,
+practise blind: ask someone else to plant three problems for you, or let a script draw them so that you
+never see their names. Save this as `outputs/blind.py`:
+
+```python
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+from benchtop_data.broken import PROBLEMS, BrokenDatasetError, broken_dataset
+
+blind = Path("outputs/blind")
+if blind.exists():
+    sys.exit("outputs/blind already exists: delete it first (rm -r outputs/blind outputs/blind-*)")
+rng = np.random.default_rng()  # no seed on purpose: a new draw every time, unknown to you
+# same-place is left out: it is the only problem that adds object positions, so D11 running would name it
+writable = [name for name, p in PROBLEMS.items() if p.writable and name != "same-place"]
+while True:
+    picked = [str(name) for name in rng.choice(writable, size=3, replace=False)]
+    try:
+        broken_dataset(*picked)  # some problems cannot be planted together: draw again
+        break
+    except BrokenDatasetError as error:
+        if error.kind != "combination":
+            raise
+run = subprocess.run(
+    ["benchtop", "data", "broken", *picked, "--out", str(blind)], capture_output=True, text=True
+)
+if run.returncode != 0:
+    sys.exit(run.stdout + run.stderr)
+Path("outputs/blind-answer.txt").write_text("\n".join(sorted(picked)) + "\n")
+
+# Give every draw the same side files, so which ones exist does not give a problem away.
+meta = blind / "meta" / "benchtop"
+reference = meta / "calibration-reference.json"
+if not reference.exists():  # the same reference for every draw: the clean arm's rest pose
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(
+            ["benchtop", "data", "broken", "recalibrated-arm", "--out", f"{tmp}/ref"],
+            capture_output=True,
+            check=True,
+        )
+        shutil.copy(f"{tmp}/ref/meta/benchtop/calibration-reference.json", reference)
+check = ["benchtop", "data", "check", str(blind), "--calibration-reference", str(reference)]
+result = subprocess.run([*check, "--out", "outputs/blind-doctor"], check=False)
+if result.returncode == 2:  # 1 only means the dataset fails the gate, which is the point
+    sys.exit("The doctor could not check outputs/blind; see the message above.")
+print("Three problems planted in outputs/blind; the report is in outputs/blind-doctor/.")
+```
+
+```bash
+uv run python outputs/blind.py
+```
+
+It plants three problems it does not show you, then runs the doctor on them and saves the report in
+`outputs/blind-doctor/`. Every draw gets the same side file (a calibration reference for D17), and the
+draw leaves out `same-place`, the one problem that would change which checks can run, so nothing outside
+the findings gives a problem away. Write your
+diagnosis, then open `outputs/blind-answer.txt` and compare. Delete all three before the next draw
+(`rm -r outputs/blind outputs/blind-*`); the script refuses to overwrite them.
+
+Write your diagnosis into `outputs/diagnosis.yaml`, one entry per problem:
+
+```yaml
+problems:
+  - problem: gripper-chatter   # a name from `benchtop data broken --list`
+    check: D8                  # the check that found it
+    episodes: [10]             # the episodes it names; [] for a dataset-wide finding
+  - problem: mixed-strategies
+    check: D10
+    episodes: [2, 5, 9, 12, 18]
+  - problem: same-place
+    check: D11
+    episodes: []
+```
+
+(These are the practice dataset's problems, not the exam's.) Pass needs all three planted problems named
+by their `problem` name, and nothing named that was not planted: listing all eighteen does not work. Two
+problems can be found by the same check (`wrong-fps` and `dropped-frames` are both D2), so read the
+finding's text, not just its check number. Only the `problem` names are graded; `check` and `episodes`
+are your evidence, and the `costs` reflection below builds on them.
+
+## The reflections
+
+Write `reflections.md` in the project folder with one section per reflection, headed by its id:
+
+```markdown
+## consistency
+…at least 100 words…
+
+## costs
+…at least 150 words…
+```
+
+`consistency` (Merit)
+:   Compare your teleoperated dataset with the expert's, using the dataset doctor's findings and the episode
+    lengths of both. Which one is more consistent, where does the other vary, and what would a policy
+    trained on each learn from that variation?
+
+`costs` (Distinction)
+:   For each of the three problems you found in the exam dataset, say what evidence in the doctor's report and
+    in the data pointed to it, what a policy trained on that data would learn from it, and how you would fix
+    the dataset.
+
+Quote your own numbers: episode lengths, findings, scores. The grader checks only the word count; this is
+what a reader (you, a teacher, a reviewer) should find in a strong answer:
+
+- **`consistency`**: the lengths of both datasets (range or spread) and the findings that tell them apart;
+  the difference named as speed or as strategy, with D10's verdict as evidence; and what a policy would
+  copy from each: the expert's one timing, your pauses or detours, and the mean (or, for ACT, the median)
+  of anything that contradicts itself.
+- **`costs`**: for each problem, the finding (check, episodes, the number in its text) and what you looked
+  at in the data to confirm it; the behaviour a policy would learn from it, concretely; and a fix that
+  fits it: trim, filter, recompute, re-record or relabel, with what that fix costs.
+
+For a teacher marking by hand, an answer does **not** meet the bar, whatever its length, if it quotes no
+numbers from the learner's own runs, names a problem without the behaviour a policy would learn from it,
+or proposes no fix (or a fix that would not remove the problem, such as filtering a dataset-wide one).
+
+## What you hand in
+
+```text
+projects/p2_demonstrations/
+  outputs/pick_place-expert/          # chapter 1: 100 expert episodes
+  outputs/pick_place-teleop/          # chapters 3 and 5: at least 10 of yours, no idle starts
+  outputs/pick_place-expert-doctor/   # chapter 6: the doctor's report on the expert dataset
+  outputs/diagnosis.yaml              # this chapter
+  reflections.md                      # this chapter
+```
+
+| Grade | Criterion | Threshold | Read from |
+| --- | --- | --- | --- |
+| Pass | Episodes in the expert dataset | ≥ 100 | `outputs/pick_place-expert/` |
+| | Error-level findings of `benchtop data check` on it | 0 | `outputs/pick_place-expert-doctor/` |
+| | Its dataset doctor score | ≥ 90 / 100 | `outputs/pick_place-expert-doctor/` |
+| | Workspace coverage: share of D11's 9 cells where the cube starts | ≥ 0.8 | `outputs/pick_place-expert/` |
+| | Planted problems named | 3 of 3 | `outputs/diagnosis.yaml` |
+| | Problems named that were not planted | 0 | `outputs/diagnosis.yaml` |
+| Merit | Pass, plus successful teleoperated episodes | ≥ 10 | `outputs/pick_place-teleop/` |
+| | Error-level findings on the teleoperated dataset | 0 | `outputs/pick_place-teleop/` |
+| | Reflection `consistency` | ≥ 100&nbsp;words | `reflections.md` |
+| Distinction | Merit, plus the teleoperated dataset's doctor score | ≥ 90 / 100 | `outputs/pick_place-teleop/` |
+| | Teleoperated episodes with more than 1&nbsp;s of stillness at the start (D4) | 0 | `outputs/pick_place-teleop/` |
+| | Reflection `costs` | ≥ 150&nbsp;words | `reflections.md` |
+
+The rubric behind this table is
+[`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p2_demonstrations/rubric.yaml).
+
+!!! note "Automatic checking"
+
+    The checker that reads these files and writes the grade, with a report card, will come with P2's
+    starter code, as will the exam dataset. It runs the dataset doctor on your datasets itself; the saved
+    report is part of the hand-in, not the measurement. Until then, `benchtop grade .` (run in the
+    project folder) finds no `checks.json` from a checker and marks every check "not met"; check your
+    hand-in against the table above.
+
+## What's next
+
+P3, *Your first policy*, trains two policies on the dataset you made here: a plain network (MLP) and ACT.
+You will see whether 100 clean demonstrations are enough, and what happens with 25 and 50.
