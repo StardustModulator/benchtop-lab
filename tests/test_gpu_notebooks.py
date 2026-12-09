@@ -61,12 +61,28 @@ def test_notebook_shape(name: str) -> None:
     assert settings["RECIPE"] == name
     assert settings["EXTRAS"] == RECIPES[name].extras
     assert settings["MEASURE"] is False, "the exam measurement is opt-in (ADR-051)"
+    if RECIPES[name].comparison is not None:  # ADR-057: P5 trains ACT too unless switched off
+        assert settings["COMPARE"] is True
+    else:
+        assert "COMPARE" not in settings
     for cell in cells:
         if cell["cell_type"] == "code":
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
     headings = [c["source"][0] for c in cells if c["cell_type"] == "markdown"][1:]
-    assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, 10)]
+    sections = 10 if name == "p5_diffusion" else 9  # P5's section 10 trains ACT (notebooks/src/*_after.py)
+    assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, sections + 1)]
+
+
+def test_a_notebooks_own_sections_come_after_the_shared_body() -> None:
+    cells = nb.notebook_cells("p5_diffusion")
+    body = nb.parse_cells(nb.BODY.read_text(encoding="utf-8"))
+    after = nb.parse_cells((nb.SOURCES / "p5_diffusion_after.py").read_text(encoding="utf-8"))
+    assert after, "P5 adds its comparison training after the body"
+    assert cells[-len(after) :] == after
+    assert cells[-len(after) - len(body) : -len(after)] == body
+    assert not (nb.SOURCES / "p4_act_vision_after.py").exists()
+    assert nb.notebook_cells("p4_act_vision")[-len(body) :] == body
 
 
 def test_parse_cells_markdown_code_and_header() -> None:

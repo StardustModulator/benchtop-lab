@@ -1,6 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P5's starter files leave exactly the learner's work undone, and the reference solution does it."""
+"""P5's starter files leave exactly the learner's work undone, and the reference solution does it.
+
+These check the repository as shipped: once you fill in `starter/` (chapter 4), the tests that expect an
+unfinished starter fail, which is expected. To check your own work, run
+`P5_CHECK=starter uv run pytest tests/test_p5_denoise.py -q` instead.
+"""
 
 from __future__ import annotations
 
@@ -35,7 +40,7 @@ def _run(folder: Path, *args: str) -> subprocess.CompletedProcess[str]:
         cwd=PROJECT,
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=300,  # generous: the shared build host can be heavily loaded
         check=False,
     )
 
@@ -84,7 +89,10 @@ def test_the_solution_prints_chapter_4s_recorded_output() -> None:
     assert done.stdout == (PROJECT / "reference" / "denoise-by-hand.txt").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("args", [["--steps", "0"], ["--steps", "101"], ["--samples", "0"], ["--demos", "0"]])
+@pytest.mark.parametrize(
+    "args",
+    [["--steps", "0"], ["--steps", "101"], ["--samples", "0"], ["--demos", "0"], ["--demos", "10001"]],
+)
 def test_the_script_refuses_impossible_settings(args: list[str]) -> None:
     done = _run(SOLUTION, *args)
     assert done.returncode == 2

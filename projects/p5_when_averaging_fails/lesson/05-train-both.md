@@ -30,7 +30,8 @@ chapters&nbsp;2 to&nbsp;4. Chapter&nbsp;6 shows the whole file.
 policies, from the same demonstrations. The [GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose
 *GPU T4 x2* and switch *Internet* on; on Colab choose the *T4 GPU* runtime; then *Run all*. Like P4's
 notebook, it installs Benchtop Lab, picks the mixed precision your GPU supports (`fp16` on a T4) and runs
-five commands in its run folder, which it prints and keeps in the Python variable `plan.root`
+five commands (four with `COMPARE = False`, below) in its run folder, which it prints and keeps in the
+Python variable `plan.root`
 (`/kaggle/working/p5_diffusion` on Kaggle, `/content/p5_diffusion` on Colab). Written with `outputs/` for
 that folder, they are:
 
@@ -49,15 +50,15 @@ lerobot-train --policy.type=diffusion "--policy.crop_shape=[112,112]" \
   --dataset.repo_id=local/p5_diffusion-train --dataset.root=outputs/data/train \
   --steps=50000 --batch_size=64 --num_workers=4 --seed=1000 \
   --output_dir=outputs/train --job_name=p5_diffusion
-# 4. Train ACT on the same training set: P4's recipe (50-action chunks, colour augmentation)
+# 4. A practice grade of Diffusion Policy on 30 validation seeds (not the exam), from a rubric the notebook writes
+benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/last/pretrained_model \
+  --device cuda --out outputs/grade
+# 5. Train ACT on the same training set (section 10): P4's recipe (50-action chunks, colour augmentation)
 lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
   --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
   --dataset.repo_id=local/p5_diffusion-train --dataset.root=outputs/data/train \
   --steps=40000 --batch_size=32 --num_workers=4 --seed=1000 \
   --output_dir=outputs/train-act --job_name=p5_act
-# 5. A practice grade of Diffusion Policy on 30 validation seeds (not the exam), from a rubric the notebook writes
-benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/last/pretrained_model \
-  --device cuda --out outputs/grade
 ```
 
 The training commands are shortened here: the notebook adds the precision flag and turns off LeRobot's
@@ -81,15 +82,19 @@ is 3.2&nbsp;million samples.
 ## ACT on the same demonstrations
 
 For the comparison (Distinction), ACT learns from the *same* training set as Diffusion Policy. The notebook
-does this as its fourth command: with `COMPARE = True` in its first code cell (the default), section 6
-trains ACT right after Diffusion Policy, with P4's recipe for ACT from two cameras (50-action chunks, an
-ImageNet-pretrained ResNet-18, LeRobot's colour augmentation), the same seed and the same precision, into
-`train-act/` in the run folder.
+does this as its fifth command: with `COMPARE = True` in its first code cell (the default), its last section
+(10) trains ACT with P4's recipe for ACT from two cameras (50-action chunks, an ImageNet-pretrained
+ResNet-18, LeRobot's colour augmentation), the same seed and the same precision, into `train-act/` in the run
+folder. It runs only after Diffusion Policy has been trained, practice-graded, recorded and packed, so an
+ACT run that fails or is cut off costs you nothing already done.
 
-The two trainings together are estimated at about 8&nbsp;hours on a T4, so run the notebook on Kaggle: its
-sessions last up to 12&nbsp;hours, while a free Colab runtime usually disconnects long before both finish.
-If you aim for Pass or Merit only, or must use Colab, set `COMPARE = False` before *Run all*: those grades
-need `diffusion` alone, and the notebook then trains Diffusion Policy only.
+The two trainings together are estimated at about 8&nbsp;hours on a T4, so run the notebook on Kaggle, and
+not interactively: choose *Save Version → Save & Run All (Commit)*. A saved version runs for up to
+12&nbsp;hours without your browser open and keeps everything under `/kaggle/working` in that version's
+*Output* tab, while an interactive session can stop when it sits idle, and its files go with it. A free
+Colab runtime usually disconnects long before both trainings finish, so on Colab, or if you aim for Pass or
+Merit only, set `COMPARE = False` before running: those grades need `diffusion` alone. Distinction's ACT run
+needs Kaggle, or the CPU path below.
 
 Each policy keeps its own recipe (Diffusion Policy its random crops, ACT its colour augmentation), as a
 practitioner would use them; what they share is the data, the cameras, the training seed and the exam.
@@ -114,14 +119,16 @@ chapter&nbsp;6 is the only judge.
 ## Bring the checkpoints home
 
 Each training leaves its policy in the folder `checkpoints/last/pretrained_model/` under its output folder:
-a `config.json`, the weights in `model.safetensors`, and the normalisation statistics. The notebook's last
-cell packs both into one file, `checkpoints.zip` in the run folder, with one folder per policy named as the
-rubric names it, and prints its path. It is large (Diffusion Policy alone has 278&nbsp;million parameters,
-over a gigabyte of weights), so download it from the notebook's *Output* panel (Kaggle) or the file browser
-(Colab) when the run has finished, and unzip it into the project's `outputs/` folder:
+a `config.json`, the weights in `model.safetensors`, and the normalisation statistics. The notebook packs
+them into one file, `checkpoints.zip` in the run folder, with one folder per policy named as the rubric
+names it: section&nbsp;9 writes it with Diffusion Policy, and section&nbsp;10 rewrites it with ACT added when
+ACT has finished. It is large (Diffusion Policy alone has 278&nbsp;million parameters, the GPU notebooks
+guide's memory table, so over a gigabyte of weights). Download it from the saved version's *Output* tab
+(Kaggle) or the file browser (Colab) and unzip it into the project's `outputs/` folder; from the project
+folder, on any system:
 
 ```bash
-unzip checkpoints.zip -d projects/p5_when_averaging_fails/outputs/
+uv run python -m zipfile -e checkpoints.zip outputs/
 ```
 
 which gives:

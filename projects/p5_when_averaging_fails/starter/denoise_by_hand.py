@@ -12,7 +12,9 @@ ten small steps. Run it from the project folder:
     uv run python starter/denoise_by_hand.py --steps 1 --samples 20      # try your own settings
 
 Fill in the four TODOs in order; each is one to five lines of numpy. Until a TODO is done the program stops
-there and prints its hint. `uv run pytest tests/test_p5_starter.py -q` checks your answers' behaviour.
+there and prints its hint. To check your functions, run from the project folder:
+
+    P5_CHECK=starter uv run pytest tests/test_p5_denoise.py -q
 
 The denoiser here is the *ideal* one for these demonstrations: given a noisy number, it returns the average
 of the demonstrations weighted by how likely each was to produce that noisy number. Diffusion Policy's
@@ -37,6 +39,10 @@ WALL = 0.5
 """A sample with |a| < WALL passes through the wall."""
 JITTER = 0.1
 """The spread of each route's demonstrations."""
+CHUNK = 1000
+"""Samples denoised together: the denoiser's table is CHUNK × demonstrations numbers."""
+MAX_DEMOS = 10_000
+MAX_SAMPLES = 1_000_000
 
 
 def demonstrations(rng: np.random.Generator, count: int) -> Array:
@@ -72,8 +78,8 @@ def regression_answer(demos: Array) -> float:
 def add_noise(clean: Array, alpha_bar: float, noise: Array) -> Array:
     """Training's noising: sqrt(alpha_bar) of the clean value plus sqrt(1 - alpha_bar) of the noise."""
     raise NotImplementedError(
-        "TODO 2 (add_noise): scale `clean` by sqrt(alpha_bar) and `noise` by sqrt(1 - alpha_bar), then add "
-        "them (math.sqrt works on the float; numpy broadcasts it over the arrays)."
+        "TODO 2 (add_noise): two terms, each an array scaled by a square root (math.sqrt works on the "
+        "float alpha_bar; numpy multiplies every element of an array by it)."
     )
 
 
@@ -96,22 +102,34 @@ def ideal_denoiser(noisy: Array, alpha_bar: float, demos: Array) -> Array:
 def ddim_step(noisy: Array, clean_guess: Array, alpha_bar: float, alpha_bar_next: float) -> Array:
     """One DDIM step: re-noise the clean guess to the next, weaker level with the noise it implies."""
     raise NotImplementedError(
-        "TODO 4 (ddim_step): first undo add_noise to find the noise the guess implies: "
-        "(noisy - sqrt(alpha_bar) * clean_guess) / sqrt(1 - alpha_bar). Then call add_noise on the clean "
-        "guess with that noise at alpha_bar_next."
+        "TODO 4 (ddim_step): if clean_guess were the clean value, which noise would add_noise have mixed "
+        "into it to give `noisy`? Solve add_noise's formula for that noise. Then mix the guess with that "
+        "same noise at the next level, alpha_bar_next."
     )
 
 
 def sample(rng: np.random.Generator, demos: Array, *, samples: int, steps: int) -> Array:
-    """Draw `samples` actions by denoising pure noise in `steps` DDIM steps, strongest noise first."""
+    """Draw `samples` actions by denoising pure noise in `steps` DDIM steps, strongest noise first.
+
+    The steps start at the noisiest level and are spread evenly down to the cleanest (what diffusers calls
+    "trailing" spacing). LeRobot's DDIM spaces its levels from 90 down to 0 instead ("leading" spacing) and
+    clips each clean guess to [-1, 1]; with ten steps that makes no difference to the picture, but with one
+    step it would start at the cleanest level, so this program's one-step line shows the idea, not LeRobot's
+    one-step setting.
+    """
     schedule = alpha_bars()
     levels = [NUM_TRAIN_TIMESTEPS - 1 - (i * NUM_TRAIN_TIMESTEPS) // steps for i in range(steps)]
-    x = rng.normal(0.0, 1.0, size=samples)
-    for i, level in enumerate(levels):
-        alpha_bar = float(schedule[level])
-        alpha_bar_next = float(schedule[levels[i + 1]]) if i + 1 < steps else 1.0
-        x = ddim_step(x, ideal_denoiser(x, alpha_bar, demos), alpha_bar, alpha_bar_next)
-    return x
+    noise = rng.normal(0.0, 1.0, size=samples)
+    chunks = []
+    for start in range(0, samples, CHUNK):
+        x = noise[start : start + CHUNK]
+        for i, level in enumerate(levels):
+            alpha_bar = float(schedule[level])
+            alpha_bar_next = float(schedule[levels[i + 1]]) if i + 1 < steps else 1.0
+            x = ddim_step(x, ideal_denoiser(x, alpha_bar, demos), alpha_bar, alpha_bar_next)
+        chunks.append(x)
+    drawn: Array = np.concatenate(chunks)
+    return drawn
 
 
 def shares(actions: Array) -> tuple[float, float, float]:
@@ -130,17 +148,15 @@ def report(*, seed: int, demos_count: int, samples: int, steps: int) -> str:
     where = "in the wall" if abs(answer) < WALL else "on a route"
     lines = [
         f"Denoising by hand: {demos_count} demonstrations, {left} left (about -1), "
-        f"{demos_count - left} right (about +1); the wall is -{WALL:g} < a < {WALL:g}",
-        f"  regression (squared error)  one answer: {answer:+.2f}, {where}",
+        f"{demos_count - left} right (about +1).",
+        f"The wall is -{WALL:g} < a < {WALL:g}.",
+        f"  {'regression (squared error)':<34}one answer {answer:+.2f}: {where}",
     ]
     for count in sorted({1, steps}):
         drawn = sample(rng, demos, samples=samples, steps=count)
         share_left, share_right, share_wall = shares(drawn)
-        label = f"denoise in {count} step{'s' if count > 1 else ''}"
-        lines.append(
-            f"  {label:<27} {samples} samples: left {share_left:6.1%}  right {share_right:6.1%}  "
-            f"wall {share_wall:6.1%}"
-        )
+        label = f"denoise, {count} step{'s' if count > 1 else ''}, {samples} samples"
+        lines.append(f"  {label:<34}left {share_left:6.1%}  right {share_right:6.1%}  wall {share_wall:6.1%}")
     return "\n".join(lines)
 
 
@@ -152,8 +168,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--samples", type=int, default=1000, help="actions to draw (default 1000)")
     parser.add_argument("--steps", type=int, default=10, help="denoising steps (default 10, at most 100)")
     args = parser.parse_args(argv)
-    if not 1 <= args.steps <= NUM_TRAIN_TIMESTEPS or args.demos < 1 or args.samples < 1:
-        parser.error(f"--steps must be 1 to {NUM_TRAIN_TIMESTEPS}, and --demos and --samples at least 1")
+    if not (
+        1 <= args.steps <= NUM_TRAIN_TIMESTEPS
+        and 1 <= args.demos <= MAX_DEMOS
+        and 1 <= args.samples <= MAX_SAMPLES
+    ):
+        parser.error(
+            f"--steps must be 1 to {NUM_TRAIN_TIMESTEPS}, --demos 1 to {MAX_DEMOS:,} "
+            f"and --samples 1 to {MAX_SAMPLES:,}"
+        )
     try:
         print(report(seed=args.seed, demos_count=args.demos, samples=args.samples, steps=args.steps))
     except NotImplementedError as todo:

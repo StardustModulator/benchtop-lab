@@ -3,7 +3,8 @@
 # ruff: noqa: E402
 # The cells every GPU notebook shares, after its own header (tools/notebooks.py joins them; ADR-050).
 # The header defines RECIPE, EXTRAS, REPO, REF, ROOT, DRY_RUN and MEASURE, and COMPARE when its recipe trains
-# a comparison policy (P5; read with globals().get, so the other headers need not define it).
+# a comparison policy (P5, read with globals().get so the other headers need not define it). A notebook may
+# add sections after the body (notebooks/src/<name>_after.py: P5's comparison training, ADR-057).
 
 # %% [markdown]
 # ## 1 · Install Benchtop Lab
@@ -119,8 +120,8 @@ print(
 # Four commands, each also runnable in a terminal: **record** demonstrations with the scripted expert,
 # **strip** the object poses (`observation.environment_state`) so the policy has to *see* the objects,
 # **train** with the stock `lerobot-train`, and **grade** on 30 practice (`val`) seeds. A recipe that compares
-# two policies (P5) adds a fifth: it trains the second policy on the same training set right after the first.
-# The run's folder must be new: to start again, delete it or set `ROOT` to another folder.
+# two policies (P5) adds a fifth, run after the record is saved: train the second policy on the same training
+# set. The run's folder must be new: to start again, delete it or set `ROOT` to another folder.
 
 # %%
 recipe = get_recipe(RECIPE)
@@ -166,16 +167,10 @@ results.append(run_step("strip", plan.strip, log_dir=logs, display=display_comma
 #
 # The stock `lerobot-train`, with no evaluation during training and nothing uploaded. While it runs, this
 # cell samples the GPU's memory every two seconds; the highest sample goes into the run's record, the measured
-# answer to "does this fit in 16 GB" (a sampled peak: a spike shorter than two seconds can be missed). With a
-# comparison policy (P5's ACT, `COMPARE = True`), the same cell then trains it on the same training set, with
-# the same seed and precision, into its own folder.
+# answer to "does this fit in 16 GB" (a sampled peak: a spike shorter than two seconds can be missed).
 
 # %%
 results.append(run_step("train", plan.train, log_dir=logs, display=display_command(plan.train)))
-if plan.compare_step is not None:
-    results.append(
-        run_step(plan.compare_step, plan.compare, log_dir=logs, display=display_command(plan.compare))
-    )
 
 # %% [markdown]
 # ## 7 · Practice grade
@@ -245,8 +240,8 @@ elif not MEASURE:
 # practice grade and, with `MEASURE = True`, the exam measurement. On Kaggle everything under
 # `/kaggle/working` is kept as the notebook's output; on Colab, download
 # the zip this cell writes before the runtime ends. A project that hands in its checkpoints (P5) also gets
-# `checkpoints.zip`: one folder per policy, named as the project's rubric names it, ready to unzip into the
-# project's `outputs/` folder.
+# `checkpoints.zip`: the trained policy in a folder named as the project's rubric names it, ready to unzip
+# into the project's `outputs/` folder.
 
 # %%
 import zipfile
@@ -283,13 +278,5 @@ if platform == "colab":
     print(f"Download {archive} from the Files panel before the runtime ends (record, logs, grade).")
 print(f"Record: {plan.root / 'notebook-run.json'}")
 if plan.bundle is not None:
-    bundle_path = bundle_checkpoints(plan)
-    print(
-        spec_rows(
-            [
-                ("Checkpoints", f"{bundle_path} ({bundle_path.stat().st_size / 2**20:,.0f} MiB)"),
-                ("Policies", ", ".join(f"{name}/" for name in plan.hand_in)),
-                ("Unzip into", f"projects/{recipe.project}/outputs/ on your machine"),
-            ]
-        )
-    )
+    bundle_path = bundle_checkpoints(plan, comparison=False)
+    print(f"Checkpoints: {bundle_path} ({recipe.hand_in}/; unzip into projects/{recipe.project}/outputs/)")

@@ -31,15 +31,18 @@ thresholds](#help-calibrate-the-gpu-thresholds).
 Kaggle
 :   Sign in with a phone-verified account (needed for Internet access), open the notebook from its link in the
     first cell (*Open in Kaggle*), then *Settings → Accelerator → GPU T4 x2* and *Settings → Internet → on*. The
-    notebooks use one of the two GPUs. Everything under `/kaggle/working` is kept as the notebook's output.
+    notebooks use one of the two GPUs. For a long run, choose *Save Version → Save & Run All (Commit)*: a saved
+    version runs without your browser open and keeps everything under `/kaggle/working` in its *Output* tab; an
+    interactive session can stop when it sits idle, and its files go with it.
 
 Colab
 :   Open the notebook (*Open in Colab*), choose *Runtime → Change runtime type → T4 GPU*, then *Run all*. Colab's
     `/content` disappears with the runtime: the last cell zips the record, logs and grade for you to download.
 
-P5's notebook also packs its two trained policies into `checkpoints.zip` in the run folder, one folder per
-policy named as P5's rubric names it (`diffusion/`, `act/`), ready to unzip into the project's `outputs/`
-folder (P5 chapter 5). Download it from Kaggle's *Output* panel or Colab's file browser.
+P5's notebook also packs its trained policies into `checkpoints.zip` in the run folder, one folder per policy
+named as P5's rubric names it (`diffusion/`, then `act/` once section 10 has trained ACT), ready to unzip into
+the project's `outputs/` folder (P5 chapter 5). Download it from the saved version's *Output* tab (Kaggle) or
+Colab's file browser.
 
 How much GPU time you get (checked 4 December 2026):
 
@@ -56,7 +59,7 @@ How much GPU time you get (checked 4 December 2026):
 
 1. **Install** Benchtop Lab from the repository (skipped when it is already installed) and set `MUJOCO_GL=egl`.
 2. **Check the GPU** and choose the precision (below).
-3. **Plan**: print the four commands and write a practice rubric for the run's image size.
+3. **Plan**: print the four commands (five for P5) and write a practice rubric for the run's image size.
 4. **Record** demonstrations with the scripted expert, with 1° of action noise
    ([noise-injected demonstrations](demonstrations.md), ADR-048), keeping successful episodes.
 5. **Strip** the object poses (`observation.environment_state`) with `lerobot-edit-dataset`, so the policy has
@@ -65,7 +68,9 @@ How much GPU time you get (checked 4 December 2026):
 7. **Grade** on 30 practice (`val`) seeds with `benchtop grade`.
 8. **Measure** (only with `MEASURE = True`): grade again on 100 exam seeds of every suite of the project's
    measurement rubric.
-9. **Save** `notebook-run.json`.
+9. **Save** `notebook-run.json` (and P5's `checkpoints.zip`).
+10. **Compare** (P5 only, with `COMPARE = True`): train ACT on the same training set, then add it to the
+    record and the zip.
 
 Every step is an ordinary command, printed before it runs, so you can copy it into a terminal. While a step
 runs the notebook samples the GPU's memory with `nvidia-smi` every two seconds and keeps the peak.

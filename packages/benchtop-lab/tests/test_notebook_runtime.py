@@ -313,7 +313,7 @@ def test_bundle_refuses_a_missing_checkpoint_and_leaves_no_zip(tmp_path: Path) -
     _checkpoint(plan.checkpoint, b"w")  # ACT's training did not finish
     with pytest.raises(BenchtopError, match="act checkpoint is missing") as caught:
         bundle_checkpoints(plan)
-    assert "training cell" in caught.value.fix
+    assert "Set ROOT to a new folder" in caught.value.fix
     assert not (tmp_path / "checkpoints.zip").exists()
 
 
@@ -321,3 +321,29 @@ def test_bundle_refuses_a_recipe_without_a_hand_in(tmp_path: Path) -> None:
     plan = plan_run(get_recipe("p4_act_vision"), tmp_path, device="cuda", precision="fp16", dry_run=False)
     with pytest.raises(BenchtopError, match="no hand-in bundle"):
         bundle_checkpoints(plan)
+
+
+def test_bundle_of_the_primary_alone_before_the_comparison_has_trained(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    _checkpoint(plan.checkpoint, b"w")  # notebook section 9: ACT trains later, in section 10
+    with zipfile.ZipFile(bundle_checkpoints(plan, comparison=False)) as bundle:
+        assert {name.split("/")[0] for name in bundle.namelist()} == {"diffusion"}
+
+
+def test_a_failed_bundle_write_leaves_no_partial_file_and_keeps_the_old_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert plan.compare_checkpoint is not None
+    _checkpoint(plan.checkpoint, b"d")
+    _checkpoint(plan.compare_checkpoint, b"a")
+    first = bundle_checkpoints(plan, comparison=False).read_bytes()
+
+    def disk_full(*_: object, **__: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "write", disk_full)
+    with pytest.raises(OSError, match="No space left"):
+        bundle_checkpoints(plan)
+    assert not (tmp_path / "checkpoints.zip.partial").exists()
+    assert (tmp_path / "checkpoints.zip").read_bytes() == first, "the diffusion-only bundle survives"
