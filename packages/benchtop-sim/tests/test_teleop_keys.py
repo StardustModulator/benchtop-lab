@@ -8,7 +8,7 @@ import math
 
 import pytest
 
-from benchtop_sim import BenchtopEnv, EnvConfig, PushTask, ReachTask
+from benchtop_sim import BenchtopEnv, EnvConfig, PickPlaceTask, PushTask, ReachTask
 from benchtop_sim.teleop import (
     AXES,
     EVENTS,
@@ -23,7 +23,7 @@ from benchtop_sim.teleop import (
     keys_for_move,
     lookup,
 )
-from benchtop_sim.teleop.script import HOLD_STEPS, reach_key_script
+from benchtop_sim.teleop.script import HOLD_STEPS, PAUSE_STEPS, pick_place_key_script, reach_key_script
 
 NO_BUTTONS = [False] * 15
 RESTING = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]  # sticks centred, triggers released
@@ -224,3 +224,59 @@ def test_reach_key_script_needs_reach_with_object_poses() -> None:
             reach_key_script(env, [0])
     finally:
         env.close()
+
+
+def _pick_place_env(**config: object) -> BenchtopEnv:
+    return BenchtopEnv(PickPlaceTask(), EnvConfig(cameras=(), environment_state=True, **config))  # type: ignore[arg-type]
+
+
+def test_pick_place_key_script_discards_failed_attempts_and_stops_at_the_target() -> None:
+    env = _pick_place_env()
+    try:
+        lines = pick_place_key_script(env, 2)
+    finally:
+        env.close()
+    seeds = [line for line in lines if line.startswith("# seed")]
+    # Seed 1's jaws reach the cube but miss the grasp; the attempt is discarded and seed 2 is tried.
+    assert seeds == ["# seed 0: succeeds", "# seed 1: fails, discarded", "# seed 2: succeeds"]
+    assert lines.count("enter") == 3
+    assert lines.count("x") == 1
+    assert lines.index("x") < lines.index("# seed 2: succeeds")
+    keys = [line for line in lines if not line.startswith(("wait", "#"))]
+    assert all(lookup(key) is not None for key in keys)
+    assert {"o", "t", "c", "w", "f", "r"} <= set(keys)
+    assert not any(line == f"wait {PAUSE_STEPS}" for line in lines)
+
+
+def test_pick_place_key_script_pauses_after_enter_on_the_chosen_seeds() -> None:
+    env = _pick_place_env()
+    try:
+        lines = pick_place_key_script(env, 1, first_seed=3, pause_every=3, pause_steps=20)
+    finally:
+        env.close()
+    assert "a 20-step pause after Enter on seeds divisible by 3" in lines[0]
+    start = lines.index("enter")
+    assert lines[start - 1] == "# seed 3: succeeds"
+    assert lines[start + 1] == "wait 20"
+
+
+def test_pick_place_key_script_refuses_what_it_cannot_script() -> None:
+    reach = BenchtopEnv(ReachTask(), EnvConfig(cameras=(), environment_state=True))
+    no_poses = BenchtopEnv(PickPlaceTask(), EnvConfig(cameras=()))
+    short = _pick_place_env(episode_length=60)
+    env = _pick_place_env()
+    try:
+        for wrong in (reach, no_poses):
+            with pytest.raises(ValueError, match="pick_place"):
+                pick_place_key_script(wrong, 1)
+        with pytest.raises(ValueError, match="must be at least `episodes`"):
+            pick_place_key_script(env, 2, max_attempts=1)
+        with pytest.raises(ValueError, match="at least 1"):
+            pick_place_key_script(env, 0)
+        with pytest.raises(ValueError, match="outlasts"):
+            pick_place_key_script(short, 1)
+        with pytest.raises(ValueError, match="only 1 of 2 attempts"):
+            pick_place_key_script(env, 2, max_attempts=2)
+    finally:
+        for each in (reach, no_poses, short, env):
+            each.close()

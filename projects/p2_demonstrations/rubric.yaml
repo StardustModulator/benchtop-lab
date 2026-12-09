@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P2 grades no policy (ADR-052): no suites, only the checks, artifacts and reflections below (ADR-058).
+# The check values are written to checks.json by the project's checker, which runs the dataset doctor on
+# the two datasets in outputs/ itself (the saved report is evidence, not the measurement) and reads
+# outputs/diagnosis.yaml (PLAN §5.3 P2). The Pass bars on the expert
+# dataset are the calibrated values in baselines/calibration/thresholds.json (p2_demonstrations), with the
+# same ids; a test keeps the two in step.
+schema_version: 1
+project: p2_demonstrations
+title: "Demonstrations that teach"
+
+checks:
+  - id: dataset_episodes
+    description: "Episodes in your scripted-expert dataset of `pick_place`."
+  - id: doctor_errors
+    description: "Error-level findings of `benchtop data check` on that dataset."
+  - id: doctor_score
+    description: "Score of `benchtop data check` on that dataset, out of 100."
+    unit: "/100"
+  - id: workspace_coverage
+    description: >-
+      Share of the cells of D11's 3×3 grid over `pick_place`'s training region in which the cube starts in at
+      least one episode of that dataset (0 to 1).
+  - id: diagnosis_correct
+    description: "Problems planted in the exam dataset that outputs/diagnosis.yaml names (out of 3)."
+  - id: diagnosis_wrong
+    description: "Problems outputs/diagnosis.yaml names that were not planted."
+  - id: teleop_episodes
+    description: "Successful episodes in your teleoperated dataset of `pick_place`."
+  - id: teleop_errors
+    description: "Error-level findings of `benchtop data check` on the teleoperated dataset."
+  - id: teleop_score
+    description: "Score of `benchtop data check` on the teleoperated dataset, out of 100."
+    unit: "/100"
+  - id: teleop_idle_episodes
+    description: >-
+      Episodes of the teleoperated dataset that D4 names as idle (still for more than 1 s at the start or
+      the end, or never moving); 0 once the pauses are trimmed or recorded away.
+
+artifacts:
+  - id: expert_dataset
+    kind: dataset
+    path: outputs/pick_place-expert
+    description: "100 scripted-expert episodes of `pick_place`, recorded with `benchtop demo`."
+  - id: expert_doctor_report
+    kind: file
+    path: outputs/pick_place-expert-doctor/doctor-report.json
+    description: "`benchtop data check --out` on the expert dataset."
+  - id: diagnosis
+    kind: file
+    path: outputs/diagnosis.yaml
+    description: "The three problems you found in the exam dataset, by name, with the check and episodes."
+  - id: teleop_dataset
+    kind: dataset
+    path: outputs/pick_place-teleop
+    description: "At least 10 successful `pick_place` episodes you recorded with `benchtop teleop`."
+
+reflections:
+  - id: consistency
+    prompt: >-
+      Compare your teleoperated dataset with the expert's, using the dataset doctor's findings and the
+      episode lengths of both. Which one is more consistent, where does the other vary, and what would a
+      policy trained on each learn from that variation?
+  - id: costs
+    prompt: >-
+      For each of the three problems you found in the exam dataset, say what evidence in the doctor's
+      report and in the data pointed to it, what a policy trained on that data would learn from it, and how
+      you would fix the dataset.
+
+grades:
+  pass:
+    - {check: dataset_episodes, op: ">=", value: 100}
+    - {check: doctor_errors, op: "<=", value: 0}
+    - {check: doctor_score, op: ">=", value: 90}
+    - {check: workspace_coverage, op: ">=", value: 0.8}
+    - {check: diagnosis_correct, op: ">=", value: 3}
+    - {check: diagnosis_wrong, op: "<=", value: 0}
+    - {artifact: expert_dataset}
+    - {artifact: expert_doctor_report}
+    - {artifact: diagnosis}
+  merit:
+    - {artifact: teleop_dataset}
+    - {check: teleop_episodes, op: ">=", value: 10}
+    - {check: teleop_errors, op: "<=", value: 0}
+    - {reflection: consistency, min_words: 100}
+  distinction:
+    - {check: teleop_score, op: ">=", value: 90}
+    - {check: teleop_idle_episodes, op: "<=", value: 0}
+    - {reflection: costs, min_words: 150}
