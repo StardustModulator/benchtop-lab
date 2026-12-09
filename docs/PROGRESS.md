@@ -419,8 +419,11 @@ Template for each entry (newest first):
   Grok's cross-review (`S45-03ea93533d81`): APPROVE. While it ran, S51 landed and took ADR-056, so
   `land-pr.sh` stopped on a rebase conflict. The branch was squashed to one commit and rebased onto
   `8e20c1e`: S45's ADR is now **ADR-057** (DECISIONS, README, rubric comment, test docstring, this entry);
-  the Projects index lists P2 to P5; the status tables count S45 and S51 (51/70). Static checks, the P2, P5
-  and docs tests and `mkdocs build --strict` were re-run on the rebased head before `land-pr.sh`.
+  the Projects index lists P2 to P5; the status tables count S45 and S51 (51/70). Full gate on the rebased head
+  `d517cf5`: ruff, format (754 files), mypy (548 files), import-linter 4/4 clean; default 6,317 passed,
+  coverage 96.34 % (serial; one earlier attempt was OOM-killed by other lanes' load, no failures); render 44/44;
+  slow `benchtop-sim`, `benchtop-data`, `p2_demonstrations` 340/340; `mkdocs build --strict` and
+  `tools/check_site.py` clean (122 pages).
 
 ### S51 · P5 When averaging fails: (a) lesson, rubric, mode-coverage metric — DONE
 - Date (IST): 2026-12-05 22:11 – 12-06 04:08 (lane 4, two runs cut off by the usage limit: metric, stand-ins,
