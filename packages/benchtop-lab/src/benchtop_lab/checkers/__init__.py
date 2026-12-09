@@ -72,7 +72,17 @@ def _p3(project: Path, hand_in: Path) -> Measurement:
     return measure(project, hand_in)
 
 
-CHECKERS: Final[Mapping[str, Checker]] = {"p0_setup": _p0, "p3_first_policy": _p3}
+def _p7(project: Path, hand_in: Path) -> Measurement:
+    from benchtop_lab.checkers.p7_debugging_clinic import measure  # noqa: PLC0415  (imports the grader)
+
+    return measure(project, hand_in)
+
+
+CHECKERS: Final[Mapping[str, Checker]] = {
+    "p0_setup": _p0,
+    "p3_first_policy": _p3,
+    "p7_debugging_clinic": _p7,
+}
 """Project id → its checker."""
 
 
