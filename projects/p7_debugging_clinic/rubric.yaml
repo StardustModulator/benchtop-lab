@@ -1,0 +1,65 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P7 grades diagnoses (ADR-058): no suites. The project's checker measures the checks from
+# outputs/diagnoses.yaml (written with `benchtop clinic sheet`), marked against the answer key that
+# the learner's seed gives (`benchtop_lab.clinic.assign`, ADR-043), and checked against the cases
+# generated in outputs/cases/. PLAN §5.3 P7: >= 5 of 6 correct diagnoses (Pass); fixes restore the
+# success point estimate to within 10 points of the clean baseline for >= 4 cases (Merit; measured
+# by the clinic's deployment harness from S57, provisional in thresholds.json); a new case
+# contributed as a pull request (Distinction).
+schema_version: 1
+project: p7_debugging_clinic
+title: "Debugging clinic"
+
+checks:
+  - id: diagnoses_correct
+    description: "Cases whose multiple-choice diagnosis in outputs/diagnoses.yaml names the case's fault."
+    unit: "/6"
+  - id: diagnoses_explained
+    description: "Diagnoses backed by at least 30 words of evidence: what you looked at and what it showed."
+    unit: "/6"
+  - id: fixes_described
+    description: "Cases whose fix is described in at least 20 words: what you changed and how you checked it."
+    unit: "/6"
+  - id: fixes_restored
+    description: >-
+      Cases whose fixed policy succeeds within 10 percentage points of the clean baseline in the case's
+      own deployment (measured by the clinic's deployment harness; provisional until it ships).
+    unit: "/6"
+
+artifacts:
+  - id: diagnoses
+    kind: file
+    path: outputs/diagnoses.yaml
+    description: "Your diagnosis sheet: for each case, the fault, the evidence and the fix."
+  - id: new_case
+    kind: file
+    path: outputs/new-case.patch
+    description: "Your new clinic case as a patch (`git format-patch`): the fault, its generator and its tests."
+
+reflections:
+  - id: method
+    prompt: >-
+      Pick the case that took you longest. Say what you suspected first, which evidence ruled it out,
+      what finally pinned the fault, and which check (the dataset doctor, a plot, a replay or a trained
+      policy) you would run first next time, and why.
+  - id: new_case
+    prompt: >-
+      Describe the case you contributed: the mistake it plants and where it happens on a real SO-101,
+      how a learner can find it (and why the dataset doctor can or cannot), how it is fixed, and the
+      test that shows your generator plants it. Link the pull request if you opened one.
+
+grades:
+  pass:
+    - {artifact: diagnoses}
+    - {check: diagnoses_correct, op: ">=", value: 5}
+    - {check: diagnoses_explained, op: ">=", value: 6}
+  merit:
+    - {check: fixes_restored, op: ">=", value: 4}
+    - {check: fixes_described, op: ">=", value: 4}
+    - {reflection: method, min_words: 150}
+  distinction:
+    - {artifact: new_case}
+    - {reflection: new_case, min_words: 200}

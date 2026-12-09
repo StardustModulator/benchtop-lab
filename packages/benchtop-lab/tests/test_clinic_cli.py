@@ -146,3 +146,40 @@ def test_a_failed_case_lists_what_was_written_and_how_to_finish(
 def test_a_seed_beyond_64_bits_is_refused_by_the_option(tmp_path: Path) -> None:
     code, _, _ = _run("generate", "--seed", str(2**63), "--out", str(tmp_path))
     assert code == 2
+
+
+def test_sheet_writes_an_empty_sheet_and_never_overwrites_without_force(tmp_path: Path) -> None:
+    from benchtop_lab.clinic.diagnosis import load_sheet, template
+
+    out = tmp_path / "outputs" / "diagnoses.yaml"
+    code, stdout, _ = _run("sheet", "--seed", str(SEED), "--out", str(out))
+    assert code == 0
+    assert "six cases, seed 7" in stdout
+    assert "benchtop grade ." in stdout
+    assert out.read_text(encoding="utf-8") == template(SEED)
+    assert load_sheet(out).seed == SEED
+    out.write_text("my answers", encoding="utf-8")
+    code, _, stderr = _run("sheet", "--seed", str(SEED), "--out", str(out))
+    assert code == 2
+    assert "already exists" in stderr
+    assert "--force" in stderr
+    assert out.read_text(encoding="utf-8") == "my answers"
+    code, stdout, _ = _run("sheet", "--seed", str(SEED), "--out", str(out), "--vision", "--force")
+    assert code == 0
+    assert "--vision" in stdout
+    assert load_sheet(out).vision
+
+
+def test_sheet_reports_a_path_it_cannot_write(tmp_path: Path) -> None:
+    blocker = tmp_path / "outputs"
+    blocker.write_text("a file where the folder should be", encoding="utf-8")
+    code, _, stderr = _run("sheet", "--seed", str(SEED), "--out", str(blocker / "diagnoses.yaml"))
+    assert code == 2
+    assert "Could not write" in stderr
+    assert "Next:" in stderr
+
+
+def test_sheet_refuses_a_negative_seed(tmp_path: Path) -> None:
+    code, _, _ = _run("sheet", "--seed", "-1", "--out", str(tmp_path / "d.yaml"))
+    assert code == 2
+    assert not (tmp_path / "d.yaml").exists()

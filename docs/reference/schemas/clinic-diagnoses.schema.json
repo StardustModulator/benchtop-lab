@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/clinic-diagnoses.schema.json",
+  "$comment": "Generated from benchtop_lab.clinic.diagnosis.DiagnosisSheet (schema_version 1). Do not edit: run `uv run python -m benchtop_lab.clinic.schema`.",
+  "$defs": {
+    "CaseAnswer": {
+      "additionalProperties": false,
+      "description": "The answer for one case.",
+      "properties": {
+        "diagnosis": {
+          "anyOf": [
+            {
+              "enum": [
+                "calibration-offset",
+                "camera-moved",
+                "leader-in-view",
+                "mixed-strategies",
+                "wrong-fps",
+                "stale-stats",
+                "action-lag",
+                "idle-start",
+                "flipped-gripper"
+              ]
+            },
+            {
+              "maximum": 9,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What is wrong: a fault id from `benchtop clinic list` (`action-lag`) or its option number (`7`). Leave it empty while you are still working on the case.",
+          "title": "Diagnosis"
+        },
+        "evidence": {
+          "default": "",
+          "description": "In your own words, what you looked at and what it showed (graded for length; read by whoever marks your work).",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "fix": {
+          "default": "",
+          "description": "What you changed to fix it, and how you checked that success came back.",
+          "title": "Fix",
+          "type": "string"
+        }
+      },
+      "title": "CaseAnswer",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A learner's diagnoses of their six clinic cases (`outputs/diagnoses.yaml`).",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of this document's format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "kind": {
+      "const": "benchtop-clinic-diagnoses",
+      "default": "benchtop-clinic-diagnoses",
+      "description": "Always `benchtop-clinic-diagnoses`.",
+      "title": "Kind",
+      "type": "string"
+    },
+    "seed": {
+      "description": "The seed the cases were generated from (`benchtop clinic generate --seed`).",
+      "maximum": 9223372036854775807,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "vision": {
+      "default": false,
+      "description": "Whether they were generated with `--vision` (the optional filmed case).",
+      "title": "Vision",
+      "type": "boolean"
+    },
+    "cases": {
+      "additionalProperties": {
+        "$ref": "#/$defs/CaseAnswer"
+      },
+      "description": "Case label (`case-1` … `case-6`) → its answer. A case left out counts as not answered.",
+      "title": "Cases",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "seed"
+  ],
+  "title": "DiagnosisSheet",
+  "type": "object"
+}

@@ -1,9 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`benchtop clinic list` and `benchtop clinic generate` (PLAN §5.3 P7, ADR-043).
+"""`benchtop clinic list`, `generate` and `sheet` (PLAN §5.3 P7, ADR-043, ADR-058).
 
 `list` prints the nine diagnoses a case can call for. `generate` writes a learner's six cases (from their
-seed) as folders a learner can train on; nothing it prints says which case carries which fault. The
+seed) as folders a learner can train on; nothing it prints says which case carries which fault. `sheet`
+writes the empty diagnosis sheet a learner fills in and `benchtop grade` marks. The
 simulator and LeRobot are imported when a command runs, so `benchtop --help` stays fast.
 """
 
@@ -29,7 +30,7 @@ if TYPE_CHECKING:
     from benchtop_lab.clinic.assign import AssignedCase
     from benchtop_lab.clinic.write import WrittenCase
 
-__all__ = ["clinic_app", "generate", "list_faults"]
+__all__ = ["clinic_app", "generate", "list_faults", "sheet"]
 
 clinic_app = typer.Typer(
     name="clinic",
@@ -120,6 +121,56 @@ def generate(  # noqa: PLR0917 (Typer passes CLI arguments and options as parame
             rest = " ".join(f"--case {c.label}" for c in chosen[position:])
             fail(error.what, cause=error.cause, fix=f"{error.fix} Then finish with: {rest}", code=2)
     _print_written(written, console, clean=clean)
+
+
+@clinic_app.command()
+def sheet(
+    seed: Annotated[
+        int,
+        typer.Option(help="The seed you generated your cases with.", min=0, max=2**63 - 1),
+    ],
+    out: Annotated[Path, typer.Option(help="Where to write the sheet, e.g. outputs/diagnoses.yaml.")],
+    vision: Annotated[bool, typer.Option("--vision", help="You generated your cases with --vision.")] = False,
+    force: Annotated[bool, typer.Option("--force", help="Overwrite an existing sheet.")] = False,
+) -> None:
+    """Write an empty diagnosis sheet for your six cases, to fill in as you diagnose them.
+
+    For each case you name the fault (a number or id from `benchtop clinic list`), the evidence that
+    pinned it and the fix. `benchtop grade .` marks it.
+    Example: benchtop clinic sheet --seed 7 --out outputs/diagnoses.yaml
+
+    Exit status: 0 when written, 2 when the file exists (use --force) or cannot be written.
+    """
+    from benchtop_lab.clinic.diagnosis import template  # noqa: PLC0415
+
+    console = make_console()
+    if out.exists() and not force:
+        fail(
+            f"{out} already exists; it may hold your answers.",
+            cause="The sheet is written once, then you edit it.",
+            fix=f"edit {out}, or write a fresh one with --force (your answers in it are lost).",
+            code=2,
+        )
+    try:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(template(seed, vision=vision), encoding="utf-8")
+    except OSError as error:
+        fail(
+            f"Could not write {out}: {error.strerror or error}.",
+            cause="The folder is read-only, or the path names a folder.",
+            fix="choose another --out, e.g. outputs/diagnoses.yaml in the P7 project folder.",
+            code=2,
+        )
+    glyph = STATUS_GLYPHS["success"] if console.encoding.lower().startswith("utf") else "+"
+    console.print(
+        f"[success]{glyph}[/success] Wrote {escape(str(out))}: six cases, seed {seed}"
+        f"{', --vision' if vision else ''}.",
+        soft_wrap=True,
+    )
+    console.print(
+        "[muted]Next:[/muted] for each case, fill in diagnosis, evidence and fix; then benchtop grade .",
+        soft_wrap=True,
+    )
 
 
 def _chosen(assigned: tuple[AssignedCase, ...], cases: list[str] | None) -> tuple[AssignedCase, ...]:
