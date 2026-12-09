@@ -1,0 +1,10 @@
+WARNING 2026-12-09 17:35:45 _dataset.py:720 Overwriting dataset stats in-place at ./outputs/fixes/case-6/dataset. The original stats will be lost.
+INFO 2026-12-09 17:35:46 _dataset.py:735 Recomputing stats for local/dataset
+INFO 2026-12-09 17:35:46 t_tools.py:1788 Recomputing stats for features: ['observation.state', 'action', 'observation.environment_state', 'next.success']
+
+INFO 2026-12-09 17:35:47 t_tools.py:1834 Stats recomputed successfully
+INFO 2026-12-09 17:35:47 _dataset.py:751 Stats written to ./outputs/fixes/case-6/dataset
+
+real	0m7.389s
+user	0m4.881s
+sys	0m0.900s

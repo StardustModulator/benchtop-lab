@@ -1,0 +1,8 @@
+case     episodes  frames  seconds  peak speed  wide grasps  tracker travel
+                   median   median         °/s            %              mm
+case-1         50     260      8.7          88            2             218
+case-2         50     130      4.3         172            2               0
+case-3         50     260      8.7         131           40               0
+case-4         50     260      8.7          88            2               0
+case-5         50     260      8.7          85            2               0
+case-6         50     260      8.7          91            6               0
