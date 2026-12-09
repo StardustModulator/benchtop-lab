@@ -57,9 +57,18 @@ exact command before it runs it. What the SmolVLA flags do:
 
 The recipe keeps LeRobot's defaults for everything else: the frozen backbone, chunks of 50, the learning
 rate. The schedule chapter&nbsp;3 printed (1,000 warm-up steps, decay over 30,000) is longer than the run,
-and LeRobot&nbsp;0.7's scheduler code then shrinks both by the same factor, 10,000&nbsp;/&nbsp;30,000 (it logs
-the scaled values when training starts): about 333 warm-up steps, and decay over all
-10,000. 10,000 steps of 32 samples is 320,000 frames, about six passes over the roughly 52,000 frames of 200
+so LeRobot&nbsp;0.7 shrinks both by the same factor, 10,000&nbsp;/&nbsp;30,000. The last lines of
+`smolvla_parts.py`'s output build LeRobot's scheduler for this run and show what it logs when training
+starts: 333 warm-up steps, and decay over all 10,000.
+
+<!-- benchtop:output reference/smolvla-parts.txt -->
+```text
+⋮
+The schedule on the P6 recipe's 10,000-step run (what LeRobot logs when training starts)
+  Auto-scaling LR scheduler: ... Scaling warmup: 1000 → 333, decay: 30000 → 10000 (scale factor: 0.333)
+```
+
+10,000 steps of 32 samples is 320,000 frames, about six passes over the roughly 52,000 frames of 200
 demonstrations (chapter&nbsp;2's 16 episodes had 4,182), sized for a 6-hour budget on one T4.
 
 ## Will it fit?

@@ -1,18 +1,29 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P6 chapters 3 and 4: what SmolVLA is made of in the installed LeRobot, and what a LoRA adapter costs.
+"""P6 chapters 3 to 5: what SmolVLA is made of in the installed LeRobot, and what a LoRA adapter costs.
 
 Run from the project folder: `uv run python smolvla_parts.py`. It reads the defaults of LeRobot's
-`SmolVLAConfig` and `PeftConfig` (the `--policy.*` and `--peft.*` flags of `lerobot-train`); nothing is built,
-trained or downloaded, so it needs neither a GPU nor LeRobot's `smolvla` extra.
+`SmolVLAConfig` and `PeftConfig` (the `--policy.*` and `--peft.*` flags of `lerobot-train`), SmolVLA's
+default LoRA targets, and builds LeRobot's learning-rate schedule for the recipe's run on one dummy weight.
+No model is built, trained or downloaded, so it needs neither a GPU nor LeRobot's `smolvla` extra.
 """
 
 from __future__ import annotations
 
+import logging
 from importlib.metadata import version
+from typing import TYPE_CHECKING, Any, Final
 
+import torch
 from lerobot.configs.default import PeftConfig
 from lerobot.policies.smolvla.configuration_smolvla import SmolVLAConfig
+from lerobot.policies.smolvla.modeling_smolvla import SmolVLAPolicy
+
+if TYPE_CHECKING:
+    from lerobot.optim.schedulers import LRSchedulerConfig
+
+RECIPE_STEPS: Final = 10_000
+"""Training steps of the P6 notebook recipe (`benchtop_lab.notebooks.get_recipe("p6_smolvla").steps`)."""
 
 
 def row(name: str, value: str) -> None:
@@ -65,6 +76,45 @@ def main() -> None:
         row(
             f"LoRA, r = {rank}", f"{adapter:>9,} = {rank} × ({side:,} + {side:,}), {adapter / full:.1%} of it"
         )
+    targets = default_lora_targets()
+    print()
+    print("LoRA targets when --peft.target_modules is unset (SmolVLA's default, a regular expression)")
+    print(f"  {targets['target_modules']}")
+    print(f"  trained in full beside them: {', '.join(targets['modules_to_save']) or 'nothing'}")
+    print()
+    print(
+        f"The schedule on the P6 recipe's {RECIPE_STEPS:,}-step run (what LeRobot logs when training starts)"
+    )
+    for message in scheduler_log(scheduler, RECIPE_STEPS):
+        print(f"  {message}")
+
+
+def scheduler_log(scheduler: LRSchedulerConfig, steps: int) -> list[str]:
+    """What LeRobot's scheduler logs when it is built for a run of `steps` steps (one dummy weight)."""
+    messages: list[str] = []
+
+    class Keep(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            messages.append(record.getMessage())
+
+    root = logging.getLogger()
+    handlers, level = root.handlers, root.level
+    root.handlers, root.level = [Keep(level=logging.INFO)], logging.INFO  # keep stderr quiet
+    try:
+        scheduler.build(torch.optim.SGD([torch.zeros(1, requires_grad=True)], lr=1e-4), steps)
+    finally:
+        root.handlers, root.level = handlers, level
+    return messages
+
+
+def default_lora_targets() -> dict[str, Any]:
+    """The layers `lerobot-train` puts LoRA adapters on for SmolVLA when `--peft.target_modules` is unset.
+
+    The method reads no instance state, so it is called on the class: building a `SmolVLAPolicy` would
+    need the `smolvla` extra and 450 million parameters.
+    """
+    targets: dict[str, Any] = SmolVLAPolicy._get_default_peft_targets(None)
+    return targets
 
 
 if __name__ == "__main__":

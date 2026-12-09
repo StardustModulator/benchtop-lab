@@ -213,8 +213,10 @@ def test_build_env_words_sort_with_the_chosen_instruction_set() -> None:
 
 @pytest.mark.parametrize(("task", "instructions"), [("pick_place", "held_out"), ("sort", "paraphrased")])
 def test_build_env_refuses_an_instruction_set_it_cannot_use(task: str, instructions: str) -> None:
-    with pytest.raises(SuiteRunnerError, match="instruction set"):
+    with pytest.raises(SuiteRunnerError, match="instruction set") as raised:
         build_env(task, CONFIG, None, instructions=instructions)
+    assert "train and held_out" in raised.value.cause
+    assert "camera" not in raised.value.cause + raised.value.fix
 
 
 def test_a_held_out_suite_records_its_wording_named_cubes_and_box_contents() -> None:
@@ -407,5 +409,8 @@ def test_held_out_robustness_is_captioned_as_wording_not_perturbation() -> None:
     assert "Change in success rate: held-out wording" in html
     assert "versus the same suite in the training wording" in html
     assert "under each perturbation" not in html
+    lead = html.split('id="robustness"', 1)[1].split('class="prose"><p>', 1)[1].split("</p>", 1)[0]
+    assert "How much each held-out wording changed the success rate against the same suite" in lead
+    assert "perturb" not in lead
     plain = build_view(example_results(), rubric=example_rubric())
     assert plain.robustness_change[0] == "perturbation"

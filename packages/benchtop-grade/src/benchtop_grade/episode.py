@@ -182,7 +182,15 @@ def build_env(
                 fix="Use a family from the rubric schema (lighting, object_mass, ...) at severity 1, 2 or 3.",
             ) from exc
     try:
-        return BenchtopEnv(_task(task, instructions), config, perturbation=sim_perturbation)
+        named_task = _task(task, instructions)
+    except ValueError as exc:
+        raise SuiteRunnerError(
+            f"Could not word the {task!r} task with instruction set {instructions!r}: {exc}.",
+            cause="Only the sort task has instruction sets, and they are train and held_out.",
+            fix="Set the suite's instructions to train or held_out on a sort suite, or remove the field.",
+        ) from exc
+    try:
+        return BenchtopEnv(named_task, config, perturbation=sim_perturbation)
     except (TypeError, ValueError) as exc:
         raise SuiteRunnerError(
             f"Could not build the {task!r} environment: {exc}.",

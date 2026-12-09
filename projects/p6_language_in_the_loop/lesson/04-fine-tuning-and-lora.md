@@ -102,9 +102,19 @@ frozen `W` is still there underneath.
 | `--peft.target_modules` | the policy's own default | which layers get an adapter (a name, a list or a regular expression) |
 | `--peft.full_training_modules` | the policy's own default (none for SmolVLA) | layers trained in full beside the adapters |
 
-For SmolVLA, LeRobot&nbsp;0.7.0's default targets are the query and value projections (`q_proj`, `v_proj`)
-of the action expert's attention layers, plus the small layers that project the state, the actions and the
-flow-matching time step. Everything else stays frozen, the expert's other attention projections and its
+For SmolVLA, LeRobot&nbsp;0.7.0's default targets are the last thing `smolvla_parts.py` prints:
+
+<!-- benchtop:output reference/smolvla-parts.txt -->
+```text
+⋮
+LoRA targets when --peft.target_modules is unset (SmolVLA's default, a regular expression)
+  (model\.vlm_with_expert\.lm_expert\..*\.(q|v)_proj|model\.(state_proj|action_in_proj|...))
+  trained in full beside them: nothing
+```
+
+Read the expression as two alternatives. The first matches the query and value projections (`q_proj`,
+`v_proj`) of every attention layer inside `lm_expert`, the action expert. The second matches the small
+layers that project the state, the actions and the flow-matching time step. Everything else stays frozen, the expert's other attention projections and its
 feed-forward layers included: a much smaller change than the recipe's full training of the expert.
 
 With the recipe's `--policy.load_vlm_weights=false`, adding a `--peft.*` flag makes LeRobot log *"Training

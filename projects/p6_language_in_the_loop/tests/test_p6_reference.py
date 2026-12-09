@@ -166,6 +166,14 @@ def test_parameter_and_memory_figures_are_the_measured_ones() -> None:
     assert f"{entry['t4_estimate_gib']:.1f}&nbsp;GiB of the about 15&nbsp;GiB usable" in failures
 
 
+def test_the_recorded_schedule_is_for_the_recipes_run_length() -> None:
+    steps = get_recipe("p6_smolvla").steps
+    record = (REFERENCE / "smolvla-parts.txt").read_text(encoding="utf-8")
+    assert f"The schedule on the P6 recipe's {steps:,}-step run" in record
+    assert f"num_training_steps ({steps})" in record
+    assert f"decay: 30000 → {steps} " in record
+
+
 def test_chapter_5_shows_the_commands_the_recipe_runs() -> None:
     plan = plan_run(get_recipe("p6_smolvla"), Path("outputs"), device="cuda", precision="fp16", dry_run=False)
     block = re.search(r"```bash\n(# 1\. Record.*?)```", _text("05-train-on-a-gpu.md"), re.S)
