@@ -45,8 +45,8 @@ command to 11 points and averaging, as in P2's lesson:
 
 <figure markdown>
   ![Fifteen episodes swing the shoulder to about −60° and five to about +60°; the mean of all twenty swings only to about −30°, while the median follows the fifteen.](../projects/p2_demonstrations/assets/averaging.svg){ width="520" }
-  <figcaption>Every episode's <code>shoulder_pan</code> command, the mean of all twenty (solid) and their
-  median (dashed), from P2's chapter 4.</figcaption>
+  <figcaption>Every episode's <code>shoulder_pan</code> command, the mean of all twenty (thick, solid) and
+  their median (thick, dashed), from P2's chapter 4.</figcaption>
 </figure>
 
 The mean swings 29°, half of either strategy: a path that no demonstration took, and in a task with an obstacle

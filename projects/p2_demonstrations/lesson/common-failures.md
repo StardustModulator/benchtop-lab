@@ -80,7 +80,9 @@ answer key would be wrong.
   Next: resume it with the same settings, choose another folder, or delete outputs/practice first.
 ```
 
-**Cause.** `benchtop data broken` writes a new dataset, and never overwrites one.
+**Cause.** `benchtop data broken` writes a new dataset, and never overwrites one. The message is shared with
+the recording commands: "resume it with the same settings" does not apply here, since a practice dataset
+cannot be resumed.
 
 **Fix.** Choose another `--out`, or delete the old practice folder first (`rm -r outputs/practice`).
 
