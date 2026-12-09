@@ -25,14 +25,15 @@ SmolVLA (Shukor et al., 2025) is a small VLA: about 450&nbsp;million parameters,
 fine-tune on one T4 (chapter&nbsp;5). It has two halves:
 
 - a **backbone**, SmolVLM2, a pretrained VLM. Its vision encoder (SigLIP) turns each camera image into image
-  tokens; its language model reads those, the instruction's tokens and one token for the joint state;
+  tokens; its language model reads those, the instruction's tokens and one token for the joint state, all in
+  one sequence (an attention mask, below, decides which of them may read which);
 - an **action expert**, a second, narrower transformer that reads the backbone's features at every layer and
   produces a *chunk* of future joint targets.
 
 ```mermaid
 flowchart LR
   accTitle: SmolVLA's data flow
-  accDescr: The front and wrist camera images go through the SigLIP vision encoder and become image tokens. The instruction goes through the tokenizer and becomes language tokens. The six-number joint state goes through the state projection and becomes one state token. All three enter the first 16 layers of the SmolVLM2 language model. The action expert reads the backbone's features at every layer and, starting from noise, produces a chunk of 50 joint targets by flow matching.
+  accDescr: The front and wrist camera images go through the SigLIP vision encoder and become image tokens. The instruction goes through the tokenizer and becomes language tokens. The six-number joint state goes through the state projection and becomes one state token. All three enter the first 16 layers of the SmolVLM2 language model as one sequence, where an attention mask lets the state token read the image and language tokens but hides it from them. The action expert reads the backbone's features at every layer and, starting from noise, produces a chunk of 50 joint targets by flow matching.
   F["front camera"] --> V["vision encoder<br/>(SigLIP)"]
   W["wrist camera"] --> V
   T["instruction<br/>'Put the blue cube in the box.'"] --> K["tokenizer"]
@@ -103,9 +104,11 @@ The *trained* line is the subject of chapter&nbsp;4: by default almost the whole
 
     The instruction enters the backbone, never the action expert directly. Whatever the expert knows about
     which cube was named, it reads from the backbone's features. In them, image and word tokens attend to
-    each other at every layer, and the state token reads both (they do not read it). A wording the backbone represents differently, such as
-    "block" for "cube", reaches the expert as different features, and an expert fine-tuned on only 12 words
-    may not know what to make of them.
+    each other at every layer. The state token sits in the same sequence, but SmolVLA's attention mask is
+    one-way: the state token reads the image and word tokens, and they never read it, so the same picture
+    and sentence give the same image and word features whatever the arm's pose. A wording the backbone
+    represents differently, such as "block" for "cube", reaches the expert as different features, and an
+    expert fine-tuned on only 12 words besides the colour may not know what to make of them.
 
 ## You keep
 

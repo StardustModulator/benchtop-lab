@@ -23,6 +23,7 @@ from benchtop_grade.report.view import build_view
 from benchtop_grade.runner import SuiteRunner
 from benchtop_grade.scoring import _evaluate_metric, metric_value
 from benchtop_grade.scoring import _groups as groups
+from benchtop_grade.verify import EpisodeCheck
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.tasks.sort import SORT_COLOURS, SORT_HELD_OUT_INSTRUCTIONS, SORT_INSTRUCTIONS, SortTask
 
@@ -398,6 +399,43 @@ def test_verify_notices_a_rerun_in_another_wording() -> None:
     assert _differences(recorded, reworded, exact=True) == ("instruction",)
     assert _differences(recorded, reworded, exact=False) == ("instruction",)
     assert _differences(recorded, recorded, exact=True) == ()
+
+
+def test_verify_compares_the_cubes_in_the_box_on_the_same_platform() -> None:
+    from benchtop_grade.verify import _differences
+
+    recorded = episode(1, "blue", ["blue"])
+    swapped = recorded.model_copy(
+        update={"metrics": recorded.metrics.model_copy(update={"objects_in_box": ["red"]})}
+    )
+    assert _differences(recorded, swapped, exact=True) == ("objects_in_box",)
+    assert _differences(recorded, swapped, exact=False) == ()
+    # A record written before `objects_in_box` existed has nothing to compare it with.
+    unrecorded = recorded.metrics.model_copy(update={"objects_in_box": None})
+    legacy = recorded.model_copy(update={"metrics": unrecorded})
+    assert _differences(legacy, recorded, exact=True) == ()
+
+
+def _check(seed: int, differences: tuple[str, ...]) -> EpisodeCheck:
+    record = episode(seed, "blue", ["blue"])
+    return EpisodeCheck("policy", "nominal", record, record, differences)
+
+
+def test_cross_platform_tolerance_covers_success_flips_but_never_an_instruction() -> None:
+    from benchtop_grade.verify import _mismatches
+
+    clean = [_check(seed, ()) for seed in range(8)]
+    flip, reworded = _check(8, ("success",)), _check(9, ("instruction",))
+    # Ten re-runs tolerate one success flip, but a changed instruction is reported on its own.
+    assert _mismatches([*clean, flip, reworded], exact=False) == (1, [reworded])
+    assert _mismatches([*clean, flip, _check(9, ())], exact=False) == (1, [])
+    both = _check(9, ("success", "instruction"))
+    assert _mismatches([*clean, flip, both], exact=False) == (1, [both])
+    # Two flips in ten exceed the tolerance, so every differing re-run is reported.
+    second = _check(9, ("success",))
+    assert _mismatches([*clean, flip, second], exact=False) == (1, [flip, second])
+    # The same platform tolerates nothing.
+    assert _mismatches([*clean, flip], exact=True) == (0, [flip])
 
 
 def test_held_out_robustness_is_captioned_as_wording_not_perturbation() -> None:

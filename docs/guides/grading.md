@@ -206,7 +206,9 @@ those names, but it never runs Python code or downloads a model just because a r
 
 On the machine type that recorded the run (same OS, architecture and MuJoCo version) episodes are
 deterministic, so every re-run must match exactly. On another platform, contact physics can differ in the last
-floating-point digits; there only success is compared, and up to one in ten re-runs (at least one) may differ.
+floating-point digits; there only success and the instruction are compared, and up to one in ten re-runs (at
+least one) may differ in success. The instruction comes from the seed, not the physics, so a different
+instruction always fails the check.
 The command exits with status 0 only when the grade stands.
 
 ## Options
