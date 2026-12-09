@@ -16,7 +16,7 @@ report card: a success rate with a confidence interval, a robustness profile and
     [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric, and
     [P1 · Kinematics and a scripted expert](p1_kinematics/index.md),
     [P3 · Your first policy](p3_first_policy/index.md),
-    [P4 · Seeing is believing](p4_seeing_is_believing/index.md) and
+    [P4 · Seeing is believing](p4_seeing_is_believing/index.md),
     [P5 · When averaging fails](p5_when_averaging_fails/index.md) and
     [P6 · Language in the loop](p6_language_in_the_loop/index.md) have their lessons and rubrics; their starter
     code and automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P6's per-instruction confusion matrix, per-colour grouping and held-out wording suites (ADR-056)."""
+"""P6's per-instruction confusion matrix, per-colour grouping and held-out wording suites (ADR-057)."""
 
 from __future__ import annotations
 

@@ -269,7 +269,7 @@ class ReportView:
         threshold_note: A plain-language example of what a lower-bound threshold needs, or `""`.
         checks_only: The run graded no policy (ADR-052): the report shows the criteria, reflections and
             reproduction only, without the success, failure and gallery sections.
-        confusion: Per-instruction confusion matrices of the `sort` suites (ADR-056), one per policy and
+        confusion: Per-instruction confusion matrices of the `sort` suites (ADR-057), one per policy and
             suite.
     """
 
@@ -307,7 +307,7 @@ class ReportView:
         """What the robustness rows change and what they are measured against, for titles and captions.
 
         `("perturbation", "the unperturbed suite")` for perturbation suites, `("held-out wording", "the same
-        suite in the training wording")` for `sort`'s paraphrase suites (ADR-056), or a phrase for both.
+        suite in the training wording")` for `sort`'s paraphrase suites (ADR-057), or a phrase for both.
         """
         held = any(r.held_out for r in self.robustness)
         perturbed = any(r.label != "held-out wording" for r in self.robustness)

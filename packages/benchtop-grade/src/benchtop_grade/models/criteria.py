@@ -38,7 +38,7 @@ GroupBy = Literal["instruction", "named_object", "route"]
 
 - `instruction`: by the exact instruction text (`sort` words each cube four ways, so up to 16 groups).
 - `named_object`: by the cube the instruction names (`sort`: `red`, `green`, `blue`, `yellow`), so "every
-  instruction" in P6's Merit bar means every colour, however it was worded (ADR-056).
+  instruction" in P6's Merit bar means every colour, however it was worded (ADR-057).
 - `route`: by the way around the wall (`obstacle_place`).
 """
 
