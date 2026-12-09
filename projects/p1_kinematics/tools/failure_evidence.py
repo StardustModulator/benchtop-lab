@@ -20,6 +20,7 @@ and a test keeps the two in step:
 
 import json
 import math
+from contextlib import closing
 from pathlib import Path
 
 import mujoco
@@ -64,31 +65,32 @@ def _gap_mm(model: mujoco.MjModel, data: mujoco.MjData, first: list[int], second
 
 def jaw_clearance() -> None:
     """Print the gap between the jaws at a few readings, and each jaw's clearance at a nominal grasp."""
-    env = BenchtopEnv(PickLiftTask(), EnvConfig(cameras=(), environment_state=True))
-    model, data = env.model, env.data
-    fixed, moving = _pads(model, "fixed"), _pads(model, "moving")
-    cube = [i for i in range(model.ngeom) if model.body(model.geom_bodyid[i]).name == "cube"]
-    print("jaw pads, nearest points, at the home pose with nothing between them (the cube is 30 mm across):")
-    for reading in READINGS:
-        env.reset(seed=0)
-        hold = np.array([*HOME[:5], reading], dtype=np.float32)
-        for _ in range(40):  # long enough for the gripper to settle
-            obs, *_ = env.step(hold)
-        print(f"  gripper {_reading(obs):4.1f}  {_gap_mm(model, data, fixed, moving):5.1f} mm")
-    for seed in SEEDS:  # the same cubes without noise: where the jaws are when the expert starts to close
-        expert = PickLiftFSM()
-        obs, info = env.reset(seed=seed)
-        expert.reset(obs, info)
-        for _ in range(PickLiftTask().episode_length):  # bounded: a broken expert must not hang the tool
-            if expert.state == "close":
-                break
-            obs, *_, info = env.step(np.asarray(expert.act(obs, info), dtype=np.float32))
+    with closing(BenchtopEnv(PickLiftTask(), EnvConfig(cameras=(), environment_state=True))) as env:
+        model, data = env.model, env.data
+        fixed, moving = _pads(model, "fixed"), _pads(model, "moving")
+        cube = [i for i in range(model.ngeom) if model.body(model.geom_bodyid[i]).name == "cube"]
         print(
-            f"  seed {seed} without noise, as the jaws start to close: fixed jaw "
-            f"{_gap_mm(model, data, fixed, cube):.1f} mm from the cube, moving jaw "
-            f"{_gap_mm(model, data, moving, cube):.1f} mm"
+            "jaw pads, nearest points, at the home pose with nothing between them (the cube is 30 mm across):"
         )
-    env.close()
+        for reading in READINGS:
+            env.reset(seed=0)
+            hold = np.array([*HOME[:5], reading], dtype=np.float32)
+            for _ in range(40):  # long enough for the gripper to settle
+                obs, *_ = env.step(hold)
+            print(f"  gripper {_reading(obs):4.1f}  {_gap_mm(model, data, fixed, moving):5.1f} mm")
+        for seed in SEEDS:  # the same cubes without noise: where the jaws are when the expert starts to close
+            expert = PickLiftFSM()
+            obs, info = env.reset(seed=seed)
+            expert.reset(obs, info)
+            for _ in range(PickLiftTask().episode_length):  # bounded: a broken expert must not hang the tool
+                if expert.state == "close":
+                    break
+                obs, *_, info = env.step(np.asarray(expert.act(obs, info), dtype=np.float32))
+            print(
+                f"  seed {seed} without noise, as the jaws start to close: fixed jaw "
+                f"{_gap_mm(model, data, fixed, cube):.1f} mm from the cube, moving jaw "
+                f"{_gap_mm(model, data, moving, cube):.1f} mm"
+            )
 
 
 def _reading(obs: dict[str, np.ndarray]) -> float:
@@ -114,66 +116,65 @@ def census() -> None:
     suite = next(s for s in record["policies"][0]["suites"] if s["suite_id"] == "noise")
     failures = [episode for episode in suite["episodes"] if not episode["success"]]
     print(f"every failed noise episode of reference/results.json replayed ({len(failures)}):")
-    env = _noise_env()
-    for episode in failures:
-        expert = PickLiftFSM()
-        obs, info = env.reset(seed=episode["seed"])
-        expert.reset(obs, info)
-        start, moved, steps, done = cube_pose(obs)[0], math.nan, 0, False
-        while not done:
-            action = np.asarray(expert.act(obs, info), dtype=np.float32)
-            if expert.state == "close" and math.isnan(moved):
-                moved = _moved_mm(obs, start)
-            obs, _, terminated, truncated, info = env.step(action)
-            steps, done = steps + 1, terminated or truncated
-        same = (info["stage"], steps, bool(terminated)) == (
-            episode["stage_reached"],
-            episode["steps"],
-            episode["success"],
-        )
-        print(
-            f"  {episode['seed']:>19}  {episode['failure_category']:<20}  replay matches the grade: {same}  "
-            f"cube moved {moved:5.1f} mm before the first close"
-        )
-    env.close()
+    with closing(_noise_env()) as env:
+        for episode in failures:
+            expert = PickLiftFSM()
+            obs, info = env.reset(seed=episode["seed"])
+            expert.reset(obs, info)
+            start, moved, steps, done = cube_pose(obs)[0], math.nan, 0, False
+            while not done:  # the task's time limit truncates every episode
+                action = np.asarray(expert.act(obs, info), dtype=np.float32)
+                if expert.state == "close" and math.isnan(moved):
+                    moved = _moved_mm(obs, start)
+                obs, _, terminated, truncated, info = env.step(action)
+                steps, done = steps + 1, terminated or truncated
+            same = (info["stage"], steps, bool(terminated)) == (
+                episode["stage_reached"],
+                episode["steps"],
+                episode["success"],
+            )
+            print(
+                f"  {episode['seed']:>19}  {episode['failure_category']:<20}  "
+                f"replay matches the grade: {same}  cube moved {moved:5.1f} mm before the first close"
+            )
 
 
 def replay(seed: int) -> None:
     """Replay one graded noise episode and print the expert's state changes."""
-    env = _noise_env()
-    expert = PickLiftFSM()
-    obs, info = env.reset(seed=seed)
-    expert.reset(obs, info)
-    previous = None
-    dropped = False
-    start = cube_pose(obs)[0]
-    print(f"seed {seed}")
-    for step in range(PickLiftTask().episode_length):
-        action = np.asarray(expert.act(obs, info), dtype=np.float32)  # as the grader sends it
-        if expert.state != previous:
-            gap = float(np.linalg.norm(fk(obs["agent_pos"][:5]) - expert.grasp_m)) * 1000
-            moved = _moved_mm(obs, start)
-            print(
-                f"  step {step:3d}  {expert.state:<8} attempt {expert.attempts}  "
-                f"gripper {_reading(obs):5.1f}  TCP to grasp point {gap:5.1f} mm  cube moved {moved:5.1f} mm"
-            )
-            previous = expert.state
-        if expert.state in {"lift", "hold"} and not dropped and _reading(obs) < HELD:
-            dropped = True
-            height = cube_pose(obs)[0][2] * 1000
-            print(
-                f"  step {step:3d}  gripper reading fell to {_reading(obs):.1f}, below {HELD:g}: "
-                f"the cube is out of the jaws, its centre {height:.1f} mm above the table"
-            )
-        obs, _, terminated, truncated, info = env.step(action)
-        if terminated or truncated:
-            break
-    print(
-        f"  ended at step {step + 1}: stage {info['stage']!r}, success {info['is_success']}, "
-        f"gripper {_reading(obs):.1f}, cube moved {_moved_mm(obs, start):.1f} mm, "
-        f"cube centre {cube_pose(obs)[0][2] * 1000:.1f} mm above the table"
-    )
-    env.close()
+    with closing(_noise_env()) as env:
+        expert = PickLiftFSM()
+        obs, info = env.reset(seed=seed)
+        expert.reset(obs, info)
+        previous = None
+        dropped = False
+        start = cube_pose(obs)[0]
+        print(f"seed {seed}")
+        for step in range(PickLiftTask().episode_length):
+            action = np.asarray(expert.act(obs, info), dtype=np.float32)  # as the grader sends it
+            if expert.state != previous:
+                gap = float(np.linalg.norm(fk(obs["agent_pos"][:5]) - expert.grasp_m)) * 1000
+                moved = _moved_mm(obs, start)
+                print(
+                    f"  step {step:3d}  {expert.state:<8} attempt {expert.attempts}  "
+                    f"gripper {_reading(obs):5.1f}  TCP to grasp point {gap:5.1f} mm  "
+                    f"cube moved {moved:5.1f} mm"
+                )
+                previous = expert.state
+            if expert.state in {"lift", "hold"} and not dropped and _reading(obs) < HELD:
+                dropped = True
+                height = cube_pose(obs)[0][2] * 1000
+                print(
+                    f"  step {step:3d}  gripper reading fell to {_reading(obs):.1f}, below {HELD:g}: "
+                    f"the cube is out of the jaws, its centre {height:.1f} mm above the table"
+                )
+            obs, _, terminated, truncated, info = env.step(action)
+            if terminated or truncated:
+                break
+        print(
+            f"  ended at step {step + 1}: stage {info['stage']!r}, success {info['is_success']}, "
+            f"gripper {_reading(obs):.1f}, cube moved {_moved_mm(obs, start):.1f} mm, "
+            f"cube centre {cube_pose(obs)[0][2] * 1000:.1f} mm above the table"
+        )
 
 
 if __name__ == "__main__":
