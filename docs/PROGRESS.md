@@ -344,37 +344,40 @@ Template for each entry (newest first):
 -->
 
 ### S52 · P5 When averaging fails: (b) starter, solution, notebooks — PARTIAL
-- Date (IST): 2026-12-09 12:59 – (lane 5)
-- Branch / PR: `session/S52-p5-starter` (in progress). ADR-057 (renumber if taken when landing).
-- Done:
-  - **Notebook: both policies, one bundle** (ADR-057). `GpuRecipe.comparison` (a `Comparison`: P4's ACT recipe,
-    kept equal by a test) and `hand_in="diffusion"`; `plan_run(..., compare=True)` adds the step `train-act`
-    (same training set, seed, device and precision, into `train-act/`); section 9 writes `checkpoints.zip`
-    (`bundle_checkpoints`: `diffusion/` and `act/`, weights stored, atomic rename, missing checkpoint refused).
-    P5's header has `COMPARE = True` (`False` on Colab or for Pass/Merit only). P4 and P6 recipes unchanged;
-    their notebooks change only where the shared body does. The rationale's horizon (64, 32 executed) and
-    Colab's 2 CPU cores fixed (S51 idea 2).
-  - **Starter and solution**: `denoise_by_hand.py` (chapter 4): one number per demonstration, four TODOs
-    (regression answer, `add_noise`, ideal denoiser, DDIM step), each stopping the program with its hint;
-    behaviour tests run against either folder (`P5_CHECK=starter`). Recorded output
-    `reference/denoise-by-hand.txt`: regression +0.10 (in the wall), one step 100 % wall, ten steps 45.5 %
-    left / 54.4 % right / 0.1 % wall from an 89/111 split. `reflections.md` starter (headings, prompts as
-    comments) and model answers written for chapter 3's stand-ins, labelled as such.
-  - **Lesson**: chapter 4 *Denoising by hand* (predict, run, explain); chapter 5 shows the notebook's five
-    commands (a test keeps them a subset of the plan's), the `COMPARE` switch and `unzip checkpoints.zip`;
-    no hand-written notebook cells remain. Chapter 6 points at the starter reflections; README files table;
-    GPU notebooks guide (P5 row, bundle, CI).
-  - **End to end** (`tests/test_p5_end_to_end.py`, slow): the notebook's dry run with the exam step, then the
-    bundle unzipped into a fresh project folder with the solution reflections and graded with chapter 6's
-    `benchtop grade .` (one episode per policy). The generic dry-run test keeps P4 only.
-- Open: S52's acceptance "the solution earns Distinction" needs a trained P5 pair; D11 is undecided, so
-  asked the parent (Q1209130148: ADR relaxing it for P5 with the hand-in e2e now, and/or a contingency
-  session running the CPU path for real).
-- Tests: in progress.
-- Next: resume S52 once Q1209130148 is answered.
-- Blockers: D11 (Q1209130148).
-- Notes for next session: (in progress)
-- Usage: stopped early due to usage limit? no
+- Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap)
+- Branch / PR: `session/S52-p5-starter` (pushed; no PR yet). ADR-057 (renumber if taken when landing).
+- Done (all committed and pushed):
+  - **Notebook** (ADR-057): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
+    (`Comparison`: P4's ACT recipe, `job_name="p5_act"`) and `hand_in="diffusion"`; `plan_run(compare=True)`
+    adds `train-act` **after** the practice grade; P5's own section 10 (`notebooks/src/p5_diffusion_after.py`,
+    appended by `tools/notebooks.py`) trains ACT after Diffusion Policy is trained, graded, recorded and
+    bundled, then rewrites record and `checkpoints.zip`; `bundle_checkpoints(plan, comparison=...)` (atomic,
+    `.partial` removed on failure); `COMPARE`/`BENCHTOP_COMPARE`; `tools/gpu_runs.py` checks `train-act`.
+    P4/P6 recipes unchanged. Rationale horizon (64/32) and Colab's 2 cores fixed.
+  - **Starter/solution**: `denoise_by_hand.py` (four TODOs, chunked sampling, argument caps), reflections
+    (starter prompts; model answers for chapter 3's stand-ins, labelled). `reference/denoise-by-hand.txt`.
+  - **Lesson**: chapter 4 *Denoising by hand*; chapter 5 follows the notebook (five commands, ACT last,
+    Kaggle *Save & Run All*, `uv run python -m zipfile -e checkpoints.zip outputs/`); chapter 6, README,
+    GPU notebooks guide.
+  - **Tests**: test_p5_denoise (behaviour, `P5_CHECK=starter`), test_p5_starter, test_p5_notebook (chapter 5
+    commands ⊆ plan), test_p5_end_to_end (slow: notebook dry run → bundle → `benchtop grade .` with the
+    rubric at 64 px), recipe/runtime/adopt/notebook-shape tests. Targeted runs green (208 passed).
+  - **Reviews**: `reviewer` and `curriculum-reviewer` (2 must each, all fixed in `8a19f1e` with the
+    should-fix items and most nits). Not yet re-run.
+- Not done (resume here):
+  1. Run `test_p5_end_to_end.py` once green (earlier local runs were OOM-killed, exit 137, on the shared host
+     while other lanes ran suites; the last run started 17:19 and was cut by the cap). Then the full gate
+     via `test-runner` (default + cov, slow `projects packages/benchtop-lab tests`, render not touched,
+     mkdocs strict).
+  2. Q1209130148 (D11 for P5): MILESTONES' "the solution earns Distinction" needs a trained P5 pair. If the
+     parent allows the ADR relaxation, add it to ADR-057's Consequences and mark DONE; otherwise per answer.
+  3. Open the PR and run land-pr.sh.
+- Next: resume S52 at "Not done" 1.
+- Blockers: D11 / Q1209130148 (acceptance item only).
+- Notes for next session: the full gate has not run on this branch; `tools/notebooks.py check` is clean;
+  `uv run mypy` on the project tests is clean. P5's dry run moved from tests/test_gpu_notebooks.py
+  (integration shard) to the P5 e2e (packages shard).
+- Usage: stopped early due to usage limit? no; stopped by the runner's wall-clock cap.
 
 ### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,
