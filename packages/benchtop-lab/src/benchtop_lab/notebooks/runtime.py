@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -38,6 +39,7 @@ __all__ = [
     "RECORD_VERSION",
     "Platform",
     "StepResult",
+    "bundle_checkpoints",
     "default_root",
     "detect_platform",
     "dry_run_requested",
@@ -339,6 +341,48 @@ def write_record(
     path.write_text(text, encoding="utf-8")
     document: dict[str, Any] = json.loads(text)
     return document
+
+
+def bundle_checkpoints(plan: RunPlan) -> Path:
+    """Pack the run's trained checkpoints into `plan.bundle`, one folder per policy id the rubric grades.
+
+    The zip's top-level folders are the project's policy ids (P5: `diffusion/` and `act/`), each holding its
+    `pretrained_model/` files, so unzipping it into the project's `outputs/` folder is the whole hand-in
+    step. The weights are stored uncompressed (they do not compress, and zipping a gigabyte twice over is
+    slow); the zip is written next to its final name and renamed, so a cut-off cell leaves no half bundle.
+
+    Returns:
+        The bundle's path.
+
+    Raises:
+        BenchtopError: If the recipe hands in nothing, or a checkpoint is missing.
+    """
+    if plan.bundle is None or not plan.hand_in:
+        raise BenchtopError(
+            f"Recipe {plan.recipe.name} has no hand-in bundle.",
+            cause="only a recipe with a `hand_in` policy id (P5's) packs its checkpoints for a project.",
+            fix="Download the checkpoint folder from the run's train/checkpoints/last/ instead.",
+        )
+    for policy_id, checkpoint in plan.hand_in.items():
+        if not (checkpoint / "config.json").is_file():
+            raise BenchtopError(
+                f"The {policy_id} checkpoint is missing: {checkpoint} has no config.json.",
+                cause="its training step did not finish (see its log under the run's logs/ folder).",
+                fix="Run the training cell again (it needs a new run folder), then this cell.",
+            )
+    partial = plan.bundle.with_name(plan.bundle.name + ".partial")
+    with zipfile.ZipFile(partial, "w") as bundle:
+        for policy_id, checkpoint in plan.hand_in.items():
+            for path in sorted(checkpoint.rglob("*")):
+                if path.is_file():
+                    stored = path.suffix == ".safetensors"
+                    bundle.write(
+                        path,
+                        f"{policy_id}/{path.relative_to(checkpoint).as_posix()}",
+                        compress_type=zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED,
+                    )
+    partial.replace(plan.bundle)
+    return plan.bundle
 
 
 def spec_rows(rows: list[tuple[str, str]]) -> str:
