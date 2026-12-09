@@ -311,14 +311,14 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S48 · P3 Your first policy: (b) starter, scaling script, solution, e2e — PARTIAL (landing only)
+### S48 · P3 Your first policy: (b) starter, scaling script, solution, e2e — DONE
 - Date (IST): 2026-12-05 20:38 – 23:11 and 2026-12-06 04:06 – 04:14 (lanes 4 and 3; both runs hit the usage
   limit at runner WIP checkpoints), then 2026-12-08 19:48 – 23:45 resumed in lane 3 (all tasks, reviews and the gate done; the gate's
   test runs took 3¼ hours under other lanes' memory pressure, so landing did not fit before the run's cap);
   2026-12-08 23:46 – 2026-12-09 08:05 resumed in lane 3 for landing: rebased onto S49 (only this PROGRESS
   entry conflicted) and re-ran the full gate (green, but OOM kills from other lanes stretched it past the run's
-  04:15 cap, so `land-pr.sh` was not started)
-- Branch / PR: `session/S48-p3-starter` → PR #63, **not yet landed**: run `land-pr.sh` only. ADR-056 (next free on
+  04:15 cap, so `land-pr.sh` was not started); 2026-12-09 08:26 – landed in lane 3 with `land-pr.sh`
+- Branch / PR: `session/S48-p3-starter` → PR #63, rebase-merged by `land-pr.sh` once CI is green. ADR-056 (next free on
   main after S49; only DECISIONS, the checker and scaling docstrings, PROGRESS and the test docstrings cite it,
   not `rubric.yaml`).
 - Done:
@@ -373,9 +373,7 @@ Template for each entry (newest first):
   `test_an_image_checkpoint_grades_end_to_end_with_a_renamed_camera` (no GL display here), which passes with
   `MUJOCO_GL=egl` as CI sets it; mkdocs strict and `check_site` clean (101 pages).
 - Dependencies: none added.
-- Next: resume S48 for landing only: `/workspace/projects/benchtop-lab-runner/land-pr.sh` (if main moved and
-  the rebase conflicts, keep every session's PROGRESS entry, take the next free ADR number, gate, rerun). Then
-  S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e (or any session whose
+- Next: S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e (or any session whose
   prerequisites are merged; S50 closes M7).
 - Blockers: none.
 - Notes for next session:
