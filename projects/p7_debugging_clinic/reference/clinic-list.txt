@@ -1,0 +1,13 @@
+#  Diagnosis           What it means
+1  calibration-offset  One joint's calibration differs between the recording arm and the deployment
+                       arm.
+2  camera-moved        The camera moved between training and evaluation.
+3  leader-in-view      A cue present only while recording gives the answer away (like the leader arm
+                       in view).
+4  mixed-strategies    Two different ways of doing the task are mixed in the demonstrations.
+5  wrong-fps           The frame rate in the metadata is wrong.
+6  stale-stats         The normalisation statistics are stale.
+7  action-lag          Actions and states are misaligned by a few frames.
+8  idle-start          The episodes start with idle frames.
+9  flipped-gripper     The gripper's units are flipped.
+Every case carries one of these. Cases come from your seed: benchtop clinic generate --seed N --out cases

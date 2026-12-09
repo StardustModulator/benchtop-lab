@@ -1,0 +1,12 @@
+   Case    Episodes  Cameras  Folder
+✓  case-1        50  none     outputs/cases/case-1
+✓  case-2        50  none     outputs/cases/case-2
+✓  case-3        50  none     outputs/cases/case-3
+✓  case-4        50  none     outputs/cases/case-4
+✓  case-5        50  none     outputs/cases/case-5
+✓  case-6        50  none     outputs/cases/case-6
+Next: read outputs/cases/case-1/BRIEF.md
+
+real	1m36.532s
+user	1m28.685s
+sys	0m1.958s

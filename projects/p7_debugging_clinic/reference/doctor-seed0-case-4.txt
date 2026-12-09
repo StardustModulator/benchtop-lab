@@ -1,0 +1,60 @@
+
+Dataset doctor  dataset
+50 episodes · 12,998 frames · 30 fps · so_follower · LeRobotDataset v3.0
+
+
+ Check   Name                      Status      Weight   Points lost
+ ──────────────────────────────────────────────────────────────────
+ D1      Schema and features       ✓ passed        20           0.0
+ D2      FPS and timestamps        ✓ passed        15           0.0
+ D3      Episode length outliers   ✓ passed        10           0.0
+ D4      Idle frames               ✓ passed        10           0.0
+ D5      Joint limits and units    ✓ passed        20           0.0
+ D6      Action–state lag          ✓ passed        15           0.0
+ D7      Action smoothness         ✓ passed        10           0.0
+ D8      Gripper chatter           ✓ passed        10           0.0
+ D9      Success labels            ✓ passed        15           0.0
+ D10     Strategy consistency      ✓ passed        10           0.0
+ D11     Workspace coverage        ✓ passed        10           0.0
+ D12     Start-pose diversity      ✓ passed         5           0.0
+ D13     Camera stability          – skipped       10             –
+ D14     Exposure and blur         – skipped       10             –
+ D15     Frozen frames             – skipped       10             –
+ D16     Statistics sanity         ✓ passed        10           0.0
+ D17     Calibration fingerprint   ▲ warned        10           5.9
+
+Skipped (left out of the score)
+  D13: the dataset has no cameras
+  D14: the dataset has no cameras
+  D15: the dataset has no cameras
+
+Findings
+  • info  D11 · Where the cube starts
+    The cube's 50 start positions (from observation.environment_state) span x 0.145–0.265 m, y
+    −0.173 to 0.162 m, and fall in 9 of the 9 cells of a 3×3 grid over that rectangle (starts per
+    cell, rows by increasing x: 9 3 9 | 8 4 5 | 3 3 6). Without the area the starts should cover,
+    the doctor cannot tell whether part of it is missing.
+    Fix: give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a
+    Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11
+
+  • info  D11 · Where the box starts
+    The box's 50 start positions (from observation.environment_state) span x 0.14–0.267 m, y −0.168
+    to 0.184 m, and fall in 9 of the 9 cells of a 3×3 grid over that rectangle (starts per cell,
+    rows by increasing x: 3 1 4 | 7 6 8 | 4 14 3). Without the area the starts should cover, the
+    doctor cannot tell whether part of it is missing.
+    Fix: give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a
+    Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11
+
+  ▲ warning  D17 · The rest pose differs from the reference arm's
+    Episodes 0–49
+    Compared with the reference fingerprint (the deployment arm), the arm rests before it moves at a
+    shifted pose: elbow_flex.pos by −15° (medians over episodes; the tolerance is 2°). The arm was
+    recalibrated since the reference was recorded, it is a different arm, or episodes start from
+    another pose.
+    Fix: if both datasets will train one policy, restore the reference's calibration files (in
+    ~/.cache/huggingface/lerobot/calibration) and re-record; otherwise train on them separately.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d17
+
+✓ Score 94/100: 0 errors, 1 warning, 2 info. Passes --fail-on error.

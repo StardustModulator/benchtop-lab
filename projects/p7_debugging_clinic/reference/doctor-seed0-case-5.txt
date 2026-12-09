@@ -1,0 +1,59 @@
+
+Dataset doctor  dataset
+50 episodes · 12,996 frames · 30 fps · so_follower · LeRobotDataset v3.0
+
+
+ Check   Name                      Status      Weight   Points lost
+ ──────────────────────────────────────────────────────────────────
+ D1      Schema and features       ✓ passed        20           0.0
+ D2      FPS and timestamps        ✓ passed        15           0.0
+ D3      Episode length outliers   ✓ passed        10           0.0
+ D4      Idle frames               ✓ passed        10           0.0
+ D5      Joint limits and units    ✓ passed        20           0.0
+ D6      Action–state lag          ▲ warned        15           8.8
+ D7      Action smoothness         ✓ passed        10           0.0
+ D8      Gripper chatter           ✓ passed        10           0.0
+ D9      Success labels            ✓ passed        15           0.0
+ D10     Strategy consistency      ✓ passed        10           0.0
+ D11     Workspace coverage        ✓ passed        10           0.0
+ D12     Start-pose diversity      ✓ passed         5           0.0
+ D13     Camera stability          – skipped       10             –
+ D14     Exposure and blur         – skipped       10             –
+ D15     Frozen frames             – skipped       10             –
+ D16     Statistics sanity         ✓ passed        10           0.0
+ D17     Calibration fingerprint   ✓ passed        10           0.0
+
+Skipped (left out of the score)
+  D13: the dataset has no cameras
+  D14: the dataset has no cameras
+  D15: the dataset has no cameras
+
+Findings
+  ▲ warning  D6 · The state moves before the action
+    Episodes 0–49
+    In episodes 0, 1, 2, 3, 4, 5, 6, 7, … (50 in total) the measured joints move 5.3 frames before
+    the commands that should cause them (median). The arm cannot anticipate its commands, so the
+    action column is recorded late against the state.
+    Fix: shift the action column earlier by the lead (about 5 frames: use the action of frame t + 5
+    for frame t), or re-export the dataset from the original recording.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d6
+
+  • info  D11 · Where the cube starts
+    The cube's 50 start positions (from observation.environment_state) span x 0.126–0.265 m, y
+    −0.176 to 0.145 m, and fall in 9 of the 9 cells of a 3×3 grid over that rectangle (starts per
+    cell, rows by increasing x: 6 1 6 | 13 5 5 | 2 8 4). Without the area the starts should cover,
+    the doctor cannot tell whether part of it is missing.
+    Fix: give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a
+    Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11
+
+  • info  D11 · Where the box starts
+    The box's 50 start positions (from observation.environment_state) span x 0.128–0.268 m, y −0.15
+    to 0.177 m, and fall in 8 of the 9 cells of a 3×3 grid over that rectangle (starts per cell,
+    rows by increasing x: 2 0 3 | 14 9 9 | 1 10 2). Without the area the starts should cover, the
+    doctor cannot tell whether part of it is missing.
+    Fix: give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a
+    Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11
+
+✓ Score 91/100: 0 errors, 1 warning, 2 info. Passes --fail-on error.
