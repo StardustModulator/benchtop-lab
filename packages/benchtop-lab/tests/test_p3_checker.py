@@ -164,7 +164,7 @@ def test_successes_typed_into_the_record_do_not_count(hand_in: Path) -> None:
         ),
         (
             lambda p: retrain(p, policy={"type": "act"}),
-            "its checkpoint is a act trained for 20,000 steps of 256, not chapter 2's",
+            "its checkpoint is an `act` policy trained for 20,000 steps of 256, not chapter 2's",
         ),
         (lambda p: escape(p, "outputs/scaling/demos-25/meta/info.json"), "is outside the hand-in folder"),
         (
@@ -230,6 +230,19 @@ def test_a_grade_of_another_length_is_not_counted(hand_in: Path) -> None:
     assert "its practice grade ran 30 episodes, not the rubric's 20" in notes["scaling_sizes"]
 
 
+def test_a_grade_larger_than_the_cap_is_not_read(hand_in: Path) -> None:
+    from benchtop_lab.scaling.evidence import MAX_JSON_BYTES
+
+    with (hand_in / "outputs/scaling/grade-50/results.json").open("a", encoding="utf-8") as results:
+        results.write(" " * MAX_JSON_BYTES)  # still valid JSON, but batch grading reads untrusted hand-ins
+    values, notes = checks(hand_in)
+    assert values["scaling_sizes"] == 2.0
+    assert (
+        "50 not counted: its grade outputs/scaling/grade-50/results.json is larger than 16,777,216 bytes"
+        in (notes["scaling_sizes"])
+    )
+
+
 def test_a_prediction_edited_after_the_run_is_not_counted(hand_in: Path) -> None:
     reflections = hand_in / "reflections.md"
     text = reflections.read_text(encoding="utf-8")
@@ -254,16 +267,39 @@ def test_a_prediction_deleted_after_the_run_is_not_counted(hand_in: Path) -> Non
     )
 
 
-@pytest.mark.parametrize("content", [None, "## scaling_prediction\n- 25 demonstrations: 3 of 100\n"])
-def test_unreadable_reflections_count_no_prediction(hand_in: Path, content: str | None) -> None:
+@pytest.mark.parametrize(
+    ("content", "reason"),
+    [
+        (None, "reflections.md does not exist."),
+        (
+            "## scaling_prediction\n- 25 demonstrations: 3 of 100\n",
+            "reflections.md cannot be read: The prediction `- 25 demonstrations: 3 of 100` is out of 100"
+            " episodes; the practice suite has 30. Write it as `- 25 demonstrations: <successes> of 30` in"
+            " reflections.md;",
+        ),
+        (
+            "## scaling_prediction\n- 25 demonstrations: 3 of 30\n- 25 demonstrations: 4 of 30\n",
+            "reflections.md cannot be read: reflections.md predicts two different numbers for 25"
+            " demonstrations.",
+        ),
+        (b"\xff\xfe", "reflections.md cannot be read as UTF-8 text"),
+        ("x" * (1024 * 1024 + 1), "reflections.md is larger than 1,048,576 bytes"),
+    ],
+    ids=["missing", "out-of-another-count", "two-numbers", "not-utf8", "too-large"],
+)
+def test_unreadable_reflections_count_no_prediction_and_say_why(
+    hand_in: Path, content: str | bytes | None, reason: str
+) -> None:
     reflections = hand_in / "reflections.md"
     if content is None:
         reflections.unlink()
+    elif isinstance(content, bytes):
+        reflections.write_bytes(content)
     else:
         reflections.write_text(content, encoding="utf-8")
     values, notes = checks(hand_in)
     assert values == {"scaling_sizes": 3.0, "scaling_predicted": 0.0}
-    assert "reflections.md cannot be read" in notes["scaling_predicted"]
+    assert reason in notes["scaling_predicted"]
 
 
 def test_a_prediction_read_after_the_grade_is_not_counted(hand_in: Path) -> None:

@@ -42,13 +42,13 @@ _REFLECTIONS: Final = "reflections.md"
 _MAX_REFLECTIONS: Final = 1024 * 1024
 
 
-def _prediction_problem(run: ScalingRun, graded_at: datetime, current: dict[int, int] | None) -> str | None:
+def _prediction_problem(run: ScalingRun, graded_at: datetime, current: dict[int, int] | str) -> str | None:
     if run.prediction is None or run.predicted_at_utc is None:
         return "no prediction was read before its grade"
     if run.predicted_at_utc > graded_at:
         return "its prediction was read after its grade finished"
-    if current is None:
-        return f"{_REFLECTIONS} cannot be read"
+    if isinstance(current, str):
+        return current
     now = current.get(run.demonstrations)
     if now != run.prediction:
         said = "no prediction" if now is None else f"{now}"
@@ -56,14 +56,19 @@ def _prediction_problem(run: ScalingRun, graded_at: datetime, current: dict[int,
     return None
 
 
-def _current_predictions(hand_in: Path, episodes: int) -> dict[int, int] | None:
+def _current_predictions(hand_in: Path, episodes: int) -> dict[int, int] | str:
+    """The predictions `reflections.md` holds now, or why they cannot be read (with the fix when known)."""
     path = hand_in / _REFLECTIONS
     try:
-        if not path.is_file() or path.stat().st_size > _MAX_REFLECTIONS:
-            return None
+        if not path.is_file():
+            return f"{_REFLECTIONS} does not exist"
+        if path.stat().st_size > _MAX_REFLECTIONS:
+            return f"{_REFLECTIONS} is larger than {_MAX_REFLECTIONS:,} bytes"
         return parse_predictions(path.read_text(encoding="utf-8"), episodes=episodes)
-    except (OSError, UnicodeDecodeError, BenchtopError):
-        return None
+    except (OSError, UnicodeDecodeError):
+        return f"{_REFLECTIONS} cannot be read as UTF-8 text"
+    except BenchtopError as error:  # a PredictionError says which line is wrong and how to write it
+        return f"{_REFLECTIONS} cannot be read: {error.what} {error.fix.rstrip('.')}"
 
 
 def _sizes(values: list[int]) -> str:

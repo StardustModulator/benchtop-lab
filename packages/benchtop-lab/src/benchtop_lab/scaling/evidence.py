@@ -56,7 +56,21 @@ def inside(base: Path, relative: str) -> Path | None:
     return path
 
 
+MAX_JSON_BYTES: Final = 16 * 1024 * 1024
+"""The largest grade, `train_config.json` or `meta/info.json` read from a hand-in (as P0's checker)."""
+
+
+def _too_large(path: Path) -> bool:
+    try:
+        return path.stat().st_size > MAX_JSON_BYTES
+    except OSError:
+        return False  # a missing or unreadable file is reported by the read that follows
+
+
 def _read_json(path: Path) -> dict[str, object]:
+    if _too_large(path):
+        msg = f"{path} is larger than {MAX_JSON_BYTES:,} bytes"
+        raise ValueError(msg)
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError) as error:
@@ -79,7 +93,12 @@ def dataset_size(folder: Path) -> tuple[int, int] | None:
         return None
     data = _read_json(info)
     episodes, frames = data.get("total_episodes"), data.get("total_frames")
-    if not isinstance(episodes, int) or not isinstance(frames, int):
+    if (
+        not isinstance(episodes, int)
+        or not isinstance(frames, int)
+        or isinstance(episodes, bool)  # JSON `true` is an int in Python
+        or isinstance(frames, bool)
+    ):
         msg = f"{info} has no whole total_episodes and total_frames"
         raise ValueError(msg)
     return episodes, frames
@@ -218,9 +237,9 @@ def _training_problem(hand_in: Path, run: ScalingRun, recipe: Recipe) -> str | N
     except ValueError:
         return f"{run.checkpoint} has no readable train_config.json"
     if (facts.policy_type, facts.steps, facts.batch_size) != (POLICY_TYPE, recipe.steps, recipe.batch_size):
-        kind = facts.policy_type or "policy of unknown type"
+        kind = f"an `{facts.policy_type}` policy" if facts.policy_type else "a policy of unknown type"
         return (
-            f"its checkpoint is a {kind} trained for {facts.steps:,} "
+            f"its checkpoint is {kind} trained for {facts.steps:,} "
             f"steps of {facts.batch_size}, not chapter 2's {POLICY_TYPE} recipe ({recipe.steps:,} steps of "
             f"{recipe.batch_size})"
         )
@@ -255,6 +274,8 @@ def check_run(hand_in: Path, run: ScalingRun, expected: Suite, recipe: Recipe | 
         return RunCheck("its files point outside the hand-in folder")
     if not results_path.is_file():
         return RunCheck(f"its grade {run.results} is missing")
+    if _too_large(results_path):
+        return RunCheck(f"its grade {run.results} is larger than {MAX_JSON_BYTES:,} bytes")
     try:
         results = load_results(results_path)
     except BenchtopError:

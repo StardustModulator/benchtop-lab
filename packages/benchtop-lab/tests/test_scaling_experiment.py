@@ -327,8 +327,20 @@ class TestFiles:
         (tmp_path / "meta").mkdir()
         (tmp_path / "meta/info.json").write_text('{"total_episodes": 2, "total_frames": 9}', encoding="utf-8")
         assert dataset_size(tmp_path) == (2, 9)
-        (tmp_path / "meta/info.json").write_text('{"total_episodes": "2"}', encoding="utf-8")
-        with pytest.raises(ValueError, match="no whole total_episodes"):
+        for bad in ('{"total_episodes": "2"}', '{"total_episodes": true, "total_frames": 9}'):
+            (tmp_path / "meta/info.json").write_text(bad, encoding="utf-8")
+            with pytest.raises(ValueError, match="no whole total_episodes"):
+                dataset_size(tmp_path)
+
+    def test_json_larger_than_the_cap_is_not_read(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("benchtop_lab.scaling.evidence.MAX_JSON_BYTES", 40)
+        (tmp_path / "meta").mkdir()
+        (tmp_path / "meta/info.json").write_text('{"total_episodes": 2, "total_frames": 9}', encoding="utf-8")
+        assert dataset_size(tmp_path) == (2, 9)
+        (tmp_path / "meta/info.json").write_text('{"total_episodes": 2, "total_frames": 9}' + " " * 9)
+        with pytest.raises(ValueError, match="is larger than 40 bytes"):
             dataset_size(tmp_path)
 
     def test_checkpoint_facts_need_the_three_fields(self, tmp_path: Path) -> None:
