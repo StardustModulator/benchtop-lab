@@ -260,7 +260,8 @@ class StrategyCheck(Check):
             "strategy is intended, re-record or delete the others; to keep only the largest group: "
             f"{delete_command(dataset.repo_id, dataset.path, minority)}. If several are intended (going "
             "round an obstacle either way, say), keep them, record enough of each, and train a policy that "
-            "can represent several modes, such as Diffusion Policy or ACT with its variational encoder. "
+            "can represent several modes, such as Diffusion Policy (ACT's latent is fixed at inference, so "
+            "it keeps a mode once chosen but does not pick one). "
             "Groups can also come from objects placed in a few separate spots (see D11)."
             + (
                 f" D10 compared {compared} of the {len(dataset.episodes)} episodes "

@@ -20,6 +20,8 @@ lesson that uses it.
 | [LeRobotDataset v3](lerobot-dataset.md) | P0, P2, P3 | Available |
 | [Frames and transforms](frames-and-transforms.md) | P1, and every later project | Available |
 | [Jacobians and inverse kinematics](jacobians-and-ik.md) | P1 | Available |
+| [Coverage and consistency](coverage-and-consistency.md) | P2, and every dataset you record | Available |
+| [Averaging contradictory demonstrations](averaging-demonstrations.md) | P2, P5 | Available |
 | [Behaviour cloning and compounding error](behaviour-cloning.md) | P3, P7 | Available |
 | [Action chunking](action-chunking.md) | P3, P4, P5 | Available |
 | [Normalization statistics](normalization.md) | P3, P7 | Available |

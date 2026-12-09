@@ -2323,3 +2323,67 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: P3's rubric and thresholds are unchanged (its comment now names the checker). `scaling_predicted`
   shows that predictions preceded their grades in the learner's own files, not that they were written blind;
   chapter 8's instructor note says so. No new dependencies.
+
+## ADR-058 · P2 grading: a state-only quality gate, a named-problem diagnosis, teleoperation for Merit
+- Status: Accepted — 2026-12-05 (S45)
+- Context: PLAN §5.3 grades P2 on a dataset-doctor score ≥ 90 with zero errors, workspace coverage ≥ 80 % of
+  the training region's grid cells and a 3/3 planted-problem diagnosis, and lists two deliverables: a
+  100-episode `pick_place` dataset and a "bad" dataset whose three planted problems the learner finds. It does
+  not say how coverage is counted, what a diagnosis answer looks like, how the objective "generate datasets
+  with the scripted expert and with teleop" is graded, or whether the dataset must be rendered ("about 1 h,
+  rendering included"). S38 calibrated the three dataset bars (`thresholds.json`, ADR-047) on the expert's
+  state-only demonstrations.
+- Decision:
+  1. **Checks-only rubric** (ADR-052) with check ids that S46's checker writes to `checks.json`:
+     `dataset_episodes`, `doctor_errors`, `doctor_score`, `workspace_coverage` (a fraction 0–1),
+     `diagnosis_correct`, `diagnosis_wrong`, `teleop_episodes`, `teleop_errors`, `teleop_score`,
+     `teleop_idle_episodes` (episodes D4 names in the teleoperated dataset). The three
+     calibrated bars keep `thresholds.json`'s ids, levels, ops and values; a project test keeps them in step.
+  2. **Coverage** is S38's measure: the share of the cells of D11's grid (`DoctorConfig().coverage`, 3 × 3)
+     over the task's recorded training region (`benchtop_lab.data.workspace.recorded_area`) that hold at least
+     one cube start (`benchtop_data.coverage.grid_coverage`). ≥ 0.8 means at least 8 of 9 cells.
+  3. **Pass**: ≥ 100 expert episodes, doctor errors 0, score ≥ 90, coverage ≥ 0.8, the doctor report
+     (`outputs/pick_place-expert-doctor/doctor-report.json`), and a diagnosis in `outputs/diagnosis.yaml`
+     naming all three planted problems and nothing else (`diagnosis_correct` ≥ 3, `diagnosis_wrong` ≤ 0).
+     Problems are named by their `benchtop data broken --list` names (not check ids: D2 has two
+     problems, `wrong-fps` and `dropped-frames`, and the name says what was done, not where it showed), each
+     entry also giving `check` and `episodes` (evidence for the learner, not graded). **Merit** (the
+     teleoperation objective): ≥ 10 successful `benchtop teleop` episodes with no doctor errors and a
+     ≥ 100-word `consistency` reflection. **Distinction**: the teleoperated dataset scores ≥ 90 **and**
+     D4 names none of its episodes (`teleop_idle_episodes` ≤ 0: the trimming objective, met by trimming
+     or by recording without pauses; the score alone would pass a pause in every episode at 93), plus a
+     ≥ 150-word `costs` reflection on what each planted problem would teach a policy (PLAN §5.2's stretch
+     result plus written analysis). None of these bars depends on a trained policy, so none is
+     provisional.
+  4. **State-only by default.** Both datasets are recorded with `--cameras none`: it matches the calibration
+     evidence and P3's CPU path (ADR-048), takes about a minute for 100 expert episodes, and avoids the
+     memory that rendering needs (two camera recordings of the reference teleoperation were stopped by the
+     out-of-memory killer on a shared 15 GB machine). Cameras and D13–D15 are P4's subject.
+  5. **The exam dataset and the checker come with S46** (P2 part b), like P0's: three problems from the
+     folder-writable list, chosen so the learner cannot know them in advance. Until then `benchtop grade`
+     refuses P2 with ADR-052's message and the lesson says so.
+- Alternatives: grading the diagnosis by check id (rejected: ambiguous where one check finds several
+  problems, and it reduces the diagnosis to copying the report's check numbers); requiring cameras on the
+  100-episode dataset (rejected: over an hour of rendering without a GPU for checks P2 does not teach);
+  grading teleoperation at Pass (rejected: Pass should not depend on keyboard dexterity, and the expert
+  dataset already meets the PLAN bars).
+- Consequences: no grading code or schema changes in S45. S45 adds
+  `benchtop_sim.teleop.script.pick_place_key_script` (additive) so the lesson's teleoperation numbers are
+  reproducible (`projects/p2_demonstrations/reference/runs.json`, re-recorded by a slow test). S46 must: write
+  the checks above by **running the dataset doctor itself** on both datasets (the handed-in
+  `doctor-report.json` is evidence only, since a learner can edit it); read each dataset's
+  `meta/benchtop/recording.json` and refuse a dataset whose `config.task` is not `pick_place`, whose
+  `config.kind` is not `benchtop-demo` (expert) or `benchtop-teleop` (teleoperated), or whose `config.region`
+  is not `in_distribution`, so coverage is always measured over the training region; ship the trimming
+  function chapter 5 promises (it must keep the recording log, so a trimmed dataset is still gradable);
+  generate the exam dataset with at least one problem whose finding's text, not only its check id, identifies
+  it (a D2 or D5-style problem), with an annotations file if a planted problem needs one; give the exam
+  dataset the same side files whatever is planted (a calibration reference for D17, and object positions with
+  an area in every draw if any planted problem needs them, so that D11's running or not names nothing), since
+  a file or a check that exists only for one problem gives it away (chapter 7's blind draw does this by giving
+  every draw the reference and leaving out `same-place`). (S42 already made checks-only rubrics gradable,
+  ADR-053, so P2 needs no change to the grade command.) Known
+  limit: `benchtop data broken` is deterministic and open source, so a determined learner can generate every
+  triple of problems and match the exam, and the checker must ship its answer key; S46 should let an
+  instructor generate private variants (another `--seed` and choice of problems), and the honest-practice
+  framing stays the main safeguard.

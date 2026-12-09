@@ -15,6 +15,7 @@ report card: a success rate with a confidence interval, a robustness profile and
 
     [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric, and
     [P1 · Kinematics and a scripted expert](p1_kinematics/index.md),
+    [P2 · Demonstrations that teach](p2_demonstrations/index.md),
     [P3 · Your first policy](p3_first_policy/index.md),
     [P4 · Seeing is believing](p4_seeing_is_believing/index.md) and
     [P5 · When averaging fails](p5_when_averaging_fails/index.md) have their lessons and rubrics; their starter
@@ -25,7 +26,7 @@ report card: a success rate with a confidence interval, a robustness profile and
 | --- | --- | --- | --- | --- |
 | P0 | [Setup and tour](p0_setup/index.md) | The SO-101, LeRobot conventions, simulated robots | Doctor passes, valid teleoperation dataset, tour quiz | Any laptop |
 | P1 | [Kinematics and a scripted expert](p1_kinematics/index.md) | Frames, forward and inverse kinematics, Jacobians, why a hand-written expert is brittle | FK and IK accuracy, scripted pick success on held-out seeds | Any laptop |
-| P2 | Demonstrations that teach | LeRobotDataset v3, teleoperation, coverage, data quality | Dataset quality gate | CPU |
+| P2 | [Demonstrations that teach](p2_demonstrations/index.md) | LeRobotDataset v3, teleoperation, coverage and consistency, trimming and filtering | Doctor ≥ 90 with no errors, coverage ≥ 80&nbsp;%, three planted problems found | Any laptop |
 | P3 | [Your first policy](p3_first_policy/index.md) | Behaviour cloning, compounding error, action chunking (ACT) | The better of two policies' lower bound on 100 exam seeds, a scaling experiment | CPU |
 | P4 | [Seeing is believing](p4_seeing_is_believing/index.md) | Vision policies, augmentation, robustness | Nominal and perturbation suites | GPU or free cloud |
 | P5 | [When averaging fails](p5_when_averaging_fails/index.md) | Multimodal demonstrations, Diffusion Policy and ACT | Success, mode coverage and a collision comparison | GPU or free cloud |
