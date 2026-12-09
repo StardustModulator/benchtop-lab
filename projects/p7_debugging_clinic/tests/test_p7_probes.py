@@ -85,3 +85,20 @@ def test_the_probes_tell_the_doctor_silent_faults_from_a_clean_case(tmp_path: Pa
     assert measured["mixed-strategies"].wide_grasps >= 0.25  # the odd seeds grip by the other faces
     assert clean.wide_grasps <= 0.125
     assert probes.main([str(tmp_path / "clean")]) == 0
+
+
+def test_the_episode_listing_marks_and_lists_wide_grasps() -> None:
+    text = probes.format_episodes([(0, 260, -43.2), (1, 260, 89.4), (2, 259, -0.4), (3, 260, -61.0)])
+    lines = text.splitlines()
+    assert lines[0].split() == ["episode", "frames", "grasp", "roll", "°", "wide"]
+    assert lines[1].split() == ["0", "260", "-43"]
+    assert lines[2].split() == ["1", "260", "89", "yes"]
+    assert lines[3].split() == ["2", "259", "0"]  # no "-0"
+    assert lines[4].split() == ["3", "260", "-61", "yes"]
+    assert lines[-1] == "wide grasps: 2 of 4 episodes: 1, 3"
+    assert probes.format_episodes([(0, 260, 10.0)]).endswith("wide grasps: 0 of 1 episodes: none")
+
+
+def test_the_episode_listing_needs_one_case(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert probes.main(["--episodes", str(tmp_path)]) == 2
+    assert "--episodes needs one case's folder" in capsys.readouterr().err

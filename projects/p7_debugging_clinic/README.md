@@ -9,14 +9,14 @@ was wrong, with the evidence for each, and fixed them at their source.
 | --- | --- |
 | Time | 6–10&nbsp;hours (estimate, provisional); generating your six cases takes about 2&nbsp;minutes |
 | Compute | Any laptop; no GPU (an optional vision case films a camera) |
-| Prerequisites | P0, P2 and P3 |
+| Prerequisites | P0 and P3 (P2, P4 and P5 help) |
 | Graded on | ≥ 5 of 6 correct diagnoses with evidence (Pass); fixes that restore success (Merit, provisional); a new case of your own (Distinction) |
 
 ## Learning objectives
 
 1. Diagnose a broken dataset or deployment from evidence: name the fault and the observation that pins it.
 2. Use the dataset doctor as a first pass, and explain what each of its warnings means for a policy.
-3. Measure what the doctor cannot see by writing small probes and comparing cases with each other.
+3. Measure what the doctor cannot see by running and extending small probes and comparing cases with each other.
 4. Fix a fault at its source and verify the fix: first that the symptom is gone, then that success comes back.
 
 ## The lesson

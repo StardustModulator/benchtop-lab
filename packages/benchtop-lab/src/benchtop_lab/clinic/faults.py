@@ -27,6 +27,9 @@ class Fault:
         vision: Whether the case needs camera frames (the optional vision case; slower to generate).
         doctor_check: The dataset-doctor check that reports it, or `None` when the doctor cannot see it (the
             learner has to find it another way). The tests hold the generator to this.
+        assigned: Whether `assign` draws it. A contributed fault starts with `False`: adding one to the
+            draw would change most seeds' cases and answer keys (ADR-058), so `assign` leaves it out until a
+            release adds it on purpose; its tests build it directly (`build_case` with an `AssignedCase`).
     """
 
     id: str
@@ -36,6 +39,7 @@ class Fault:
     where: Literal["dataset", "deployment"]
     vision: bool = False
     doctor_check: str | None = None
+    assigned: bool = True
 
 
 FAULTS: Final = MappingProxyType(

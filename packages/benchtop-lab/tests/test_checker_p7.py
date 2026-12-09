@@ -75,6 +75,7 @@ def test_without_a_sheet_nothing_is_measured_and_the_next_step_is_named(tmp_path
     measurement = measure(PROJECT, tmp_path)
     assert measurement.values == {}
     assert "benchtop clinic sheet" in measurement.notes["diagnoses_correct"]
+    assert "P7 chapter 1" in measurement.notes["diagnoses_correct"]
     assert "deployment harness is not released yet" in measurement.notes["fixes_restored"]
 
 
@@ -109,7 +110,7 @@ def test_wrong_and_missing_answers_are_counted_without_saying_which(tmp_path: Pa
     note = measurement.notes["diagnoses_correct"]
     assert "4 of 6" in note
     assert "1 left without a diagnosis" in note
-    for fault in FAULTS:  # nothing names a fault, so the grade cannot be used to probe the key
+    for fault in FAULTS:  # nothing names a fault or says which case is wrong
         assert all(fault not in text for text in measurement.notes.values())
     for case in key:
         assert case.label not in note
@@ -162,3 +163,12 @@ def test_an_invalid_sheet_says_what_is_wrong_and_what_to_do(tmp_path: Path) -> N
     note = measurement.notes["diagnoses_correct"]
     assert "not one of the options" in note
     assert "Next:" in note
+
+
+def test_case_folders_that_are_partly_present_are_checked_one_by_one(tmp_path: Path) -> None:
+    """Only the folders present are compared; a missing case folder is not a problem."""
+    _write_sheet(tmp_path, _right())
+    _case_file(tmp_path, "case-1")
+    assert _values(tmp_path)["diagnoses_correct"] == 6
+    _case_file(tmp_path, "case-6", seed=SEED + 2)
+    assert _values(tmp_path)["diagnoses_correct"] is None

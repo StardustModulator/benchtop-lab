@@ -137,6 +137,19 @@ def test_the_prose_numbers_are_the_records() -> None:
         "131°/s",
     ):
         assert text in chapter, text
+    episodes = _record("probes-seed0-case-3-episodes.txt").splitlines()
+    wide = [int(line.split()[0]) for line in episodes[1:-1] if line.endswith("yes")]
+    assert len(wide) == 20
+    assert all(index % 2 == 1 for index in wide)  # "every wide grasp is on an odd-numbered episode"
+    assert episodes[-1].endswith(", ".join(map(str, wide)))
+    assert "wide grasps: 1 of 50 episodes: 48" in _record("probes-seed0-case-4-episodes.txt")
+    assert "Every wide grasp is on an odd-numbered episode" in chapter
+    assert round(130 / 15, 1) == 8.7 == float(rows["case-1"][2])
+    assert 85 <= 172 / 2 <= 91
+    for numerator, denominator in ((52.835, 0.922), (62.886, 1.098), (33.173, 0.579)):
+        assert f"{numerator}" in _record("doctor-seed0-case-6.txt")
+        assert round(numerator / denominator, 1) == 57.3
+    assert "62.886 / 1.098 and 33.173 / 0.579 give the same 57.3" in _page("02-start-with-the-doctor.md")
     assert "52.835" in _record("doctor-seed0-case-6.txt")
     assert abs(52.835 / 0.922 - 57.3) < 0.05
     assert "98" in re.findall(r"Score (\d+)/100", _record("doctor-seed0-case-6.txt"))

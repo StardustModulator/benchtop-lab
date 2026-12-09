@@ -18,8 +18,8 @@ tells you which. You find each one from evidence, say how you know, and fix it.
 
 <dl class="spec">
 <dt>Time</dt><dd>6–10&nbsp;hours of your attention (estimate, provisional); generating your cases takes about 2&nbsp;minutes on a laptop CPU</dd>
-<dt>Compute</dt><dd>Any laptop; no GPU. An optional vision case films a camera (about 40&nbsp;s an episode without a GPU)</dd>
-<dt>Prerequisites</dt><dd>P0 (the dataset and the doctor), P2 (what makes demonstrations teach), P3 (training and grading a policy)</dd>
+<dt>Compute</dt><dd>Any laptop; no GPU. An optional vision case films a camera (about 37&nbsp;s an episode without a GPU, so about 31&nbsp;minutes for 50, measured in S55)</dd>
+<dt>Prerequisites</dt><dd>P0 (the dataset and the doctor) and P3 (training and grading a policy); P2, P4 and P5 help but are not needed</dd>
 <dt>You hand in</dt><dd>outputs/diagnoses.yaml · reflections.md · for Distinction, a new case as a patch</dd>
 <dt>Graded on</dt><dd>Correct diagnoses with evidence; fixes that restore success; a case of your own</dd>
 </dl>
@@ -29,7 +29,7 @@ tells you which. You find each one from evidence, say how you know, and fix it.
 1. **Diagnose** a broken dataset or deployment from evidence: name the fault and the observation that pins it.
 2. **Use** the dataset doctor as a first pass, and **explain** what each of its warnings means for a policy.
 3. **Measure** what the doctor cannot see (frame timing, joint speeds, how the cube is grasped, what an input
-   follows) by writing small probes and comparing cases with each other.
+   follows) by running and extending small probes and comparing cases with each other.
 4. **Fix** a fault at its source and **verify** the fix: first that the symptom is gone, then that success
    comes back.
 
@@ -68,8 +68,8 @@ your cases and generate them again at any time.
 ## How P7 is graded
 
 P7 grades your diagnosis sheet, not a policy: `benchtop grade .` reads `outputs/diagnoses.yaml`, works out
-your answer key from your seed, and counts. It never tells you *which* diagnoses are wrong, only how many,
-so the grade cannot be used to guess. Grades are cumulative: Merit needs Pass, Distinction needs Merit.
+your answer key from your seed, and counts. It never tells you *which* diagnoses are wrong, only how many:
+you find a wrong one from your evidence, not from the grader. Grades are cumulative: Merit needs Pass, Distinction needs Merit.
 
 | Grade | You need | Measured by |
 | --- | --- | --- |
@@ -86,8 +86,8 @@ so the grade cannot be used to guess. Grades are cumulative: Merit needs Pass, D
     "Within 10 points of the clean baseline" needs a policy trained on each case, before and after your fix,
     deployed the way the case says. The harness that does this is not released yet, and the 10-point bar has
     not been measured on a trained policy (it is *provisional*). Until it ships, the report card says so and
-    Merit cannot be reached; Pass can. Describe your fixes in the sheet anyway: they are graded the moment the
-    harness exists.
+    Merit cannot be reached; Pass can. Describe your fixes in the sheet anyway: how many you described is graded
+    now, and only `fixes_restored` waits for the harness.
 
 ## Further reading
 

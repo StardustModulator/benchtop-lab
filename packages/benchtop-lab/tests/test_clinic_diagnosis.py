@@ -203,7 +203,32 @@ def test_the_published_sheet_schema_is_current_and_describes_every_field(tmp_pat
     validator.validate(yaml.safe_load(template(SEED)))
     filled = json.loads(DiagnosisSheet(seed=SEED, cases=_answers(SEED)).model_dump_json())
     validator.validate(filled)
-    numbered = {"schema_version": 1, "seed": 1, "cases": {"case-1": {"diagnosis": 7}}}
-    validator.validate(numbered)
-    for bad in ({"diagnosis": "lag"}, {"diagnosis": 10}, {"diagnosys": "action-lag"}):
+    for given in (7, "7"):
+        validator.validate({"schema_version": 1, "seed": 1, "cases": {"case-1": {"diagnosis": given}}})
+    for bad in ({"diagnosis": "lag"}, {"diagnosis": 10}, {"diagnosis": "10"}, {"diagnosys": "action-lag"}):
         assert not validator.is_valid({"schema_version": 1, "seed": 1, "cases": {"case-1": bad}})
+
+
+def test_blank_fields_and_cases_mean_not_answered_yet() -> None:
+    lines = ["schema_version: 1", "seed: 3", "cases:", "  case-1:", "  case-2:", "    diagnosis: 7"]
+    text = "\n".join([*lines, "    evidence:", "    fix:", ""])
+    sheet = DiagnosisSheet.model_validate(yaml.safe_load(text))
+    assert sheet.cases["case-1"] == CaseAnswer()
+    assert sheet.cases["case-2"] == CaseAnswer(diagnosis="action-lag")
+    assert DiagnosisSheet.model_validate(yaml.safe_load("schema_version: 1\nseed: 3\ncases:\n")).cases == {}
+
+
+@pytest.mark.parametrize(
+    "document",
+    [
+        {"seed": True},
+        {"seed": "7"},
+        {"seed": 7.0},
+        {"seed": 7, "vision": "yes"},
+        {"seed": 7, "vision": 1},
+        {"seed": 7, "cases": ["case-1"]},
+    ],
+)
+def test_loose_seeds_and_vision_flags_are_refused(document: dict[str, object]) -> None:
+    with pytest.raises(ValidationError):
+        DiagnosisSheet.model_validate({"schema_version": 1, **document})

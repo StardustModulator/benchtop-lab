@@ -42,7 +42,7 @@ uv run benchtop clinic list
 Every case carries one of these. Cases come from your seed: benchtop clinic generate --seed N --out cases
 ```
 
-Your six cases carry six *different* faults, so at least three of the nine never appear in your set. Without
+Your six cases carry six *different* faults, so exactly three of the nine never appear in your set. Without
 `--vision`, all six come from the eight state-based faults: the policy sees joint positions and the poses of
 the cube and the box, never a picture, so everything trains quickly on a CPU.
 
@@ -104,6 +104,9 @@ Its table lists what the policy sees. In every state case, `observation.environm
 numbers: the cube's pose (`cube.*`, 7), the box's pose (`box.*`, 7) and three `tracker.*` readings, a
 position sensor that follows the leader arm (the arm a person moves to teleoperate, P2). `case.json` says
 how the policy is deployed: `pick_place` at 30 frames a second, with the same 17 inputs.
+
+The brief's second request, the success rate after your fix, is measured by the clinic's deployment
+harness, which is not released yet (chapter&nbsp;4); for now your sheet describes the fix.
 
 Two words you will use all through this project:
 

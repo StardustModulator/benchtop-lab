@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: CC-BY-4.0
 #
 # The worked example's diagnosis sheet (seed 0), written from the evidence in chapters 2-4 and graded in
-# chapter 5 (reference/grade-seed0.txt). Its fixes are described, not yet measured (chapter 4).
+# chapter 5 (reference/grade-seed0.txt). Only case-6's fix was run (chapter 4); the others say which
+# check must pass once they are made, and none is measured against a clean baseline yet.
 schema_version: 1
 kind: benchtop-clinic-diagnoses
 seed: 0
@@ -18,53 +19,59 @@ cases:
       policy where the gripper is being sent, and at deployment it will read the parked leader.
     fix: >-
       Train with the tracker.x, tracker.y and tracker.z inputs left out of the policy's inputs, chosen by
-      name; the deployment still sends them. Checked that the policy's input list has no tracker reading.
+      name; the deployment still sends them. The check to run: the policy's input list has no tracker reading.
   case-2:
     diagnosis: wrong-fps
     evidence: >-
       The doctor passed it, but its 50 episodes have 6,500 frames against 12,998 in the other cases. The
       probes give 130 frames per episode (4.3 s at the stated 30 fps) instead of 260, and a peak joint speed
       of 172 degrees a second, twice the others: the same motions in half the frames, so every other frame
-      was dropped while the metadata still say 30.
+      was dropped while the metadata still say 30. Second observation: at a true 15 fps both numbers become
+      normal at once, 130 / 15 = 8.7 s per episode and 172 / 2 = 86 degrees a second, like the other cases.
     fix: >-
       Resample every episode to 30 frames a second by interpolating the missing frame between each pair of
-      kept frames, then recompute the statistics; the probes then show about 260 frames and the usual peak
-      speed.
+      kept frames, then recompute the statistics; the probes should then show about 260 frames and the
+      usual peak speed.
   case-3:
     diagnosis: mixed-strategies
     evidence: >-
       The doctor passed it. The probes show 40 percent of its grasps with the wrist rolled beyond 60
       degrees against 2 to 6 percent in the other cases, and a higher peak speed from the wrist roll: about
-      half the episodes grip the cube by its other pair of faces, a quarter turn further round.
+      half the episodes grip the cube by its other pair of faces, a quarter turn further round. Second
+      observation: listed episode by episode, all 20 wide grasps are on odd-numbered episodes, a habit that
+      switches every other demonstration, which no cube position explains.
     fix: >-
       Delete the episodes that grip by the other faces with lerobot-edit-dataset delete_episodes, keeping
-      the shorter grasp, so the wide-grasp share falls to the level of the other cases; the alternative is a
+      the shorter grasp, so the wide-grasp share should fall to the level of the other cases; the alternative is a
       policy that keeps both modes.
   case-4:
     diagnosis: calibration-offset
     evidence: >-
       D17 warns that the rest pose differs from the deployment arm's reference: elbow_flex by minus 15
       degrees, the other five joints within tolerance, in all 50 episodes. One joint shifted by one constant
-      everywhere is a calibration offset, not a different start pose.
+      everywhere is a calibration offset, not a different start pose. Second observation: D17 passes on the
+      other five cases, recorded by the same expert, so the shift belongs to this recording alone.
     fix: >-
       Add 15 degrees to elbow_flex.pos in every state and action so the data match the deployment arm's
-      calibration, then recompute the statistics; D17 then finds the rest pose within its 2 degree
+      calibration, then recompute the statistics; D17 should then find the rest pose within its 2 degree
       tolerance.
   case-5:
     diagnosis: action-lag
     evidence: >-
       D6 warns that in all 50 episodes the measured joints move 5.3 frames before the commands that should
       cause them. A real arm cannot anticipate its commands, so the action column was recorded late against
-      the state by about five or six frames.
+      the state by about five or six frames. Second observation: D6 passes on the other five cases, recorded
+      by the same expert in the same simulator, so the lead belongs to this recording, not to the arm.
     fix: >-
       Shift the action column earlier by the lag, so frame t gets the action logged at frame t plus the lag,
-      and drop the last frames of each episode that have no action left; D6 then passes.
+      and drop the last frames of each episode that have no action left; D6 should then pass.
   case-6:
     diagnosis: stale-stats
     evidence: >-
       D16 warns that meta/stats.json disagrees with the data: shoulder_pan.pos has a stored minimum of
       -0.922 against -52.835 in the data, a ratio of about 57.3, the degrees in a radian. The statistics were
-      computed before the data were converted to degrees.
+      computed before the data were converted to degrees. Second observation: the other two joints quoted give
+      the same ratio, 62.886 / 1.098 and 33.173 / 0.579, a unit conversion rather than episodes added later.
     fix: >-
       Recomputed the statistics in a copy with lerobot-edit-dataset recompute_stats; the doctor then passes
       D16 and scores 100 with no other check changed, because not one frame moved.

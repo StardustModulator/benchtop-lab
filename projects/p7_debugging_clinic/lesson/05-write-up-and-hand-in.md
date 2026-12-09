@@ -35,10 +35,11 @@ Here is one of its entries:
     evidence: >-
       D6 warns that in all 50 episodes the measured joints move 5.3 frames before the commands that should
       cause them. A real arm cannot anticipate its commands, so the action column was recorded late against
-      the state by about five or six frames.
+      the state by about five or six frames. Second observation: D6 passes on the other five cases, recorded
+      by the same expert in the same simulator, so the lead belongs to this recording, not to the arm.
     fix: >-
       Shift the action column earlier by the lag, so frame t gets the action logged at frame t plus the lag,
-      and drop the last frames of each episode that have no action left; D6 then passes.
+      and drop the last frames of each episode that have no action left; D6 should then pass.
 ```
 
 ## Write your reflection
@@ -57,14 +58,16 @@ or can imagine on a real SO-101 (a camera's exposure changing between sessions, 
 episode, two tasks recorded under one instruction, …). A case is three pieces of code in
 `packages/benchtop-lab/src/benchtop_lab/clinic/`:
 
-1. a `Fault` in `faults.py`: its id, the option a learner reads, and what was done, for the answer key;
+1. a `Fault` in `faults.py`: its id, the option a learner reads, and what was done, for the answer key,
+   with `assigned=False` (a new fault in the draw would change most seeds' six cases and answer keys, your
+   own included; a release adds it to the draw on purpose);
 2. how it is planted, in `build.py`, on the clean recording (follow how `action-lag` or `idle-start` do it);
 3. a test in `packages/benchtop-lab/tests/` that shows the fault is planted, and the doctor's verdict on it.
 
-Commit it on a branch of your copy of the repository and save it as a patch:
+Commit it on a branch of your copy of the repository and save it as a patch, from the project folder:
 
 ```bash
-git format-patch main --stdout > projects/p7_debugging_clinic/outputs/new-case.patch
+git format-patch main --stdout > outputs/new-case.patch
 ```
 
 Then write `## new_case` in `reflections.md`: the mistake and where it happens on a real arm, how a learner can
@@ -121,7 +124,8 @@ Grade: ✓ Pass
 **Explain.** Pass, with every Pass criterion met. Merit has everything but `fixes_restored`, which has no
 value until the deployment harness is released (chapter&nbsp;4), so Merit cannot be reached yet; Distinction
 needs the new case. The report never says which diagnoses are right, only how many: with a wrong one you
-would see `5/6` and have to find it from your evidence, not from the grader.
+would see `5/6` and have to find it from your evidence. (You could find it by changing one answer at a time
+and grading again; that would teach you nothing, and P7, like the open solutions, runs on the honour system.)
 
 `benchtop grade` also checks your sheet against `outputs/cases/`: if your sheet's `seed` or `vision` is not
 what your cases were generated with, it refuses to mark the sheet and says what differs.
