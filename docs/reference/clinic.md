@@ -28,6 +28,7 @@ Four terms carry this page:
 ```bash
 benchtop clinic list                              # the nine diagnoses a case can call for
 benchtop clinic generate --seed 7 --out cases     # your six cases, cases/case-1 … cases/case-6
+benchtop clinic sheet --seed 7 --out outputs/diagnoses.yaml   # the empty diagnosis sheet (below)
 ```
 
 Each case folder starts with a `BRIEF.md`: what the learner has, how the policy is deployed and what to hand

@@ -29,8 +29,8 @@ thought to look:
 ## Run the probes
 
 `lesson/code/probes.py` reads every case's dataset with the doctor's own reader and prints one row per case.
-It changes no file. Read it before you run it: each probe is a few lines of NumPy, and chapter&nbsp;5 asks you
-to write one of your own.
+It changes no file. Read it before you run it: each probe is a few lines of NumPy, and a fault the table
+does not cover needs a probe of your own, written the same way.
 
 | Column | What it measures |
 | --- | --- |
