@@ -328,16 +328,16 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S51 · P5 When averaging fails: (a) lesson, rubric, mode-coverage metric — PARTIAL (landing only)
+### S51 · P5 When averaging fails: (a) lesson, rubric, mode-coverage metric — DONE
 - Date (IST): 2026-12-05 22:11 – 12-06 04:08 (lane 4, two runs cut off by the usage limit: metric, stand-ins,
   figure tool, records, rubric; runner WIP checkpoints) and 2026-12-08 19:48 – (lane 4: resumed from `f845700`,
   lesson, primers, tests, ADR, reviews; landing stopped at the 00:18 cap)
-- Branch / PR: `session/S51-p5-lesson` → PR #61, **not merged**. ADR-056. All work is done and reviewed (grok
-  cross-review APPROVE). `land-pr.sh` stopped at 23:59: on `ec8c076` every CI job passed except *Slow tests
-  (integration)*, which GitHub **cancelled at its 45-minute job limit** (no test failed); main's last
-  integration run took 37 of those 45 minutes. **Resume:** rerun `land-pr.sh` (CI reruns on this head); if
-  the integration shard times out again, raise its `timeout-minutes` or split the shard in `.github/` (a CI
-  change, ask the parent first) rather than dropping tests.
+  and 2026-12-09 07:56 (lane 5: landing only)
+- Branch / PR: `session/S51-p5-lesson` → PR #61, rebase-merged by `land-pr.sh` once CI is green. ADR-056.
+  All work done and reviewed (reviewer, curriculum-reviewer, grok cross-review APPROVE). The first CI run
+  (`ec8c076`) had *Slow tests (integration)* cancelled at its 45-minute job limit with no failure; on
+  `f435153` every CI job passed (integration in 27 minutes), so no CI change was needed. Third run
+  (2026-12-09 07:56, lane 5) only landed the PR.
 - Done:
   - **Lesson** `projects/p5_when_averaging_fails/lesson/`: index (spec rows, objectives, grade table, provisional
     warning) and six chapters (two ways around the wall; regression to the mean; measure mode coverage; latents
@@ -387,7 +387,7 @@ Template for each entry (newest first):
   chunk: benchtop-core 480, benchtop-data 569, benchtop-lab 650, benchtop-real 472, projects 277 passed,
   benchtop-grade killed again (its grading worker pools). CI on the same head is the full gate: Test
   (Python 3.12 and 3.13, with the 85 % coverage bar), Render (EGL), Slow (sim, packages, experts), lint,
-  mypy, docs, REUSE and gitleaks all green; Slow (integration) is checked by `land-pr.sh`.
+  mypy, docs, REUSE and gitleaks all green; on `f435153` Slow (integration) green too (27 min).
 - Dependencies: none added.
 - Next: S52 · P5 (b): starter, solution, notebooks.
 - Blockers: D11 (P4–P6 Distinction without a GPU) and D2 (calibrates the provisional bars).
