@@ -319,7 +319,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — PARTIAL (landing pending; work complete)
+### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,
   544dc66 with hooks skipped), resumed 12:06–15:55, then landing
 - Branch / PR: `session/S45-p2-lesson` → PR #56, landed by `land-pr.sh` once CI is green. ADR-056 (S42 took 053, S43 054, S47 055).
@@ -381,8 +381,8 @@ Template for each entry (newest first):
   Concepts index, Projects index and nav list P1–P4 together (P3's two primers keep main's Available rows);
   ADR-056's stale "drop the refusal" clause notes ADR-053 already did it. Full gate re-run on the replayed
   head before `land-pr.sh`.
-- Usage: first run stopped by the usage limit; resumed; second and third runs stopped at the wall-clock cap; the fifth run (04:06, lane 2) stopped at the weekly usage limit before its gate finished.
-- **Run 6 (2026-12-08 19:48–23:50, lane 1), PARTIAL: resume from the landing step.** Head `a57ba86` (one commit
+- Usage: first run stopped by the usage limit; resumed; second and third runs stopped at the wall-clock cap; the fifth run (04:06, lane 2) stopped at the weekly usage limit before its gate finished; the sixth and seventh (lane 1) ran out of host memory during the gate.
+- **Run 6 (2026-12-08 19:48–23:50, lane 1), landing step.** Head `a57ba86` (one commit
   on main `d85db73`, unchanged), plus this note. Pre-commit over `origin/main..HEAD` is clean. Gate results:
   ruff, ruff format (731 files), mypy (541 files) and import-linter (4/4) are clean. Slow tests for `benchtop-sim`,
   `benchtop-data` and `p2_demonstrations` passed 340/340. `mkdocs build --strict` is clean (112 pages), and so is
@@ -393,6 +393,12 @@ Template for each entry (newest first):
   the next free ADR. Re-run the default suite with coverage and then the render suite, serially, when other lanes
   are idle. Flip this heading back to DONE. Then run `land-pr.sh`, which force-with-lease pushes over the old
   merge-commit history of `session/S45-p2-lesson` and PR #56.
+- **Run 8 (2026-12-09 07:56, lane 2): gate completed, landed.** Main still `d85db73`, so no replay. Default suite
+  with coverage (serial, after an `-n 2` run lost a worker to the host OOM killer): 6,220 passed, coverage
+  96.34 %. One test had failed only because of an untracked, gitignored `projects/p1_kinematics/starter/` holding
+  stale `__pycache__` from another branch in this lane clone; with it removed the test passes (28/28 in that
+  file), and CI's clean checkout never has it. Render (`MUJOCO_GL=egl`) 44/44. With run 6's static checks,
+  slow 340/340 and mkdocs strict, the full gate is green on `a57ba86`'s code.
 
 ### S49 · P4 Seeing is believing: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 16:11 – 18:40 (lane 1); resumed 19:17 for landing: replayed as one commit on main after
