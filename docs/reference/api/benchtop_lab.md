@@ -55,8 +55,9 @@ description: API reference for the benchtop_lab package (command line and consol
 
 ## Project checkers
 
-A checks-only project (P0) has a checker that measures its `checks` from the learner's files (the doctor
-report, the dataset, the quiz answers, the replay log) instead of reading a hand-written `checks.json`. Those
+A checks-only project (P0, P7) has a checker that measures its `checks` from the learner's files (P0: the
+doctor report, the dataset, the quiz answers, the replay log; P7: the diagnosis sheet, marked against the
+answer key of its seed) instead of reading a hand-written `checks.json`. Those
 files are still the learner's own, so this raises the cost of misreporting rather than ruling it out: like
 the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../guides/grading.md)).
 
@@ -68,12 +69,17 @@ the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../gui
     options:
       heading_level: 3
 
+::: benchtop_lab.checkers.p7_debugging_clinic
+    options:
+      heading_level: 3
+
 ## Debugging clinic
 
 `benchtop clinic` generates project P7's cases ([Debugging clinic cases](../clinic.md)). `faults` lists the
 nine faults; `assign` decides a learner's six from their seed; `record` records the scripted demonstrations;
 `build` plants a case's fault; `write` writes its folder; `deploy` builds the deployment, including what
-`case.json` does not say; `models` holds `case.json`'s format.
+`case.json` does not say; `models` holds `case.json`'s format; `diagnosis` holds the learner's diagnosis
+sheet and marks it.
 
 ::: benchtop_lab.clinic
     options:
@@ -104,5 +110,9 @@ nine faults; `assign` decides a learner's six from their seed; `record` records 
       heading_level: 3
 
 ::: benchtop_lab.clinic.deploy
+    options:
+      heading_level: 3
+
+::: benchtop_lab.clinic.diagnosis
     options:
       heading_level: 3

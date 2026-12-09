@@ -29,6 +29,10 @@ those models, so the schema and the code cannot disagree.
 - **Clinic cases**, written by `benchtop clinic generate` as each case's `case.json` (see
   [Debugging clinic cases](../clinic.md)). Schema: [`clinic-case.schema.json`](clinic-case.schema.json); model:
   [`CaseFile`](../api/benchtop_lab.md#benchtop_lab.clinic.models.CaseFile); current version: 1.
+- **Clinic diagnosis sheets**, a P7 learner's answers in `outputs/diagnoses.yaml`, started by
+  `benchtop clinic sheet` (see [The diagnosis sheet](../clinic.md#the-diagnosis-sheet)). Schema:
+  [`clinic-diagnoses.schema.json`](clinic-diagnoses.schema.json); model:
+  [`DiagnosisSheet`](../api/benchtop_lab.md#benchtop_lab.clinic.diagnosis.DiagnosisSheet); current version: 1.
 - **Calibration check reports**, written by `benchtop real calib-check` as `calib-check.json` (see
   [Calibration check](../calib-check.md)). Schema: [`calib-check.schema.json`](calib-check.schema.json); model:
   [`CalibCheckReport`](../api/benchtop_real.md#benchtop_real.calib.models.CalibCheckReport); current version: 1.
