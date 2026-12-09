@@ -372,6 +372,18 @@ Template for each entry (newest first):
   lane, rerun clean); slow lab/grade/projects 42/43 without `MUJOCO_GL`: the one failure is the `slow`+`render`
   `test_an_image_checkpoint_grades_end_to_end_with_a_renamed_camera` (no GL display here), which passes with
   `MUJOCO_GL=egl` as CI sets it; mkdocs strict and `check_site` clean (101 pages).
+- Cross-review by grok (`S48-ddaf7538033d`, CHANGES), all fixed on 2026-12-09: **must** a practice batch
+  (`--batch` with `--suites`/`--episodes`) ran the checker; a practice run's missing checks named a
+  `checks.json` that is never read (now `not measured: a practice run measures no checks; grade without
+  --suites or --episodes to measure them`). **Should** the scaling script now refuses a reused checkpoint
+  trained with another recipe or dataset *before* its 30-episode grade (`evidence.training_problem`, shared
+  with the checker); a malformed prediction reports its own cause and fix; hand-in JSON reads capped at 16 MB;
+  the lesson names chapter 2's recipe where it says what counts; prediction offset 14 so the diamond clears the
+  circle; predictions drawn without a zero-width whisker (`interval_chart` skips the whisker when
+  `low == high`, which no Wilson or Newcombe interval is, so report cards are unchanged); a test that
+  `reference/scaling.svg` equals `scaling_svg(record)`. **Nits** fixed (`policy type \`act\``, JSON `true`
+  refused as a dataset size, plot docstrings). Not changed: the standalone plot's 26 px Instrument Serif title,
+  which the cross-review accepted as a legibility floor.
 - Dependencies: none added.
 - Next: S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e (or any session whose
   prerequisites are merged; S50 closes M7).
