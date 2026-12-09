@@ -1,0 +1,38 @@
+Grading p7_debugging_clinic · Debugging clinic
+hand-in     .
+run folder  outputs/benchtop/grade/p7_debugging_clinic
+
+Measured from your hand-in
+Check                  Value   From
+────────────────────────────────────────────────────────────────────────────────────────────────────
+diagnoses_correct        6/6   6 of 6 diagnoses in outputs/diagnoses.yaml match the answer key for
+                               seed 0 (which ones is not shown)
+diagnoses_explained      6/6   6 of 6 diagnoses have at least 30 words of evidence
+fixes_described          6/6   6 of 6 cases describe a fix in at least 20 words
+fixes_restored        ▲ none   the clinic's deployment harness is not released yet; it will grade
+                               your fixed policy in each case's own deployment against its clean
+                               baseline. Until then this check has no value and Merit cannot be
+                               reached; describe each fix in your sheet meanwhile
+
+Criteria
+Level         Criterion                   Status      Detail
+────────────────────────────────────────────────────────────────────────────────────────────────────
+Pass          artifact diagnoses          ✓ met       found outputs/diagnoses.yaml
+Pass          check diagnoses_correct     ✓ met       6/6 ≥ 5/6
+Pass          check diagnoses_explained   ✓ met       6/6 ≥ 6/6
+Merit         check fixes_restored        ✕ not met   not measured: the clinic's deployment harness
+                                                      is not released yet; it will grade your fixed
+                                                      policy in each case's own deployment against
+                                                      its clean baseline. Until then this check has
+                                                      no value and Merit cannot be reached; describe
+                                                      each fix in your sheet meanwhile
+Merit         check fixes_described       ✓ met       6/6 ≥ 4/6
+Merit         reflection method           ✓ met       178 words ≥ 150
+Distinction   artifact new_case           ✕ not met   outputs/new-case.patch does not exist
+Distinction   reflection new_case         ✕ not met   no answer to new_case (a ## new_case section
+                                                      in reflections.md)
+
+Grade: ✓ Pass
+Results: outputs/benchtop/grade/p7_debugging_clinic/results.json
+Report:  outputs/benchtop/grade/p7_debugging_clinic/report.html
+Verify:  benchtop grade . --verify outputs/benchtop/grade/p7_debugging_clinic/results.json

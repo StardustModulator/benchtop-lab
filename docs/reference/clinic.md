@@ -120,6 +120,42 @@ obs, info = env.reset(seed=100_000)
 policy_input = observe(obs, hidden)  # the observation the deployed policy sees
 ```
 
+## The diagnosis sheet
+
+A learner answers in one YAML file, `outputs/diagnoses.yaml` in the P7 project folder (ADR-058). PLAN asks
+for "a diagnosis (multiple choice + free text)" for each case; the sheet holds both, and the fix:
+
+```bash
+uv run benchtop clinic sheet --seed 7 --out outputs/diagnoses.yaml   # the empty sheet; --vision to match
+```
+
+```yaml
+schema_version: 1
+kind: benchtop-clinic-diagnoses
+seed: 7            # the seed the cases were generated from
+vision: false      # true if they were generated with --vision
+cases:
+  case-1:
+    diagnosis: action-lag      # a fault id from `benchtop clinic list`, or its number (7)
+    evidence: >-
+      What you looked at and what it showed (at least 30 words to count as explained).
+    fix: >-
+      What you changed, and how you checked it (at least 20 words to count as described).
+```
+
+`diagnosis` accepts a fault id in any letter case or its option number, and refuses anything else with the
+list of options; a case left out, or with an empty diagnosis, counts as not answered. The sheet is validated by
+[`DiagnosisSheet`](api/benchtop_lab.md#benchtop_lab.clinic.diagnosis.DiagnosisSheet); its JSON Schema is
+[`clinic-diagnoses.schema.json`](schemas/clinic-diagnoses.schema.json).
+
+`benchtop grade .` in the project folder marks it with P7's checker: it recomputes the answer key from the
+sheet's `seed` and `vision`, counts the right diagnoses, the diagnoses with enough evidence and the fixes
+described, and never says *which* diagnoses are wrong. If the generated cases are in `outputs/cases/`, every
+`case.json` there must have the sheet's seed and `vision` and be an assigned case (not a clean variant), or
+the sheet is not marked. Whether a fix restores success (`fixes_restored`, P7's Merit) needs a harness that
+grades a policy in its case's deployment, built from `deploy` above; until it is released, that check has no
+value.
+
 ## For instructors
 
 Grading the diagnoses works on the honour system, like the open reference solutions: the code is public, so a

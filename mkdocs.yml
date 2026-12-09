@@ -248,6 +248,14 @@ nav:
           - 5. Train both on a free GPU: projects/p5_when_averaging_fails/05-train-both.md
           - 6. Grade and hand in: projects/p5_when_averaging_fails/06-grade-and-hand-in.md
           - Common failures: projects/p5_when_averaging_fails/common-failures.md
+      - P7 · Debugging clinic:
+          - projects/p7_debugging_clinic/index.md
+          - 1. Your six cases: projects/p7_debugging_clinic/01-your-six-cases.md
+          - 2. Start with the doctor: projects/p7_debugging_clinic/02-start-with-the-doctor.md
+          - 3. When the doctor is silent: projects/p7_debugging_clinic/03-when-the-doctor-is-silent.md
+          - 4. Fix and verify: projects/p7_debugging_clinic/04-fix-and-verify.md
+          - 5. Write up and hand in: projects/p7_debugging_clinic/05-write-up-and-hand-in.md
+          - Common failures: projects/p7_debugging_clinic/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md
