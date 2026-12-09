@@ -123,7 +123,9 @@ else.
 ### The scaling script stops with `exists but holds no finished checkpoint`
 
 **Cause.** A training run was interrupted, and `lerobot-train` will not write into a folder that already
-exists. The same happens to a recording: `exists but is not a dataset of N demonstrations`.
+exists. The same happens to a recording: `exists but is not a dataset of N demonstrations`, and to a
+finished checkpoint trained with another recipe or on another dataset: `cannot be reused for N
+demonstrations`, checked before its grade so that no time goes into a size that would not count.
 
 **Fix.** Delete the folder the message names (it says how) and run the script again: finished sizes are
 kept.
