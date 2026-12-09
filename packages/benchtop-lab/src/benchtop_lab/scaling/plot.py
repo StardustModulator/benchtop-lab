@@ -31,10 +31,11 @@ LEFT: Final = 78
 RIGHT: Final = 28
 TOP: Final = 132
 BOTTOM: Final = 72
-OFFSET: Final = 9.0
+OFFSET: Final = 14.0
+"""Horizontal gap between a measured point and its prediction, in SVG units: the circle's radius (5.5) plus
+the diamond's half-width (6.5) and a little air, so equal values never overlap."""
 LEGEND_CHAR: Final = 8.0
 """A generous width per character of 13px legend text, in SVG units (Geist needs about 7)."""
-"""Horizontal gap between a measured point and its prediction, in SVG units."""
 
 _STYLE: Final = """
 svg{width:100%;min-width:560px;max-width:760px;height:auto;--bg:#F2F1EC;--text:#1F1F1F;--muted:#4F4E4A;--border:#C5C4C0;--strong:#7E7B74;--s0:#0072B2;--s1:#E69F00}
