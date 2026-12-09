@@ -370,7 +370,7 @@ def test_a_registered_checker_also_measures_a_rubric_that_grades_policies(
 def test_a_practice_batch_measures_no_checks_and_says_why(
     project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ADR-056: a batch with --suites or --episodes is practice, so the checker does not run (as for one)."""
+    """ADR-057: a batch with --suites or --episodes is practice, so the checker does not run (as for one)."""
     from benchtop_lab import checkers
     from benchtop_lab.checkers import Measured, Measurement
 

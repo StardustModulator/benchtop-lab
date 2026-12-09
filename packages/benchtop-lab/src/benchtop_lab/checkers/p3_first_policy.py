@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P3's checker: measure the scaling experiment's two checks from the files it left (ADR-056).
+"""P3's checker: measure the scaling experiment's two checks from the files it left (ADR-057).
 
 - `scaling_sizes` counts the sizes in `outputs/scaling.json` whose files bear them out
   (`benchtop_lab.scaling.evidence.check_run`): the practice grade graded that size's checkpoint, with the

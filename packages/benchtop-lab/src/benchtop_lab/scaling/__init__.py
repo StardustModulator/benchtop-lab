@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P3's scaling experiment: record, train and practice-grade one recipe at several dataset sizes (ADR-056).
+"""P3's scaling experiment: record, train and practice-grade one recipe at several dataset sizes (ADR-057).
 
 `run_experiment` runs chapter 7's commands (`commands`) per size and writes `outputs/scaling.json`
 (`ScalingRecord`) and `outputs/scaling.svg`; `parse_predictions` reads the learner's predictions from
