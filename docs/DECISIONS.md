@@ -2387,3 +2387,55 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   triple of problems and match the exam, and the checker must ship its answer key; S46 should let an
   instructor generate private variants (another `--seed` and choice of problems), and the honest-practice
   framing stays the main safeguard.
+
+## ADR-058 · P7's diagnosis sheet, its checker, and a Merit that waits for the deployment harness
+- Status: Accepted — 2026-12-09 (S56)
+- Context: PLAN §5.3 asks each P7 learner for "a diagnosis (multiple choice + free text) and a fix" for six
+  cases, and grades ≥ 5 of 6 correct diagnoses (Pass), fixes that restore the success point estimate to within
+  10 points of the clean baseline for ≥ 4 cases (Merit) and a new case contributed as a pull request
+  (Distinction). ADR-043 made the answer key a pure function of the seed (`benchtop_lab.clinic.assign`) and left
+  the answer format, the checker and the deployment harness to S56/S57. ADR-053 lets a checks-only project
+  register a checker that measures its checks from the learner's files. No policy has been trained on the
+  clinic's cases (ADR-047 keeps `fix_restores_within` provisional), and no harness grades a policy in a case's
+  deployment yet.
+- Decision:
+  1. **One YAML sheet**, `outputs/diagnoses.yaml` (`benchtop_lab.clinic.diagnosis.DiagnosisSheet` v1, JSON
+     Schema `clinic-diagnoses.schema.json`): `seed`, `vision`, and per case label a `diagnosis` (a fault id in
+     any letter case, or its option number 1–9; anything else is refused with the options listed), free-text
+     `evidence` and `fix`. `benchtop clinic sheet --seed N [--vision] --out …` writes the empty sheet with the
+     options in a comment and never overwrites without `--force`. YAML, not JSON, because learners write
+     paragraphs in it.
+  2. **The P7 checker** (`benchtop_lab.checkers.p7_debugging_clinic`, registered for `p7_debugging_clinic`)
+     recomputes the key from the sheet's seed and measures `diagnoses_correct` (multiple choice),
+     `diagnoses_explained` (a diagnosis with ≥ 30 words of evidence) and `fixes_described` (≥ 20 words), as
+     counts out of 6. It never says which diagnoses are wrong, so the report cannot be used to probe the key one
+     case at a time. When the generated cases are in `outputs/cases/`, every `case.json` there must carry the
+     sheet's seed and `vision` and be an assigned case (not a clean variant), or nothing is marked: a typo in
+     the seed cannot mark the sheet against another learner's key. Grading stays on the honour system
+     (ADR-043): the key's code is public.
+  3. **The rubric** (`projects/p7_debugging_clinic/rubric.yaml`, checks only): Pass = the sheet, ≥ 5 correct,
+     6 explained (the free text PLAN asks for, for every case); Merit = `fixes_restored` ≥ 4, ≥ 4 fixes
+     described and a ≥ 150-word `method` reflection; Distinction = `outputs/new-case.patch` (a pull request
+     cannot be verified from files; the patch is what it would contain) and a ≥ 200-word `new_case`
+     reflection.
+  4. **`fixes_restored` has no value until the harness exists.** The checker reports it as unmeasured with the
+     reason, so Merit cannot be reached yet; the 10-point bar lives in the harness (`thresholds.json`'s
+     provisional `fix_restores_within`). S57 builds the harness (train on a case and its clean variant, deploy
+     with `benchtop_lab.clinic.deploy`, compare point estimates) and gives this check its value.
+  5. **The vision case's diagnosis counts like the others.** ADR-043 noted it is evident (the only filmed case)
+     and suggested crediting its fix rather than its diagnosis; PLAN's bar is "≥ 5 of 6 correct diagnoses" for
+     every learner, and the vision case is optional, so it is marked like any case and its credit that matters
+     is Merit's fix.
+  6. **The lesson's worked example is seed 0.** Its six faults are diagnosed in the chapters from recorded runs
+     (`reference/`, each quoted block checked line by line against its record); learners are told to use
+     their instructor's seed or any seed but 0. `lesson/code/probes.py` measures what the doctor does not
+     (frames and seconds per episode, peak joint speed, wide grasps, tracker travel); on seed 0 each
+     doctor-silent fault stands out on one probe (wrong fps: 130 frames and 172°/s against 260 and 85–91°/s;
+     mixed strategies: 40 % wide grasps against 2–6 %; leader in view: 218 mm of tracker travel against 0).
+- Alternatives: JSON answers like P0's quiz (rejected: free text in JSON strings is error-prone to write by
+  hand); reporting which diagnoses are wrong (rejected: it turns the grade into an oracle); requiring only 5
+  explanations (rejected: PLAN asks for the free text for each case); a placeholder `fixes_restored` read from
+  a learner-written number (rejected: it would grade a claim, not a measurement); refusing seed 0 in the
+  checker (rejected: the honour system already applies, and the worked example must grade to show the report).
+- Consequences: P7's Pass is gradable now; Merit waits for S57's harness, and Distinction for Merit. Learners'
+  sheets stay valid when the harness lands (it adds a value, not a field). No new dependencies.
