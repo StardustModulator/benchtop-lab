@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -23,7 +24,7 @@ from benchtop_grade.report.view import build_view
 from benchtop_grade.runner import SuiteRunner
 from benchtop_grade.scoring import _evaluate_metric, metric_value
 from benchtop_grade.scoring import _groups as groups
-from benchtop_grade.verify import EpisodeCheck
+from benchtop_grade.verify import EpisodeCheck, _differences, _mismatches, verify
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.tasks.sort import SORT_COLOURS, SORT_HELD_OUT_INSTRUCTIONS, SORT_INSTRUCTIONS, SortTask
 
@@ -390,8 +391,6 @@ def test_named_object_groups_come_in_scene_order() -> None:
 
 
 def test_verify_notices_a_rerun_in_another_wording() -> None:
-    from benchtop_grade.verify import _differences
-
     recorded = episode(1, "blue", ["blue"])
     reworded = recorded.model_copy(
         update={"instruction": SORT_HELD_OUT_INSTRUCTIONS[0].format(colour="blue")}
@@ -402,8 +401,6 @@ def test_verify_notices_a_rerun_in_another_wording() -> None:
 
 
 def test_verify_compares_the_cubes_in_the_box_on_the_same_platform() -> None:
-    from benchtop_grade.verify import _differences
-
     recorded = episode(1, "blue", ["blue"])
     swapped = recorded.model_copy(
         update={"metrics": recorded.metrics.model_copy(update={"objects_in_box": ["red"]})}
@@ -422,8 +419,6 @@ def _check(seed: int, differences: tuple[str, ...]) -> EpisodeCheck:
 
 
 def test_cross_platform_tolerance_covers_success_flips_but_never_an_instruction() -> None:
-    from benchtop_grade.verify import _mismatches
-
     clean = [_check(seed, ()) for seed in range(8)]
     flip, reworded = _check(8, ("success",)), _check(9, ("instruction",))
     # Ten re-runs tolerate one success flip, but a changed instruction is reported on its own.
@@ -436,6 +431,41 @@ def test_cross_platform_tolerance_covers_success_flips_but_never_an_instruction(
     assert _mismatches([*clean, flip, second], exact=False) == (1, [flip, second])
     # The same platform tolerates nothing.
     assert _mismatches([*clean, flip], exact=True) == (0, [flip])
+
+
+def _verify_with(
+    monkeypatch: pytest.MonkeyPatch, checks: list[EpisodeCheck], *, same_platform: bool
+) -> tuple[bool, list[str]]:
+    monkeypatch.setattr("benchtop_grade.verify.static_findings", lambda *args, **kwargs: [])
+    monkeypatch.setattr("benchtop_grade.verify._task_findings", lambda results: [])
+    monkeypatch.setattr("benchtop_grade.verify.same_platform", lambda results: same_platform)
+    monkeypatch.setattr("benchtop_grade.verify.rerun_sample", lambda *args, **kwargs: checks)
+    report = verify(example_results(), example_rubric(), Path("rubric.yaml"), {}, sample=1)
+    return report.verified, [finding.message for finding in report.findings]
+
+
+def test_verify_reports_a_new_instruction_beside_a_tolerated_flip(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded = episode(9, "blue", ["blue"])
+    reworded = recorded.model_copy(
+        update={"instruction": SORT_HELD_OUT_INSTRUCTIONS[0].format(colour="blue")}
+    )
+    checks = [_check(seed, ()) for seed in range(8)]
+    reworded_check = EpisodeCheck("policy", "nominal", recorded, reworded, ("instruction",))
+    checks += [_check(8, ("success",)), reworded_check]
+    verified, messages = _verify_with(monkeypatch, checks, same_platform=False)
+    assert not verified
+    assert len(messages) == 1
+    assert messages[0].startswith("`policy` on `nominal` seed 9: instruction 'Put the blue cube in the box.'")
+
+
+def test_verify_names_the_cubes_in_the_box_when_they_differ(monkeypatch: pytest.MonkeyPatch) -> None:
+    recorded = episode(3, "blue", ["blue"])
+    red = recorded.metrics.model_copy(update={"objects_in_box": ["red"]})
+    rerun = recorded.model_copy(update={"metrics": red})
+    check = EpisodeCheck("policy", "nominal", recorded, rerun, _differences(recorded, rerun, exact=True))
+    verified, messages = _verify_with(monkeypatch, [check], same_platform=True)
+    assert not verified
+    assert messages == ["`policy` on `nominal` seed 3: objects_in_box ['blue'] → ['red']"]
 
 
 def test_held_out_robustness_is_captioned_as_wording_not_perturbation() -> None:

@@ -177,6 +177,18 @@ def test_verify_fails_on_a_stale_task(project: Path, tmp_path: Path, monkeypatch
     assert "Next: benchtop grade p0_cli --policy NAME=PATH" in result.output
 
 
+def test_verify_on_another_platform_names_what_it_compares(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert _run("grade", "p0", "-p", "expert", "--no-videos", "--workers", "1").exit_code == 0
+    monkeypatch.setattr("benchtop_grade.verify.same_platform", lambda _results: False)
+    path = tmp_path / "outputs/benchtop/grade/p0_cli/results.json"
+    result = _run("grade", "p0", "--verify", str(path), "--sample", "1", "--workers", "1")
+    assert result.exit_code == 0, result.output
+    rule = "other platform: success and instruction compared, up to 1 success flip tolerated"
+    assert rule in " ".join(result.output.split())
+
+
 def test_batch_grades_each_submission_and_refuses_unsafe_ones(
     project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -328,17 +328,13 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S53 · P6 Language in the loop: (a) lesson, rubric, per-instruction confusion matrix — PARTIAL (landing only)
+### S53 · P6 Language in the loop: (a) lesson, rubric, per-instruction confusion matrix — DONE
 - Date (IST): 2026-12-05 22:11–23:10 (lane 5) and 2026-12-06 04:06 (lane 4), both cut off by the usage limit
-  (runner WIP checkpoints `84a27ee`, `c876c06`); resumed 2026-12-08 19:48 – 2026-12-09 00:05 (lane 5); every task and acceptance item is met, only the
-  merge is left (the run reached the wall-clock cap while CI ran); resumed 2026-12-09 07:56 (lane 4): CI on
-  `9e2d97b` was green on every job; fixed grok's approving review's 5 should-fix items and one nit (below),
-  re-gated green on `e92f8fd`; the gate ran past the run's wall-clock cap, so landing was not started
-- Branch / PR: `session/S53-p6-lesson` → PR #62 (open, not merged). ADR-056. **Resume: run
-  `/workspace/projects/benchtop-lab-runner/land-pr.sh` from the lane clone on this branch** (rebase, CI, merge),
-  then flip this heading and the status/milestone rows to DONE (50/70, 71.4 %, M8 2/7). If another lane's
-  ADR-056 lands first, renumber (ADR text, `confusion.py`, `criteria.py`, `episode.py`, `content.py`,
-  `test_confusion.py`) and re-gate. Nothing else is left.
+  (runner WIP checkpoints `84a27ee`, `c876c06`); resumed 2026-12-08 19:48 – 2026-12-09 00:05 (lane 5) and
+  2026-12-09 07:56 (lane 4), each reaching the wall-clock cap while CI or the gate ran; landed 2026-12-09 17:51 –
+  (lane 4): rebased onto S51, renumbered P6's ADR to **ADR-057** (S51 took ADR-056), fixed the third grok
+  cross-review (below), re-gated and landed with `land-pr.sh`
+- Branch / PR: `session/S53-p6-lesson` → PR #62, rebase-merged by `land-pr.sh` once CI is green. ADR-057.
 - Done:
   - **Grader** (`benchtop_grade`, additive; old `results.json` still load): `EpisodeRecord.named_object`,
     `EpisodeMetrics.objects_in_box` (from `sort`'s `<colour>_in_box`), `group_by: named_object` (P6's Merit
@@ -407,7 +403,7 @@ Template for each entry (newest first):
 - No new dependencies.
 - Next: S54 P6 (b) starter, solution, notebooks (or any other session the dependency graph allows)
 - Blockers: none new (P6 bars provisional: D2/D11)
-- Notes for next session: S54 builds on ADR-056: the rubric's reflections are `predictions`, `architecture`,
+- Notes for next session: S54 builds on ADR-057: the rubric's reflections are `predictions`, `architecture`,
   `paraphrases`; chapter 6's notebook grading cell (clone in `tempfile.gettempdir()/benchtop-lab`) should be
   folded into `notebooks/p6_smolvla.ipynb` (an opt-in "official grade" step) and tested in the dry run;
   `warmup.yaml`/`listeners.py` give S54 a cheap e2e for the grading path. A SmolVLA checkpoint needs

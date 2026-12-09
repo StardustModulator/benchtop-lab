@@ -2309,6 +2309,13 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      the trained checkpoint from the notebook's clone and copies the report card into the run folder);
      grading locally needs LeRobot's `smolvla` extra and a first load from the Hugging Face Hub, which the
      lesson documents rather than adding the extra to the workspace.
+  8. **`--verify` compares the instruction and the cubes in the box** (extends ADR-036 §7). On the platform
+     that recorded the run, a re-run must also match the recorded `instruction` and `metrics.objects_in_box`
+     (skipped when the record has none, so older files still verify), because the box contents decide the
+     confusion matrix. On another platform the instruction is compared as well as success, and only
+     re-runs that differ in success alone use the flip budget: the instruction is drawn from the seed, not
+     from contact physics, so a different instruction means a different exam (another wording set or a
+     changed task) and is always a mismatch.
 - Consequences: `results.schema.json` and `rubric.schema.json` are regenerated. LoRA is taught, not used by
   the recipe: the grader still refuses a PEFT adapter (S39), and the lesson says to hand in a full checkpoint.
   S54 builds P6's starter, solution and notebook changes on these rubrics; a reference T4 run adopted with
