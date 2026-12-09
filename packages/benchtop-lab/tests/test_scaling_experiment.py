@@ -162,6 +162,36 @@ def test_refuses_an_unfinished_training_folder(p3_project: Path, chapter7: Chapt
     assert "rm -rf outputs/scaling/mlp-25" in raised.value.fix
 
 
+@pytest.mark.parametrize(
+    ("edit", "problem"),
+    [
+        (
+            {"steps": 20},
+            "its checkpoint's policy type is `benchtop_mlp`, trained for 20 steps of 256, not chapter 2's",
+        ),
+        ({"dataset": {"root": "outputs/other-10"}}, "its checkpoint was trained on 10 demonstrations"),
+    ],
+    ids=["another-recipe", "another-dataset"],
+)
+def test_a_finished_checkpoint_trained_another_way_is_refused_before_its_grade(
+    p3_project: Path, chapter7: Chapter7, edit: dict[str, Any], problem: str
+) -> None:
+    experiment(p3_project, chapter7, sizes=[25])
+    shutil.rmtree(p3_project / "outputs/scaling/grade-25")
+    (p3_project / RECORD).unlink()
+    chapter7.demo(p3_project, ("benchtop", "demo", "--episodes", "10", "--out", "outputs/other-10"))
+    config = p3_project / "outputs/scaling/mlp-25/checkpoints/last/pretrained_model/train_config.json"
+    config.write_text(
+        json.dumps({**json.loads(config.read_text(encoding="utf-8")), **edit}), encoding="utf-8"
+    )
+    chapter7.calls.clear()
+    with pytest.raises(BenchtopError, match="cannot be reused for 25 demonstrations") as raised:
+        experiment(p3_project, chapter7, sizes=[25])
+    assert problem in raised.value.what
+    assert "rm -rf outputs/scaling/mlp-25" in raised.value.fix
+    assert chapter7.calls == []  # refused before its 30-episode grade
+
+
 def test_a_grade_of_another_checkpoint_is_not_recorded(p3_project: Path, chapter7: Chapter7) -> None:
     def grade_names_another_checkpoint(command: Command, project: Path) -> int:
         status = chapter7(command, project)

@@ -164,7 +164,7 @@ def test_successes_typed_into_the_record_do_not_count(hand_in: Path) -> None:
         ),
         (
             lambda p: retrain(p, policy={"type": "act"}),
-            "its checkpoint is an `act` policy trained for 20,000 steps of 256, not chapter 2's",
+            "its checkpoint's policy type is `act`, trained for 20,000 steps of 256, not chapter 2's",
         ),
         (lambda p: escape(p, "outputs/scaling/demos-25/meta/info.json"), "is outside the hand-in folder"),
         (
