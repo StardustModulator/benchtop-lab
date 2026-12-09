@@ -177,13 +177,14 @@ def _dry_run(name: str, tmp_path: Path, *, measure: bool = False) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", ["p4_act_vision", "p5_diffusion"])
-def test_notebook_runs_top_to_bottom_in_dry_run_mode(
-    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_p4_notebook_runs_top_to_bottom_in_dry_run_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # P5's dry run (with its exam step, ACT training and hand-in bundle) is P5's end-to-end test:
+    # projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py.
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network:
     monkeypatch.setenv("TORCH_HOME", str(tmp_path / "torch"))  # nor torchvision's cached ImageNet weights
-    _dry_run(name, tmp_path, measure=name == "p5_diffusion")  # P4's four exam suites would add ~6 min
+    _dry_run("p4_act_vision", tmp_path)  # P4's four exam suites would add ~6 min
 
 
 @pytest.mark.slow

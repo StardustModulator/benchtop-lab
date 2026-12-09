@@ -52,9 +52,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 - **P5 follow-ups (S51).** (1) The report card shows neither routes nor contact with the wall for
   `obstacle_place` unless a criterion names them; P5's `mode_coverage.py` fills the gap (ADR-056 §4), but a
-  report-card "Routes" section for `obstacle_place` would serve every learner. (2) `recipes.py`'s
-  `p5_diffusion` rationale says "U-Net over 16-step horizons"; LeRobot 0.7's default horizon is 64 (chapter 4
-  quotes the installed defaults), and its docstring gives Colab 4 CPU cores (2). (3) The dataset doctor's D10
+  report-card "Routes" section for `obstacle_place` would serve every learner. (2) Done in S52: the
+  `p5_diffusion` rationale gives LeRobot 0.7's 64-step horizon, and the docstring Colab's 2 CPU cores. (3) The dataset doctor's D10
   fix line suggests `--repo_id local/<folder name>` (`local/demos`) instead of the dataset's own repo id
   (`local/obstacle_place-demo`). (4) mypy's `files` skips project scripts (`projects/*/*.py`): S51 found
   `mode_coverage.py` calling `Interval.excludes_zero` without parentheses (every difference "real"); now
@@ -343,6 +342,39 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S52 · P5 When averaging fails: (b) starter, solution, notebooks — PARTIAL
+- Date (IST): 2026-12-09 12:59 – (lane 5)
+- Branch / PR: `session/S52-p5-starter` (in progress). ADR-057 (renumber if taken when landing).
+- Done:
+  - **Notebook: both policies, one bundle** (ADR-057). `GpuRecipe.comparison` (a `Comparison`: P4's ACT recipe,
+    kept equal by a test) and `hand_in="diffusion"`; `plan_run(..., compare=True)` adds the step `train-act`
+    (same training set, seed, device and precision, into `train-act/`); section 9 writes `checkpoints.zip`
+    (`bundle_checkpoints`: `diffusion/` and `act/`, weights stored, atomic rename, missing checkpoint refused).
+    P5's header has `COMPARE = True` (`False` on Colab or for Pass/Merit only). P4 and P6 recipes unchanged;
+    their notebooks change only where the shared body does. The rationale's horizon (64, 32 executed) and
+    Colab's 2 CPU cores fixed (S51 idea 2).
+  - **Starter and solution**: `denoise_by_hand.py` (chapter 4): one number per demonstration, four TODOs
+    (regression answer, `add_noise`, ideal denoiser, DDIM step), each stopping the program with its hint;
+    behaviour tests run against either folder (`P5_CHECK=starter`). Recorded output
+    `reference/denoise-by-hand.txt`: regression +0.10 (in the wall), one step 100 % wall, ten steps 45.5 %
+    left / 54.4 % right / 0.1 % wall from an 89/111 split. `reflections.md` starter (headings, prompts as
+    comments) and model answers written for chapter 3's stand-ins, labelled as such.
+  - **Lesson**: chapter 4 *Denoising by hand* (predict, run, explain); chapter 5 shows the notebook's five
+    commands (a test keeps them a subset of the plan's), the `COMPARE` switch and `unzip checkpoints.zip`;
+    no hand-written notebook cells remain. Chapter 6 points at the starter reflections; README files table;
+    GPU notebooks guide (P5 row, bundle, CI).
+  - **End to end** (`tests/test_p5_end_to_end.py`, slow): the notebook's dry run with the exam step, then the
+    bundle unzipped into a fresh project folder with the solution reflections and graded with chapter 6's
+    `benchtop grade .` (one episode per policy). The generic dry-run test keeps P4 only.
+- Open: S52's acceptance "the solution earns Distinction" needs a trained P5 pair; D11 is undecided, so
+  asked the parent (Q1209130148: ADR relaxing it for P5 with the hand-in e2e now, and/or a contingency
+  session running the CPU path for real).
+- Tests: in progress.
+- Next: resume S52 once Q1209130148 is answered.
+- Blockers: D11 (Q1209130148).
+- Notes for next session: (in progress)
+- Usage: stopped early due to usage limit? no
 
 ### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,

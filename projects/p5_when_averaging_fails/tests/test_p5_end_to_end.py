@@ -1,0 +1,95 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+"""P5 end to end: the notebook's dry run trains both policies, and its bundle is graded as a hand-in.
+
+The P5 notebook runs top to bottom in its CPU dry run (`BENCHTOP_DRY_RUN=1`: one 64-pixel demonstration, two
+training steps per policy, one graded episode), with the opt-in exam step, exactly as Kaggle would run it at
+full size. Its `checkpoints.zip` is unzipped into a fresh project folder holding the rubric and the solution's
+reflections, and `benchtop grade .` grades both policies with chapter 6's command (one episode per policy, so
+the run is practice and never official). The two-step policies cannot succeed, so the success and route
+bars are measured and not met; every other criterion of the rubric (the comparison artifact and both
+reflections) must be met. No trained P5 pair has been graded for the reference yet (ADR-051).
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+from typing import Final
+
+import pytest
+
+import notebooks as nb
+from benchtop_lab.notebooks import RECIPES
+
+pytestmark = pytest.mark.slow
+
+PROJECT: Final = Path(__file__).resolve().parents[1]
+RECIPE: Final = "p5_diffusion"
+
+
+def _dry_run(tmp_path: Path) -> Path:
+    run = tmp_path / "run"
+    env = {"BENCHTOP_DRY_RUN": "1", "BENCHTOP_MEASURE": "1", "BENCHTOP_NOTEBOOK_ROOT": str(run)}
+    done = nb.run(RECIPE, cwd=tmp_path, env=env, timeout=2400)
+    assert done.returncode == 0, (done.stdout[-3000:], done.stderr[-3000:])
+    assert "[notebook] every cell ran" in done.stderr
+    record = json.loads((run / "notebook-run.json").read_text(encoding="utf-8"))
+    assert (record["recipe"], record["dry_run"], record["precision"]) == (RECIPE, True, "no")
+    steps = [step["name"] for step in record["steps"]]
+    assert steps == ["record", "strip", "train", "train-act", "grade", "exam"]
+    assert "lerobot-train --policy.type=act" in record["commands"]["train-act"]
+    assert "--output_dir=" + str(run / "train-act") in record["commands"]["train-act"]
+    assert record["grade"]["suites"]["nominal"]["episodes"] == 1
+    exam = record["exam"]  # one episode per suite of the measurement rubric: practice, so never evidence
+    assert exam["official"] is False
+    assert exam["exam_salt"] == RECIPES[RECIPE].project
+    assert [criterion["level"] for criterion in exam["grade"]["criteria"]] == ["pass", "merit", "merit"]
+    return run
+
+
+def test_the_notebooks_bundle_is_a_hand_in_that_benchtop_grade_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network:
+    monkeypatch.setenv("TORCH_HOME", str(tmp_path / "torch"))  # nor torchvision's cached ImageNet weights
+    run = _dry_run(tmp_path)
+
+    with zipfile.ZipFile(run / "checkpoints.zip") as bundle:
+        names = bundle.namelist()
+        assert {name.split("/")[0] for name in names} == {"diffusion", "act"}
+        assert {"diffusion/config.json", "act/config.json"} <= set(names)
+        assert {"diffusion/model.safetensors", "act/model.safetensors"} <= set(names)
+        hand_in = tmp_path / PROJECT.name
+        hand_in.mkdir()
+        shutil.copy(PROJECT / "rubric.yaml", hand_in / "rubric.yaml")
+        shutil.copy(PROJECT / "solution" / "reflections.md", hand_in / "reflections.md")
+        bundle.extractall(hand_in / "outputs")  # chapter 5: unzip checkpoints.zip -d .../outputs/
+
+    out = tmp_path / "grade"
+    command = [
+        sys.executable, "-m", "benchtop_lab", "grade", ".",
+        "--policy", "diffusion=outputs/diffusion", "--policy", "act=outputs/act",
+        "--device", "cpu", "--episodes", "1", "--no-videos", "--out", str(out),
+    ]  # fmt: skip
+    done = subprocess.run(command, cwd=hand_in, capture_output=True, text=True, timeout=1800, check=False)
+    assert done.returncode == 0, (done.stdout[-3000:], done.stderr[-3000:])
+    results = json.loads((out / "results.json").read_text(encoding="utf-8"))
+    assert results["official"] is False
+    assert {policy["id"] for policy in results["policies"]} == {"diffusion", "act"}
+    criteria = {
+        (
+            c["level"],
+            c["criterion"].get("reflection") or c["criterion"].get("artifact") or c["criterion"]["metric"],
+        ): c["met"]
+        for c in results["grade"]["criteria"]
+    }
+    assert criteria[("merit", "predictions")] is True
+    assert criteria[("distinction", "averaging_comparison")] is True
+    assert criteria[("distinction", "collisions")] is True
+    assert criteria[("pass", "success_lb95")] is False  # two training steps, one episode
+    assert (out / "report.html").is_file()

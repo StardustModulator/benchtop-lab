@@ -2387,3 +2387,48 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   triple of problems and match the exam, and the checker must ship its answer key; S46 should let an
   instructor generate private variants (another `--seed` and choice of problems), and the honest-practice
   framing stays the main safeguard.
+
+## ADR-059 · P5's notebook trains both policies and hands them in as one bundle; a starter on one number
+- Status: Accepted — 2026-12-09 (S52)
+- Context: ADR-056 grades P5 on two policies, `diffusion` and `act`, trained on the same demonstrations and
+  read from `outputs/diffusion/` and `outputs/act/`. S39's notebook (ADR-050) trained Diffusion Policy only,
+  so S51's chapter 5 had learners add a hand-written cell for ACT (with `{plan.root}` and `{sys.executable}`)
+  and another to zip the checkpoints: error-prone, untested, and the ACT command could drift from P4's
+  recipe. P5 has no code for a learner to write beyond running the recipes, yet MILESTONES asks for starter
+  code with TODOs.
+- Decision:
+  1. **A comparison in the recipe.** `GpuRecipe` gains `comparison: Comparison | None` (a second policy
+     trained on the same training set, seed, device and precision; its own flags, steps, batch, download-free
+     dry-run flags and budget) and `hand_in: str` (the rubric's id for the primary checkpoint). P5's is P4's
+     ACT recipe unchanged (a test keeps them equal) with `hand_in="diffusion"`. `plan_run(..., compare=True)`
+     adds the step `train-act` right after `train` (`RunPlan.compare`, `compare_checkpoint`, `compare_step`),
+     so the record times it and the notebook's printed plan shows it. P4 and P6 recipes are unchanged.
+  2. **One cell, one switch.** The shared body's section 6 trains the comparison when the recipe has one and
+     the header's `COMPARE` is true (only P5's header sets it, default `True`; the body reads it with
+     `globals().get`, so other headers need not define it). On Colab, or for Pass/Merit only, `COMPARE = False`.
+  3. **A hand-in bundle.** With `hand_in`, section 9 writes `checkpoints.zip` (`bundle_checkpoints`): one
+     top-level folder per rubric policy id holding its `pretrained_model/` files, weights stored
+     uncompressed, written to `.partial` and renamed; a missing checkpoint is refused with the step to rerun.
+     `unzip checkpoints.zip -d projects/p5_when_averaging_fails/outputs/` is the whole hand-in step. The
+     Colab record zip leaves every `checkpoints/` folder and the bundle out.
+  4. **The P5 end-to-end test owns P5's dry run.** `projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py`
+     (slow) runs the notebook's dry run with the exam step, unzips the bundle into a fresh project folder with
+     the solution's reflections and runs chapter 6's `benchtop grade .` (one episode per policy, unofficial):
+     the comparison artifact and both reflections must be met and the success bar measured. The generic
+     dry-run test in `tests/` keeps P4 only, which moves about eight minutes from the integration CI shard to
+     the packages shard.
+  5. **Starter: denoising by hand.** `starter/denoise_by_hand.py` reduces each demonstration to one number
+     (the side the cube passes the wall) and leaves four TODOs (the regression answer, `add_noise`, the ideal
+     denoiser for a finite dataset, one DDIM step) on LeRobot's `squaredcos_cap_v2` schedule; the finished
+     version in `solution/` prints chapter 4's recorded output (one step: all samples in the wall; ten steps:
+     45.5 % left, 54.4 % right, 0.1 % wall from an 89/111 split). Its behaviour tests run against either
+     folder (`P5_CHECK=starter`). The solution's reflections are model answers written for the graded run
+     that exists, chapter 3's stand-ins, and say so.
+- Alternatives: a P5-only tail of notebook cells (rejected: the record would not time ACT, and the plan and
+  adopt tooling would not know the step); practice-grading ACT in the notebook as well (rejected: 30 more
+  episodes for a number the exam measures anyway); a starter that wraps the training commands in a script
+  with TODOs (rejected: the TODOs would be flags to copy, not ideas to implement).
+- Consequences: P4 (S50) and P6 (S54) can opt into a bundle by setting `hand_in`. Whether S52's acceptance
+  "the solution earns Distinction" can be met without a GPU-trained pair is the open owner decision D11
+  (question Q1209130148); until then the end-to-end test proves the hand-in path, not the bars. No new
+  dependencies.
