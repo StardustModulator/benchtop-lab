@@ -5,7 +5,8 @@
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from pathlib import Path
+from typing import Final
 
 import pytest
 
@@ -24,8 +25,7 @@ from benchtop_lab.notebooks import (
 from benchtop_lab.notebooks.recipes import offline_policy, precision_flags
 from benchtop_sim.tasks import TASKS
 
-if TYPE_CHECKING:
-    from pathlib import Path
+REPO: Final = Path(__file__).resolve().parents[3]
 
 
 def _flag(argv: tuple[str, ...], name: str) -> str | None:
@@ -72,7 +72,8 @@ def test_fp32_leaves_the_precision_flag_out() -> None:
 def test_full_plan_on_a_t4(name: str, tmp_path: Path) -> None:
     recipe = get_recipe(name)
     plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False)
-    assert [step for step, _ in plan.steps] == ["record", "strip", "train", "grade"]
+    compare = ["train-act"] if name == "p5_diffusion" else []
+    assert [step for step, _ in plan.steps] == ["record", "strip", "train", *compare, "grade"]
     assert plan.record[:4] == ("-m", "benchtop_lab", "demo", recipe.demo.task)
     assert plan.record[plan.record.index("--episodes") + 1] == str(recipe.demo.episodes)
     assert plan.record[plan.record.index("--height") + 1] == "128"
@@ -160,3 +161,64 @@ def test_display_command_reads_like_a_terminal() -> None:
     assert display_command(("-m", "lerobot.scripts.lerobot_train", "--a=b c")) == "lerobot-train '--a=b c'"
     assert display_command(("-m", "other.module")) == "python -m other.module"
     assert display_command(("script.py",)) == "python script.py"
+
+
+def _without(argv: tuple[str, ...], *names: str) -> list[str]:
+    return [arg for arg in argv if arg.partition("=")[0] not in names]
+
+
+def test_p5_trains_act_on_the_same_training_set_for_the_comparison(tmp_path: Path) -> None:
+    recipe = get_recipe("p5_diffusion")
+    comparison = recipe.comparison
+    assert comparison is not None
+    assert (recipe.hand_in, comparison.policy_id) == ("diffusion", "act")  # P5's rubric policy ids
+    rubric = load_rubric(REPO / "projects" / recipe.project / "rubric.yaml")
+    assert set(rubric.policies) == {recipe.hand_in, comparison.policy_id}
+    # ADR-056 / chapter 5: P4's recipe for ACT from two cameras, unchanged.
+    p4 = get_recipe("p4_act_vision")
+    assert comparison.policy == p4.policy
+    assert (comparison.steps, comparison.batch_size) == (p4.steps, p4.batch_size)
+    plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert plan.compare_step == "train-act"
+    act = plan.compare
+    assert act[:2] == ("-m", "lerobot.scripts.lerobot_train")
+    assert _flag(act, "--policy.type") == "act"
+    assert _flag(act, "--steps") == "40000"
+    assert _flag(act, "--batch_size") == "32"
+    assert _flag(act, "--output_dir") == str(tmp_path / "train-act")
+    assert _flag(act, "--job_name") == "p5_act"
+    assert plan.compare_checkpoint == tmp_path / "train-act" / "checkpoints" / "last" / "pretrained_model"
+    # Only the policy and its loop differ: same data, device, precision, seed, workers, no upload.
+    loop = ("--steps", "--batch_size", "--log_freq", "--save_freq", "--output_dir", "--job_name")
+    policy_keys = {flag.partition("=")[0] for flag in (*recipe.policy, *comparison.policy)}
+    assert _without(act, *loop, *policy_keys) == _without(plan.train, *loop, *policy_keys)
+    assert plan.hand_in == {"diffusion": plan.checkpoint, "act": plan.compare_checkpoint}
+    assert plan.bundle == tmp_path / "checkpoints.zip"
+
+
+def test_p5_without_the_comparison_trains_and_hands_in_diffusion_only(tmp_path: Path) -> None:
+    plan = plan_run(
+        get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False, compare=False
+    )
+    assert [step for step, _ in plan.steps] == ["record", "strip", "train", "grade"]
+    assert (plan.compare_step, plan.compare, plan.compare_checkpoint) == (None, (), None)
+    assert plan.hand_in == {"diffusion": plan.checkpoint}
+    assert plan.bundle == tmp_path / "checkpoints.zip"
+
+
+def test_p5_comparison_dry_run_is_tiny_and_downloads_nothing(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cpu", precision="no", dry_run=True)
+    assert _flag(plan.compare, "--steps") == "2"
+    assert _flag(plan.compare, "--batch_size") == "2"
+    assert _flag(plan.compare, "--num_workers") == "0"
+    assert _flag(plan.compare, "--policy.pretrained_backbone_weights") == "null"
+    assert _flag(plan.compare, "--accelerator.mixed_precision") is None
+
+
+@pytest.mark.parametrize("name", ["p4_act_vision", "p6_smolvla"])
+def test_recipes_without_a_comparison_are_unchanged(name: str, tmp_path: Path) -> None:
+    recipe = get_recipe(name)
+    assert recipe.comparison is None
+    assert recipe.hand_in == ""
+    plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert (plan.compare_step, plan.compare, plan.bundle, plan.hand_in) == (None, (), None, {})

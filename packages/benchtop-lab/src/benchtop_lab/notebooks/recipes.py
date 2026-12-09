@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 __all__ = [
     "DRY_RUN",
     "RECIPES",
+    "Comparison",
     "DemoSpec",
     "GpuRecipe",
     "RunPlan",
@@ -99,6 +100,36 @@ DRY_RUN: Final = Scale(
 
 
 @dataclass(frozen=True)
+class Comparison:
+    """A second policy a recipe trains on the same training set, for a project graded on a comparison (P5).
+
+    It shares the recipe's demonstrations, training set, seed, device and precision; only the policy and its
+    loop differ. Its checkpoint is not practice-graded in the notebook: the project's exam grades both.
+
+    Attributes:
+        policy_id: The policy's id in the project's rubric (`act`); also its folder in the hand-in bundle.
+        title: A short human name.
+        policy: `lerobot-train` flags that choose and size the policy.
+        steps: Optimisation steps.
+        batch_size: Samples per step.
+        budget_hours: The hours it adds to the notebook on one T4 (an estimate, provisional like the recipe).
+        dry_run_policy: Download-free replacements of `policy` flags (see `GpuRecipe.dry_run_policy`).
+        small_image_policy: Further replacements for the dry run's 64-pixel images.
+        rationale: Why these numbers.
+    """
+
+    policy_id: str
+    title: str
+    policy: tuple[str, ...]
+    steps: int
+    batch_size: int
+    budget_hours: float
+    dry_run_policy: tuple[str, ...] = ()
+    small_image_policy: tuple[str, ...] = ()
+    rationale: str = ""
+
+
+@dataclass(frozen=True)
 class GpuRecipe:
     """One GPU reference run for a project.
 
@@ -121,6 +152,10 @@ class GpuRecipe:
         num_workers: Data-loader processes (Kaggle and Colab give 4 CPU cores).
         seed: LeRobot's `--seed`.
         rationale: Why these numbers.
+        hand_in: The policy id the project's rubric grades this checkpoint as (P5's `diffusion`), or `""`.
+            With it the notebook packs the trained checkpoints into a bundle laid out as the project's
+            `outputs/` folder expects (`<policy id>/config.json`, ...).
+        comparison: A second policy trained on the same training set (P5's ACT), or `None`.
     """
 
     name: str
@@ -139,6 +174,8 @@ class GpuRecipe:
     num_workers: int = 4
     seed: int = 1000
     rationale: str = ""
+    hand_in: str = ""
+    comparison: Comparison | None = None
 
 
 RECIPES: Final[dict[str, GpuRecipe]] = {
@@ -182,10 +219,31 @@ RECIPES: Final[dict[str, GpuRecipe]] = {
         pass_bar=0.60,
         budget_hours=4.0,
         rationale=(
-            "LeRobot's Diffusion Policy (ResNet-18 from ImageNet weights, its default; U-Net over 16-step "
-            "horizons) on both routes around the obstacle; 112-pixel random crops of 128-pixel images; DDIM "
-            "with 10 denoising steps so a graded episode takes seconds, not minutes (P5's inference-speed "
-            "trade-off)."
+            "LeRobot's Diffusion Policy (ResNet-18 from ImageNet weights, its default; a U-Net denoising "
+            "64-step horizons, 32 actions executed per call, LeRobot 0.7's defaults) on both routes around "
+            "the obstacle; 112-pixel random crops of 128-pixel images; DDIM with 10 denoising steps so a "
+            "graded episode takes seconds, not minutes (P5's inference-speed trade-off)."
+        ),
+        hand_in="diffusion",
+        comparison=Comparison(
+            policy_id="act",
+            title="ACT from the same cameras, joint state and training set",
+            policy=(
+                "--policy.type=act",
+                "--policy.chunk_size=50",
+                "--policy.n_action_steps=50",
+                "--dataset.image_transforms.enable=true",
+            ),
+            dry_run_policy=("--policy.pretrained_backbone_weights=null",),
+            steps=40_000,
+            batch_size=32,
+            budget_hours=4.0,
+            rationale=(
+                "P4's recipe for ACT from two cameras (50-action chunks, ResNet-18 from ImageNet weights, "
+                "LeRobot's colour and sharpness augmentation) on P5's training set, so the two policies "
+                "share the data, cameras, seed and exam and differ only in how they turn an observation into "
+                "actions (ADR-056)."
+            ),
         ),
     ),
     "p6_smolvla": GpuRecipe(
@@ -303,6 +361,10 @@ class RunPlan:
         strip: The command that removes the object poses.
         train: The training command.
         grade: The practice-grade command.
+        compare: The comparison policy's training command (the recipe's `comparison`), or `()`.
+        compare_checkpoint: The comparison policy's trained checkpoint, or `None`.
+        bundle: The zip of the checkpoints laid out for the project's `outputs/` folder (the recipe's
+            `hand_in`), or `None`.
     """
 
     recipe: GpuRecipe
@@ -317,11 +379,34 @@ class RunPlan:
     strip: tuple[str, ...]
     train: tuple[str, ...]
     grade: tuple[str, ...]
+    compare: tuple[str, ...] = ()
+    compare_checkpoint: Path | None = None
+    bundle: Path | None = None
+
+    @property
+    def compare_step(self) -> str | None:
+        """The comparison training's step name (`train-act`), or `None` when the plan has none."""
+        comparison = self.recipe.comparison
+        return f"train-{comparison.policy_id}" if comparison is not None and self.compare else None
 
     @property
     def steps(self) -> list[tuple[str, tuple[str, ...]]]:
-        """`(name, command)` for every step, in order."""
-        return [("record", self.record), ("strip", self.strip), ("train", self.train), ("grade", self.grade)]
+        """`(name, command)` for every step, in order (the comparison's training right after the first)."""
+        trainings = [("train", self.train)]
+        if self.compare_step is not None:
+            trainings.append((self.compare_step, self.compare))
+        return [("record", self.record), ("strip", self.strip), *trainings, ("grade", self.grade)]
+
+    @property
+    def hand_in(self) -> dict[str, Path]:
+        """Each trained checkpoint by the policy id the project's rubric grades it as (empty without one)."""
+        recipe = self.recipe
+        if not recipe.hand_in:
+            return {}
+        checkpoints = {recipe.hand_in: self.checkpoint}
+        if recipe.comparison is not None and self.compare_checkpoint is not None:
+            checkpoints[recipe.comparison.policy_id] = self.compare_checkpoint
+        return checkpoints
 
 
 _PROGRAMS: Final = {
@@ -341,7 +426,13 @@ def display_command(argv: tuple[str, ...]) -> str:
 
 
 def plan_run(
-    recipe: GpuRecipe, root: Path, *, device: str, precision: MixedPrecision, dry_run: bool
+    recipe: GpuRecipe,
+    root: Path,
+    *,
+    device: str,
+    precision: MixedPrecision,
+    dry_run: bool,
+    compare: bool = True,
 ) -> RunPlan:
     """The commands that record, prepare, train and grade `recipe` in `root`.
 
@@ -351,6 +442,8 @@ def plan_run(
         device: Torch device for training and grading (`cuda` or `cpu`).
         precision: `--accelerator.mixed_precision` (`fp16` on a T4, `no` on the CPU).
         dry_run: Use `DRY_RUN`'s tiny sizes and the recipe's download-free policy flags.
+        compare: Also train the recipe's comparison policy, if it has one (P5's ACT), on the same training
+            set, seed, device and precision, into `root/train-<policy id>`.
 
     Returns:
         The plan.
@@ -383,20 +476,41 @@ def plan_run(
     )  # fmt: skip
     policy = merge_flags(offline_policy(recipe), recipe.small_image_policy) if dry_run else recipe.policy
     renames = rename_map_json(recipe, policy)
-    train = (
-        "-m", "lerobot.scripts.lerobot_train",
-        *policy,
-        f"--policy.device={device}",
-        _NO_UPLOAD,
-        f"--dataset.repo_id={repo}-train", f"--dataset.root={training_set}",
-        *precision_flags(precision),
-        *([f"--rename_map={renames}"] if renames else []),
-        f"--steps={steps}", f"--batch_size={batch}", f"--num_workers={workers}",
-        f"--log_freq={min(100, steps)}", f"--save_freq={steps}",
-        "--env_eval_freq=0", "--eval_steps=0", "--trackio.enable=false",
-        f"--seed={recipe.seed}", f"--output_dir={output}", f"--job_name={recipe.name}",
-    )  # fmt: skip
+
+    def training(flags: tuple[str, ...], n_steps: int, n_batch: int, out: Path, job: str) -> tuple[str, ...]:
+        flag_renames = rename_map_json(recipe, flags)
+        return (
+            "-m", "lerobot.scripts.lerobot_train",
+            *flags,
+            f"--policy.device={device}",
+            _NO_UPLOAD,
+            f"--dataset.repo_id={repo}-train", f"--dataset.root={training_set}",
+            *precision_flags(precision),
+            *([f"--rename_map={flag_renames}"] if flag_renames else []),
+            f"--steps={n_steps}", f"--batch_size={n_batch}", f"--num_workers={workers}",
+            f"--log_freq={min(100, n_steps)}", f"--save_freq={n_steps}",
+            "--env_eval_freq=0", "--eval_steps=0", "--trackio.enable=false",
+            f"--seed={recipe.seed}", f"--output_dir={out}", f"--job_name={job}",
+        )  # fmt: skip
+
+    train = training(policy, steps, batch, output, recipe.name)
     checkpoint = output / "checkpoints" / "last" / "pretrained_model"
+    comparison = recipe.comparison if compare else None
+    compare_train: tuple[str, ...] = ()
+    compare_checkpoint = None
+    if comparison is not None:
+        other = comparison.policy
+        if dry_run:
+            other = merge_flags(merge_flags(other, comparison.dry_run_policy), comparison.small_image_policy)
+        out = root / f"train-{comparison.policy_id}"
+        compare_train = training(
+            other,
+            scale.steps or comparison.steps,
+            scale.batch_size or comparison.batch_size,
+            out,
+            f"{recipe.project.split('_')[0]}_{comparison.policy_id}",
+        )
+        compare_checkpoint = out / "checkpoints" / "last" / "pretrained_model"
     rubric, grade_dir = root / "practice-rubric.yaml", root / "grade"
     grade = (
         "-m", "benchtop_lab", "grade", str(rubric),
@@ -418,6 +532,9 @@ def plan_run(
         strip=strip,
         train=train,
         grade=grade,
+        compare=compare_train,
+        compare_checkpoint=compare_checkpoint,
+        bundle=root / "checkpoints.zip" if recipe.hand_in else None,
     )
 
 
