@@ -44,6 +44,7 @@ __all__ = [
     "GradedPolicy",
     "PolicySpec",
     "assign_policies",
+    "is_code",
     "load_policy",
     "parse_policy_spec",
     "processor_code",
@@ -67,6 +68,22 @@ class PolicySpec:
 
     name: str | None
     target: str
+
+
+def is_code(target: str) -> bool:
+    """Whether a policy target names Python code (`package.module:object`) rather than files or a Hub id.
+
+    Example:
+        >>> is_code("p1.expert:PickLiftFSM"), is_code("outputs/act/pretrained_model")
+        (True, False)
+        >>> is_code("expert:pick_lift")
+        False
+
+    `expert` and `expert:<task>` name the built-in expert, as `load_policy` reads them, not learner code.
+    """
+    if target == "expert" or target.startswith("expert:"):
+        return False
+    return bool(_CALLABLE.fullmatch(target))
 
 
 def parse_policy_spec(text: str) -> PolicySpec:
@@ -325,9 +342,10 @@ def load_policy(
     if _CALLABLE.fullmatch(target):
         if not allow_code:
             raise BenchtopError(
-                f"Policy {name!r} is Python code ({target}), which --batch does not run.",
-                cause="Batch grading runs submissions it does not trust; only checkpoints are loaded.",
-                fix="Submit a LeRobot checkpoint folder (policy/ or policies/<name>/) instead.",
+                f"Policy {name!r} is Python code ({target}), which is run only when you name it yourself.",
+                cause="--verify and --batch do not run code that a results file or a submission names.",
+                fix=f"To verify, add -p {name}={target} (with its folder on PYTHONPATH). To batch-grade, "
+                "submit a LeRobot checkpoint folder (policy/ or policies/<name>/) instead.",
             )
         return GradedPolicy(name, CallableAdapter(target), _callable_identity(target))
     if _HUB_ID.fullmatch(target) and allow_hub:

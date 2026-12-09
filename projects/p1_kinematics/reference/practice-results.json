@@ -1,0 +1,4532 @@
+{
+  "schema_version": 1,
+  "project": "p1_kinematics",
+  "rubric_sha256": "ec4b09e028260784319f9320c6c29b247760b00613ff31fa14f535e41b9a7e05",
+  "created_at_utc": "2026-12-05T17:40:52.624394Z",
+  "benchtop_version": "0.1.0.dev0",
+  "sim_version": "0.1.0.dev0",
+  "task_versions": {
+    "pick_lift": 1
+  },
+  "exam_salt": "p1_kinematics",
+  "seed_list_sha256": "6a9aea380f14d33606d54d343f724b32c5009378ab17f81d66860fbc877a533c",
+  "official": true,
+  "fingerprint": {
+    "schema_version": 1,
+    "os": "Linux",
+    "os_release": "6.12.113+",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "python_implementation": "CPython",
+    "cpu": "",
+    "cpu_count": 8,
+    "ram_gb": 15.6,
+    "torch_device": null,
+    "gpu": null,
+    "mujoco_gl": null,
+    "packages": {
+      "benchtop-core": "0.1.0.dev0",
+      "benchtop-sim": "0.1.0.dev0",
+      "benchtop-grade": "0.1.0.dev0",
+      "benchtop-data": "0.1.0.dev0",
+      "benchtop-real": "0.1.0.dev0",
+      "benchtop-lab": "0.1.0.dev0",
+      "lerobot": "0.7.0",
+      "torch": "2.15.0",
+      "torchvision": "0.29.2",
+      "mujoco": "4.0.1",
+      "gymnasium": "1.4.0",
+      "numpy": "2.2.6"
+    },
+    "git_commit": "68ad2de1f7fe9f21cd0989e806a1b562f54e8453"
+  },
+  "policies": [
+    {
+      "id": "policy",
+      "kind": "callable",
+      "ref": "p1.expert:PickLiftFSM",
+      "checkpoint_sha256": null,
+      "config_summary": {},
+      "suites": [
+        {
+          "suite_id": "nominal",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": null,
+          "n": 30,
+          "successes": 30,
+          "rate": 1.0,
+          "lb95": 0.8864866068260314,
+          "ub95": 1.0,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "lift",
+              "entered": 30
+            },
+            {
+              "stage": "hold",
+              "entered": 30
+            }
+          ],
+          "taxonomy_counts": {},
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.22941944329605085,
+                "joint_jerk": 8688.105366490008,
+                "max_contact_force": 149.51337579042374,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.19076386722881605,
+                "joint_jerk": 7596.854840563601,
+                "max_contact_force": 148.80079934579913,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.24538929922162256,
+                "joint_jerk": 7697.9985597919185,
+                "max_contact_force": 149.07636748444716,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.23480373613754413,
+                "joint_jerk": 8050.512454027898,
+                "max_contact_force": 149.0841142261992,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.30331396316793574,
+                "joint_jerk": 7589.327277811201,
+                "max_contact_force": 147.86240229131957,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2932608820503882,
+                "joint_jerk": 7528.894800869375,
+                "max_contact_force": 150.62180957111391,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.23224374930514483,
+                "joint_jerk": 8978.277198014546,
+                "max_contact_force": 149.23131812645525,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.2447351572485867,
+                "joint_jerk": 8781.655534906282,
+                "max_contact_force": 147.96339683202794,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2823756937169211,
+                "joint_jerk": 10526.628613869276,
+                "max_contact_force": 152.35826765196288,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.25099612442973723,
+                "joint_jerk": 8705.52690264308,
+                "max_contact_force": 160.24909089842257,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.1789370645499421,
+                "joint_jerk": 9030.304522517235,
+                "max_contact_force": 149.8844715788714,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.262169957730814,
+                "joint_jerk": 8583.732291928263,
+                "max_contact_force": 150.16921071950685,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2774475384874464,
+                "joint_jerk": 8137.9253875143095,
+                "max_contact_force": 146.84413629688572,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.261271759609741,
+                "joint_jerk": 8824.993595822858,
+                "max_contact_force": 164.00448308356766,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.20172318107159193,
+                "joint_jerk": 9253.611129367575,
+                "max_contact_force": 148.5704745916399,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.28325653732696887,
+                "joint_jerk": 7753.229434878344,
+                "max_contact_force": 153.62321595165108,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.22887949147232345,
+                "joint_jerk": 10426.917245714983,
+                "max_contact_force": 148.94432511313195,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2490432990719038,
+                "joint_jerk": 10537.609751159016,
+                "max_contact_force": 150.55412695667323,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.30338889752153736,
+                "joint_jerk": 8683.902383775652,
+                "max_contact_force": 149.85994746545887,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2933014345966738,
+                "joint_jerk": 9054.0442685785,
+                "max_contact_force": 148.28082891568084,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.23855872720708185,
+                "joint_jerk": 7221.613269762979,
+                "max_contact_force": 154.14917618443212,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.20434578321096225,
+                "joint_jerk": 7702.246863088922,
+                "max_contact_force": 151.41110767115435,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.26233062868677803,
+                "joint_jerk": 7673.502878876263,
+                "max_contact_force": 149.06161776300726,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.20080099162402365,
+                "joint_jerk": 6964.550897739839,
+                "max_contact_force": 149.22083993659587,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.268708008512335,
+                "joint_jerk": 9553.956385244242,
+                "max_contact_force": 153.90437359417638,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2771077601173807,
+                "joint_jerk": 7099.5057686248265,
+                "max_contact_force": 150.38733924534142,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2862051005471416,
+                "joint_jerk": 9046.324634779097,
+                "max_contact_force": 149.3206847605696,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.2920882026083422,
+                "joint_jerk": 8540.503309698664,
+                "max_contact_force": 148.3648811312331,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.23523493935798093,
+                "joint_jerk": 8675.076433215258,
+                "max_contact_force": 149.05037696213958,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.25656314661116225,
+                "joint_jerk": 5967.75863647544,
+                "max_contact_force": 149.19207675778694,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        },
+        {
+          "suite_id": "noise1",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": {
+            "family": "action_noise",
+            "severity": 1
+          },
+          "n": 30,
+          "successes": 30,
+          "rate": 1.0,
+          "lb95": 0.8864866068260314,
+          "ub95": 1.0,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "lift",
+              "entered": 30
+            },
+            {
+              "stage": "hold",
+              "entered": 30
+            }
+          ],
+          "taxonomy_counts": {},
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.7908381759962826,
+                "joint_jerk": 67561.64538570998,
+                "max_contact_force": 163.459189491676,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.7178670160317019,
+                "joint_jerk": 61562.46635479621,
+                "max_contact_force": 169.96617497656794,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.7447101424684048,
+                "joint_jerk": 56140.700855448755,
+                "max_contact_force": 166.53852582808045,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.7299097689816658,
+                "joint_jerk": 64849.05932511298,
+                "max_contact_force": 145.00836978794925,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.5469544130248987,
+                "joint_jerk": 42633.958204974115,
+                "max_contact_force": 176.52146232288507,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.6680762672797551,
+                "joint_jerk": 60140.359534268144,
+                "max_contact_force": 152.73315078298597,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.6876335618768376,
+                "joint_jerk": 59240.97174858163,
+                "max_contact_force": 147.1899060719853,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.5767363198917645,
+                "joint_jerk": 46512.62144815001,
+                "max_contact_force": 166.39962173580835,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.6292888466607481,
+                "joint_jerk": 61177.374942511546,
+                "max_contact_force": 157.83091283804876,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.6859556510396355,
+                "joint_jerk": 58746.49698644781,
+                "max_contact_force": 164.2713055945197,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.6729920594396109,
+                "joint_jerk": 60330.413401985184,
+                "max_contact_force": 145.4622488630403,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.778336559018511,
+                "joint_jerk": 79796.72264280629,
+                "max_contact_force": 148.7824468224638,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.7861561399430708,
+                "joint_jerk": 66826.194785612,
+                "max_contact_force": 165.47285949251443,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.9749164705937187,
+                "joint_jerk": 80649.77021265353,
+                "max_contact_force": 159.68662821999567,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.6524948221373784,
+                "joint_jerk": 52762.70580922327,
+                "max_contact_force": 181.37539271427275,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.631175704564666,
+                "joint_jerk": 64093.98334584225,
+                "max_contact_force": 160.88875885566128,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.8515579377155237,
+                "joint_jerk": 74000.3341944486,
+                "max_contact_force": 160.5316169535172,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.832517060985849,
+                "joint_jerk": 72960.10027258118,
+                "max_contact_force": 155.7751764215155,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.5403541157556304,
+                "joint_jerk": 39895.27390034634,
+                "max_contact_force": 150.26445695105718,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.6752593343605342,
+                "joint_jerk": 56252.13644776732,
+                "max_contact_force": 153.7030961994307,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.5907425328173462,
+                "joint_jerk": 58270.93725933214,
+                "max_contact_force": 185.495337607817,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.8140721494685147,
+                "joint_jerk": 72249.83216950716,
+                "max_contact_force": 127.76604437980967,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.9566525286273538,
+                "joint_jerk": 80928.99362039579,
+                "max_contact_force": 163.69838914154866,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 155,
+              "metrics": {
+                "time_to_success": 5.166666666666667,
+                "path_length_m": 0.7504141846878788,
+                "joint_jerk": 59914.98186226188,
+                "max_contact_force": 160.75142729596297,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.6894468239875906,
+                "joint_jerk": 69160.1784196397,
+                "max_contact_force": 158.39061040232568,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.6839847020166729,
+                "joint_jerk": 65507.29570990977,
+                "max_contact_force": 152.68691662183642,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.8969740496852094,
+                "joint_jerk": 65558.3596227805,
+                "max_contact_force": 150.46372271146777,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 148,
+              "metrics": {
+                "time_to_success": 4.933333333333334,
+                "path_length_m": 0.7553224624294501,
+                "joint_jerk": 62259.55088890862,
+                "max_contact_force": 138.44587298250107,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.6237431613700031,
+                "joint_jerk": 51608.99486802106,
+                "max_contact_force": 132.40985433380948,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.6544446534344102,
+                "joint_jerk": 53906.91792474461,
+                "max_contact_force": 164.7088774128839,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        },
+        {
+          "suite_id": "noise2",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": {
+            "family": "action_noise",
+            "severity": 2
+          },
+          "n": 30,
+          "successes": 28,
+          "rate": 0.9333333333333333,
+          "lb95": 0.7867654163738309,
+          "ub95": 0.9815229762087296,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 28
+            },
+            {
+              "stage": "lift",
+              "entered": 28
+            },
+            {
+              "stage": "hold",
+              "entered": 28
+            }
+          ],
+          "taxonomy_counts": {
+            "missed_grasp": 2
+          },
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 155,
+              "metrics": {
+                "time_to_success": 5.166666666666667,
+                "path_length_m": 1.196481744079377,
+                "joint_jerk": 96309.5749937576,
+                "max_contact_force": 158.1698747096856,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 157,
+              "metrics": {
+                "time_to_success": 5.233333333333333,
+                "path_length_m": 1.185852247126552,
+                "joint_jerk": 95252.26646105605,
+                "max_contact_force": 177.4441380245684,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 1.2043389469875145,
+                "joint_jerk": 91693.44739857319,
+                "max_contact_force": 169.7946625661709,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 168,
+              "metrics": {
+                "time_to_success": 5.6,
+                "path_length_m": 1.3010823437920327,
+                "joint_jerk": 95691.67100582163,
+                "max_contact_force": 161.45360896564858,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 0.8607829682581317,
+                "joint_jerk": 79673.22690090947,
+                "max_contact_force": 174.54596183381594,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 157,
+              "metrics": {
+                "time_to_success": 5.233333333333333,
+                "path_length_m": 1.0281532521195706,
+                "joint_jerk": 96756.51118668936,
+                "max_contact_force": 195.22067415439454,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 159,
+              "metrics": {
+                "time_to_success": 5.3,
+                "path_length_m": 1.1451592182124672,
+                "joint_jerk": 94133.13280218047,
+                "max_contact_force": 164.42061515997582,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.8843563742291185,
+                "joint_jerk": 79827.28870438383,
+                "max_contact_force": 126.21662165073671,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.9543449219724045,
+                "joint_jerk": 96084.24774675716,
+                "max_contact_force": 199.23452480285158,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.9921622191581212,
+                "joint_jerk": 92164.23653935264,
+                "max_contact_force": 154.66636435096396,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 149,
+              "metrics": {
+                "time_to_success": 4.966666666666667,
+                "path_length_m": 1.059464657765318,
+                "joint_jerk": 95818.66483686474,
+                "max_contact_force": 153.233876901315,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 164,
+              "metrics": {
+                "time_to_success": 5.466666666666667,
+                "path_length_m": 1.2499068195722152,
+                "joint_jerk": 104531.43491124386,
+                "max_contact_force": 161.40136742601183,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 1.1609345472148391,
+                "joint_jerk": 98377.04467433105,
+                "max_contact_force": 142.9445524810875,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.7009656551541457,
+                "joint_jerk": 103061.46264304293,
+                "max_contact_force": 117.71681191419495,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.05010775542021616,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 1.09654386322892,
+                "joint_jerk": 87990.76817756504,
+                "max_contact_force": 147.1783961895228,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 154,
+              "metrics": {
+                "time_to_success": 5.133333333333334,
+                "path_length_m": 1.0352942474422986,
+                "joint_jerk": 103163.14725989352,
+                "max_contact_force": 157.16258239008724,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 1.189754398156921,
+                "joint_jerk": 98926.70774962581,
+                "max_contact_force": 173.0527573250019,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 167,
+              "metrics": {
+                "time_to_success": 5.566666666666666,
+                "path_length_m": 1.4610451115535332,
+                "joint_jerk": 102026.88651756903,
+                "max_contact_force": 173.55871478069716,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.8489405049339155,
+                "joint_jerk": 81396.46927827282,
+                "max_contact_force": 140.46836788970322,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 1.066496359238517,
+                "joint_jerk": 86317.23385414743,
+                "max_contact_force": 188.5422098642969,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.9903718047149337,
+                "joint_jerk": 95415.81386893918,
+                "max_contact_force": 189.92962478623315,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.521872537987594,
+                "joint_jerk": 102220.20321499475,
+                "max_contact_force": 53.410099784988105,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.050293626137104426,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 158,
+              "metrics": {
+                "time_to_success": 5.266666666666667,
+                "path_length_m": 1.3300497963768434,
+                "joint_jerk": 105903.74567628992,
+                "max_contact_force": 160.3992204473602,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 156,
+              "metrics": {
+                "time_to_success": 5.2,
+                "path_length_m": 1.1786938935191331,
+                "joint_jerk": 94917.54996450804,
+                "max_contact_force": 179.48762512289133,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 1.1114881029391042,
+                "joint_jerk": 103108.29597641184,
+                "max_contact_force": 181.45526010789388,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 1.0865919262498196,
+                "joint_jerk": 102778.634828477,
+                "max_contact_force": 187.29413348049567,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 158,
+              "metrics": {
+                "time_to_success": 5.266666666666667,
+                "path_length_m": 1.345234765040845,
+                "joint_jerk": 95717.92795074589,
+                "max_contact_force": 180.07570867274814,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 1.1456948796324582,
+                "joint_jerk": 95085.39146705663,
+                "max_contact_force": 177.88791024135176,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 157,
+              "metrics": {
+                "time_to_success": 5.233333333333333,
+                "path_length_m": 1.035515152139449,
+                "joint_jerk": 84772.90574606517,
+                "max_contact_force": 130.59529741686697,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 156,
+              "metrics": {
+                "time_to_success": 5.2,
+                "path_length_m": 1.0752985241913358,
+                "joint_jerk": 91594.99669163633,
+                "max_contact_force": 195.90044060671508,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        },
+        {
+          "suite_id": "noise3",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": {
+            "family": "action_noise",
+            "severity": 3
+          },
+          "n": 30,
+          "successes": 16,
+          "rate": 0.5333333333333333,
+          "lb95": 0.361422996198733,
+          "ub95": 0.6976761109230025,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 20
+            },
+            {
+              "stage": "lift",
+              "entered": 19
+            },
+            {
+              "stage": "hold",
+              "entered": 16
+            }
+          ],
+          "taxonomy_counts": {
+            "missed_grasp": 10,
+            "dropped_in_transport": 3,
+            "unstable_grasp": 1
+          },
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.056527842700152,
+                "joint_jerk": 109984.13938469891,
+                "max_contact_force": 78.90708021621238,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.05010775542021616,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.9511401482288906,
+                "joint_jerk": 103761.67099440547,
+                "max_contact_force": 52.889546913238334,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.05010775542021617,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.235035840828636,
+                "joint_jerk": 109969.66174640143,
+                "max_contact_force": 180.26901074882386,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.050107755420216116,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": false,
+              "stage_reached": "lift",
+              "failure_category": "unstable_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.2507255821655208,
+                "joint_jerk": 109526.86026775646,
+                "max_contact_force": 129.73164791053574,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 168,
+              "metrics": {
+                "time_to_success": 5.6,
+                "path_length_m": 1.2766039318801354,
+                "joint_jerk": 100578.68951142913,
+                "max_contact_force": 149.73950517767764,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 184,
+              "metrics": {
+                "time_to_success": 6.133333333333334,
+                "path_length_m": 1.7630712248200082,
+                "joint_jerk": 114203.73719255143,
+                "max_contact_force": 207.1167389326033,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 164,
+              "metrics": {
+                "time_to_success": 5.466666666666667,
+                "path_length_m": 1.5952730814989549,
+                "joint_jerk": 114675.68593222518,
+                "max_contact_force": 163.37745537851222,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 169,
+              "metrics": {
+                "time_to_success": 5.633333333333334,
+                "path_length_m": 1.4063295406610754,
+                "joint_jerk": 102442.87254961365,
+                "max_contact_force": 189.87061601264037,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 171,
+              "metrics": {
+                "time_to_success": 5.7,
+                "path_length_m": 1.558555337551601,
+                "joint_jerk": 111824.12960486849,
+                "max_contact_force": 138.15688754600174,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.9073373584233244,
+                "joint_jerk": 113900.99505301121,
+                "max_contact_force": 102.12143963758037,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.050107755420216185,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 182,
+              "metrics": {
+                "time_to_success": 6.066666666666666,
+                "path_length_m": 1.9128371069469738,
+                "joint_jerk": 111907.18586759975,
+                "max_contact_force": 162.02099235601813,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": false,
+              "stage_reached": "lift",
+              "failure_category": "dropped_in_transport",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.0738631124546716,
+                "joint_jerk": 116988.88258157931,
+                "max_contact_force": 154.83741956034305,
+                "collisions_with_obstacle": null,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.05010775542021619,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.352354869262957,
+                "joint_jerk": 107102.50397534859,
+                "max_contact_force": 78.73583352071775,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.050107755420216116,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.4293074948730813,
+                "joint_jerk": 109432.35955920146,
+                "max_contact_force": 92.03852987010215,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.05010775542021619,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 170,
+              "metrics": {
+                "time_to_success": 5.666666666666667,
+                "path_length_m": 1.5722738034992758,
+                "joint_jerk": 106541.97994182639,
+                "max_contact_force": 145.5271961227108,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 168,
+              "metrics": {
+                "time_to_success": 5.6,
+                "path_length_m": 1.4655781002106794,
+                "joint_jerk": 117344.42805959139,
+                "max_contact_force": 193.9138315100921,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 169,
+              "metrics": {
+                "time_to_success": 5.633333333333334,
+                "path_length_m": 1.9192053248772964,
+                "joint_jerk": 109450.44061721978,
+                "max_contact_force": 192.40283746382548,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.415454364192506,
+                "joint_jerk": 111788.83352846283,
+                "max_contact_force": 143.06581936553772,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0501077554202162,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 166,
+              "metrics": {
+                "time_to_success": 5.533333333333333,
+                "path_length_m": 1.4154065165963325,
+                "joint_jerk": 109469.52915279458,
+                "max_contact_force": 144.2043436361566,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 167,
+              "metrics": {
+                "time_to_success": 5.566666666666666,
+                "path_length_m": 1.5502146901146778,
+                "joint_jerk": 106347.36292720775,
+                "max_contact_force": 187.21060653374357,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 159,
+              "metrics": {
+                "time_to_success": 5.3,
+                "path_length_m": 1.3512612319098258,
+                "joint_jerk": 114789.99422031757,
+                "max_contact_force": 288.57484818331204,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.2370547109214436,
+                "joint_jerk": 109313.69471814844,
+                "max_contact_force": 79.55215490550442,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.050107755420216206,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": false,
+              "stage_reached": "lift",
+              "failure_category": "dropped_in_transport",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 3.6587190669256446,
+                "joint_jerk": 114042.77732449988,
+                "max_contact_force": 145.72234141211902,
+                "collisions_with_obstacle": null,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.050107755420216185,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.9810152597130264,
+                "joint_jerk": 108569.3599677565,
+                "max_contact_force": 214.67200966673073,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.050107755420216206,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 165,
+              "metrics": {
+                "time_to_success": 5.5,
+                "path_length_m": 1.576458485236399,
+                "joint_jerk": 114771.38864822891,
+                "max_contact_force": 162.69338978803393,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": false,
+              "stage_reached": "reach",
+              "failure_category": "missed_grasp",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.1685196565205467,
+                "joint_jerk": 102180.12198901289,
+                "max_contact_force": 166.9884639731925,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.05010775542021615,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 178,
+              "metrics": {
+                "time_to_success": 5.933333333333334,
+                "path_length_m": 1.8901657110166274,
+                "joint_jerk": 110688.65085158288,
+                "max_contact_force": 178.8421032658146,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 277,
+              "metrics": {
+                "time_to_success": 9.233333333333333,
+                "path_length_m": 2.711987151609735,
+                "joint_jerk": 109367.60931908335,
+                "max_contact_force": 168.0696458380466,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": false,
+              "stage_reached": "grasp",
+              "failure_category": "dropped_in_transport",
+              "steps": 300,
+              "metrics": {
+                "time_to_success": null,
+                "path_length_m": 2.8387168031627796,
+                "joint_jerk": 107200.5900901556,
+                "max_contact_force": 118.18520126378043,
+                "collisions_with_obstacle": null,
+                "drops": 1,
+                "wrong_object": null,
+                "final_object_error_m": 0.0501077554202162,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 281,
+              "metrics": {
+                "time_to_success": 9.366666666666667,
+                "path_length_m": 2.4492933137958506,
+                "joint_jerk": 112163.80016268349,
+                "max_contact_force": 158.8978002008333,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        },
+        {
+          "suite_id": "latency1",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": {
+            "family": "latency",
+            "severity": 1
+          },
+          "n": 30,
+          "successes": 30,
+          "rate": 1.0,
+          "lb95": 0.8864866068260314,
+          "ub95": 1.0,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "lift",
+              "entered": 30
+            },
+            {
+              "stage": "hold",
+              "entered": 30
+            }
+          ],
+          "taxonomy_counts": {},
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.22941037918143878,
+                "joint_jerk": 8686.173672758527,
+                "max_contact_force": 149.51337579326716,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.19123825260977928,
+                "joint_jerk": 7713.032099148854,
+                "max_contact_force": 148.80079934484036,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.24684173260746683,
+                "joint_jerk": 8048.434803474681,
+                "max_contact_force": 149.07636749792272,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.23518763864036094,
+                "joint_jerk": 8154.963909929051,
+                "max_contact_force": 149.08411424025215,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.303306664886633,
+                "joint_jerk": 7725.057168237626,
+                "max_contact_force": 147.86240230970074,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.29328401086842604,
+                "joint_jerk": 7512.342752460015,
+                "max_contact_force": 150.62180953782735,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.23275202271560969,
+                "joint_jerk": 9175.767551060142,
+                "max_contact_force": 149.2313181339495,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.24429439303392148,
+                "joint_jerk": 8738.509794005391,
+                "max_contact_force": 147.96339683376743,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2824032373179067,
+                "joint_jerk": 10491.30542956956,
+                "max_contact_force": 152.35826761167155,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2510081588664787,
+                "joint_jerk": 8458.33027405205,
+                "max_contact_force": 160.24909089875618,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.17896558770662555,
+                "joint_jerk": 9203.95740708267,
+                "max_contact_force": 149.88447157704573,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2622031759871975,
+                "joint_jerk": 8553.741719223319,
+                "max_contact_force": 150.16921070616223,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2777781685208671,
+                "joint_jerk": 8063.000984095143,
+                "max_contact_force": 146.8441362970131,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.26215749184181714,
+                "joint_jerk": 9136.290141397389,
+                "max_contact_force": 164.00448308778073,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 150,
+              "metrics": {
+                "time_to_success": 5.0,
+                "path_length_m": 0.20132381345159864,
+                "joint_jerk": 9324.215256618829,
+                "max_contact_force": 148.5704745490318,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.28328989427758744,
+                "joint_jerk": 7729.016398101407,
+                "max_contact_force": 153.6232159402253,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.22836492298154687,
+                "joint_jerk": 10126.64746697875,
+                "max_contact_force": 148.94432508351252,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.24894575369159777,
+                "joint_jerk": 10702.477949955863,
+                "max_contact_force": 150.5541269536879,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.3033347063346119,
+                "joint_jerk": 8586.643083284202,
+                "max_contact_force": 149.8599474680284,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2943670475302245,
+                "joint_jerk": 9547.530682143444,
+                "max_contact_force": 148.28082891724625,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.23859389148985605,
+                "joint_jerk": 7197.34666506405,
+                "max_contact_force": 154.14917616897887,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.20436665154737488,
+                "joint_jerk": 7649.261521316549,
+                "max_contact_force": 151.4111076589276,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.26257229696737244,
+                "joint_jerk": 7795.039905419493,
+                "max_contact_force": 149.06161780985173,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2008358976086485,
+                "joint_jerk": 6942.555736697453,
+                "max_contact_force": 149.22083991725393,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2687399390220779,
+                "joint_jerk": 9522.406271231364,
+                "max_contact_force": 153.9043735849422,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2772106009147353,
+                "joint_jerk": 6911.787048153729,
+                "max_contact_force": 150.38733928815273,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2860435346415895,
+                "joint_jerk": 9011.913111915985,
+                "max_contact_force": 149.3206847663273,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2926540486540808,
+                "joint_jerk": 8799.70735205196,
+                "max_contact_force": 148.36488113844328,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.23549814006519504,
+                "joint_jerk": 8651.491078468778,
+                "max_contact_force": 149.05037695287984,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.25658524822244033,
+                "joint_jerk": 5948.410896022768,
+                "max_contact_force": 149.19207673025227,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        },
+        {
+          "suite_id": "latency2",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": {
+            "family": "latency",
+            "severity": 2
+          },
+          "n": 30,
+          "successes": 30,
+          "rate": 1.0,
+          "lb95": 0.8864866068260314,
+          "ub95": 1.0,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "lift",
+              "entered": 30
+            },
+            {
+              "stage": "hold",
+              "entered": 30
+            }
+          ],
+          "taxonomy_counts": {},
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.22943150567816764,
+                "joint_jerk": 8655.616098025039,
+                "max_contact_force": 149.5133757909136,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.1901924497520883,
+                "joint_jerk": 6369.050191831715,
+                "max_contact_force": 148.80070863041794,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.2459842050066563,
+                "joint_jerk": 7814.959836731609,
+                "max_contact_force": 149.0763674877589,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.23529982689719892,
+                "joint_jerk": 8198.959924219424,
+                "max_contact_force": 149.08411422036323,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.303328052168192,
+                "joint_jerk": 7706.821136598046,
+                "max_contact_force": 147.8624023277648,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2933047689117871,
+                "joint_jerk": 7483.030694255243,
+                "max_contact_force": 150.62180960036153,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.23243633956269688,
+                "joint_jerk": 8956.584547950215,
+                "max_contact_force": 149.2313181205017,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.24510516850168645,
+                "joint_jerk": 8856.054618666296,
+                "max_contact_force": 147.96339683375604,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2824221430158622,
+                "joint_jerk": 10456.263394995702,
+                "max_contact_force": 152.35826766830965,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.25102588676816023,
+                "joint_jerk": 8431.6683514662,
+                "max_contact_force": 160.24909084309405,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.17894386294421513,
+                "joint_jerk": 9169.346163150996,
+                "max_contact_force": 149.88447156214002,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2622215420361743,
+                "joint_jerk": 8525.624047843403,
+                "max_contact_force": 150.16921073900315,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2778858114825366,
+                "joint_jerk": 7996.499144325499,
+                "max_contact_force": 146.84413628809568,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.26164154414608704,
+                "joint_jerk": 8901.814042617869,
+                "max_contact_force": 164.00448309376705,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 151,
+              "metrics": {
+                "time_to_success": 5.033333333333333,
+                "path_length_m": 0.20123393050069166,
+                "joint_jerk": 9265.926874209768,
+                "max_contact_force": 148.57047458151575,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.283305361766131,
+                "joint_jerk": 7702.26330517442,
+                "max_contact_force": 153.623215972868,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.22878066351156676,
+                "joint_jerk": 10342.250807411898,
+                "max_contact_force": 148.94432508379685,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2490278191772016,
+                "joint_jerk": 10675.589505883614,
+                "max_contact_force": 150.5541269599097,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.3033530738076243,
+                "joint_jerk": 8560.146360479986,
+                "max_contact_force": 149.85994751274987,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.29341793935339394,
+                "joint_jerk": 8990.919659369403,
+                "max_contact_force": 148.28082892213973,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2386104734837618,
+                "joint_jerk": 7173.451174808506,
+                "max_contact_force": 154.14917621780424,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.20481352236780642,
+                "joint_jerk": 7931.74672477436,
+                "max_contact_force": 151.4111077067838,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.26258752363495375,
+                "joint_jerk": 7765.023567441778,
+                "max_contact_force": 149.06161778194212,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.20084489606863243,
+                "joint_jerk": 6919.223868580368,
+                "max_contact_force": 149.22083986337097,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.268756001403876,
+                "joint_jerk": 9490.503657096366,
+                "max_contact_force": 153.90437362663639,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.27723733616875496,
+                "joint_jerk": 6887.6379531315,
+                "max_contact_force": 150.38733928299717,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2862850235614261,
+                "joint_jerk": 8971.28151572164,
+                "max_contact_force": 149.3206847589557,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2926781514451049,
+                "joint_jerk": 8772.78984513463,
+                "max_contact_force": 148.36488113712608,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2355054732822941,
+                "joint_jerk": 8617.38643268898,
+                "max_contact_force": 149.0503769703431,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.2565964269177857,
+                "joint_jerk": 5928.465600126109,
+                "max_contact_force": 149.1920767730753,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        },
+        {
+          "suite_id": "latency3",
+          "task": "pick_lift",
+          "split": "val",
+          "region": "in_distribution",
+          "perturbation": {
+            "family": "latency",
+            "severity": 3
+          },
+          "n": 30,
+          "successes": 30,
+          "rate": 1.0,
+          "lb95": 0.8864866068260314,
+          "ub95": 1.0,
+          "stage_funnel": [
+            {
+              "stage": "reach",
+              "entered": 30
+            },
+            {
+              "stage": "grasp",
+              "entered": 30
+            },
+            {
+              "stage": "lift",
+              "entered": 30
+            },
+            {
+              "stage": "hold",
+              "entered": 30
+            }
+          ],
+          "taxonomy_counts": {},
+          "episodes": [
+            {
+              "seed": 1000000000,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.22942937306129943,
+                "joint_jerk": 8625.266005324413,
+                "max_contact_force": 149.51337582658846,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000001,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.1902552012414575,
+                "joint_jerk": 6371.047505878744,
+                "max_contact_force": 148.80070863881116,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000002,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.24638246761044633,
+                "joint_jerk": 7996.787054218662,
+                "max_contact_force": 149.07636750285278,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000003,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.23522897170299475,
+                "joint_jerk": 8162.583238870424,
+                "max_contact_force": 149.08411422553237,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000004,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.30333159235644364,
+                "joint_jerk": 7682.2435912459905,
+                "max_contact_force": 147.86240236152906,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000005,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.29330698790687326,
+                "joint_jerk": 7457.781617867374,
+                "max_contact_force": 150.62180958362643,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000006,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.23242560736503254,
+                "joint_jerk": 8923.505395559843,
+                "max_contact_force": 149.23131814511467,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000007,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.24431794841139592,
+                "joint_jerk": 8682.418680011786,
+                "max_contact_force": 147.96339684107275,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000008,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.28242336013400715,
+                "joint_jerk": 10421.531692750885,
+                "max_contact_force": 152.35826762114584,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000009,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2510260023038572,
+                "joint_jerk": 8403.082895631722,
+                "max_contact_force": 160.24909088650185,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000010,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.1789490186724994,
+                "joint_jerk": 9139.936572427774,
+                "max_contact_force": 149.88447158994165,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000011,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2622224748060355,
+                "joint_jerk": 8497.389069464378,
+                "max_contact_force": 150.16921069534698,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000012,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2774110026600773,
+                "joint_jerk": 7815.006899886074,
+                "max_contact_force": 146.84413629074757,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000013,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.261709897063354,
+                "joint_jerk": 8880.277134867983,
+                "max_contact_force": 164.00448306064328,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000014,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 152,
+              "metrics": {
+                "time_to_success": 5.066666666666666,
+                "path_length_m": 0.20127952811489971,
+                "joint_jerk": 9221.488126428894,
+                "max_contact_force": 148.57047457292632,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000015,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2833066673963649,
+                "joint_jerk": 7676.638690574389,
+                "max_contact_force": 153.62321592505407,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000016,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.22942690049903147,
+                "joint_jerk": 10235.813293958794,
+                "max_contact_force": 148.94432508609194,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000017,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.24902169882191838,
+                "joint_jerk": 10639.441976161073,
+                "max_contact_force": 150.55412695211996,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000018,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.30335524620343274,
+                "joint_jerk": 8531.271733306492,
+                "max_contact_force": 149.8599475053993,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000019,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2937563066627948,
+                "joint_jerk": 9309.39742462033,
+                "max_contact_force": 148.28082893347215,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000020,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.23861125173653655,
+                "joint_jerk": 7149.628123832117,
+                "max_contact_force": 154.14917613769157,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000021,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.20440427534897754,
+                "joint_jerk": 7637.393974440987,
+                "max_contact_force": 151.41110766719507,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000022,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.26259045178613527,
+                "joint_jerk": 7738.671165365571,
+                "max_contact_force": 149.06161782218396,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000023,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.20084436519344676,
+                "joint_jerk": 6896.343272211521,
+                "max_contact_force": 149.22083993605756,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000024,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2687573736682213,
+                "joint_jerk": 9459.003054696796,
+                "max_contact_force": 153.90437359972233,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000025,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.27723904916156233,
+                "joint_jerk": 6864.68973058828,
+                "max_contact_force": 150.3873393125163,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000026,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2861730046467496,
+                "joint_jerk": 8960.683146177604,
+                "max_contact_force": 149.32068476639535,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Pick up the red cube and lift it."
+            },
+            {
+              "seed": 1000000027,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.29268432847200093,
+                "joint_jerk": 8744.12335949829,
+                "max_contact_force": 148.36488117831334,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Grasp the red cube and hold it up in the air."
+            },
+            {
+              "seed": 1000000028,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.23550706304456265,
+                "joint_jerk": 8589.4720463455,
+                "max_contact_force": 149.0503769404419,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            },
+            {
+              "seed": 1000000029,
+              "success": true,
+              "stage_reached": "hold",
+              "failure_category": null,
+              "steps": 153,
+              "metrics": {
+                "time_to_success": 5.1,
+                "path_length_m": 0.2565999226778078,
+                "joint_jerk": 5908.68202788942,
+                "max_contact_force": 149.19207674372075,
+                "collisions_with_obstacle": null,
+                "drops": 0,
+                "wrong_object": null,
+                "final_object_error_m": 0.0,
+                "route": null
+              },
+              "video": null,
+              "instruction": "Lift the red cube off the table and hold it there."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "comparisons": [],
+  "grade": {
+    "level": "pass",
+    "criteria": [
+      {
+        "level": "pass",
+        "criterion": {
+          "suite": "nominal",
+          "suites": null,
+          "metric": "success_rate",
+          "op": ">=",
+          "value": 0.92,
+          "aggregate": null,
+          "group_by": null,
+          "policy": null,
+          "policies": null
+        },
+        "met": true,
+        "observed": 1.0,
+        "detail": "success rate: 1.00 ≥ 0.92 (`nominal` 30/30 successes)"
+      }
+    ]
+  }
+}
