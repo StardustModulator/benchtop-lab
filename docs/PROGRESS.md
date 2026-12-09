@@ -406,6 +406,10 @@ Template for each entry (newest first):
 - Gate on `23d28d7` (all cross-review fixes): ruff, format (732 files), mypy (550 files), import-linter clean;
   default pytest 6280/6280, coverage 96.38%; render (grade, lab, P3) 14/14 and slow (lab, grade, projects)
   43/43 with `MUJOCO_GL=egl`; mkdocs strict and `check_site` clean (101 pages); lesson figures fresh.
+- Gate after the rebase onto S51 (`4a72dd0`; docs and ADR renumbering only): pre-commit over the branch, ruff,
+  format (755 files), mypy (557 files), import-linter clean; default pytest 6377/6377, coverage 96.38%; slow and
+  render tests of P3 and the grade CLI 5/5 with `MUJOCO_GL=egl` (the full slow/render jobs run in CI); mkdocs
+  strict and `check_site` clean (111 pages).
 - Dependencies: none added.
 - Next: S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e (or whichever session the runner
   picks from the dependency graph). S52 must take the next free ADR after this one (it drafted ADR-057).
