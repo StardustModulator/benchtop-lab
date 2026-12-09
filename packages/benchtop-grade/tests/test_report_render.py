@@ -106,6 +106,26 @@ def test_interval_chart_is_accessible_and_escaped() -> None:
     assert not re.search(r"#[0-9A-Fa-f]{6}|<script|href=|style=", svg)
 
 
+def test_a_value_with_no_interval_is_drawn_without_a_whisker() -> None:
+    """A prediction (low == high) has no interval, so the chart must not draw a zero-width whisker for it."""
+    svg = interval_chart(
+        "c",
+        [
+            Datum("25 demonstrations", 0, "measured", 0.1, 0.03, 0.26, "3/30"),
+            Datum("25 demonstrations", 1, "predicted", 0.2, 0.2, 0.2, "6/30"),
+        ],
+        title="Measured and predicted",
+        desc="One measured value with its interval, one prediction without.",
+        axis_label="Success rate",
+    )
+    root = parse_svg(svg)
+    assert [path.get("class") for path in root.iter("path") if "whisker" in (path.get("class") or "")] == [
+        "whisker s0"
+    ]
+    assert root.find("circle[@class='mark s0']") is not None
+    assert root.find("rect[@class='mark s1']") is not None
+
+
 def test_diverging_chart_is_centred_on_zero() -> None:
     svg = interval_chart(
         "d",

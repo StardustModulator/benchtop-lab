@@ -47,7 +47,7 @@ class Datum:
         name: Label of this row inside its group, e.g. the policy; `""` to show only the group.
         value: The point estimate.
         low: Interval lower bound.
-        high: Interval upper bound.
+        high: Interval upper bound; equal to `low` for a value with no interval (no whisker is drawn).
         text: The value as printed on the right, e.g. `0.90 [0.70, 0.97]`.
     """
 
@@ -232,10 +232,11 @@ def interval_chart(
             if len(members) > 1:
                 rows.append(_text(20, mid + 4, member.name, "sublabel muted"))
             low, high = sx(member.low), sx(member.high)
-            rows.append(
-                f'<path class="whisker s{member.series % 8}" d="M{low:.1f} {mid:.1f}H{high:.1f}'
-                f'M{low:.1f} {mid - 5:.1f}v10M{high:.1f} {mid - 5:.1f}v10"/>'
-            )
+            if member.low != member.high:  # a value with no interval (a prediction) is a mark alone
+                rows.append(
+                    f'<path class="whisker s{member.series % 8}" d="M{low:.1f} {mid:.1f}H{high:.1f}'
+                    f'M{low:.1f} {mid - 5:.1f}v10M{high:.1f} {mid - 5:.1f}v10"/>'
+                )
             rows.append(_marker(member.series, sx(member.value), mid))
             rows.append(_text(WIDTH - 8, mid + 4, member.text, "num", "end"))
             y += ROW
