@@ -328,7 +328,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — DONE
+### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — PARTIAL (landing only)
 - Date (IST): 2026-12-05 19:17 – 21:40 (lane 2, cut off by the usage limit), 22:11 – 23:10 (lane 1, resumed,
   cut off again), 2026-12-06 04:06 – 04:14 (lane 1, cut off), 2026-12-08 19:48 – 20:15 (lane 2, cut off),
   2026-12-08 20:18 – 2026-12-09 00:03 (lane 2, resumed from `wip/S44-r2` on main `d85db73`, cut off),
@@ -412,6 +412,18 @@ Template for each entry (newest first):
 - Landing: main had moved to S51 (`8e20c1e`), which took ADR-056, so the session's tree was replayed onto
   main as one commit (only `docs/PROGRESS.md` and `docs/DECISIONS.md` overlapped) and the ADR renumbered
   to ADR-057 (`ADR-057` in the checker docstrings and API page too). PR #64, `land-pr.sh`.
+- Gate after the replay (via `test-runner` on `9cb4a44`, serially, pytest `-n 2`): pre-commit, ruff, ruff
+  format (758 files), mypy (547 files), lint-imports (4 kept), default **6308 passed, coverage 96.37 %**,
+  render **44 passed**, slow 458 passed, 1 skipped (smolvla extra) and 10 failed as xdist workers were
+  OOM-killed (RAM 15/15 GB, other lanes busy); **all 10 passed rerun serially** with `MUJOCO_GL=egl`
+  (envhub contract, reference datasets, grade-vs-`lerobot-eval`, GPU notebook dry runs: none in P1 code).
+  `mkdocs build --strict` green.
+- **PARTIAL (landing only): resume from here.** The gate ended at 17:44 IST, past the run's 12:26 cap, so
+  landing was not started. Head `session/S44-p1-starter` = the commit holding this note, also pushed to
+  `origin/wip/S44-r3` (`origin/session/S44-p1-starter` is stale; `land-pr.sh` pushes the head with
+  --force-with-lease). Next run: `git checkout -B session/S44-p1-starter origin/wip/S44-r3`; if main is
+  still `8e20c1e`, flip this heading to DONE (drop this item), commit, and run `land-pr.sh` (PR #64;
+  `--ci-timeout 5400`). If main moved, replay as one commit again (ADR-057 may need renumbering) and re-gate.
 - Dependencies: none added.
 - Next: S45 (P2 a), S48 (P3 b), S50 (P4 b) and whatever the dependency graph allows.
 - Usage: two earlier runs stopped at the usage limit (WIP checkpoints `85ac191`, `44996be`); resumed, not
