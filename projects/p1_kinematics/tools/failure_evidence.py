@@ -122,13 +122,13 @@ def census() -> None:
             obs, info = env.reset(seed=episode["seed"])
             expert.reset(obs, info)
             start, moved, steps, done = cube_pose(obs)[0], math.nan, 0, False
-            while not done:  # the task's time limit truncates every episode
+            while not done and steps < PickLiftTask().episode_length:  # bounded like replay() and the grader
                 action = np.asarray(expert.act(obs, info), dtype=np.float32)
                 if expert.state == "close" and math.isnan(moved):
                     moved = _moved_mm(obs, start)
                 obs, _, terminated, truncated, info = env.step(action)
                 steps, done = steps + 1, terminated or truncated
-            same = (info["stage"], steps, bool(terminated)) == (
+            same = (info["stage"], steps, bool(info["is_success"])) == (
                 episode["stage_reached"],
                 episode["steps"],
                 episode["success"],

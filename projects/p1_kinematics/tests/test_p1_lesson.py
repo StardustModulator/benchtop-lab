@@ -17,6 +17,8 @@ from typing import Any
 import pytest
 import yaml
 
+from benchtop_lab.checkers.p1_kinematics import IK_TARGETS
+
 PROJECT = Path(__file__).resolve().parents[1]
 ROOT = PROJECT.parents[1]
 LESSON = PROJECT / "lesson"
@@ -114,6 +116,32 @@ def test_chapter_6_quotes_the_recorded_reference_grade() -> None:
         successes = suites[suite]["successes"]
         assert re.search(rf"policy   {suite}\s+{successes}/100 ", text), suite
     assert suites["noise"]["successes"] == 84
+
+
+def _power_of_ten(value: float) -> tuple[float, str]:
+    """`value` as a mantissa and the superscript exponent the lesson prints (2.87e-13 -> 2.87, "⁻¹³")."""
+    exponent = math.floor(math.log10(value))
+    return value / 10**exponent, "10" + str(exponent).translate(str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹"))
+
+
+def test_the_prose_quotes_the_solutions_checks_and_recorded_grade() -> None:
+    """Chapter 6's prose numbers (and chapter 2's FK error) follow `solution/checks.json` and the grade."""
+    checks = json.loads((PROJECT / "solution" / "checks.json").read_text(encoding="utf-8"))
+    record = json.loads((PROJECT / "reference" / "results.json").read_text(encoding="utf-8"))
+    text = " ".join(_chapter(6).split())
+    mantissa, power = _power_of_ten(checks["fk_max_error_mm"])
+    assert f"`fk_max_error_mm` is rounding, {power}&nbsp;mm" in text
+    assert f"{mantissa:.1f} × {power}&nbsp;mm" in " ".join(_chapter(2).split())
+    assert f"The IK median, {checks['ik_median_error_mm']:.3f}&nbsp;mm," in text
+    assert checks["ik_within_1cm"] == 1
+    assert f"All {IK_TARGETS} targets are within 1&nbsp;cm." in text
+    suites = {suite["suite_id"]: suite for suite in record["policies"][0]["suites"]}
+    for suite in ("nominal", "mass", "friction"):
+        assert suites[suite]["successes"] == suites[suite]["n"] == 100, suite
+    assert "100 of 100 on `nominal`, `mass` and `friction`" in text
+    assert f"and {suites['noise']['successes']} of 100 under action noise" in text
+    assert record["grade"]["level"] == "distinction"
+    assert "earns **Distinction**" in text
 
 
 def test_chapter_7_quotes_the_recorded_noise_sweep_with_its_funnels_and_categories() -> None:

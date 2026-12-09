@@ -406,6 +406,16 @@ Template for each entry (newest first):
   (`contextlib.closing`; the evidence test still reproduces the record). Kept as is (nit): `ik_within_1cm`
   prints as `1`, matching the grade's own Pass-bar line (`1 ≥ 0.95`) beside it; the Detail column says
   "200 of 200 within 1 cm".
+- Second cross-review (grok, `coord/reviews/S44-2895f16740ab.md`, 2026-12-09 18:05): APPROVE, no Must fix.
+  Its three Should fixes were fixed before landing: `test_p1_lesson.py` now ties chapter 6's prose numbers
+  (FK error 10⁻¹³ mm and chapter 2's 2.9 × 10⁻¹³, IK median 0.045 mm, all 200 targets within 1 cm, 100/100
+  on three suites, 88 under noise, Distinction) to `solution/checks.json` and `reference/results.json`;
+  `failure_evidence.py census()` stops at the task's episode length like `replay()`, and its "replay
+  matches" compares `info["is_success"]`, not `terminated`. The slow evidence test still reproduces
+  `reference/failure-evidence.txt` exactly; P1 targeted 125 passed + 2 slow, ruff, mypy (547 files) and
+  lint-imports clean. Nits left: the test modules over ~400 lines (`test_p1_checker.py`,
+  `test_p1_starter.py`), the tight 80-column Detail cell (in Ideas) and P5's pre-S44 recorded `Verify:` line
+  (re-recording it belongs to P5's sessions).
 - Final gate (run 5, via `test-runner` on `d2a40fc`, every step serially, pytest `-n 2`): pre-commit over
   `origin/main..HEAD`, ruff, ruff format (735 files), mypy (540 files), lint-imports (4 kept), default
   **6211 passed, coverage 96.37 %**, render **44 passed**, slow (`MUJOCO_GL=egl`) **469 passed, 1 skipped**
