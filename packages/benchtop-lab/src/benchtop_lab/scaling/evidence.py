@@ -40,6 +40,7 @@ __all__ = [
     "practice_grade",
     "practice_suite",
     "same_checkpoint",
+    "training_problem",
 ]
 
 PROJECT: Final = "p3_first_policy"
@@ -228,18 +229,30 @@ def _grade_problem(hand_in: Path, run: ScalingRun, results: Results, expected: S
     return None
 
 
-def _training_problem(hand_in: Path, run: ScalingRun, recipe: Recipe) -> str | None:  # noqa: PLR0911  (one per problem)
-    """Why the checkpoint was not trained with `recipe` on `run.demonstrations` demonstrations, or `None`."""
-    if inside(hand_in, f"{run.checkpoint}/train_config.json") is None:
+def training_problem(  # noqa: PLR0911  (one return per problem)
+    hand_in: Path, checkpoint: str, demonstrations: int, recipe: Recipe
+) -> str | None:
+    """Why a checkpoint was not trained with `recipe` on `demonstrations` demonstrations, or `None` if it was.
+
+    Args:
+        hand_in: The folder `checkpoint` and the dataset it names are relative to.
+        checkpoint: The `pretrained_model` folder, relative to `hand_in`.
+        demonstrations: How many demonstrations its dataset must hold.
+        recipe: The training recipe it must have used.
+
+    Returns:
+        The problem, as a clause ("its checkpoint was trained on 50 demonstrations (…)"), or `None`.
+    """
+    if inside(hand_in, f"{checkpoint}/train_config.json") is None:
         return "its files point outside the hand-in folder"
     try:
-        facts = checkpoint_facts(hand_in / run.checkpoint)
+        facts = checkpoint_facts(hand_in / checkpoint)
     except ValueError:
-        return f"{run.checkpoint} has no readable train_config.json"
+        return f"{checkpoint} has no readable train_config.json"
     if (facts.policy_type, facts.steps, facts.batch_size) != (POLICY_TYPE, recipe.steps, recipe.batch_size):
-        kind = f"an `{facts.policy_type}` policy" if facts.policy_type else "a policy of unknown type"
+        kind = f"`{facts.policy_type}`" if facts.policy_type else "unknown"
         return (
-            f"its checkpoint is {kind} trained for {facts.steps:,} "
+            f"its checkpoint's policy type is {kind}, trained for {facts.steps:,} "
             f"steps of {facts.batch_size}, not chapter 2's {POLICY_TYPE} recipe ({recipe.steps:,} steps of "
             f"{recipe.batch_size})"
         )
@@ -252,7 +265,7 @@ def _training_problem(hand_in: Path, run: ScalingRun, recipe: Recipe) -> str | N
         size = None
     if size is None:
         return f"its training dataset {facts.dataset} is missing"
-    if size[0] != run.demonstrations:
+    if size[0] != demonstrations:
         return f"its checkpoint was trained on {size[0]} demonstrations ({facts.dataset})"
     return None
 
@@ -280,8 +293,8 @@ def check_run(hand_in: Path, run: ScalingRun, expected: Suite, recipe: Recipe | 
         results = load_results(results_path)
     except BenchtopError:
         return RunCheck(f"its grade {run.results} is not a valid results.json")
-    problem = _grade_problem(hand_in, run, results, expected) or _training_problem(
-        hand_in, run, recipe or Recipe()
+    problem = _grade_problem(hand_in, run, results, expected) or training_problem(
+        hand_in, run.checkpoint, run.demonstrations, recipe or Recipe()
     )
     return RunCheck(problem, results.created_at_utc)
 

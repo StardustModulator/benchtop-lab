@@ -40,6 +40,7 @@ from benchtop_lab.scaling.evidence import (
     inside,
     measured_run,
     practice_suite,
+    training_problem,
 )
 from benchtop_lab.scaling.plot import scaling_svg
 from benchtop_lab.scaling.record import (
@@ -125,6 +126,14 @@ def _ensure_checkpoint(
     project: Path, plan: SizePlan, recipe: Recipe, runner: Runner, say: Callable[[str], None]
 ) -> None:
     if (project / plan.checkpoint / _TRAIN_FINISHED).is_file():
+        # Checked before its 30-episode grade, not after: a checkpoint trained another way never counts.
+        problem = training_problem(project, plan.checkpoint, plan.demonstrations, recipe)
+        if problem is not None:
+            raise BenchtopError(
+                f"{plan.checkpoint} cannot be reused for {plan.demonstrations} demonstrations: {problem}.",
+                cause="That folder was trained by another run, with another recipe or dataset.",
+                fix=f"Delete it (rm -rf {plan.train_dir}) and run the scaling script again.",
+            )
         say(f"Reusing {plan.checkpoint}.")
         return
     if (project / plan.train_dir).exists():
