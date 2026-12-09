@@ -15,6 +15,7 @@ from typer.testing import CliRunner
 from benchtop_grade.policy_spec import load_policy as real_load_policy
 from benchtop_lab.cli import app
 from benchtop_lab.doctor.checks import RenderOutcome
+from benchtop_lab.grade.commands import PRACTICE_NOTE
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -351,7 +352,11 @@ def test_a_registered_checker_also_measures_a_rubric_that_grades_policies(
     assert "Measured from your hand-in" not in practice.output
     assert not (tmp_path / "practice" / "checks.json").exists()
     criteria = json.loads((tmp_path / "practice" / "results.json").read_text())["grade"]["criteria"]
-    assert [c["met"] for c in criteria if c["criterion"].get("check") == "sizes"] == [False]
+    sizes = [c for c in criteria if c["criterion"].get("check") == "sizes"]
+    assert [c["met"] for c in sizes] == [False]
+    # It says why, without sending the learner to a checks.json that is never read.
+    assert sizes[0]["detail"] == f"not measured: {PRACTICE_NOTE}"
+    assert "checks.json" not in sizes[0]["detail"]
 
     monkeypatch.delitem(checkers.CHECKERS, "p0_cli")  # without a checker, checks.json is read as before
     plain = _run(*args, "--out", "read")
@@ -360,6 +365,46 @@ def test_a_registered_checker_also_measures_a_rubric_that_grades_policies(
     assert not (tmp_path / "read" / "checks.json").exists()
     criteria = json.loads((tmp_path / "read" / "results.json").read_text())["grade"]["criteria"]
     assert [c["met"] for c in criteria if c["criterion"].get("check") == "sizes"] == [False]  # read: 0
+
+
+def test_a_practice_batch_measures_no_checks_and_says_why(
+    project: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-056: a batch with --suites or --episodes is practice, so the checker does not run (as for one)."""
+    from benchtop_lab import checkers
+    from benchtop_lab.checkers import Measured, Measurement
+
+    calls: list[str] = []
+
+    def measure(folder: Path, hand_in: Path) -> Measurement:
+        calls.append(hand_in.name)
+        return Measurement((Measured("sizes", 3.0, "Sizes trained and graded: 25, 50, 100."),))
+
+    def load(name: str, target: str, rubric: Rubric, **options: Any) -> GradedPolicy:
+        return real_load_policy(name, "expert", rubric, base=options["base"])
+
+    rubric = RUBRIC.replace(
+        "reflections:\n", 'checks:\n  - {id: sizes, description: "Sizes graded."}\nreflections:\n'
+    ).replace("  merit:\n", '  merit:\n    - {check: sizes, op: ">=", value: 3}\n')
+    (project / "rubric.yaml").write_text(rubric)
+    monkeypatch.setitem(checkers.CHECKERS, "p0_cli", measure)
+    monkeypatch.setattr("benchtop_grade.batch.load_policy", load)
+    (tmp_path / "subs" / "ana" / "policy").mkdir(parents=True)
+    (tmp_path / "subs" / "ana" / "policy" / "config.json").write_text("{}")
+    (tmp_path / "subs" / "ana" / "checks.json").write_text('{"sizes": 9}')  # never read
+    args = ("grade", "p0", "--batch", "subs", "--no-videos", "--workers", "1")
+    for extra, out in ((("--suites", "nominal"), "suites"), (("--episodes", "1"), "episodes")):
+        result = _run(*args, *extra, "--out", out)
+        assert result.exit_code == 0, result.output
+        assert calls == []
+        criteria = json.loads((tmp_path / out / "ana" / "results.json").read_text())["grade"]["criteria"]
+        sizes = [(c["met"], c["detail"]) for c in criteria if c["criterion"].get("check") == "sizes"]
+        assert sizes == [(False, f"not measured: {PRACTICE_NOTE}")]
+        assert json.loads((tmp_path / out / "ana" / "checks.json").read_text()) == {}
+    official = _run(*args, "--out", "official")
+    assert official.exit_code == 0, official.output
+    assert calls == ["ana"]
+    assert json.loads((tmp_path / "official" / "ana" / "checks.json").read_text()) == {"sizes": 3}
 
 
 @pytest.mark.parametrize(
