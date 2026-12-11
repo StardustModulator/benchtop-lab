@@ -275,6 +275,7 @@ def test_listing_every_problem_does_not_pass(tmp_path: Path) -> None:
     correct, wrong = measure_diagnosis(PROJECT, tmp_path)
     assert correct.value == 3
     assert wrong.value == len(PROBLEMS) - 3
+    assert not any(name in wrong.detail for name in PROBLEMS)  # the report card must not give the key away
 
 
 def test_an_unknown_name_is_wrong_and_a_repeated_name_counts_once(tmp_path: Path) -> None:
@@ -284,7 +285,7 @@ def test_an_unknown_name_is_wrong_and_a_repeated_name_counts_once(tmp_path: Path
     correct, wrong = measure_diagnosis(PROJECT, tmp_path)
     assert (correct.value, wrong.value) == (2, 1)
     assert "counts once" in correct.detail
-    assert "gripper chatter" in wrong.detail
+    assert "not problem names: gripper chatter" in wrong.detail
 
 
 def test_a_check_id_is_not_a_problem_name(tmp_path: Path) -> None:
@@ -293,6 +294,8 @@ def test_a_check_id_is_not_a_problem_name(tmp_path: Path) -> None:
     _diagnosis(tmp_path, *checks)
     correct, wrong = measure_diagnosis(PROJECT, tmp_path)
     assert (correct.value, wrong.value) == (0, 3)
+    assert f"not problem names: {', '.join(checks)}" in wrong.detail
+    assert "benchtop data broken --list" in wrong.detail
 
 
 @pytest.mark.parametrize(

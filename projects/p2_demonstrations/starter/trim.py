@@ -40,6 +40,8 @@ def cut_start(episode: EpisodeData, cut: int) -> EpisodeData:
     """The episode without its first `cut` frames, its clock and frame numbers starting again at 0."""
     # TODO 2: slice every feature in episode.values from row `cut` on, and restart the timestamps (seconds)
     #   and frame indices at 0. Chapter 2: every frame is one row of every feature, at the same position.
+    #   EpisodeData is frozen: return replace(episode, values=..., timestamp=..., frame_index=...,
+    #   declared_length=...) instead of assigning to it; the last three may be None.
     raise NotImplementedError("TODO 2: cut the first `cut` frames of every feature")
 
 
@@ -60,6 +62,7 @@ def trim(source: Path, out: Path, keep_seconds: float = KEEP_SECONDS) -> list[in
     write_dataset(trimmed, out, repo_id=log.get("repo_id"), task=log["episodes"][0]["task"])
     # TODO 3: copy the recording log into the new folder, with each episode's "frames" reduced by its cut,
     #   so the doctor still knows the task and region, and the checker still knows which episodes succeeded.
+    #   Write it as JSON to out / LOG, then return cuts.
     raise NotImplementedError("TODO 3: copy the recording log, with each episode's new frame count")
 
 

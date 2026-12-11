@@ -26,7 +26,9 @@ CUES = {
     "wrong-fps": "metadata says",
     "dropped-frames": "dropped frames",
 }
-"""Words in a finding's title that tell apart the faults one check can report."""
+"""Words in a finding's title that tell apart the faults one check can report. The D2 cues never fire on the
+exam (`wrong-fps` is planted alone, `dropped-frames` cannot be written to a folder); they make the script
+work on any dataset `benchtop data broken` writes."""
 
 
 def diagnose(report: dict[str, Any]) -> list[dict[str, Any]]:

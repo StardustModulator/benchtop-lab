@@ -2471,7 +2471,11 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      draw, `same-place` can therefore be in the exam.
   4. **A draw is kept only if the doctor finds exactly the planted problems**, one per check and nothing
      else; otherwise the next draw from the same generator is taken. Tests check this for several seeds.
-  5. **A reference diagnosis as a script** (`solution/diagnose.py`), which names problems from a report's
+  5. **The report card never names a wrongly named problem**: `diagnosis_wrong`'s detail gives the count,
+     and lists only entries that are not problem names at all (check ids, typos), since listing every
+     problem and reading back the wrong ones would reveal the key in one grade. An instructor's private
+     exam is graded from a project copy whose `exam.yaml` holds its seed (chapter 7 says how).
+  6. **A reference diagnosis as a script** (`solution/diagnose.py`), which names problems from a report's
      findings by check and title cue, instead of a `diagnosis.yaml` in `solution/`: it shows the reasoning
      and works on any seed (tested on seven).
 - Alternatives: hashing the answer key (rejected: 18 names are brute-forced instantly, and the seed already

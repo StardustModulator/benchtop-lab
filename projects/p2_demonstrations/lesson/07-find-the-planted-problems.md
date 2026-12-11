@@ -177,8 +177,17 @@ uv run python -m benchtop_lab.checkers.p2_exam
   Next: uv run benchtop data check outputs/exam --annotations outputs/exam/meta/benchtop/annotations.json --calibration-reference outputs/exam/meta/benchtop/calibration-reference.json --out outputs/exam-doctor
 ```
 
-Run that `benchtop data check` command as printed. Its report, in `outputs/exam-doctor/`, is what you
-diagnose; this page does not show it, since that would give the answer away.
+Run that `benchtop data check` command as printed (it is one line; here it is wrapped for the page):
+
+```bash
+uv run benchtop data check outputs/exam \
+  --annotations outputs/exam/meta/benchtop/annotations.json \
+  --calibration-reference outputs/exam/meta/benchtop/calibration-reference.json \
+  --out outputs/exam-doctor
+```
+
+Its report, in `outputs/exam-doctor/`, is what you diagnose; this page does not show it, since that would
+give the answer away.
 
 How the exam is made, so you know what can and cannot help you:
 
@@ -187,16 +196,26 @@ How the exam is made, so you know what can and cannot help you:
   except `renamed-joints` and `wrong-fps`, which must be planted alone). No file names them.
 - **Every exam carries the same side files**: cube positions with the area they should cover (for D11)
   and a calibration reference (for D17). Which files exist, and which checks run, says nothing.
-- **At least one problem is found by a check that reports several kinds of fault** (D4 also reports idle
-  ends and arms that never move; D5 also reports values out of range and the wrong units). Read the
-  finding's title and text, not only its check number.
+- **Some checks report several kinds of fault** (D4: an idle start, an idle end, an arm that never moves;
+  D5: values out of range, the wrong units, a gripper the wrong way round). Read the finding's title and
+  text, not only its check number.
 - **The doctor finds each planted problem with its own check, and nothing else.** An exam is kept only if
   that holds, so every warning or error in the report is one of the three.
 
 This is honest practice, not a secret. The code is open, so a determined learner could draw the answer,
 and `solution/` names the problems. Do the diagnosis first; read the solution afterwards to compare
-reasoning. (An instructor who wants a private exam changes the seed in their copy of `exam.yaml`, or passes
-`--seed`, and hands out the dataset written with it.)
+reasoning. In a course, reading `solution/` or drawing the answer before you hand in counts as copying,
+and your instructor may use a private exam, which `solution/` does not answer.
+
+!!! note "For instructors: a private exam"
+
+    1. Write the exam with another seed, for example
+       `uv run python -m benchtop_lab.checkers.p2_exam --seed 2027 --out p2-exam-2027`, and hand out
+       that folder (as the learners' `outputs/exam/`), never the seed.
+    2. Tell learners to skip the `p2_exam` command above, and that the diagnosis rows of their own
+       `benchtop grade .` report do not count: those are graded against the public seed.
+    3. Grade from a copy of the project folder whose `exam.yaml` says `seed: 2027`, for example
+       `uv run benchtop grade path/to/p2-copy --batch submissions/`.
 
 Write your diagnosis into `outputs/diagnosis.yaml` (start from `cp starter/diagnosis.yaml outputs/`), one
 entry per problem:
@@ -215,14 +234,16 @@ problems:
 ```
 
 (These are the practice dataset's problems, not the exam's.) Pass needs all three planted problems named
-by their `problem` name, and nothing named that was not planted: listing all eighteen does not work. Two
-problems can be found by the same check (`wrong-fps` and `dropped-frames` are both D2), so read the
+by their `problem` name, and nothing named that was not planted: listing all eighteen does not work, and
+the report card says how many names were wrong, not which. One check can report different faults (D4
+finds an idle start, which `idle-start` plants, but also idle ends), so read the
 finding's text, not just its check number. Only the `problem` names are graded; `check` and `episodes`
 are your evidence, and the `costs` reflection below builds on them.
 
 ## The reflections
 
-Write `reflections.md` in the project folder with one section per reflection, headed by its id:
+Write `reflections.md` in the project folder (start from `cp starter/reflections.md reflections.md`), with
+one section per reflection, headed by its id:
 
 ```markdown
 ## consistency

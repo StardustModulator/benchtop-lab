@@ -130,11 +130,13 @@ about:
 
 ```text
 diagnosis_correct           0   0 of the 3 planted problems named
-diagnosis_wrong             3   3 named that were not planted: D10, D11, D8
+diagnosis_wrong             3   3 named that were not planted; not problem names: D10, D11, D8 (use the names
+                                in uv run benchtop data broken --list; a check id belongs in check:)
 ```
 
 **Cause.** Each `problem:` holds a check id. The diagnosis is graded by the problem's *name*, because one
-check can find several problems (D2 finds both `wrong-fps` and `dropped-frames`).
+check can find several problems (D2 finds both `wrong-fps` and `dropped-frames`), and a check id is never
+a problem's name.
 
 **Fix.** Write the names from `uv run benchtop data broken --list` in `problem:`, and keep the check id in
 `check:` as your evidence (chapter 7's format).
