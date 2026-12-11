@@ -19,6 +19,7 @@ episode per suite at its own image size: a practice result (`official` false), n
 
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import tempfile
@@ -130,13 +131,25 @@ def plan_official_grade(plan: RunPlan, *, source: Path, policy: str) -> Official
     )
 
 
+def _digest(folder: Path) -> dict[str, str]:
+    """Every file under `folder` (relative path) with its SHA-256."""
+    return {
+        path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(folder.rglob("*"))
+        if path.is_file()
+    }
+
+
 def prepare_official_grade(grade: OfficialGrade, plan: RunPlan, *, reflections: str) -> None:
     """Fill the hand-in folder: the rubric, `reflections.md` and a copy of the trained checkpoint.
 
-    A dry run's rubric grades at the dry run's image size (the checkpoint was trained on it).
+    Run again for the same checkpoint, it only writes the new reflections, so the grade reuses its finished
+    episodes and scores again. A dry run's rubric grades at the dry run's image size (the checkpoint was
+    trained on it).
 
     Raises:
-        BenchtopError: If the training step left no checkpoint, or the hand-in folder already holds one.
+        BenchtopError: If the training step left no checkpoint, or the hand-in holds a different checkpoint
+            (the policy was trained again in the same run folder).
     """
     if not (plan.checkpoint / "config.json").is_file():
         raise BenchtopError(
@@ -145,11 +158,14 @@ def prepare_official_grade(grade: OfficialGrade, plan: RunPlan, *, reflections: 
             fix="Run the cells from the top (section 6 trains the policy), then this one.",
         )
     if grade.checkpoint.exists():
-        raise BenchtopError(
-            f"{grade.folder} already holds a hand-in.",
-            cause="this cell ran before in this run.",
-            fix=f"To grade again, delete it first: import shutil; shutil.rmtree('{grade.folder.parent}')",
-        )
+        if _digest(grade.checkpoint) != _digest(plan.checkpoint):
+            raise BenchtopError(
+                f"{grade.folder} holds a hand-in of a different checkpoint.",
+                cause="the policy was trained again after the last official grade: its episodes are stale.",
+                fix=f"Delete the old hand-in and grade again: import shutil; shutil.rmtree('{grade.folder}')",
+            )
+        (grade.folder / "reflections.md").write_text(reflections, encoding="utf-8")
+        return
     grade.folder.mkdir(parents=True, exist_ok=True)
     rubric = (grade.source / "rubric.yaml").read_text(encoding="utf-8")
     if plan.dry_run and DRY_RUN.image_size is not None:
