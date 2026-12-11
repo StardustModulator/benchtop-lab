@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # ruff: noqa: E402
 # The cells every GPU notebook shares, after its own header (tools/notebooks.py joins them; ADR-050).
-# The header defines RECIPE, EXTRAS, REPO, REF, ROOT, DRY_RUN and MEASURE.
+# The header defines RECIPE, EXTRAS, REPO, REF, ROOT, DRY_RUN and MEASURE, and COMPARE when its recipe trains
+# a comparison policy (P5, read with globals().get so the other headers need not define it). A notebook may
+# add sections after the body (notebooks/src/<name>_after.py: P5's comparison training, ADR-063).
 
 # %% [markdown]
 # ## 1 · Install Benchtop Lab
@@ -117,13 +119,15 @@ print(
 #
 # Four commands, each also runnable in a terminal: **record** demonstrations with the scripted expert,
 # **strip** the object poses (`observation.environment_state`) so the policy has to *see* the objects,
-# **train** with the stock `lerobot-train`, and **grade** on 30 practice (`val`) seeds. The run's folder must
-# be new: to start again, delete it or set `ROOT` to another folder.
+# **train** with the stock `lerobot-train`, and **grade** on 30 practice (`val`) seeds. A recipe that compares
+# two policies (P5) adds a fifth, run after the record is saved: train the second policy on the same training
+# set. The run's folder must be new: to start again, delete it or set `ROOT` to another folder.
 
 # %%
 recipe = get_recipe(RECIPE)
 root = Path(ROOT) if ROOT else default_root(platform, RECIPE)
-plan = plan_run(recipe, root, device=device, precision=precision, dry_run=DRY_RUN)
+compare = recipe.comparison is not None and bool(globals().get("COMPARE", True))  # only P5's header sets it
+plan = plan_run(recipe, root, device=device, precision=precision, dry_run=DRY_RUN, compare=compare)
 if plan.root.exists() and any(plan.root.iterdir()):
     raise BenchtopError(
         f"{plan.root} already holds a run.",
@@ -235,12 +239,14 @@ elif not MEASURE:
 # `notebook-run.json` holds what ran, on which GPU, how long each step took, the GPU memory peak, the
 # practice grade and, with `MEASURE = True`, the exam measurement. On Kaggle everything under
 # `/kaggle/working` is kept as the notebook's output; on Colab, download
-# the zip this cell writes before the runtime ends.
+# the zip this cell writes before the runtime ends. A project that hands in its checkpoints (P5) also gets
+# `checkpoints.zip`: the trained policy in a folder named as the project's rubric names it, ready to unzip
+# into the project's `outputs/` folder.
 
 # %%
 import zipfile
 
-from benchtop_lab.notebooks import write_record
+from benchtop_lab.notebooks import bundle_checkpoints, write_record
 
 versions = {
     "benchtop": benchtop_version,
@@ -266,8 +272,11 @@ if platform == "colab":
     archive = plan.root.with_suffix(".zip")
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for path in sorted(plan.root.rglob("*")):
-            keep = path.is_file() and not path.is_relative_to(plan.root / "data")
-            if keep and not path.is_relative_to(plan.root / "train" / "checkpoints"):
+            keep = path.is_file() and not path.is_relative_to(plan.root / "data") and path != plan.bundle
+            if keep and "checkpoints" not in path.relative_to(plan.root).parts:
                 bundle.write(path, path.relative_to(plan.root.parent))
     print(f"Download {archive} from the Files panel before the runtime ends (record, logs, grade).")
 print(f"Record: {plan.root / 'notebook-run.json'}")
+if plan.bundle is not None:
+    bundle_path = bundle_checkpoints(plan, comparison=False)
+    print(f"Checkpoints: {bundle_path} ({recipe.hand_in}/; unzip into projects/{recipe.project}/outputs/)")
