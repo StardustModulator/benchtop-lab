@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P6 practice: the exam's two suites on 30 `val` seeds each, which may be graded as often as you like
+# (ADR-028). The bars repeat the exam's provisional Pass and Merit bars so the report card has something to
+# compare against; a practice grade is never the official one.
+schema_version: 1
+project: p6_language_in_the_loop
+title: "Language in the loop: practice on val seeds"
+task: sort
+policies: [smolvla]
+policy_inputs: [state, front, wrist, language]
+image_size: [128, 128]
+
+suites:
+  - {id: nominal, split: val, episodes: 30}
+  - {id: held_out, split: val, episodes: 30, instructions: held_out}
+
+grades:
+  pass:
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.5, policy: smolvla}
+  merit:
+    - suite: nominal
+      metric: success_rate
+      op: ">="
+      value: 0.4
+      aggregate: min
+      group_by: named_object
+      policy: smolvla
+    - {suite: nominal, metric: wrong_object_rate, op: "<=", value: 0.1, policy: smolvla}
