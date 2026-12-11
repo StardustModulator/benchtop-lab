@@ -85,7 +85,9 @@ def test_the_solution_earns_distinction(tmp_path: Path) -> None:
 
     shutil.copy(PROJECT / "exam.yaml", hand_in / "exam.yaml")  # the hand-in folder is the project folder
     written = _run([sys.executable, "-m", "benchtop_lab.checkers.p2_exam"], hand_in)
-    check = written.split("Next: uv run ", 1)[1].split()
+    # Only the "Next:" line: stderr follows stdout in `written`, and LeRobot may log a warning there (on CI,
+    # torchcodec's "cannot decode videos"), which must not become extra arguments.
+    check = written.split("Next: uv run ", 1)[1].splitlines()[0].split()
     _run([sys.executable, "-m", "benchtop_lab", *check[1:]], hand_in, ok=(0, 1))
     diagnosis = _run(
         [sys.executable, str(PROJECT / "solution" / "diagnose.py"), "outputs/exam-doctor/doctor-report.json"],
