@@ -328,7 +328,15 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — DONE
+### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — PARTIAL (landing only)
+- PARTIAL (2026-12-11 19:25, lane 1): every task and acceptance item is done and the local gate is green on
+  `12077b2`/`43f2048` (below), but the merge lock was held by lane 3 (S56, PR #65, integration shard still
+  running) and S52 queued behind it, so CI on the rebased head could not finish before the 20:35 cap.
+  Resume from: landing only. `git checkout -B session/S44-p1-starter origin/wip/S44-r6`, rebase onto the
+  latest main (expect conflicts only in `docs/PROGRESS.md`, and in `docs/DECISIONS.md` if ADR-058 was taken:
+  renumber to the next free ADR in DECISIONS, the checker docstrings and `docs/reference/api/benchtop_lab.md`),
+  re-run the gate, flip this heading to DONE, run `land-pr.sh`. PR #64's earlier red was only a cancelled
+  integration job (`The operation was canceled.`, 2026-12-08), not a test failure.
 - Date (IST): 2026-12-05 19:17 – 21:40 (lane 2, cut off by the usage limit), 22:11 – 23:10 (lane 1, resumed,
   cut off again), 2026-12-06 04:06 – 04:14 (lane 1, cut off), 2026-12-08 19:48 – 20:15 (lane 2, cut off),
   2026-12-08 20:18 – 2026-12-09 00:03 (lane 2, resumed from `wip/S44-r2` on main `d85db73`, cut off),
