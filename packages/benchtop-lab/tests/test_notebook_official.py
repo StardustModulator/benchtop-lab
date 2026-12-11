@@ -118,8 +118,32 @@ def test_prepare_copies_rubric_reflections_and_checkpoint(tmp_path: Path) -> Non
     assert (grade.folder / "reflections.md").read_text(encoding="utf-8") == "## predictions\n\nRed.\n"
     assert (grade.checkpoint / "model.safetensors").read_bytes() == b"weights"
     assert plan.checkpoint.is_dir(), "the run keeps its own checkpoint"
-    with pytest.raises(BenchtopError, match="already holds a hand-in"):
+
+
+def test_a_second_prepare_keeps_the_hand_in_and_writes_the_new_reflections(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, dry_run=False)
+    _fake_checkpoint(plan)
+    grade = plan_official_grade(plan, source=P6, policy="smolvla")
+    prepare_official_grade(grade, plan, reflections="before")
+    episodes = grade.report / "episodes" / "kept.jsonl"
+    episodes.parent.mkdir(parents=True)
+    episodes.write_text("{}", encoding="utf-8")
+    prepare_official_grade(grade, plan, reflections="after")
+    assert (grade.folder / "reflections.md").read_text(encoding="utf-8") == "after"
+    assert episodes.is_file(), "a second grade reuses the finished episodes"
+
+
+def test_a_retrained_checkpoint_is_refused_with_how_to_start_over(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, dry_run=False)
+    _fake_checkpoint(plan)
+    grade = plan_official_grade(plan, source=P6, policy="smolvla")
+    prepare_official_grade(grade, plan, reflections="")
+    (plan.checkpoint / "model.safetensors").write_bytes(b"retrained")
+    with pytest.raises(BenchtopError) as error:
         prepare_official_grade(grade, plan, reflections="")
+    assert "different checkpoint" in error.value.what
+    assert "shutil.rmtree" in error.value.fix
+    assert (grade.checkpoint / "model.safetensors").read_bytes() == b"weights"
 
 
 def test_a_dry_run_rubric_grades_at_the_dry_run_image_size(tmp_path: Path) -> None:

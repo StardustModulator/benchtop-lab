@@ -106,9 +106,10 @@ P6_CHECK=starter uv run pytest tests/test_p6_lora.py -q
 
 !!! question "Predict"
 
-    Before training, every adapter misses all of the change. After 5,000 steps, how much does the rank-4
-    adapter still miss: nothing, because training is long enough, or a floor that more steps cannot remove?
-    And what about rank 16, which has twice the directions the change needs?
+    Before training, every adapter misses all of the change. The rank-4 adapter has room for 4 of the
+    change's 8 directions. After 5,000 steps, what share of the change will it still miss? (Hint: the
+    missing share is measured like a length, so square the singular values before you add them.) And how
+    much will rank 16, with twice the directions the change needs, miss?
 
 **Run.** From the project folder:
 
@@ -130,10 +131,11 @@ merged W + (alpha/r)·B A gives the adapter's outputs on 64 random inputs: yes
 
 **Explain.** Every adapter starts by missing the whole change (1.000), because `B` starts at zero: step 0 is
 exactly the pretrained layer. A rank-*r* adapter can only learn the *r* largest directions of the change;
-the `best` column is the part of `ΔW` that its other directions hold (the Eckart–Young theorem), and
-training reaches it and no further. Rank 4 keeps missing 0.159 however long it trains. From rank 8 on the
+the `best` column is the part of `ΔW` that its other directions hold (the Eckart–Young theorem): no rank-*r*
+adapter can do better, and here training reaches that floor. Rank 4 keeps missing 0.159, the square root of (0.5² + 0.3² + 0.2² + 0.1²) / (the sum of all eight squares),
+however long it trains. From rank 8 on the
 adapter can represent the whole change, and rank 16 does no better than 8, at twice the weights. So a rank
-that is too small does not make fine-tuning slower, it makes some changes impossible. In SmolVLA you cannot
+that is too small does not make fine-tuning slower: in this layer it makes part of the change impossible. In SmolVLA you cannot
 see the rank of the change a task needs, which is why LoRA ranks are chosen by trying a few. The last line is
 the reason merging is free: `W + (α/r)·B A` computes the same outputs as the adapter.
 
