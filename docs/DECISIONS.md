@@ -2510,3 +2510,33 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   the recipe: the grader still refuses a PEFT adapter (S39), and the lesson says to hand in a full checkpoint.
   S54 builds P6's starter, solution and notebook changes on these rubrics; a reference T4 run adopted with
   `tools/calibration_evidence.py adopt` replaces the provisional bars. No new dependencies.
+
+## ADR-063 · P6's hand-in is graded in the notebook; without a GPU run, P6 ships honestly unmeasured
+- Status: Accepted — 2026-12-11 (S54)
+- Context: MILESTONES' session (b) acceptance says the solution earns Distinction in `benchtop grade`. P6's
+  rubric grades one fine-tuned SmolVLA (450 M parameters, 100 M trained) on 200 exam episodes that render both
+  cameras. No GPU is available to the build (D2 not approved), the `smolvla` extra is not in `uv.lock` (LGPL
+  `num2words`), and a CPU fine-tune of SmolVLA on the shared build machine is not feasible. D11's answer for P5
+  (Q1209130148) asked for a CPU-trained baseline, which does not exist for a VLA. S53 left the official grade
+  as two cells the learner pastes into the notebook. S54 asked the parent how D11 applies to P6
+  (Q1211214742).
+- Decision:
+  1. **The notebook grades the hand-in** (`benchtop_lab.notebooks.official`, notebook sections 10 and 11,
+     opt-in `OFFICIAL_GRADE`): it builds the lesson's hand-in folder inside the run folder (the project's
+     `rubric.yaml` found in the clone the notebook installed from, the learner's `reflections.md`, a copy of
+     the checkpoint as `outputs/smolvla/`) and grades it with the practice grade's device and camera renames;
+     the clone is never written. A second run keeps the checkpoint and episodes and only scores again. The
+     dry run grades one episode per suite at 64 pixels, practice only.
+  2. **Starter and solution.** The learner's code is chapter 4's `lora_by_hand.py` (four TODOs: count, init
+     with `B = 0`, merge, forward) with `P6_CHECK=starter` tests; the reflections template; and a model answer
+     written on chapter 1's recorded `parrot` listener, every number of which a test ties to the record.
+  3. **End to end without a GPU.** A slow test grades a hand-in built by `prepare_official_grade` with the
+     scripted expert standing in for the policy (its inputs swapped for the object poses, every criterion and
+     suite unchanged) on the first 26 exam seeds per suite, the first to name every colour: Distinction with
+     the model answer, Pass with the empty template. CI's *Notebooks* job runs the real SmolVLA path at dry-run
+     size.
+  4. **Honesty.** README, chapter 6 and PROGRESS say that no SmolVLA has been graded, so whether the recipe
+     reaches any grade is unknown until a GPU reference run is adopted (D2 or a volunteer).
+- Consequences: P6's (b) acceptance item "the solution earns Distinction" is met by the grading path, not by
+  a measured SmolVLA; the parent's answer to Q1211214742 decides whether P6 counts as done or waits for a
+  contingency or GPU run. No new dependencies.
