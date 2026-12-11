@@ -137,10 +137,13 @@ chapter&nbsp;5 adds the orientation target.
   as you could get. Always return your best attempt, even when it is not within tolerance.
 - **Use:** your own `fk()` and `jacobian()`, the DLS step, clipping to the limits, a tolerance of 0.1&nbsp;mm,
   an iteration cap, and restarts from random starts drawn from a `numpy.random.Generator` with a fixed seed
-  (so the same target always gives the same answer).
+  (so the same target always gives the same answer). The starter gives you working values at the top of
+  `starter/p1/ik.py`: `DAMPING = 0.02`, a step capped at `MAX_STEP_DEG = 15` degrees per joint,
+  `MAX_ITERATIONS = 150` and `RESTARTS = 10`.
 
 Then try a target that cannot be reached, such as 1&nbsp;m in front of the base, and check that your solver
-stops and returns its closest attempt instead of looping forever.
+stops and returns its closest attempt instead of looping forever. `uv run pytest starter/tests/test_ik.py -q`
+tries both (its rotation test is skipped until you write chapter&nbsp;5's `frames()`).
 
 ## A library solver: mink
 

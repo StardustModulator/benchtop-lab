@@ -78,12 +78,17 @@ Open `starter/p1/kinematics.py` and complete `fk(q_deg)`:
 - **Input:** the five arm joint angles in degrees, in the order `shoulder_pan, shoulder_lift, elbow_flex,
   wrist_flex, wrist_roll`.
 - **Output:** the TCP position in metres in the base frame, a NumPy array of shape `(3,)`.
-- **Rules:** read every offset, quaternion and the TCP site from the model (`model.body_pos`,
-  `model.body_quat`, `model.site_pos`, `model.site_quat`); do not call `mj_kinematics` or any other MuJoCo
+- **Rules:** read every offset, quaternion and the TCP site from the model (the arrays `model.body_pos`,
+  `model.body_quat`, `model.site_pos`, `model.site_quat`, or per name, as the starter does,
+  `MODEL.body(name).pos` and `MODEL.site(TCP_SITE).quat`); do not call `mj_kinematics` or any other MuJoCo
   function that computes frames for you. Matrix helpers such as `mju_quat2Mat` are fine.
 
 Extend `first_link.py`'s loop to all five bodies, then apply the TCP site's offset. Convert the degrees to
-radians once, at the top.
+radians once, at the top. The starter's tests check it against MuJoCo:
+
+```bash
+uv run pytest starter/tests/test_kinematics.py -q -k fk
+```
 
 ## How it is checked
 

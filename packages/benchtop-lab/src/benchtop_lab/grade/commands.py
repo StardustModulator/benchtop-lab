@@ -35,7 +35,7 @@ DEFAULT_OUT = Path("outputs") / "benchtop" / "grade"
 INTERRUPTED = 130
 DEFAULT_SAMPLE = 5
 PRACTICE_NOTE = "a practice run measures no checks; grade without --suites or --episodes to measure them"
-"""Why a project's measured checks are missing from a practice run's grade (ADR-057)."""
+"""Why a project's measured checks are missing from a practice run's grade (ADR-058)."""
 _ONLY_WITH = {
     "verify": ("--suites", "--episodes", "--out"),
     "batch": ("--submission", "--rename-map", "--sample", "--sample-seed"),
@@ -389,7 +389,23 @@ def _grade(
     if submission is not None:
         command += ["--submission", str(submission)]
     report = outcome.reports.html if outcome.reports else None
-    print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
+    print_results(
+        console, outcome.results, outcome.path, command=_verify_hint(command, policy), report=report
+    )
+
+
+def _verify_hint(command: list[str], policy: list[str] | None) -> str:
+    """The verify command, with the `-p` options and PYTHONPATH that code policies need to run again.
+
+    `--verify` runs Python code only when it is named on the command line (ADR-058), so a hint for an
+    expert such as `p1.expert:PickLiftFSM` repeats its `-p` option, and the PYTHONPATH it was imported from.
+    """
+    from benchtop_grade.policy_spec import is_code, parse_policy_spec  # noqa: PLC0415
+
+    code = [text for text in policy or () if is_code(parse_policy_spec(text).target)]
+    hint = shlex.join([*command, *(part for text in code for part in ("-p", text))])
+    path = os.environ.get("PYTHONPATH")
+    return f"PYTHONPATH={shlex.quote(path)} {hint}" if code and path else hint
 
 
 def _unmeasured(rubric: Rubric) -> Measurement:
@@ -405,7 +421,7 @@ def _hand_in(
     """Read the hand-in; a project with a registered checker has its checks measured, not read (ADR-053).
 
     The measured values are written to the run folder's `checks.json`; a `checks.json` in the hand-in is then
-    ignored, whether the rubric grades policies (P3, ADR-057) or only files (P0). With `measure` false (a
+    ignored, whether the rubric grades policies (P3, ADR-058) or only files (P0). With `measure` false (a
     practice run, which grades nothing official) a project with a checker has no checks at all, only a note
     saying why: its checks are measured only when they count, and a hand-written `checks.json` never counts.
     """
@@ -570,7 +586,7 @@ def _batch(
 
     def measure(folder: Path) -> Measurement:
         assert checker is not None  # noqa: S101  (only passed on when there is a checker)
-        # A practice batch counts for nothing, so it measures nothing, as a single practice run (ADR-057).
+        # A practice batch counts for nothing, so it measures nothing, as a single practice run (ADR-058).
         return checker(rubric_path.parent, folder) if official else _unmeasured(rubric)
 
     run_dir = out or DEFAULT_OUT / f"{rubric.project}-batch{'' if official else '-practice'}"
