@@ -350,8 +350,8 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S46 · P2 Demonstrations that teach: (b) starter, checker, exam dataset, e2e — DONE
-- Date (IST): 2026-12-11 19:16– (lane 2)
+### S46 · P2 Demonstrations that teach: (b) starter, checker, exam dataset, e2e — PARTIAL (landing only)
+- Date (IST): 2026-12-11 19:16–23:40 (lane 2)
 - Branch / PR: `session/S46-p2-starter` → PR (landed by `land-pr.sh` once CI is green). ADR-061.
 - Done:
   - **Checker** `benchtop_lab.checkers.p2_demonstrations` (registered as `p2_demonstrations`), per ADR-058:
@@ -378,7 +378,34 @@ Template for each entry (newest first):
     (no recording log; check ids instead of names), API reference.
   - **e2e** (slow, ~90 s): 100 expert episodes, 10 key-script teleop episodes with pauses, solution trim,
     exam, solution diagnosis and reflections → `benchtop grade` Distinction with every criterion met.
-- Tests: (gate pending)
+- Reviews: `curriculum-reviewer` not ready (2 must: the report card named which listed problems were not
+  planted, revealing the key in one grade; the instructor's private seed graded against the public key) and
+  `reviewer` CHANGES REQUIRED (3 must: the exam's recording log and annotations carried
+  `broken=<the three names>` in the in-memory source label; the same report-card leak; a lint error in the
+  working tree). All fixed with regression tests: the exam is written under a neutral label and a test scans
+  every written file for problem names; `diagnosis_wrong` gives a count and names only non-problem entries
+  (check ids, typos); a "For instructors" box; plus the should-fixes (no "one of D4/D5 is always planted"
+  hint on the page, D4 instead of D2 as the several-faults example, model answers quoting the exam report
+  and the reference runs and tested against them, TODO hints for the frozen dataclass and `return cuts`,
+  trimmed log keeps the new folder's own files/checkpoint, a clearer "no exam file" error, the honour-system
+  caveat for the recording log, faster exam tests, chapter 5's "four … 1.5 s … 46 frames" asserted).
+  Deferred: sharing one recording between the e2e and the reference slow test (both ~75–90 s).
+- Tests: full gate green on `dc9044f` (before review fixes): default 6,627 passed, coverage 96.06 %; render
+  44/44; slow (benchtop-data, benchtop-lab, P2) 65/65; ruff, format (802 files), mypy (576), import-linter
+  4/4, `mkdocs build --strict`, `check_site` (129 pages). Re-gated on `f85f515` (after the fixes): default
+  6,633 passed, coverage 96.43 %; slow 65/65; static checks, mkdocs and check_site clean (render unchanged
+  code, not re-run). Rebased onto S53 (`963485d`): only DECISIONS/PROGRESS conflicted; S46's ADR renumbered
+  to ADR-061; on the rebased head ruff, format, mypy (582 files), import-linter, the P2 + checker + grade CLI
+  tests (162) and mkdocs/check_site (139 pages) are clean, and the default suite (run serially in four
+  chunks with appended coverage) is green: 6,721 passed, coverage 96 %; slow (benchtop-data, benchtop-lab,
+  P2) 65/65.
+- **Resume exactly here (landing only):** every Task and Acceptance item is met and reviewed; the run hit the
+  wall-clock cap before CI. The rebased head is on `origin/wip/S46-r2` (`origin/session/S46-p2-starter` holds
+  the pre-rebase history; `land-pr.sh` force-with-lease pushes over it). `git checkout -B
+  session/S46-p2-starter origin/wip/S46-r2`; if main moved, rebase (DECISIONS/PROGRESS only; take the next
+  free ADR number after ADR-060, renumbering ADR-061 in DECISIONS, `p2_exam.py`, `exam.yaml` and this
+  entry) and re-gate; flip this heading to DONE; `gh pr create --fill --base main`; then
+  `land-pr.sh --ci-timeout 5400`.
 - Dependencies: none added.
 - Next: S44 · P1 (b) (in lane 1) or the next unblocked session.
 - Notes for next session: `reference/runs.json` now also records the trim of the teleop reference; it is
