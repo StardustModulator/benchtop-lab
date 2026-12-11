@@ -2447,3 +2447,38 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   checker (rejected: the honour system already applies, and the worked example must grade to show the report).
 - Consequences: P7's Pass is gradable now; Merit waits for S57's harness, and Distinction for Merit. Learners'
   sheets stay valid when the harness lands (it adds a value, not a field). No new dependencies.
+
+## ADR-060 · P2's exam: problems drawn from a seed, one named only by its finding's text
+- Status: Accepted — 2026-12-11 (S46)
+- Context: ADR-058 asks S46 for an exam dataset with three planted problems the learner cannot know in
+  advance, the same side files whatever is planted, at least one problem "whose finding's text, not only its
+  check id, identifies it (a D2 or D5-style problem)", an answer key the checker can use, and private
+  variants for instructors. Two facts constrain it: D2's two problems cannot be in a three-problem folder
+  (`wrong-fps` must be planted alone, ADR-041's `ALONE`; `dropped-frames` exists in memory only), and among
+  the problems that can, each is found by its own check.
+- Decision:
+  1. **The answer key is a seed.** `projects/p2_demonstrations/exam.yaml` holds only `seed:`; the problems
+     are drawn from it by `benchtop_lab.checkers.p2_exam` (one `numpy` generator from `[seed, 46]`) out of
+     the folder-writable problems that combine with others. The checker draws them again to grade
+     `outputs/diagnosis.yaml`, so no file names them. `python -m benchtop_lab.checkers.p2_exam [--seed N]`
+     writes the dataset (20 episodes, state-only); an instructor's private exam is another seed.
+  2. **The text requirement** is met with D4 and D5, the checks among the exam's that report several kinds
+     of fault (D4: idle starts, idle ends, an arm that never moves; D5: out of range, wrong units, the
+     gripper the wrong way round): every exam holds `idle-start` or `flipped-gripper` (they cannot be
+     planted together), so one finding is identified by its title, not by its check alone.
+  3. **The same side files in every draw**: object positions with their area (D11) and a calibration
+     reference (D17), via `broken_dataset(..., needs=("positions", "reference"))`. Unlike chapter 7's blind
+     draw, `same-place` can therefore be in the exam.
+  4. **A draw is kept only if the doctor finds exactly the planted problems**, one per check and nothing
+     else; otherwise the next draw from the same generator is taken. Tests check this for several seeds.
+  5. **A reference diagnosis as a script** (`solution/diagnose.py`), which names problems from a report's
+     findings by check and title cue, instead of a `diagnosis.yaml` in `solution/`: it shows the reasoning
+     and works on any seed (tested on seven).
+- Alternatives: hashing the answer key (rejected: 18 names are brute-forced instantly, and the seed already
+  keeps it out of plain sight); committing the exam dataset (rejected: generated data in git, and a private
+  variant would need another commit); planting a D2 problem (impossible with three folder problems, see
+  Context); requiring a particular problem in every exam (rejected: a fixed member gives it away).
+- Consequences: the code is open, so a learner can draw the answer, and `solution/` names it; ADR-058's
+  honest-practice framing stays the safeguard, and the lesson says so. Changing the draw (the pool, the
+  stream or `broken_dataset`) changes every seed's exam; a test pins the project seed's problems through the
+  reference reflections. No new dependencies.

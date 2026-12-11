@@ -23,12 +23,14 @@ tried. This is honest practice, not a secret: the code is open, so a determined 
 from __future__ import annotations
 
 import argparse
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
+from rich.markup import escape
+
 from benchtop_core.errors import BenchtopError
+from benchtop_lab.console import STATUS_GLYPHS, make_console
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -167,6 +169,17 @@ def write_exam(spec: ExamSpec, out: Path) -> str:
     return written.check_command()
 
 
+def _say_error(error: BenchtopError) -> None:
+    """Print a refusal as every Benchtop command does: what happened, the likely cause, the next step."""
+    console = make_console(stderr=True)
+    glyph = STATUS_GLYPHS["error"] if console.encoding.lower().startswith("utf") else "x"
+    console.print(f"[error]{glyph} {escape(error.what)}[/error]", soft_wrap=True)
+    if error.cause:
+        console.print(f"  {escape(error.cause)}", soft_wrap=True)
+    if error.fix:
+        console.print(f"  [muted]Next:[/muted] {escape(error.fix)}", soft_wrap=True)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Write the exam dataset (`python -m benchtop_lab.checkers.p2_exam --out outputs/exam`).
 
@@ -196,14 +209,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         command = write_exam(spec, args.out)
     except BenchtopError as error:
-        print(f"✗ {error.what}", file=sys.stderr)
-        if error.cause:
-            print(f"  Cause: {error.cause}", file=sys.stderr)
-        if error.fix:
-            print(f"  Next: {error.fix}", file=sys.stderr)
+        _say_error(error)
         return 2
-    print(f"✓ Wrote the exam dataset to {args.out}: {spec.episodes} episodes, three problems planted.")
-    print(f"  Next: uv run {command} --out {args.out}-doctor")
+    console = make_console()
+    glyph = STATUS_GLYPHS["success"] if console.encoding.lower().startswith("utf") else "+"
+    console.print(
+        f"[success]{glyph}[/success] Wrote the exam dataset to {escape(str(args.out))}: "
+        f"{spec.episodes} episodes, three problems planted.",
+        soft_wrap=True,
+    )
+    console.print(
+        f"  [muted]Next:[/muted] uv run {escape(command)} --out {escape(str(args.out))}-doctor",
+        soft_wrap=True,
+    )
     return 0
 
 
