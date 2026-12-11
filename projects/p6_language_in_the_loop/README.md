@@ -57,6 +57,8 @@ The success bars (nominal lower bound ≥ 50&nbsp;%; every colour's rate ≥ 40&
 | `listeners.py` | Chapter 1: three scripted policies that move perfectly but hear the instruction badly |
 | `instructions.py` | Chapter 2: the training and held-out wordings, and which instructions a dataset demonstrates |
 | `smolvla_parts.py` | Chapters 3 and 4: SmolVLA's configuration in the installed LeRobot, and the LoRA arithmetic |
+| `starter/` | Your files: `lora_by_hand.py` (chapter 4, four TODOs) and the `reflections.md` template (chapter 6) |
+| `solution/` | The reference solution of `lora_by_hand.py`, and a model `reflections.md` written on the warm-up's `parrot` (no reference SmolVLA run exists yet) |
 | `lesson/` | The chapters, with the figure made by `tools/p6_lesson_figures.py` |
 | `reference/` | Recorded outputs of every command the lesson quotes, and the warm-up record (`warmup.json`) |
 | `tests/` | Checks that the lesson, rubrics, scripts and recorded outputs agree |
