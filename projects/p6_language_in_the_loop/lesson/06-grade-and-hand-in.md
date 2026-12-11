@@ -47,76 +47,40 @@ expect would shrink the gap.)
 ## The official grade
 
 The exam runs 100 episodes of each of the two suites: 200 episodes, each rendering both cameras on every step
-and running SmolVLA once per 50-step chunk. Run it where the GPU is, in the P6 notebook, once its last cell has
-finished (no reference time is measured yet). Write your predictions first, then add a cell that puts your
-`reflections.md` into the project folder of the copy of Benchtop Lab the notebook installed from:
+and running SmolVLA once per 50-step chunk. Run it where the GPU is, in the P6 notebook. Its last two
+sections are the hand-in:
 
-```python
-import tempfile
-from pathlib import Path
+1. **Section 10, *Your reflections*.** A cell holds the three headings above. Write the first half of
+   `predictions` there before you grade.
+2. **Section 11, *Official grade*.** Set `OFFICIAL_GRADE = True` in the notebook's first code cell (before
+   *Run all*, or set it and run section 11 alone once training has finished). The cell builds the hand-in
+   folder `hand-in/p6_language_in_the_loop/` inside the run folder, with the project's `rubric.yaml`, your
+   reflections and a copy of the checkpoint as `outputs/smolvla/`, then grades it with `benchtop grade` and
+   prints every criterion and your grade.
 
-reflections = """## predictions
+To finish `predictions` after grading, edit the section 10 cell, run it, and run section 11 again: the second
+grade reuses every episode and only scores again. Download the run folder (on Kaggle it is the notebook's
+output; on Colab, zip `hand-in/`). No reference time is measured yet for the exam on a T4.
 
-(paste your reflections here, under the three headings above)
-"""
-project = Path(tempfile.gettempdir()) / "benchtop-lab" / "projects" / "p6_language_in_the_loop"
-(project / "reflections.md").write_text(reflections, encoding="utf-8")
-```
-
-(`benchtop-lab` in the temporary folder is where the notebook's first cell clones the repository.) Then add
-a cell that grades the checkpoint the notebook trained and copies the report card next to it for download:
-
-```python
-import json, shutil, subprocess, sys, tempfile
-from pathlib import Path
-
-project = Path(tempfile.gettempdir()) / "benchtop-lab" / "projects" / "p6_language_in_the_loop"
-checkpoint = Path(ROOT) / "train" / "checkpoints" / "last" / "pretrained_model"
-shutil.copytree(checkpoint, project / "outputs" / "smolvla", dirs_exist_ok=True)
-renames = {
-    "observation.images.front": "observation.images.camera1",
-    "observation.images.wrist": "observation.images.camera2",
-}
-subprocess.run(
-    [
-        sys.executable,
-        "-m",
-        "benchtop_lab",
-        "grade",
-        ".",
-        "--policy",
-        "smolvla=outputs/smolvla",
-        "--device",
-        "cuda",
-        "--rename-map",
-        json.dumps(renames),
-    ],
-    cwd=project,
-    check=True,
-)
-shutil.copytree(project / "outputs" / "benchtop", Path(ROOT) / "benchtop", dirs_exist_ok=True)
-shutil.copy(project / "reflections.md", Path(ROOT) / "reflections.md")
-```
-
-The `--rename-map` gives the checkpoint the camera names it was trained with (chapter&nbsp;3). The grade
-writes `results.json` and the report card (`report.md` and a self-contained `report.html`) into
-`outputs/benchtop/grade/p6_language_in_the_loop/`, which the last lines copy into the run folder; download it
-with the checkpoint. On your own machine the same grade is one command from the project folder, once
-LeRobot's `smolvla` extra is installed (chapter&nbsp;5):
+On your own machine the same grade is one command from the project folder, once the checkpoint is in
+`outputs/smolvla/` and LeRobot's `smolvla` extra is installed (chapter&nbsp;5):
 
 ```bash
 uv run benchtop grade . --policy smolvla=outputs/smolvla --device auto \
   --rename-map '{"observation.images.front": "observation.images.camera1", "observation.images.wrist": "observation.images.camera2"}'
 ```
 
+The `--rename-map` gives the checkpoint the camera names it was trained with (chapter&nbsp;3); the notebook
+passes the same one. The grade writes `results.json` and the report card (`report.md` and a self-contained
+`report.html`) into `outputs/benchtop/grade/p6_language_in_the_loop/` of the project (or hand-in) folder.
 An interrupted grade resumes when you run the same command again. Running it again after it has finished,
 for example once you have written the "after grading" half of `predictions`, reuses every episode and only
 scores again: on the warm-up of chapter&nbsp;1 that took about a second.
 
 !!! note "Not yet run on a T4"
 
-    No reference run of P6 exists yet (ADR-051), so these two cells have not been run on Kaggle or Colab by
-    us. If one fails, [Common failures](common-failures.md#the-grader-cannot-import-transformers) and the
+    No reference run of P6 exists yet (ADR-051), so sections 10 and 11 have not been run on Kaggle or Colab
+    by us; our CI runs them only in the notebook's CPU dry run, on an untrained SmolVLA. If one fails, [Common failures](common-failures.md#the-grader-cannot-import-transformers) and the
     notebook's own printed commands are the places to start.
 
 ## Reading the report card
@@ -155,8 +119,8 @@ paraphrase, such as "Find the blue one and set it inside the tray", which names 
 
 ## Hand in
 
-The hand-in is the project folder the grade ran in (graded in the notebook, its copies in the run folder
-are what you download):
+The hand-in is the project folder the grade ran in (in the notebook, `hand-in/p6_language_in_the_loop/` in
+the run folder, which is what you download):
 
 ```text
 projects/p6_language_in_the_loop/
