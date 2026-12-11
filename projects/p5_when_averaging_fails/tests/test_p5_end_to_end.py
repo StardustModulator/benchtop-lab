@@ -51,7 +51,7 @@ def _dry_run(tmp_path: Path) -> Path:
     record = json.loads((run / "notebook-run.json").read_text(encoding="utf-8"))
     assert (record["recipe"], record["dry_run"], record["precision"]) == (RECIPE, True, "no")
     steps = [step["name"] for step in record["steps"]]
-    assert steps == ["record", "strip", "train", "grade", "exam", "train-act"]  # ACT last (ADR-057)
+    assert steps == ["record", "strip", "train", "grade", "exam", "train-act"]  # ACT last (ADR-058)
     assert "lerobot-train --policy.type=act" in record["commands"]["train-act"]
     assert "--output_dir=" + str(run / "train-act") in record["commands"]["train-act"]
     assert record["grade"]["suites"]["nominal"]["episodes"] == 1

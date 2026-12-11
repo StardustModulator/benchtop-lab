@@ -120,7 +120,7 @@ def test_a_changed_recipe_is_reported(commands: dict[str, str], message: str) ->
 
 def test_a_run_without_the_comparison_training_is_still_the_recipe() -> None:
     commands = _commands()
-    assert "train-act" in commands  # ADR-057: P5 trains ACT after the record
+    assert "train-act" in commands  # ADR-058: P5 trains ACT after the record
     del commands["train-act"]  # COMPARE = False
     assert gr.recipe_problems(_record(commands=commands)) == []
 
