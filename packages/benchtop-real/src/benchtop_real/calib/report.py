@@ -137,8 +137,9 @@ def render_markdown(report: CalibCheckReport) -> str:
     if report.failing:
         lines += [
             "Offsets compare the two arms, so they cannot say which arm is off. Recalibrate the one you "
-            "trust less (often the one calibrated last), setting every joint exactly at the middle of its "
-            "range when `lerobot-calibrate` asks, then run the check again:",
+            "trust less, sweeping every joint firmly to both of its stops when `lerobot-calibrate` asks (0° "
+            "is the middle of the swept range; only `wrist_roll` takes it from the pose you hold), then run "
+            "the check again:",
             "",
             "```bash",
             calibrate_command("follower", report.follower.port, report.follower.id),

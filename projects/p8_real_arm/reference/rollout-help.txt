@@ -1,0 +1,13 @@
+  --strategy.type {base,sentry,highlight,episodic,dagger}
+                        Which type of RolloutStrategyConfig ['strategy'] to
+                        use (default: None)
+…
+  --fps float           Runtime (default: 30.0)
+  --duration float      Run time in seconds; 0 = infinite (24/7 mode). In
+                        interactive mode this bounds each /start segment, not
+                        the whole session. (default: 0.0)
+…
+  --return_to_initial_position bool
+                        Hardware teardown When True (default), smoothly
+                        interpolate the robot back to the joint positions
+                        captured at startup before disconnecting. Set to False

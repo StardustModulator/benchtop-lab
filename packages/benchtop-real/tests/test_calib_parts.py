@@ -279,6 +279,14 @@ def test_markdown_for_a_failing_check_names_the_joint_and_the_commands() -> None
     assert text.endswith("</small>\n")
 
 
+def test_the_recalibration_advice_is_to_sweep_to_both_stops() -> None:
+    """Regression (S61): LeRobot's 0° is the middle of the swept range, not the pose held at the start."""
+    text = " ".join(render_markdown(CalibCheckReport.model_validate(_report_dict(4.0))).split())
+    assert "sweeping every joint firmly to both of its stops" in text
+    assert "0° is the middle of the swept range" in text
+    assert "exactly at the middle" not in text
+
+
 def test_markdown_for_a_passing_check_says_nothing_to_fix() -> None:
     report = CalibCheckReport.model_validate(_report_dict(0.5))
     text = render_markdown(report)

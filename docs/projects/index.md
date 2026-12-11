@@ -19,8 +19,9 @@ report card: a success rate with a confidence interval, a robustness profile and
     [P3 · Your first policy](p3_first_policy/index.md),
     [P4 · Seeing is believing](p4_seeing_is_believing/index.md),
     [P5 · When averaging fails](p5_when_averaging_fails/index.md),
-    [P6 · Language in the loop](p6_language_in_the_loop/index.md) and
-    [P7 · Debugging clinic](p7_debugging_clinic/index.md) have their lessons and rubrics; their starter
+    [P6 · Language in the loop](p6_language_in_the_loop/index.md),
+    [P7 · Debugging clinic](p7_debugging_clinic/index.md) and
+    [P8 · Real arm capstone](p8_real_arm/index.md) have their lessons and rubrics; their starter
     code and automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
     trained policy are confirmed against measured reference runs, and marked provisional until then.
 
@@ -34,7 +35,7 @@ report card: a success rate with a confidence interval, a robustness profile and
 | P5 | [When averaging fails](p5_when_averaging_fails/index.md) | Multimodal demonstrations, Diffusion Policy and ACT | Success, mode coverage and a collision comparison | GPU or free cloud |
 | P6 | [Language in the loop](p6_language_in_the_loop/index.md) | Fine-tuning a small vision-language-action model (SmolVLA) | Success per instruction | GPU or free cloud |
 | P7 | [Debugging clinic](p7_debugging_clinic/index.md) | Diagnosing broken data, calibration, cameras, normalisation | Correct diagnoses with evidence, and fixes that restore success | CPU |
-| P8 | Real arm capstone (optional) | Calibration, sim-to-real transfer, honest real-world evaluation | Standard real-robot protocol | Your SO-101 |
+| P8 | [Real arm capstone](p8_real_arm/index.md) (optional) | Calibration, sim-to-real transfer, honest real-world evaluation | Calibration < 3°, a doctor-checked real dataset, ≥ 13 of 20 filmed trials on the grid mat; zone map; sim vs real | Your SO-101 + a GPU for training |
 
 ## How grading works
 

@@ -1,0 +1,10 @@
+  ▲ warning  D17 · The rest pose differs from the reference arm's
+    Episodes 0–19
+    Compared with the reference fingerprint (synthetic://so101-pick?seed=0), the arm rests before it moves at
+    a shifted pose: wrist_flex.pos by +12° (medians over episodes; the tolerance is 2°). The arm was
+    recalibrated since the reference was recorded, it is a different arm, or episodes start from another pose.
+    Fix: if both datasets will train one policy, restore the reference's calibration files (in
+    ~/.cache/huggingface/lerobot/calibration) and re-record; otherwise train on them separately.
+    https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d17
+
+✓ Score 81/100: 0 errors, 2 warnings, 0 info. Passes --fail-on error.

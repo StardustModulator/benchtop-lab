@@ -1,0 +1,111 @@
+# yaml-language-server: $schema=https://stardustmodulator.github.io/benchtop-lab/reference/schemas/rubric.schema.json
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P8 grades no policy run by the grader (ADR-052): a real arm cannot be graded on exam seeds, so the
+# evidence is self-reported with video (PLAN §5.3 P8, semi-automatic; ADR-063). The real_* checks are the
+# numbers `benchtop real eval --checks checks.json` writes from outputs/real-eval/real-eval.json
+# (benchtop_real.evaluation.CHECK_IDS, same ids and descriptions; a test keeps them in step). The
+# calibration and dataset checks are measured from the files in outputs/ by P8's checker (S62). PLAN's
+# bars: calibration offsets < 3° on all joints; the dataset doctor passes (no error); a 95% Wilson lower
+# bound of at least 40% on 20 complete real trials, each filmed (Pass); a success map across the nine zones
+# (Merit); a sim-versus-real comparison of the same recipe (Distinction). Every bar is provisional until it
+# has been measured on a real SO-101 (D5).
+schema_version: 1
+project: p8_real_arm
+title: "Real arm capstone"
+
+checks:
+  - id: calib_passed
+    description: >-
+      1 when outputs/calib-check/calib-check.json is a check of your real arms (not a rehearsal) in which
+      every joint passed at the default thresholds (3° for the arm joints, 5 points for the gripper), else 0.
+  - id: calib_max_offset_deg
+    description: "Largest offset of any of the five arm joints in that calibration check, in degrees."
+    unit: "°"
+  - id: dataset_episodes
+    description: "Episodes in your real dataset, outputs/real-dataset, recorded on the follower with the leader."
+  - id: doctor_errors
+    description: "Error-level findings of `benchtop data check` on your real dataset."
+  - id: real_trials
+    description: "Real trials run"
+  - id: real_complete
+    description: "1 when every planned trial has been run, else 0"
+  - id: real_successes
+    description: "Real trials that succeeded"
+  - id: real_success_rate
+    description: "Real success rate (point estimate, 0–1)"
+  - id: real_success_lb95
+    description: "Lower bound of the 95% Wilson interval of the real success rate (0–1)"
+  - id: real_zones_tested
+    description: "Grid-mat zones with at least one trial (of 9)"
+  - id: real_zones_succeeded
+    description: "Grid-mat zones with at least one success (of 9)"
+  - id: real_videos
+    description: "Trials whose video file exists (relative paths are read from the log's folder)"
+
+artifacts:
+  - id: calib_report
+    kind: file
+    path: outputs/calib-check/calib-check.json
+    description: "`benchtop real calib-check --out outputs/calib-check` on your follower and leader."
+  - id: real_dataset
+    kind: dataset
+    path: outputs/real-dataset
+    description: "Your demonstrations of putting the cube in the box, recorded with `lerobot-record`."
+  - id: doctor_report
+    kind: file
+    path: outputs/real-dataset-doctor/doctor-report.json
+    description: "`benchtop data check --out outputs/real-dataset-doctor` on your real dataset."
+  - id: real_eval_log
+    kind: file
+    path: outputs/real-eval/real-eval.json
+    description: "Your 20-trial real evaluation on the grid mat, from `benchtop real eval`, one video per trial."
+  - id: zone_map
+    kind: image
+    path: outputs/real-eval/zone-heatmap.svg
+    description: "The success map of your real evaluation across the mat's nine zones."
+  - id: sim_dataset
+    kind: dataset
+    path: outputs/sim-twin-dataset
+    description: "Demonstrations recorded in the simulator by driving its twin with your leader arm."
+  - id: sim_grade
+    kind: file
+    path: outputs/sim-grade/results.json
+    description: "The same recipe trained on the sim-twin data, graded on P4's nominal exam suite."
+
+reflections:
+  - id: zones
+    prompt: >-
+      Read your zone map next to the mat's zone table. Which zones succeeded least, and what does each of
+      their failure categories (and videos) say happened there? Relate the pattern to where your
+      demonstrations started, and say which zone you would add demonstrations to first, and why.
+  - id: sim_vs_real
+    prompt: >-
+      Put your sim and real results side by side: each with its interval, on the same recipe. Was the gap
+      what you predicted? Name the two largest differences between the twin and your bench that could explain
+      it (cameras, lighting, calibration, the cube, the box, timing), the evidence for each from your
+      videos, doctor reports or calibration check, and one experiment that would tell them apart.
+
+grades:
+  pass:
+    - {artifact: calib_report}
+    - {check: calib_passed, op: ">=", value: 1}
+    - {check: calib_max_offset_deg, op: "<", value: 3.0}
+    - {artifact: real_dataset}
+    - {artifact: doctor_report}
+    - {check: dataset_episodes, op: ">=", value: 50}
+    - {check: doctor_errors, op: "<=", value: 0}
+    - {artifact: real_eval_log}
+    - {check: real_trials, op: ">=", value: 20}
+    - {check: real_complete, op: ">=", value: 1}
+    - {check: real_success_lb95, op: ">=", value: 0.40}
+    - {check: real_videos, op: ">=", value: 20}
+  merit:
+    - {artifact: zone_map}
+    - {check: real_zones_tested, op: ">=", value: 9}
+    - {reflection: zones, min_words: 150}
+  distinction:
+    - {artifact: sim_dataset}
+    - {artifact: sim_grade}
+    - {reflection: sim_vs_real, min_words: 250}
