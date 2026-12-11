@@ -7,9 +7,11 @@
     BENCHTOP_DRY_RUN=1 uv run python tools/notebooks.py run p4_act_vision   # execute top to bottom
 
 A notebook's source is its header (`notebooks/src/<name>.py`) followed by the shared body
-(`notebooks/src/_body.py`), both in the "percent" format: `# %%` starts a code cell, `# %% [markdown]` a
-Markdown cell whose lines are comments. Sources are plain Python, so ruff lints them and diffs stay readable;
-the `.ipynb` files are generated, carry no outputs, and are what Kaggle and Colab open.
+(`notebooks/src/_body.py`) and, for a notebook with sections of its own after the body, its
+`notebooks/src/<name>_after.py` (P5's comparison training, ADR-064), all in the "percent" format: `# %%`
+starts a code cell, `# %% [markdown]` a Markdown cell whose lines are comments. Sources are plain Python, so
+ruff lints them and diffs stay readable; the `.ipynb` files are generated, carry no outputs, and are what
+Kaggle and Colab open.
 
 `run` executes the code cells in order in one namespace, as a kernel would, in a fresh interpreter. Notebook
 cells use no IPython syntax (no `!` or `%` lines, checked here), so this is the notebook's own behaviour.
@@ -81,9 +83,11 @@ def parse_cells(source: str) -> list[Cell]:
 
 
 def notebook_cells(name: str) -> list[Cell]:
-    """The cells of notebook `name`: its header's, then the shared body's."""
+    """The cells of notebook `name`: its header's, the shared body's, then its `<name>_after.py`'s, if any."""
     header = (SOURCES / f"{name}.py").read_text(encoding="utf-8")
-    return parse_cells(header) + parse_cells(BODY.read_text(encoding="utf-8"))
+    after = SOURCES / f"{name}_after.py"
+    tail = parse_cells(after.read_text(encoding="utf-8")) if after.is_file() else []
+    return parse_cells(header) + parse_cells(BODY.read_text(encoding="utf-8")) + tail
 
 
 def to_notebook(cells: list[Cell], name: str) -> dict[str, Any]:

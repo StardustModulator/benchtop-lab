@@ -2652,3 +2652,70 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   plan: by design the map is the deliverable and the `zones` reflection is the work, as PLAN's "success map"
   asks. S61 also corrected the calib-check report's recalibration advice (LeRobot's 0° is the middle of the
   swept range, so sweep to both stops). `/projects/*/envhub/` is git-ignored for the twin's export. No new dependencies.
+
+## ADR-064 · P5's notebook trains both policies and hands them in as one bundle; a starter on one number
+- Status: Accepted — 2026-12-09 (S52)
+- Context: ADR-056 grades P5 on two policies, `diffusion` and `act`, trained on the same demonstrations and
+  read from `outputs/diffusion/` and `outputs/act/`. S39's notebook (ADR-050) trained Diffusion Policy only,
+  so S51's chapter 5 had learners add a hand-written cell for ACT (with `{plan.root}` and `{sys.executable}`)
+  and another to zip the checkpoints: error-prone, untested, and the ACT command could drift from P4's
+  recipe. P5 has no code for a learner to write beyond running the recipes, yet MILESTONES asks for starter
+  code with TODOs.
+- Decision:
+  1. **A comparison in the recipe.** The recipes move to `benchtop_lab.notebooks.catalog` (re-exported by
+     `recipes`). `GpuRecipe` gains `comparison: Comparison | None` (a second policy trained on the same
+     training set, seed, device and precision; its own flags, steps, batch, job name and download-free
+     dry-run flags) and `hand_in: str` (the rubric's id for the primary checkpoint). P5's is P4's ACT recipe
+     unchanged (a test keeps them equal) with `hand_in="diffusion"`. `plan_run(..., compare=True)` adds the
+     step `train-act` **last**, after the practice grade (`RunPlan.compare`, `compare_checkpoint`,
+     `compare_step`), so the record times it and the printed plan shows it. P4 and P6 recipes are unchanged.
+  2. **ACT trains last, in P5's own section.** `tools/notebooks.py` appends a notebook's
+     `notebooks/src/<name>_after.py` after the shared body; P5's adds section 10, which trains ACT only after
+     Diffusion Policy has been trained, graded, recorded and bundled, then rewrites the record and the
+     bundle. A failed ACT run is reported and changes nothing already saved. The switch is the header's
+     `COMPARE` (P5 only, default on, `BENCHTOP_COMPARE`); the body reads it with `globals().get`. Distinction's
+     ACT run needs Kaggle (a saved version, *Save & Run All*, up to 12 hours) or the CPU path; on Colab,
+     `COMPARE = False` aims for Pass and Merit. `tools/gpu_runs.py` checks the `train-act` command when a
+     record has one.
+  3. **A hand-in bundle.** With `hand_in`, section 9 writes `checkpoints.zip` (`bundle_checkpoints(plan,
+     comparison=False)`) and section 10 rewrites it with the comparison: one top-level folder per rubric
+     policy id holding its `pretrained_model/` files, weights stored uncompressed, written to `.partial`
+     and renamed (removed on any failure); a missing checkpoint is refused with the step to take.
+     `uv run python -m zipfile -e checkpoints.zip outputs/` from the project folder is the whole hand-in
+     step. The Colab record zip leaves every `checkpoints/` folder and the bundle out.
+  4. **The P5 end-to-end test owns P5's dry run.** `projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py`
+     (slow) runs the notebook's dry run with the exam step, unzips the bundle into a fresh project folder with
+     the solution's reflections and runs chapter 6's `benchtop grade .` (one episode per policy, unofficial, the
+     project's rubric with only `image_size` set to the dry run's 64 × 64, as the notebook's dry-run rubrics are):
+     the comparison artifact and both reflections must be met and the success bar measured. The generic
+     dry-run test in `tests/` keeps P4 only, which moves about eight minutes from the integration CI shard to
+     the packages shard.
+  5. **Starter: denoising by hand.** `starter/denoise_by_hand.py` reduces each demonstration to one number
+     (the side the cube passes the wall) and leaves four TODOs (the regression answer, `add_noise`, the ideal
+     denoiser for a finite dataset, one DDIM step) on LeRobot's `squaredcos_cap_v2` schedule; the finished
+     version in `solution/` prints chapter 4's recorded output (one step: all samples in the wall; ten steps:
+     45.5 % left, 54.4 % right, 0.1 % wall from an 89/111 split). Its steps run noisiest first ("trailing"
+     spacing); LeRobot's DDIM uses "leading" spacing and clips, which the script and chapter 4 say. Its behaviour tests run against either
+     folder (`P5_CHECK=starter`). The solution's reflections are model answers written for the graded run
+     that exists, chapter 3's stand-ins, and say so.
+- Alternatives: training ACT in the body's section 6 right after Diffusion Policy (rejected in review: a
+  failed or cut-off ACT run would lose Diffusion Policy's grade, record and bundle); an ACT-only mode for a
+  second Colab session (rejected: the session has lost the training set, so it would re-record and
+  re-strip; Kaggle runs both); practice-grading ACT in the notebook as well (rejected: 30 more
+  episodes for a number the exam measures anyway); a starter that wraps the training commands in a script
+  with TODOs (rejected: the TODOs would be flags to copy, not ideas to implement).
+  6. **What "the solution earns Distinction" means for P5 (D11, owner decision via the parent,
+     2026-12-11, answer to Q1209130148).** No GPU is available to the build and no trained P5 pair exists.
+     P5 counts as done when it ships (a) a CPU-trained baseline pair: a real CPU training run on ADR-056's
+     pose path, its checkpoints and grade recorded in `projects/p5_when_averaging_fails/reference/`; (b) the
+     GPU recipe documented and tested (this ADR's notebook, the T4 settings, commands and expected time in
+     chapter 5 and the GPU notebooks guide; the end-to-end test runs it at dry-run size); and (c) an honest
+     note in the README, chapter 5 and PROGRESS.md that the GPU training run was not done and that Distinction
+     is judged on the CPU baseline only, reported as met or not met as measured. S52 ships (b) and (c); the
+     CPU run (estimated at four to six hours of the shared build machine) did not fit the session and is the
+     P5 follow-up S52x, after which P5 is marked done. Distinction is never claimed for an unmet bar.
+- Alternatives (D11): holding S52 until a T4 run is adopted (rejected by the owner: P5's code and lesson
+  would wait on hardware the build does not have).
+- Consequences: P4 (S50) and P6 (S54) can opt into a bundle by setting `hand_in`. Until S52x records the CPU
+  baseline, the end-to-end test proves the hand-in path, not the bars, and P5's reference has no graded
+  trained pair. No new dependencies.

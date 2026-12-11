@@ -1,0 +1,5 @@
+Denoising by hand: 200 demonstrations, 89 left (about -1), 111 right (about +1).
+The wall is -0.5 < a < 0.5.
+  regression (squared error)        one answer +0.10: in the wall
+  denoise, 1 step, 1000 samples     left   0.0%  right   0.0%  wall 100.0%
+  denoise, 10 steps, 1000 samples   left  45.5%  right  54.4%  wall   0.1%

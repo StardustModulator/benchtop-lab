@@ -61,12 +61,28 @@ def test_notebook_shape(name: str) -> None:
     assert settings["RECIPE"] == name
     assert settings["EXTRAS"] == RECIPES[name].extras
     assert settings["MEASURE"] is False, "the exam measurement is opt-in (ADR-051)"
+    if RECIPES[name].comparison is not None:  # ADR-064: P5 trains ACT too unless switched off
+        assert settings["COMPARE"] is True
+    else:
+        assert "COMPARE" not in settings
     for cell in cells:
         if cell["cell_type"] == "code":
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
     headings = [c["source"][0] for c in cells if c["cell_type"] == "markdown"][1:]
-    assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, 10)]
+    sections = 10 if name == "p5_diffusion" else 9  # P5's section 10 trains ACT (notebooks/src/*_after.py)
+    assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, sections + 1)]
+
+
+def test_a_notebooks_own_sections_come_after_the_shared_body() -> None:
+    cells = nb.notebook_cells("p5_diffusion")
+    body = nb.parse_cells(nb.BODY.read_text(encoding="utf-8"))
+    after = nb.parse_cells((nb.SOURCES / "p5_diffusion_after.py").read_text(encoding="utf-8"))
+    assert after, "P5 adds its comparison training after the body"
+    assert cells[-len(after) :] == after
+    assert cells[-len(after) - len(body) : -len(after)] == body
+    assert not (nb.SOURCES / "p4_act_vision_after.py").exists()
+    assert nb.notebook_cells("p4_act_vision")[-len(body) :] == body
 
 
 def test_parse_cells_markdown_code_and_header() -> None:
@@ -177,13 +193,14 @@ def _dry_run(name: str, tmp_path: Path, *, measure: bool = False) -> None:
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("name", ["p4_act_vision", "p5_diffusion"])
-def test_notebook_runs_top_to_bottom_in_dry_run_mode(
-    name: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+def test_p4_notebook_runs_top_to_bottom_in_dry_run_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # P5's dry run (with its exam step, ACT training and hand-in bundle) is P5's end-to-end test:
+    # projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py.
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network:
     monkeypatch.setenv("TORCH_HOME", str(tmp_path / "torch"))  # nor torchvision's cached ImageNet weights
-    _dry_run(name, tmp_path, measure=name == "p5_diffusion")  # P4's four exam suites would add ~6 min
+    _dry_run("p4_act_vision", tmp_path)  # P4's four exam suites would add ~6 min
 
 
 @pytest.mark.slow
