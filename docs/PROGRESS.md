@@ -355,10 +355,13 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S52 · P5 When averaging fails: (b) starter, solution, notebooks — DONE
+### S52 · P5 When averaging fails: (b) starter, solution, notebooks — DONE (landing pending)
 - Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap) and 2026-12-11 16:05 – (lane 4:
   resumed, rebased onto S48, D11 answer applied, end-to-end test, gate, landing)
-- Branch / PR: `session/S52-p5-starter`, PR #66, landed by `land-pr.sh` once CI is green. ADR-060 (S48 took ADR-060 on main).
+- Branch / PR: `session/S52-p5-starter`, PR #66. Every task is done and the gate is green; replayed as one
+  commit onto S56 (`420078c`) after three landing conflicts. The 2026-12-11 run reached its cap queued for the
+  merge lock. **Resume (landing only):** `git checkout -B session/S52-p5-starter origin/wip/S52-r3`, rebase
+  if main moved (ADR-060 → next free), re-gate, `land-pr.sh`, then drop "(landing pending)" from this heading. ADR-060 (S48 took ADR-060 on main).
 - Done (all committed and pushed):
   - **Notebook** (ADR-060): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
     (`Comparison`: P4's ACT recipe, `job_name="p5_act"`) and `hand_in="diffusion"`; `plan_run(compare=True)`
