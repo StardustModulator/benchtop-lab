@@ -404,7 +404,10 @@ Template for each entry (newest first):
   ADR is now ADR-062 (DECISIONS, `p2_exam.py`, `exam.yaml`). Re-gated on the replayed head (see Tests
   above for the earlier runs): ruff, format, mypy (586 files), import-linter 4/4; default 6,780
   passed, coverage 96.47 %; render 44/44; slow (benchtop-data, benchtop-lab, P2) 66/66; `mkdocs build
-  --strict` and `check_site` (139 pages) clean. No design change, so no new review pass.
+  --strict` and `check_site` (139 pages) clean. No design change, so no new review pass. CI's slow
+  (packages) job then failed the e2e: it read the exam's "Next:" command from stdout + stderr, and on CI
+  LeRobot logs a torchcodec warning to stderr that became extra arguments (exit 2). The test now reads
+  only the "Next:" line; the e2e passes locally again.
 - Dependencies: none added.
 - Next: S50 · P4 (b), or the next unblocked session.
 - Notes for next session: `reference/runs.json` now also records the trim of the teleop reference; it is
