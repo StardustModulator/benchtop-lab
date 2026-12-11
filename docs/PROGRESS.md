@@ -431,7 +431,11 @@ Template for each entry (newest first):
   `mkdocs build --strict` green.
 - Landing (2026-12-11, lane 1): main moved to S48 (`0b276fd`), which took ADR-057, so the tree was
   replayed onto it as one commit and the ADR renumbered to ADR-058 (checker docstrings and API page too);
-  only `docs/PROGRESS.md` and `docs/DECISIONS.md` overlapped. Gate re-run after the replay (below).
+  only `docs/PROGRESS.md` and `docs/DECISIONS.md` overlapped. Gate on `12077b2` (via `test-runner`, machine
+  loaded by other lanes): pre-commit, ruff, ruff format (776 files), mypy (561 files), lint-imports (4 kept),
+  default **6436 passed, coverage 96 %** (run per package after one whole-suite run was OOM-killed at 41 %),
+  render **44 passed**, `mkdocs build --strict` green; slow 440 passed, 0 failed before the run was stopped at
+  the deadline (the remaining slow tests, P1's included, run in CI's sharded slow job before merging).
 - Dependencies: none added.
 - Next: S45 (P2 a), S46 (P2 b), S50 (P4 b) and whatever the dependency graph allows.
 - Usage: two earlier runs stopped at the usage limit (WIP checkpoints `85ac191`, `44996be`); resumed, not
