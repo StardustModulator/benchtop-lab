@@ -121,6 +121,54 @@ it can finish the task on a new seed. A front-only policy can fit its demonstrat
 cube by a centimetre in closed loop, where small errors compound (P3). The exam in chapter&nbsp;6 is the only
 judge.
 
+## While it trains: one frame by hand
+
+Training takes hours, and every step of it repeats five small operations on each camera frame that LeRobot
+and torchvision do out of sight. `starter/see_by_hand.py` asks you to write them yourself in numpy, one TODO
+each: turn the uint8 frame into floats from 0 to 1 with colour first; normalise each channel with ImageNet's
+numbers (chapter&nbsp;2); count the positions of ResNet-18's shrinking layers to find its feature grid
+(chapter&nbsp;2's 16 tokens); change the contrast as the augmentation does (chapter&nbsp;3); and measure how
+many pixels a change visibly moves, the measure chapter&nbsp;5's table uses. Fill in the TODOs in order;
+each is one to four lines, and until one is done the program stops there and prints its hint. Check your
+functions without rendering anything:
+
+```bash
+P4_CHECK=starter uv run pytest tests/test_p4_see.py -q
+```
+
+!!! question "Predict"
+
+    LeRobot's augmentation changes contrast by up to 20&nbsp;% either way. What share of the front image's
+    pixels do you think a 20&nbsp;% contrast change visibly moves (any channel by more than 32 of 255
+    levels)? And a lighting change at severity&nbsp;2?
+
+**Run.** From the project folder (put `MUJOCO_GL=egl` in front on a machine without a display), once every
+TODO passes:
+
+```bash
+uv run python starter/see_by_hand.py
+```
+
+<!-- benchtop:output reference/see-by-hand.txt -->
+```text
+seed 0, front camera, 128 x 128 pixels
+TODO 1  to_unit    (128, 128, 3) uint8 -> (3, 128, 128) float32, 0.000 to 0.953
+TODO 2  normalise  channel means red +0.29, green +0.34, blue +0.33
+                   channel spreads red 0.72, green 0.66, blue 0.71
+TODO 3  ResNet-18  128 -> 64 -> 32 -> 16 -> 8 -> 4: a 4 x 4 grid = 16 tokens per camera
+                   (96 px -> 9, 224 px -> 49 tokens)
+TODO 4  contrast x0.8  mean change  6.7 levels, visibly changed   0.0%
+TODO 4  contrast x1.2  mean change  6.3 levels, visibly changed   0.0%
+TODO 5  lighting:2     mean change 41.0 levels, visibly changed  90.3%
+```
+
+**Explain.** After ImageNet's normalisation the channels sit near zero with a spread below one, which is what
+the pretrained filters expect; they are not exactly 0 and 1 because a simulated table is not a photograph.
+The grid shrinks 128 pixels to 4 in five halvings. And the contrast change that augmentation draws moves the
+frame by under 7 levels with no pixel visibly changed, while a severity-2 lighting change visibly moves 90&nbsp;%
+of it: augmentation widens what training sees, but nowhere near as far as the exam's lighting suite goes
+(chapter&nbsp;5). The reference solution is `solution/see_by_hand.py`.
+
 ## Bring the checkpoints home
 
 Each run's policy is the folder `checkpoints/last/pretrained_model/` under its `--output_dir`: a
