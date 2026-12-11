@@ -9,6 +9,7 @@ import os
 import signal
 import subprocess
 import sys
+import zipfile
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ from benchtop_core.errors import BenchtopError
 from benchtop_lab.notebooks import (
     RECORD_VERSION,
     StepResult,
+    bundle_checkpoints,
     default_root,
     detect_platform,
     dry_run_requested,
@@ -268,3 +270,80 @@ def test_spec_rows() -> None:
     rows = [("Device", "Tesla T4"), ("Precision", "fp16")]
     assert spec_rows(rows) == "Device     Tesla T4\nPrecision  fp16"
     assert spec_rows([]) == ""
+
+
+def _checkpoint(folder: Path, weights: bytes) -> None:
+    folder.mkdir(parents=True)
+    (folder / "config.json").write_text('{"type": "x"}', encoding="utf-8")
+    (folder / "model.safetensors").write_bytes(weights)
+    (folder / "policy_preprocessor.json").write_text("{}", encoding="utf-8")
+
+
+def test_bundle_checkpoints_lays_out_the_projects_outputs_folder(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert plan.compare_checkpoint is not None
+    _checkpoint(plan.checkpoint, b"diffusion weights")
+    _checkpoint(plan.compare_checkpoint, b"act weights")
+    path = bundle_checkpoints(plan)
+    assert path == tmp_path / "checkpoints.zip"
+    assert not list(tmp_path.glob("*.partial")), "the half-written zip is renamed, not left behind"
+    with zipfile.ZipFile(path) as bundle:
+        names = sorted(bundle.namelist())
+        assert names == [
+            f"{policy}/{file}"
+            for policy in ("act", "diffusion")
+            for file in ("config.json", "model.safetensors", "policy_preprocessor.json")
+        ]
+        assert bundle.read("act/model.safetensors") == b"act weights"
+        assert bundle.read("diffusion/model.safetensors") == b"diffusion weights"
+        assert bundle.getinfo("act/model.safetensors").compress_type == zipfile.ZIP_STORED
+        assert bundle.getinfo("act/config.json").compress_type == zipfile.ZIP_DEFLATED
+
+
+def test_bundle_without_the_comparison_holds_diffusion_only(tmp_path: Path) -> None:
+    recipe = get_recipe("p5_diffusion")
+    plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False, compare=False)
+    _checkpoint(plan.checkpoint, b"w")
+    with zipfile.ZipFile(bundle_checkpoints(plan)) as bundle:
+        assert {name.split("/")[0] for name in bundle.namelist()} == {"diffusion"}
+
+
+def test_bundle_refuses_a_missing_checkpoint_and_leaves_no_zip(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    _checkpoint(plan.checkpoint, b"w")  # ACT's training did not finish
+    with pytest.raises(BenchtopError, match="act checkpoint is missing") as caught:
+        bundle_checkpoints(plan)
+    assert "Set ROOT to a new folder" in caught.value.fix
+    assert not (tmp_path / "checkpoints.zip").exists()
+
+
+def test_bundle_refuses_a_recipe_without_a_hand_in(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p4_act_vision"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    with pytest.raises(BenchtopError, match="no hand-in bundle"):
+        bundle_checkpoints(plan)
+
+
+def test_bundle_of_the_primary_alone_before_the_comparison_has_trained(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    _checkpoint(plan.checkpoint, b"w")  # notebook section 9: ACT trains later, in section 10
+    with zipfile.ZipFile(bundle_checkpoints(plan, comparison=False)) as bundle:
+        assert {name.split("/")[0] for name in bundle.namelist()} == {"diffusion"}
+
+
+def test_a_failed_bundle_write_leaves_no_partial_file_and_keeps_the_old_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert plan.compare_checkpoint is not None
+    _checkpoint(plan.checkpoint, b"d")
+    _checkpoint(plan.compare_checkpoint, b"a")
+    first = bundle_checkpoints(plan, comparison=False).read_bytes()
+
+    def disk_full(*_: object, **__: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(zipfile.ZipFile, "write", disk_full)
+    with pytest.raises(OSError, match="No space left"):
+        bundle_checkpoints(plan)
+    assert not (tmp_path / "checkpoints.zip.partial").exists()
+    assert (tmp_path / "checkpoints.zip").read_bytes() == first, "the diffusion-only bundle survives"

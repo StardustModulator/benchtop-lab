@@ -50,6 +50,12 @@ on the site; on GitHub, use the list above.
 The bars (Diffusion Policy's lower bound ≥ 60&nbsp;%; each route between 25&nbsp;% and 75&nbsp;% of its
 successes) are **provisional** until a reference run on a T4 is measured (ADR-051).
 
+**What has been run, honestly.** The GPU recipe has been run only at its dry-run size (two training steps
+per policy, one graded episode), as a test of the commands and the hand-in; the full T4 training has **not**
+been done. P5's reference will be a pair trained on the CPU path from object poses, graded with this
+rubric, and judged against the bars as measured, met or not; until that run is recorded in `reference/`,
+no trained P5 policy has been graded and no level is claimed for one (ADR-062).
+
 ## Files
 
 | Path | What it is |
@@ -58,10 +64,13 @@ successes) are **provisional** until a reference run on a T4 is measured (ADR-05
 | `practice.yaml` | Practice on 30 validation seeds, with the exam's Pass and Merit bars |
 | `mode_coverage.py` | Reads a `results.json`: success, routes and each route's share, contact with the wall, and the difference between policies |
 | `policy_facts.py` | Chapter 4: LeRobot's ACT and Diffusion Policy settings, read from the installed package |
+| `starter/` | Chapter 4's `denoise_by_hand.py` with four TODOs, and `reflections.md` with the two headings and their prompts |
+| `solution/` | The finished `denoise_by_hand.py` and the instructor's model reflections (the honour system applies) |
 | `lesson/code/` | The chapter 2 programs and `blends.py`, the scripted stand-ins graded in chapter 3 |
 | `lesson/` | The chapters, with figures made by `tools/p5_lesson_figures.py` |
 | `reference/` | Recorded outputs of every command the lesson quotes, and the blend measurements |
-| `tests/` | Checks that the lesson, rubric, metric and recorded outputs agree |
+| `tests/` | Checks that the lesson, rubric, metric, starter, solution and recorded outputs agree; `P5_CHECK=starter uv run pytest tests/test_p5_denoise.py -q` checks your chapter 4 functions |
 
-The training notebook is `notebooks/p5_diffusion.ipynb` at the repository root. Lesson text is CC BY 4.0;
+The training notebook is `notebooks/p5_diffusion.ipynb` at the repository root: it trains both policies and
+packs them into `checkpoints.zip` for `outputs/`. Lesson text is CC BY 4.0;
 code is Apache-2.0.
