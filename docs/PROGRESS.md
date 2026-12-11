@@ -463,7 +463,11 @@ Template for each entry (newest first):
   ADR-060, so the tree was replayed onto it as one commit and the ADR renumbered to ADR-061 (the earlier
   replay had also renamed three of S48's ADR-057 references in `grade/commands.py`; they are restored).
   Conflicts only in `docs/PROGRESS.md`, `docs/DECISIONS.md` and `docs/reference/api/benchtop_lab.md`
-  (P7's and P1's checker sections both kept). GATE_PLACEHOLDER
+  (P7's and P1's checker sections both kept). Gate on `b234364` (via `test-runner`): ruff, ruff format (832 files), mypy (580 files),
+  lint-imports (4 kept), default **6706 passed, coverage 96.45 %**, render **44 passed**, slow for P1,
+  `benchtop-lab` and `benchtop-grade` **41 passed**, `mkdocs build --strict` green; the rest of the slow
+  suite (packages S44 does not touch) was stopped unfinished on a starved machine and runs in CI's sharded
+  slow job before merging.
 - Dependencies: none added.
 - Next: S46 (P2 b), S50 (P4 b), S52 (P5 b) and whatever the dependency graph allows.
 - Usage: two earlier runs stopped at the usage limit (WIP checkpoints `85ac191`, `44996be`); resumed, not
