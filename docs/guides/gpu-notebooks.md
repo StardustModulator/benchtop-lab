@@ -18,7 +18,7 @@ Reference recipes
 | Notebook | Task | Policy | Demos | Steps × batch | Budget |
 | --- | --- | --- | ---: | ---: | ---: |
 | [P4 · ACT from cameras](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) | pick_place | ACT on the front and wrist cameras and the joint state | 200 | 40,000 × 32 | 4 h |
-| [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state | 200 | 50,000 × 64 | 4 h |
+| [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state; then ACT on the same training set for the comparison (P4's recipe, `COMPARE = False` skips it) | 200 | 50,000 × 64; ACT 40,000 × 32 | 4 h; about 4 more for ACT |
 | [P6 · SmolVLA](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p6_smolvla.ipynb) | sort | SmolVLA fine-tuned from LeRobot's smolvla_base, on the cameras, the state and the instruction | 200 | 10,000 × 32 | 6 h |
 
 The step counts, times and the practice Pass bars are **provisional**: no recipe has run on a T4 yet (the build
@@ -31,11 +31,18 @@ thresholds](#help-calibrate-the-gpu-thresholds).
 Kaggle
 :   Sign in with a phone-verified account (needed for Internet access), open the notebook from its link in the
     first cell (*Open in Kaggle*), then *Settings → Accelerator → GPU T4 x2* and *Settings → Internet → on*. The
-    notebooks use one of the two GPUs. Everything under `/kaggle/working` is kept as the notebook's output.
+    notebooks use one of the two GPUs. For a long run, choose *Save Version → Save & Run All (Commit)*: a saved
+    version runs without your browser open and keeps everything under `/kaggle/working` in its *Output* tab; an
+    interactive session can stop when it sits idle, and its files go with it.
 
 Colab
 :   Open the notebook (*Open in Colab*), choose *Runtime → Change runtime type → T4 GPU*, then *Run all*. Colab's
     `/content` disappears with the runtime: the last cell zips the record, logs and grade for you to download.
+
+P5's notebook also packs its trained policies into `checkpoints.zip` in the run folder, one folder per policy
+named as P5's rubric names it (`diffusion/`, then `act/` once section 10 has trained ACT), ready to unzip into
+the project's `outputs/` folder (P5 chapter 5). Download it from the saved version's *Output* tab (Kaggle) or
+Colab's file browser.
 
 How much GPU time you get (checked 4 December 2026):
 
@@ -52,7 +59,7 @@ How much GPU time you get (checked 4 December 2026):
 
 1. **Install** Benchtop Lab from the repository (skipped when it is already installed) and set `MUJOCO_GL=egl`.
 2. **Check the GPU** and choose the precision (below).
-3. **Plan**: print the four commands and write a practice rubric for the run's image size.
+3. **Plan**: print the four commands (five for P5) and write a practice rubric for the run's image size.
 4. **Record** demonstrations with the scripted expert, with 1° of action noise
    ([noise-injected demonstrations](demonstrations.md), ADR-048), keeping successful episodes.
 5. **Strip** the object poses (`observation.environment_state`) with `lerobot-edit-dataset`, so the policy has
@@ -61,7 +68,9 @@ How much GPU time you get (checked 4 December 2026):
 7. **Grade** on 30 practice (`val`) seeds with `benchtop grade`.
 8. **Measure** (only with `MEASURE = True`): grade again on 100 exam seeds of every suite of the project's
    measurement rubric.
-9. **Save** `notebook-run.json`.
+9. **Save** `notebook-run.json` (and P5's `checkpoints.zip`).
+10. **Compare** (P5 only, with `COMPARE = True`): train ACT on the same training set, then add it to the
+    record and the zip.
 
 Every step is an ordinary command, printed before it runs, so you can copy it into a terminal. While a step
 runs the notebook samples the GPU's memory with `nvidia-smi` every two seconds and keeps the peak.
@@ -116,7 +125,8 @@ BENCHTOP_DRY_RUN=1 MUJOCO_GL=egl uv run --with 'transformers>=5.22,<5.23' \
   --with 'num2words>=0.5.14,<0.6' python tools/notebooks.py run p6_smolvla
 ```
 
-CI runs the P4 and P5 dry runs with the slow tests on every pull request, and the P6 one nightly (it needs
+CI runs the P4 and P5 dry runs with the slow tests on every pull request (P5's as its project's end-to-end
+test, which also grades the bundle from a project folder), and the P6 one nightly (it needs
 LeRobot's `smolvla` extra and SmolVLM2's configuration from the Hugging Face Hub).
 
 ## The run's record

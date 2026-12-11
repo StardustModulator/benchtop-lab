@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
@@ -38,6 +39,7 @@ __all__ = [
     "RECORD_VERSION",
     "Platform",
     "StepResult",
+    "bundle_checkpoints",
     "default_root",
     "detect_platform",
     "dry_run_requested",
@@ -339,6 +341,62 @@ def write_record(
     path.write_text(text, encoding="utf-8")
     document: dict[str, Any] = json.loads(text)
     return document
+
+
+def bundle_checkpoints(plan: RunPlan, *, comparison: bool = True) -> Path:
+    """Pack the run's trained checkpoints into `plan.bundle`, one folder per policy id the rubric grades.
+
+    The zip's top-level folders are the project's policy ids (P5: `diffusion/` and `act/`), each holding its
+    `pretrained_model/` files, so unzipping it into the project's `outputs/` folder is the whole hand-in
+    step. The weights are stored uncompressed (they do not compress, and zipping a gigabyte twice over is
+    slow); the zip is written next to its final name and renamed, and removed if writing fails, so a failed
+    or interrupted cell leaves no half bundle. The notebook bundles the primary policy with its record
+    (`comparison=False`), and again with the comparison once that has finished (ADR-060).
+
+    Args:
+        plan: The run's plan.
+        comparison: Include the comparison policy's checkpoint (if the plan trains one).
+
+    Returns:
+        The bundle's path.
+
+    Raises:
+        BenchtopError: If the recipe hands in nothing, or a checkpoint is missing.
+    """
+    checkpoints = dict(plan.hand_in)
+    if not comparison and plan.recipe.comparison is not None:
+        checkpoints.pop(plan.recipe.comparison.policy_id, None)
+    if plan.bundle is None or not checkpoints:
+        raise BenchtopError(
+            f"Recipe {plan.recipe.name} has no hand-in bundle.",
+            cause="only a recipe with a `hand_in` policy id (P5's) packs its checkpoints for a project.",
+            fix="Download the checkpoint folder from the run's train/checkpoints/last/ instead.",
+        )
+    for policy_id, checkpoint in checkpoints.items():
+        if not (checkpoint / "config.json").is_file():
+            raise BenchtopError(
+                f"The {policy_id} checkpoint is missing: {checkpoint} has no config.json.",
+                cause="its training step did not finish (see its log under the run's logs/ folder).",
+                fix="Set ROOT to a new folder and run all cells again (P5: COMPARE = False trains Diffusion "
+                "Policy only, enough for Pass and Merit).",
+            )
+    partial = plan.bundle.with_name(plan.bundle.name + ".partial")
+    try:
+        with zipfile.ZipFile(partial, "w") as bundle:
+            for policy_id, checkpoint in checkpoints.items():
+                for path in sorted(checkpoint.rglob("*")):
+                    if path.is_file():
+                        stored = path.suffix == ".safetensors"
+                        bundle.write(
+                            path,
+                            f"{policy_id}/{path.relative_to(checkpoint).as_posix()}",
+                            compress_type=zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED,
+                        )
+        partial.replace(plan.bundle)
+    except BaseException:
+        partial.unlink(missing_ok=True)
+        raise
+    return plan.bundle
 
 
 def spec_rows(rows: list[tuple[str, str]]) -> str:
