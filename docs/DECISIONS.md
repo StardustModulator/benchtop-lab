@@ -2607,3 +2607,33 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   honest-practice framing stays the safeguard, and the lesson says so. Changing the draw (the pool, the
   stream or `broken_dataset`) changes every seed's exam; a test pins the project seed's problems through the
   reference reflections. No new dependencies.
+
+## ADR-063 · P4's (b) part: a by-hand frame walk, a worked-example answer and an ablation the grader verifies
+- Status: Accepted — 2026-12-12 (S50)
+- Context: MILESTONES' session (b) asks for starter code with TODOs, a reference solution and an end-to-end
+  grade reaching Distinction. P4's learner work is a GPU training run, two checkpoints and two reflections;
+  no trained `act_vision`/`act_front_only` pair exists (D2 open, no GPU on the build machine; D11 for P4 is
+  question Q1212031417). S49's reviewer also found that `wrist_ablation` (a `comparison` artifact) checked only
+  that both policies ran the same seeds: one checkpoint graded under both names, or a "front-only" policy that
+  still reads the wrist camera, met it.
+- Decision:
+  1. **Starter: `see_by_hand.py`, five numpy TODOs** done while the GPU trains (chapter 4): uint8 HWC → float
+     CHW in 0–1, ImageNet normalisation per channel, a convolution's output size (giving ResNet-18's 4 × 4
+     grid, 16 tokens), torchvision's contrast change (luma-weighted grey, clipped) and chapter 5's pixel-change
+     measure (mean levels, share of pixels with a channel moved by more than 32). The program renders one
+     `pick_place` frame and prints the walk; `reference/see-by-hand.txt` is its recorded output, quoted in
+     chapter 4 and re-run by a `render` test within one level. `P4_CHECK=starter` runs the behaviour tests on
+     the learner's file, as P5 does. Nothing is trained, so the starter needs no GPU and no torch.
+  2. **The model `reflections.md` is a labelled worked example.** Its success counts are invented (stated in
+     its header) until a trained pair is graded; every interval is the one the report card prints for those
+     counts (Wilson, Newcombe), and every pixel-change or contrast figure is a recorded measurement. A test
+     pins both, so replacing the example with a recorded grade is a deliberate edit.
+  3. **A `comparison` between two checkpoints with the same weights is not met**, for every project; and a
+     comparison may declare `ablated_cameras` (P4: `[wrist]`): then the first policy's checkpoint must declare
+     each camera as an input (`observation.images.<camera>`) and the second's must not. A policy without
+     declared inputs (an expert or a code policy) cannot satisfy an ablation. The field is optional, so every
+     existing rubric and `results.json` still loads; the published rubric schema gains it.
+- Consequences: P4's Distinction now requires a real ablation. Item 3 reads the checkpoint card's input names,
+  so a rename map that renames the ablated camera would hide it (no P4 rubric uses one). The notebook's
+  front-only training step and the end-to-end grade are S50's remaining work; the solution reaching
+  Distinction for a trained pair waits for D11/D2. No new dependencies.
