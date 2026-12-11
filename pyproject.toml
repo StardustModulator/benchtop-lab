@@ -107,6 +107,7 @@ convention = "google"
 # the header cell defines (tools/notebooks.py joins them).
 "notebooks/**" = ["D100", "E501"]
 "notebooks/src/_body.py" = ["F821"]
+"notebooks/src/*_after.py" = ["F821"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"

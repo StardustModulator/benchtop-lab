@@ -106,12 +106,23 @@ def test_criteria_in_another_order_than_the_rubric_s_are_refused() -> None:
         ({"train": _commands()["train"].replace("--steps=50000", "--steps=5000")}, "the train step ran"),
         ({"record": _commands()["record"].replace("--episodes 200", "--episodes 50")}, "the record step ran"),
         ({"exam": _commands()["exam"] + " --episodes 10"}, "the exam step ran"),
+        (
+            {"train-act": _commands()["train-act"].replace("--steps=40000", "--steps=400")},
+            "the train-act step ran",
+        ),
         ({"record": "benchtop demo obstacle_place"}, "has no --out RUN/data/recorded"),
     ],
 )
 def test_a_changed_recipe_is_reported(commands: dict[str, str], message: str) -> None:
     problems = gr.recipe_problems(_record(commands=_commands(**commands)))
     assert any(message in problem for problem in problems), problems
+
+
+def test_a_run_without_the_comparison_training_is_still_the_recipe() -> None:
+    commands = _commands()
+    assert "train-act" in commands  # ADR-064: P5 trains ACT after the record
+    del commands["train-act"]  # COMPARE = False
+    assert gr.recipe_problems(_record(commands=commands)) == []
 
 
 def test_an_unknown_precision_cannot_rebuild_the_commands() -> None:
