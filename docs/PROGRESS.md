@@ -350,6 +350,40 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S54 · P6 Language in the loop: (b) starter, solution, notebooks — PARTIAL (in progress)
+- Date (IST): 2026-12-11 21:45– (lane 5)
+- Branch / PR: `session/S54-p6-starter` (not yet merged). ADR-063 (provisional number: S44 holds 061, S52 062).
+- Done:
+  - **Starter and solution**: chapter 4's `lora_by_hand.py` (four TODOs: count an adapter's weights, start it
+    with `B = 0`, merge it, compute the adapted outputs; gradient descent and the Eckart–Young floor given),
+    `P6_CHECK=starter` behaviour tests, a starter/solution structure test; `reference/lora-by-hand.txt`
+    quoted by a new predict → run → explain section of chapter 4 (rank 4 misses 0.159 of a rank-8 change
+    however long it trains; rank 8 and 16 learn all of it; merging is exact). `starter/reflections.md`
+    template and a model answer on chapter 1's recorded `parrot` (no SmolVLA run exists), every number tied
+    to the record by `tests/test_p6_solution.py`.
+  - **Official grade in the notebook**: `benchtop_lab.notebooks.official` (`find_project`, `has_answers`,
+    `plan_official_grade`, `prepare_official_grade`) builds the hand-in folder inside the run folder and grades
+    it with the project's rubric and the practice grade's device and renames; a second grade rescores with new
+    reflections, a retrained checkpoint is refused. Notebook sections 10 (reflections, the starter template
+    verbatim, sync-tested) and 11 (opt-in `OFFICIAL_GRADE`) in `notebooks/src/p6_smolvla_after.py`; chapter 6
+    now points to them.
+  - **End to end without a GPU**: `tests/test_p6_end_to_end.py` (slow, ~10 s) grades a hand-in built by
+    `prepare_official_grade` with the scripted expert standing in for SmolVLA on the first 26 exam seeds per
+    suite (the first to name all four colours): Distinction with the model answer, Pass with the template.
+  - Honest status in README, chapter 6 and ADR-063: no SmolVLA has been graded; whether the recipe reaches any
+    grade is unknown until a GPU reference run is adopted.
+- Reviews: `curriculum-reviewer`: no must; 6 should (three-heading text and pointers to the template and model
+  answer, section 11 title, section 10 prompts drifted from the rubric, TODO 2 hint gave the answer, re-grade
+  of a retrained checkpoint, index time box) all fixed, nits mostly fixed.
+- Next: resume S54 at "Notes for next session".
+- Blockers: Q1211214742 (D11 for P6) unanswered at the time of writing.
+- Notes for next session: after S52 lands, rebase, rebuild notebooks (`uv run python tools/notebooks.py
+  build`), remove the temporary `# ruff: noqa: F821` from `notebooks/src/p6_smolvla_after.py` (S52's
+  pyproject covers `*_after.py`), extend `tests/test_gpu_notebooks.py`: P6 sections up to 11, `OFFICIAL_GRADE`
+  False by default, and the network dry run with `BENCHTOP_OFFICIAL_GRADE=1` and `BENCHTOP_REFLECTIONS` set to
+  the model answer.
+- Usage: stopped early due to usage limit? no
+
 ### S53 · P6 Language in the loop: (a) lesson, rubric, per-instruction confusion matrix — DONE
 - Date (IST): 2026-12-05 22:11–23:10 (lane 5) and 2026-12-06 04:06 (lane 4), both cut off by the usage limit
   (runner WIP checkpoints `84a27ee`, `c876c06`); resumed 2026-12-08 19:48 – 2026-12-09 00:05 (lane 5) and
