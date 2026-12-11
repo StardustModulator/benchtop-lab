@@ -1,0 +1,11 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: CC-BY-4.0
+#
+# P2 chapter 7: your diagnosis of the exam dataset. Copy this file to outputs/diagnosis.yaml and add one
+# entry per problem you find, named as in `uv run benchtop data broken --list`. Only `problem` is graded
+# (3 of 3 planted problems, and nothing that was not planted); `check` and `episodes` are your evidence.
+#
+#   - problem: gripper-chatter   # a name from `benchtop data broken --list`
+#     check: D8                  # the check that found it
+#     episodes: [10]             # the episodes it names; [] for a dataset-wide finding
+problems: []

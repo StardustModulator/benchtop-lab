@@ -92,9 +92,59 @@ long each pause is: drop the first (pause − 1&nbsp;s) of each episode it names
 LeRobot 0.7 has no command that cuts frames out of an episode: `lerobot-edit-dataset` deletes, splits and
 merges whole episodes (its `recompute_stats` operation redoes the statistics, but cuts nothing). Trimming
 means writing a new dataset with fewer frames per episode, with the files of chapter 2: the frames, the
-episode table's start and end indices, and the statistics. P2's starter code will have a small function for
-you to complete that does it and keeps Benchtop's recording log. Until you have it, the fix is at the
-source:
+episode table's start and end indices, and the statistics. P2's starter code has a short script for it,
+`starter/trim.py`, with three TODOs:
+
+1. **Count the still frames** at the start of an episode: the leading frames whose every joint, in the state
+   and the action, stays within the doctor's tolerance of the first frame. This is exactly what D4 measures.
+2. **Cut them** from every feature, and restart the episode's clock (`timestamp`) and frame numbers at 0.
+3. **Copy Benchtop's recording log** into the new folder, with each episode's new frame count, so the doctor
+   still knows the task and its region and the grader still knows which episodes succeeded.
+
+LeRobot's writer, which the script uses, computes the statistics of the frames that are left. Copy the
+script and complete it (the finished one is `solution/trim.py`; try it yourself first):
+
+```bash
+cp starter/trim.py outputs/trim.py
+```
+
+!!! question "Predict"
+
+    The four paused episodes start with about 1.5&nbsp;s of stillness. How many frames will the script cut
+    from each, how many from the other six, and what will the doctor's score be?
+
+**Run.** Trim into a new folder, under the name you hand in, and keep the original beside it:
+
+```bash
+mv outputs/pick_place-teleop outputs/pick_place-teleop-untrimmed
+uv run python outputs/trim.py outputs/pick_place-teleop-untrimmed outputs/pick_place-teleop
+uv run benchtop data check outputs/pick_place-teleop
+```
+
+```text
+Trimmed 4 of 10 episodes, 64 frames in all, into outputs/pick_place-teleop
+Episodes trimmed (frames cut): 0 (16), 2 (16), 4 (16), 8 (16)
+
+Dataset doctor  outputs/pick_place-teleop
+10 episodes · 2,300 frames · 30 fps · so_follower · LeRobotDataset v3.0
+D11 judges coverage of the pick_place task's in_distribution region (from meta/benchtop/recording.json).
+⋮
+✓ Score 100/100: 0 errors, 0 warnings, 0 info. Passes --fail-on error.
+```
+
+**Explain.**
+
+- **16 frames from each paused episode, none from the others.** Each pause was 46 still frames; the script
+  keeps the first 30 (1&nbsp;s at 30&nbsp;fps) and cuts the rest, about 0.5&nbsp;s. The six episodes
+  without a pause start moving within the first second, so there is nothing to cut.
+- **Trimming removed 64 frames, 2.7&nbsp;% of 2,364; filtering removed 1,032 and four episodes.** The
+  score is 100 either way, but the trimmed dataset keeps all ten demonstrations, and with them the
+  places the four paused episodes covered.
+- **The region is still judged.** The doctor's first line is back, because the script copied the
+  recording log. That log is also what the grader reads to check that the dataset is a teleoperated
+  `pick_place` recording in the training region, and to count its successful episodes.
+
+Trimming is not the only way to the same result. You can also fix it at the source:
 
 - **Press Enter only when you are ready to move.** `benchtop teleop` does not record while it waits for
   Enter; look at the scene first, then start.
@@ -119,9 +169,9 @@ data is repaid in every policy trained on it.
     leaves room for a demonstrator who hesitates now and then, and chapter 6 shows how little a pause in
     every episode costs. So Distinction also asks that no episode of the teleoperated dataset you hand in
     starts with more than 1&nbsp;s of stillness: the doctor's D4 must name none. Record again without the
-    pauses, or trim them with the starter code's function; either way, hand in a dataset that still has
-    Benchtop's recording log, which a copy made by `lerobot-edit-dataset` does not.
+    pauses, or trim them with `outputs/trim.py`; either way, hand in a dataset that still has Benchtop's
+    recording log, which the trim script keeps and a copy made by `lerobot-edit-dataset` does not.
 
-**You keep:** `outputs/pick_place-teleop/`, without idle starts if you aim for Distinction (the filtered
-copy is not graded).
+**You keep:** `outputs/pick_place-teleop/`, without idle starts if you aim for Distinction (trimmed, or
+recorded again; the untrimmed and filtered copies are not graded), and `outputs/trim.py`.
 Next: [What the doctor checks](06-what-the-doctor-checks.md).
