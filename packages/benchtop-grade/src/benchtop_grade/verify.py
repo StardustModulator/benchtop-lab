@@ -17,7 +17,7 @@ deterministic, so every re-run must match its record exactly: success, steps, fu
 category, the instruction and the objects in the box. Across platforms, floating-point differences in contact
 physics can move an episode by a step or, rarely, flip it, so only success and the instruction are compared,
 and up to `max(1, round(10% of the re-runs))` success flips are tolerated (ADR-036). The instruction is drawn
-from the seed, not from the physics, so a different instruction is never tolerated (ADR-058).
+from the seed, not from the physics, so a different instruction is never tolerated (ADR-060).
 """
 
 from __future__ import annotations

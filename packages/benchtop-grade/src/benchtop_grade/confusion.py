@@ -6,7 +6,7 @@ A row is the cube the instruction named (`EpisodeRecord.named_object`); a column
 when the episode ended (`EpisodeMetrics.objects_in_box`), plus a `nothing` column for an empty box. A policy
 that follows the instruction fills the diagonal; one that ignores the words puts the same column in every row;
 one that confuses two colours swaps their cells. An episode that ends with two cubes in the box counts in both
-columns, so a row's cells can add up to more than its episodes (PLAN §5.3 P6, ADR-058).
+columns, so a row's cells can add up to more than its episodes (PLAN §5.3 P6, ADR-060).
 """
 
 from __future__ import annotations
