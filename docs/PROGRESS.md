@@ -388,12 +388,12 @@ Template for each entry (newest first):
     that the GPU run was not done, Distinction judged on the CPU baseline as measured. Recorded as ADR-062
     §6, in the README ("What has been run, honestly") and in D11's row. S52 ships (2) and (3); (1), a CPU
     run of four to six hours on the shared machine, did not fit this run and is the contingency **S52x**.
-- Tests (local gate on the head rebased onto S53, `963485d`): default 6688/6688 passed, coverage 96.43 %;
-  slow: P5 project folder and notebook/GPU-run tests 4 passed + 1 skipped (SmolVLA extra). The P5 end-to-end
-  hand-in failed once inside the slow run (its `benchtop grade` subprocess exited 1 with a non-policy error
-  while other lanes ran suites against the shared `/tmp/pytest-of-box`) and passed on rerun with a private
-  `--basetemp` (16 min). Pre-commit over the branch, ruff, format, mypy (581 files), import contracts 4/4,
-  `tools/notebooks.py check` and mkdocs strict clean. Render not touched.
+- Tests (local gate on the head rebased onto S44, `14bdd01`, lane 2, 2026-12-12): default 6747/6747 passed,
+  coverage 96.46 %; slow: P5 project folder and notebook/GPU-run tests 4 passed + 1 skipped (SmolVLA extra; the
+  P5 end-to-end hand-in took 18 min with a private `--basetemp`). Pre-commit over the branch, ruff, format, mypy
+  (585 files), import contracts 4/4, `tools/notebooks.py check` and mkdocs strict clean. Render not touched.
+  Earlier, on the S53-based head, the e2e failed once inside a slow run that shared `/tmp/pytest-of-box` with
+  other lanes and passed on rerun with a private `--basetemp`.
 - Next: S53 / S54 / S56 / S57 per the lanes' dependency graph; S52x (P5's CPU baseline) when lanes are idle.
 - Blockers: none (D11 answered).
 - Notes for next session: P5 is complete only after S52x (see "Ideas and follow-ups"). The P5
