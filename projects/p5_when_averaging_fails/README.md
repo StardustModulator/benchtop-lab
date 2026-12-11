@@ -54,7 +54,7 @@ successes) are **provisional** until a reference run on a T4 is measured (ADR-05
 per policy, one graded episode), as a test of the commands and the hand-in; the full T4 training has **not**
 been done. P5's reference will be a pair trained on the CPU path from object poses, graded with this
 rubric, and judged against the bars as measured, met or not; until that run is recorded in `reference/`,
-no trained P5 policy has been graded and no level is claimed for one (ADR-058).
+no trained P5 policy has been graded and no level is claimed for one (ADR-059).
 
 ## Files
 

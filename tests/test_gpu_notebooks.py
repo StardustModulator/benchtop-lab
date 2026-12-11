@@ -61,7 +61,7 @@ def test_notebook_shape(name: str) -> None:
     assert settings["RECIPE"] == name
     assert settings["EXTRAS"] == RECIPES[name].extras
     assert settings["MEASURE"] is False, "the exam measurement is opt-in (ADR-051)"
-    if RECIPES[name].comparison is not None:  # ADR-058: P5 trains ACT too unless switched off
+    if RECIPES[name].comparison is not None:  # ADR-059: P5 trains ACT too unless switched off
         assert settings["COMPARE"] is True
     else:
         assert "COMPARE" not in settings

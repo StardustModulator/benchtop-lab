@@ -42,7 +42,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D10 | Accept LGPL-3.0-or-later `qpsolvers` in `uv.lock`? mink (PLAN's IK library) cannot run without it. S17 made mink an optional extra `benchtop-sim[mink]` (only the P1 comparison solver `MinkIK` uses it; the default install and EnvHub exports contain no LGPL code) and installs it in the dev group for tests; uv locks every extra, so declaring it at all puts `qpsolvers` in `uv.lock` (SECURITY.md notes this until decided). Yes: ADR-016 becomes Accepted and SECURITY.md, CONTRIBUTING.md and the PR template list LGPL for unmodified installed libraries. No: delete `ik_mink.py`, its tests and the extra (see ADR-016) | before publishing (S70) |
 | D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form. S41 did not need it: the P0 lesson points to issues and the guides only | before publishing |
 | D2 | Free Kaggle account for GPU reference runs (optional). Not approved by S40, so P3's ACT-state and P4–P6 bars ship **provisional** (ADR-051). Any time later: open `notebooks/p4_act_vision.ipynb`, `p5_diffusion` or `p6_smolvla` in Kaggle (*GPU T4 x2*, *Internet on*; phone-verified account, ~30 GPU h a week), set `MEASURE = True`, run all, and hand the `notebook-run.json` to a session (`tools/calibration_evidence.py adopt`). Also: approve opening the four help-wanted issues drafted in `docs/launch/drafts/help-wanted-gpu-*.md` (commands inside) | before M7/M8's P4–P6 rubrics (S49–S54), else they ship provisional |
-| D11 | P4–P6 acceptance without a GPU (S40, ADR-051): MILESTONES says each project's solution earns Distinction in `benchtop grade`, which for P4–P6 needs a GPU-trained policy. Choose: approve D2, wait for a volunteer's adopted run, or allow an ADR that relaxes that item for the GPU projects only. **Decided for P5** (2026-12-11, via the parent, Q1209130148; ADR-058 §6): P5 is done with a CPU-trained baseline pair recorded in `reference/`, the GPU recipe documented and tested at dry-run size, and an honest note that the GPU run was not done; Distinction is judged on the CPU baseline as measured. The CPU run is follow-up S52x. P4 and P6 still open | before S50 |
+| D11 | P4–P6 acceptance without a GPU (S40, ADR-051): MILESTONES says each project's solution earns Distinction in `benchtop grade`, which for P4–P6 needs a GPU-trained policy. Choose: approve D2, wait for a volunteer's adopted run, or allow an ADR that relaxes that item for the GPU projects only. **Decided for P5** (2026-12-11, via the parent, Q1209130148; ADR-059 §6): P5 is done with a CPU-trained baseline pair recorded in `reference/`, the GPU recipe documented and tested at dry-run size, and an honest note that the GPU run was not done; Distinction is judged on the CPU baseline as measured. The CPU run is follow-up S52x. P4 and P6 still open | before S50 |
 | D3 | Hugging Face account/org for EnvHub Spaces, datasets, checkpoints (optional). S36 built the seven reference datasets locally (not uploaded); their cards carry Hub front matter, so publishing is an upload once approved | before publishing |
 | D4 | PyPI account for Trusted Publishing of `benchtop-lab` (optional) | S70 |
 | D5 | Access to a real SO-101 (optional) | S62 |
@@ -50,7 +50,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
-- **S52x (contingency, P5's CPU baseline; required before P5 is marked done, ADR-058 §6).** Train the
+- **S52x (contingency, P5's CPU baseline; required before P5 is marked done, ADR-059 §6).** Train the
   Diffusion Policy and ACT pair on ADR-056's pose path on the CPU (chapter 5's CPU commands; measure speed with
   `--steps=2000` first), grade it with `benchtop grade .` on the full exam, record checkpoints' hashes, the
   grade and the times in `projects/p5_when_averaging_fails/reference/`, and report each bar as met or not met.
@@ -351,9 +351,9 @@ Template for each entry (newest first):
 ### S52 · P5 When averaging fails: (b) starter, solution, notebooks — DONE
 - Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap) and 2026-12-11 16:05 – (lane 4:
   resumed, rebased onto S48, D11 answer applied, end-to-end test, gate, landing)
-- Branch / PR: `session/S52-p5-starter`, PR #66, landed by `land-pr.sh` once CI is green. ADR-058 (S48 took ADR-058 on main).
+- Branch / PR: `session/S52-p5-starter`, PR #66, landed by `land-pr.sh` once CI is green. ADR-059 (S48 took ADR-059 on main).
 - Done (all committed and pushed):
-  - **Notebook** (ADR-058): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
+  - **Notebook** (ADR-059): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
     (`Comparison`: P4's ACT recipe, `job_name="p5_act"`) and `hand_in="diffusion"`; `plan_run(compare=True)`
     adds `train-act` **after** the practice grade; P5's own section 10 (`notebooks/src/p5_diffusion_after.py`,
     appended by `tools/notebooks.py`) trains ACT after Diffusion Policy is trained, graded, recorded and
@@ -371,10 +371,10 @@ Template for each entry (newest first):
   - **Reviews**: `reviewer` and `curriculum-reviewer` (2 must each, all fixed in `8a19f1e` with the
     should-fix items and most nits). Not yet re-run.
 - Resumed 2026-12-11 (lane 4):
-  - Rebased onto main `0b276fd` (S48); the ADR is now ADR-058.
+  - Rebased onto main `0b276fd` (S48), then onto S45 (`a2efa42`); the ADR is now ADR-059.
   - **D11 decided** (Q1209130148, parent for the owner): P5 is done with (1) a CPU-trained baseline pair
     recorded in `reference/`, (2) the GPU recipe documented and tested at dry-run size, (3) an honest note
-    that the GPU run was not done, Distinction judged on the CPU baseline as measured. Recorded as ADR-058
+    that the GPU run was not done, Distinction judged on the CPU baseline as measured. Recorded as ADR-059
     §6, in the README ("What has been run, honestly") and in D11's row. S52 ships (2) and (3); (1), a CPU
     run of four to six hours on the shared machine, did not fit this run and is the contingency **S52x**.
 - Tests (local gate on the rebased head): default 6418 passed, coverage 96.38 %; slow: P5 project folder

@@ -4,7 +4,7 @@
 # The cells every GPU notebook shares, after its own header (tools/notebooks.py joins them; ADR-050).
 # The header defines RECIPE, EXTRAS, REPO, REF, ROOT, DRY_RUN and MEASURE, and COMPARE when its recipe trains
 # a comparison policy (P5, read with globals().get so the other headers need not define it). A notebook may
-# add sections after the body (notebooks/src/<name>_after.py: P5's comparison training, ADR-058).
+# add sections after the body (notebooks/src/<name>_after.py: P5's comparison training, ADR-059).
 
 # %% [markdown]
 # ## 1 · Install Benchtop Lab

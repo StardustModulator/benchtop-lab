@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The GPU reference recipes for P4–P6 as data (S39, ADR-050; P5's comparison, ADR-058).
+"""The GPU reference recipes for P4–P6 as data (S39, ADR-050; P5's comparison, ADR-059).
 
 A recipe names the demonstrations to record, the LeRobot policy and its flags, the training loop's size and
 the practice grade's bar; `benchtop_lab.notebooks.recipes.plan_run` turns one into commands. Every number is
@@ -183,7 +183,7 @@ RECIPES: Final[dict[str, GpuRecipe]] = {
                 "P4's recipe for ACT from two cameras (50-action chunks, ResNet-18 from ImageNet weights, "
                 "LeRobot's colour and sharpness augmentation; about 4 more hours on a T4, provisional) on "
                 "P5's training set. Each policy keeps its own recipe, as a practitioner would use it; the "
-                "two share the data, the cameras, the training seed and the exam (ADR-056, ADR-058)."
+                "two share the data, the cameras, the training seed and the exam (ADR-056, ADR-059)."
             ),
         ),
     ),

@@ -179,7 +179,7 @@ class RunPlan:
         """`(name, command)` for every step, in order; the comparison trains last, after the first is graded.
 
         The notebook trains the comparison only once the first policy is trained, graded, recorded and
-        bundled, so a comparison that fails or is cut off costs nothing already done (ADR-058).
+        bundled, so a comparison that fails or is cut off costs nothing already done (ADR-059).
         """
         steps = [("record", self.record), ("strip", self.strip), ("train", self.train), ("grade", self.grade)]
         if self.compare_step is not None:
