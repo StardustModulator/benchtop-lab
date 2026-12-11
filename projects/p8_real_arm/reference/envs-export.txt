@@ -1,0 +1,3 @@
+✓ Exported pick_place to …/projects/p8_real_arm/envhub/pick_place  109 files, 18.9 MB
+Check it: benchtop envs verify ./envhub/pick_place
+Use it:   lerobot-eval --env.type=envhub --env.hub_path=./envhub/pick_place --env.trust_remote_code=true --policy.path=<checkpoint>

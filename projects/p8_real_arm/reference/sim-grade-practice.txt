@@ -1,0 +1,23 @@
+Grading p4_seeing_is_believing · Seeing is believing
+act_vision  expert
+run folder  outputs/sim-grade-practice
+▲ Practice run (--suites nominal, --episodes 10): the grade shows what these episodes would earn, not an
+official grade.
+⋮
+✓  nominal  pick_place  10/10 succeeded  rate 1.0000  95% Wilson interval [0.7225, 1.0000]
+
+Suites
+Policy       Suite     Successes   Rate   95% interval
+──────────────────────────────────────────────────────
+act_vision   nominal       10/10   1.00   [0.72, 1.00]
+
+Criteria
+Level         Criterion                                  Status      Detail
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Pass          success_lb95 on nominal (act_vision)       ✓ met       lower bound of the 95% interval of the
+                                                                     success rate: 0.72 ≥ 0.60 (nominal 10/10
+                                                                     successes)
+⋮
+
+Grade: ✓ Pass (practice run, not official)
+Results: outputs/sim-grade-practice/results.json

@@ -59,6 +59,7 @@ MUJOCO_LOG.TXT
 
 # EnvHub exports (benchtop_sim.envhub.export) are generated, ~18 MB each; they are never committed (ADR-020).
 /envhub/
+/projects/*/envhub/
 
 # Learners' project work (the hand-in), never committed upstream: datasets, logs and answers in outputs/,
 # written answers in reflections.md and the measured values in checks.json.

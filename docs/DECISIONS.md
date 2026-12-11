@@ -2607,3 +2607,48 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   honest-practice framing stays the safeguard, and the lesson says so. Changing the draw (the pool, the
   stream or `broken_dataset`) changes every seed's exam; a test pins the project seed's problems through the
   reference reflections. No new dependencies.
+
+## ADR-063 · P8's rubric: real evidence, a checker that measures the files, and a sim twin for Distinction
+- Status: Accepted — 2026-12-11 (S61)
+- Context: PLAN §5.3 grades P8 "semi-automatic, self-reported with video evidence": calibration offsets < 3° on
+  all joints, the dataset doctor passes, a real success lower bound ≥ 40% on 20 trials on the grid mat (Pass), a
+  success map across the nine zones (Merit) and a sim-versus-real comparison (Distinction). S58–S60 built the
+  evidence tools (`benchtop real calib-check`, `benchtop real eval --checks`, the grid mat); S62 builds P8's
+  grading flow. No SO-101 is available to the build (D5), and `lerobot-record`, `lerobot-rollout` and
+  `lerobot-train` cannot run on the build machine. PLAN §10 names the folder `p8_real_capstone`, but
+  `benchtop real eval`'s help and the S59 contract test already say `p8_real_arm`.
+- Decision:
+  1. **Folder `projects/p8_real_arm/`**, matching the CLI's own example; PLAN §10's name is superseded.
+  2. **Checks only** (ADR-052): the grader cannot run a real arm, so the rubric has no suites. The eight `real_*`
+     checks are `benchtop_real.evaluation.CHECK_IDS`, same ids and descriptions (a test keeps them in step),
+     written by `benchtop real eval --checks checks.json`. `calib_passed`, `calib_max_offset_deg`,
+     `dataset_episodes` and `doctor_errors` are measured from the hand-in's files by P8's checker (S62, ADR-053
+     registry). Until it ships they are absent, so their criteria are not met (fail-safe; a test checks it).
+  3. **Pass**: the calibration report of the real arms with every joint passing (arm joints < 3°, the gripper
+     < 5 points, the calib-check defaults; a rehearsal does not count) and the largest arm-joint offset < 3.0°;
+     a real dataset of ≥ 50 episodes (PLAN gives no number: six per zone, about what LeRobot's real-robot guide
+     records) with no doctor *error* ("passes" = `--fail-on error`, the doctor's default); a complete
+     evaluation of ≥ 20 trials with lower bound ≥ 0.40; a video file for ≥ 20 trials (PLAN's "with video").
+     **Merit**: the zone heatmap, all nine zones tested and a ≥ 150-word `zones` reflection. **Distinction**:
+     the sim-twin dataset (the leader driving the simulator), the same recipe trained on it and graded with P4's
+     rubric on its `nominal` suite (`outputs/sim-grade/results.json`), and a ≥ 250-word `sim_vs_real`
+     reflection.
+  4. **One recipe for both policies**: P4's ACT policy flags (50-step chunks, image augmentation) with LeRobot's
+     default batch 8 × 100k steps, because 640 × 480 real images need about 19× the memory per sample of P4's
+     128 × 128 and P4's batch of 32 may not fit a T4.
+  5. **The lesson** runs every predict → run → explain experiment on something that needs no arm (calib-check
+     `--rehearse`, `benchtop teleop`'s printed commands, a planted-problem dataset, a practice grade, the
+     Wilson table, `lerobot-rollout --help`) and marks every command that needs an arm or a GPU; tests re-run
+     the cheap ones and compare. Deployment uses `lerobot-rollout --strategy.type=base --duration=60`, one run
+     per trial, speed-limited with `--robot.max_relative_target=3` for the first trial.
+- Consequences: every P8 bar is provisional until measured on a real arm (D5); they are not in
+  `baselines/calibration/thresholds.json`, which holds bars backed by reference runs. S62 registers the checker
+  (it must also confirm that the calibration report's follower is the arm in `real-eval.json`, by id and
+  calibration SHA-256, and read `real-eval.json` itself rather than trust `checks.json`; refuse calibration
+  reports whose thresholds are looser than the defaults; accept as `sim_grade` only a `benchtop grade` result of
+  P4's rubric with the full `nominal` suite for a checkpoint `act_vision`, not the scripted `expert` or a run
+  cut short by `--episodes`; and consider `real_videos == real_trials` for runs longer than 20), writes the
+  starter and solution, and reviews M9. Merit's `real_zones_tested >= 9` is met by every complete default
+  plan: by design the map is the deliverable and the `zones` reflection is the work, as PLAN's "success map"
+  asks. S61 also corrected the calib-check report's recalibration advice (LeRobot's 0° is the middle of the
+  swept range, so sweep to both stops). `/projects/*/envhub/` is git-ignored for the twin's export. No new dependencies.

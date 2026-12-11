@@ -1,0 +1,11 @@
+benchtop teleop · pick_place · leader arm
+  LeRobot reads the leader and drives the simulation; nothing here moves a real arm.
+
+  1. Export the task once
+  benchtop envs export pick_place --out envhub/pick_place
+
+  2. Try it (Ctrl-C to stop)
+  lerobot-teleoperate --robot.type=sim --robot.env.type=envhub --robot.env.hub_path=./envhub/pick_place --robot.env.trust_remote_code=true '--robot.env.make_env_kwargs={"image_size": [128, 128], "episode_length": 1800}' --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=my_leader --fps=30
+
+  3. Record
+  lerobot-record --robot.type=sim --robot.env.type=envhub --robot.env.hub_path=./envhub/pick_place --robot.env.trust_remote_code=true '--robot.env.make_env_kwargs={"image_size": [128, 128], "episode_length": 1800}' --teleop.type=so101_leader --teleop.port=/dev/ttyACM1 --teleop.id=my_leader --dataset.repo_id=local/p8-sim-twin --dataset.root=outputs/sim-twin-dataset '--dataset.single_task=Put the red cube in the box.' --dataset.fps=30 --dataset.num_episodes=50 --dataset.episode_time_s=120 --dataset.reset_time_s=0 --dataset.push_to_hub=false --dataset.no_stamp=true --play_sounds=false

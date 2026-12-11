@@ -265,6 +265,15 @@ nav:
           - 4. Fix and verify: projects/p7_debugging_clinic/04-fix-and-verify.md
           - 5. Write up and hand in: projects/p7_debugging_clinic/05-write-up-and-hand-in.md
           - Common failures: projects/p7_debugging_clinic/common-failures.md
+      - P8 · Real arm capstone:
+          - projects/p8_real_arm/index.md
+          - 1. Calibrate and check: projects/p8_real_arm/01-calibrate-and-check.md
+          - 2. The sim twin: projects/p8_real_arm/02-the-sim-twin.md
+          - 3. Record real demonstrations: projects/p8_real_arm/03-record-real-demonstrations.md
+          - 4. Train both policies: projects/p8_real_arm/04-train-both-policies.md
+          - 5. Deploy with lerobot-rollout: projects/p8_real_arm/05-deploy-with-lerobot-rollout.md
+          - 6. Evaluate and hand in: projects/p8_real_arm/06-evaluate-and-hand-in.md
+          - Common failures: projects/p8_real_arm/common-failures.md
   - Concepts:
       - concepts/index.md
       - Wilson score interval: concepts/wilson-interval.md

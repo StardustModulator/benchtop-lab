@@ -130,9 +130,10 @@ calibration, wrong port, an arm's torque on, contact lost) or was stopped.
 
 ## When a joint fails
 
-An offset compares two arms, so it cannot say which arm is wrong. Recalibrate the one you trust less (often
-the one calibrated last), and set every joint exactly at the middle of its range when `lerobot-calibrate` asks
-for it; that pose defines 0°. Then run the check again. A note saying a joint *read outside the SO-101's
+An offset compares two arms, so it cannot say which arm is wrong. Recalibrate the one you trust less, and
+sweep every joint firmly to both of its stops when `lerobot-calibrate` asks: for five joints, 0° is the middle
+of the range swept, so a sweep that stops short moves it. Only `wrist_roll`, which turns all the way round,
+takes 0° from the pose held at the start, so hold it straight. Then run the check again. A note saying a joint *read outside the SO-101's
 limits* points at the arm whose reading is out of range: recalibrate that one.
 
 The check is the *relative* part of the calibration check in the plan: it catches the two arms disagreeing.

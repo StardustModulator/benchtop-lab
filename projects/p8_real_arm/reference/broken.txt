@@ -1,0 +1,2 @@
+✓ Wrote 20 episodes to outputs/practice-dataset with 2 planted problems.
+Next: benchtop data check outputs/practice-dataset --calibration-reference outputs/practice-dataset/meta/benchtop/calibration-reference.json
