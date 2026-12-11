@@ -402,7 +402,9 @@ Template for each entry (newest first):
 - Landing (lane 1): main moved to S44 (`14bdd01`, which took ADR-061), so the rebased tree was replayed
   onto it as one commit; DECISIONS/PROGRESS conflicted only (both ADRs and both log entries kept) and S46's
   ADR is now ADR-062 (DECISIONS, `p2_exam.py`, `exam.yaml`). Re-gated on the replayed head (see Tests
-  above for the earlier runs): GATE_PLACEHOLDER
+  above for the earlier runs): ruff, format, mypy (586 files), import-linter 4/4; default 6,780
+  passed, coverage 96.47 %; render 44/44; slow (benchtop-data, benchtop-lab, P2) 66/66; `mkdocs build
+  --strict` and `check_site` (139 pages) clean. No design change, so no new review pass.
 - Dependencies: none added.
 - Next: S50 · P4 (b), or the next unblocked session.
 - Notes for next session: `reference/runs.json` now also records the trim of the teleop reference; it is
