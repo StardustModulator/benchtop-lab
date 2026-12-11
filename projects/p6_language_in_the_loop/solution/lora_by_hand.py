@@ -122,8 +122,8 @@ def train_adapter(
 
     Fine-tuning minimises the mean squared error between the adapted layer's outputs and the outputs the
     task wants, over inputs that point in every direction equally often. For such inputs that error is
-    half the squared distance between (alpha / r) · B A and ΔW (W cancels: it is frozen and in both), so this
-    descends that distance directly. Only A and B change. Returns the trained `(A, B)`.
+    proportional to the squared distance between (alpha / r) · B A and ΔW (W cancels: it is frozen and in
+    both), so this descends that distance directly. Only A and B change. Returns the trained `(A, B)`.
     """
     scale = alpha / a.shape[0]
     with np.errstate(over="ignore", invalid="ignore"):  # too large a step diverges; the caller reports it
@@ -184,11 +184,13 @@ def _report(ranks: list[int], steps: int, alpha_arg: float | None, seed: int) ->
             after = relative_error(merged - w, delta)
         if np.isfinite(after):  # a diverged adapter has nothing to merge
             worst_merge, compared = max(worst_merge, gap), compared + 1
-        shown = f"{after:>6.3f}" if np.isfinite(after) else "diverged (try a smaller --alpha)"
+        shown = f"{after:>6.3f}" if np.isfinite(after) else f"{'diverged':>8}"
         print(
             f"{r:>4}  {trained:>9,}  {trained / full:>6.1%}  {start:>14.3f}  {shown}  "
             f"{best_error(delta, r):>6.3f}"
         )
+    if compared < len(ranks):
+        print("\ndiverged: the steps were too large for this alpha; try a smaller --alpha")
     if compared == 0:
         print("\nevery adapter diverged: nothing to merge")
         return 0

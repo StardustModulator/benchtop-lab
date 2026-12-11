@@ -127,3 +127,16 @@ def test_the_model_answer_meets_every_word_count(reflection: str) -> None:
     answers = parse_reflections((SOLUTION / "reflections.md").read_text(encoding="utf-8"))
     minimum = _minimums()[reflection]
     assert count_words(answers[reflection]) >= minimum
+
+
+def test_the_notebooks_reflections_cell_is_the_starter_template() -> None:
+    """Section 10 of the P6 notebook holds the same three prompts as `starter/reflections.md`."""
+    source = (PROJECT.parents[1] / "notebooks" / "src" / "p6_smolvla_after.py").read_text(encoding="utf-8")
+    (cell,) = [
+        node
+        for node in ast.parse(source).body
+        if isinstance(node, ast.Assign) and [ast.unparse(t) for t in node.targets] == ["REFLECTIONS"]
+    ]
+    text = ast.literal_eval(cell.value)
+    template = (STARTER / "reflections.md").read_text(encoding="utf-8")
+    assert text == template[template.index("## predictions") :]

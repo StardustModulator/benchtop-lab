@@ -44,7 +44,7 @@ Work through them in order; each one ends with something you keep for the hand-i
 | 1 | [Who is listening?](01-who-is-listening.md) | a report card of three scripted listeners |
 | 2 | [Words into tokens](02-words-into-tokens.md) | a small `sort` dataset and its instruction count |
 | 3 | [Inside a VLA](03-inside-a-vla.md) | a map of SmolVLA's parts |
-| 4 | [Fine-tune, don't start from scratch](04-fine-tuning-and-lora.md) | the LoRA arithmetic |
+| 4 | [Fine-tune, don't start from scratch](04-fine-tuning-and-lora.md) | the LoRA arithmetic, and an adapter trained by hand (`starter/lora_by_hand.py`, about 40&nbsp;minutes) |
 | 5 | [Train on a free GPU](05-train-on-a-gpu.md) | the `smolvla` checkpoint and your written predictions |
 | 6 | [Grade and hand in](06-grade-and-hand-in.md) | the report card and `reflections.md` |
 

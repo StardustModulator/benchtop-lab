@@ -16,8 +16,11 @@ words it has never seen. The report card then shows, cube by cube, what it under
 
 ## Reflections
 
-Write `reflections.md` in the project folder with the two headings below exactly as shown: the grader finds
-each answer by its heading. Quote your own numbers, with their intervals.
+Write `reflections.md` with the three headings below exactly as shown: the grader finds each answer by its
+heading. Quote your own numbers, with their intervals. Start from the template `starter/reflections.md`
+(copy it to the project folder, or use the notebook's section 10, which holds the same text). For the shape
+of a good answer, read `solution/reflections.md`: a model answer written on chapter&nbsp;1's `parrot`
+listener, because no fine-tuned SmolVLA has been graded yet, so its numbers are not the ones you will see.
 
 ```markdown
 ## predictions
@@ -60,7 +63,8 @@ sections are the hand-in:
 
 To finish `predictions` after grading, edit the section 10 cell, run it, and run section 11 again: the second
 grade reuses every episode and only scores again. Download the run folder (on Kaggle it is the notebook's
-output; on Colab, zip `hand-in/`). No reference time is measured yet for the exam on a T4.
+output; on Colab, run `shutil.make_archive("hand-in", "zip", ROOT)` in a new cell and download
+`hand-in.zip`). No reference time is measured yet for the exam on a T4.
 
 On your own machine the same grade is one command from the project folder, once the checkpoint is in
 `outputs/smolvla/` and LeRobot's `smolvla` extra is installed (chapter&nbsp;5):

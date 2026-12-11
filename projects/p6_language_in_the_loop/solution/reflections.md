@@ -3,7 +3,7 @@
 P6 model answer. No reference SmolVLA has been fine-tuned and graded yet (ADR-051: the GPU run is pending),
 so this answer analyses a policy whose report card *is* recorded: chapter 1's `parrot` listener on the
 warm-up's 40 validation seeds per suite (reference/warmup.json and reference/warmup.txt). Every number below
-comes from that record, from baselines/gpu/memory.json or from reference/lora-by-hand.txt;
+comes from that record (or is computed from it, as the report card computes it), from baselines/gpu/memory.json or from reference/lora-by-hand.txt;
 tests/test_p6_solution.py checks them. Your answer is about your own fine-tuned SmolVLA on the exam's 100
 seeds per suite, so your numbers, and probably your story, will differ. What carries over is the shape: numbers
 with intervals, cells of the matrices, quoted instructions, and a mechanism.
@@ -11,7 +11,7 @@ with intervals, cells of the matrices, quoted instructions, and a mechanism.
 
 ## predictions
 
-Written before grading, from reading `listeners.py`: the parrot acts on an instruction only if it is one of
+Written before grading (as a learner would, before running the grade), from reading `listeners.py`: the parrot acts on an instruction only if it is one of
 the 16 training sentences word for word, and otherwise falls back to the red habit. With the training wordings
 I predict 100% success for every colour (red, green, blue and yellow), a wrong-object rate of 0, and no
 confusion at all: a clean diagonal. On the held-out paraphrases I predict that every episode naming red still
@@ -21,7 +21,9 @@ instructions, about 25%, and the wrong-object rate rises to about 75%.
 After grading: every prediction held. Nominal was 40/40, 1.00 [0.91, 1.00], with all four colours at 1.00 and
 no wrong object. Held out was 10/40, 0.25 [0.14, 0.40]: the 10 red episodes succeeded and the 30 others put
 the red cube in the box, a wrong-object rate of 30/40 = 0.75. The only thing I could not predict exactly was
-the mix of colours the seeds drew: blue 14, yellow 11, red 10 and green 5.
+the mix of colours the seeds drew: blue 14, yellow 11, red 10 and green 5. Had a prediction failed, this is
+where I would say by how much, whether the miss lies outside the interval, and which belief behind the
+prediction it shows to be wrong.
 
 ## architecture
 
@@ -49,9 +51,9 @@ Cell by cell, the nominal matrix is a clean diagonal: blue 14 of 14, yellow 11 o
 of 5 ended with the named cube in the box, and every off-diagonal cell and the Box empty column are 0. The
 held_out matrix is a single column: every row puts its whole count in the red column. Red 10 of 10 is still
 correct, but blue 14, yellow 11 and green 5 all went to red, and Box empty stays at 0. Success fell from 40/40,
-1.00 [0.91, 1.00], to 10/40, 0.25 [0.14, 0.40]. The intervals do not overlap, and the report card's robustness
-row gives the change as −0.75 [−0.86, −0.57], an interval far from zero: the drop is real, not noise, even with
-only 40 episodes per suite.
+1.00 [0.91, 1.00], to 10/40, 0.25 [0.14, 0.40]. The intervals do not overlap, and Newcombe's 95% interval for
+the change, the one the report card's robustness row gives, is −0.75 [−0.86, −0.57], far from zero: the drop
+is real, not noise, even with only 40 episodes per suite.
 
 Failed held-out episodes, with what the policy did instead: "Could you sort the blue cube into the box?" put
 the red cube in the box; "Drop the yellow block into the container." put the red cube in the box; "Find the
@@ -62,8 +64,8 @@ because red is what the parrot always moves.
 
 Why: the parrot compares the whole sentence with the 16 it saw. A paraphrase never matches, however familiar
 its colour word is, so the colour is never read at all. A fine-tuned SmolVLA cannot fail in quite this way,
-because its frozen language model turns any sentence into tokens and embeddings it has seen in pretraining,
-including the new words drop, block, container and tray. But its action expert learned from four templates,
+because its frozen language model turns any sentence into tokens it has seen in pretraining, including the
+new words drop, block, container and tray, even if the sentence as a whole is new to the expert. But its action expert learned from four templates,
 and an expert that keyed on the whole token pattern of those templates, rather than on the colour token, would
 drift towards this picture: success holding on the familiar wordings and collapsing towards one habit on new
 ones. That is exactly what to check in my own matrices.
