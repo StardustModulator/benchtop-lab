@@ -54,14 +54,20 @@ def trim(source: Path, out: Path, keep_seconds: float = KEEP_SECONDS) -> list[in
     dataset = load_dataset(source)
     tolerance = DoctorConfig().idle.tolerance_deg
     keep = round(keep_seconds * dataset.fps)
-    cuts = [max(0, still_frames(episode, tolerance) - keep) for episode in dataset.episodes]
+    # never cut a whole episode: at least its last frame stays
+    cuts = [
+        min(max(0, still_frames(episode, tolerance) - keep), episode.length - 1)
+        for episode in dataset.episodes
+    ]
     episodes = tuple(cut_start(episode, cut) for episode, cut in zip(dataset.episodes, cuts, strict=True))
     # stats=None: LeRobot's writer computes the statistics of the frames that are left (chapter 2)
     trimmed = replace(dataset, episodes=episodes, stats=None)
     write_dataset(trimmed, out, repo_id=log.get("repo_id"), task=log["episodes"][0]["task"])
     for entry, cut in zip(log["episodes"], cuts, strict=True):
         entry["frames"] = int(entry["frames"]) - cut
-    (out / LOG).write_text(json.dumps(log, indent=2) + "\n", encoding="utf-8")
+    written = json.loads((out / LOG).read_text(encoding="utf-8"))  # the new folder's own files and checkpoint
+    written.update({key: log[key] for key in ("repo_id", "config", "episodes", "discarded") if key in log})
+    (out / LOG).write_text(json.dumps(written, indent=2) + "\n", encoding="utf-8")
     return cuts
 
 

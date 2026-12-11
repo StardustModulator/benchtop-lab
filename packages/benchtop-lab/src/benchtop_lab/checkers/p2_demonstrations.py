@@ -17,6 +17,10 @@ recording log names), so the scores are the ones the learner saw; the handed-in 
 evidence only, since it can be edited. Both datasets must carry Benchtop's recording log naming `pick_place`,
 the right recorder (`benchtop-demo` or `benchtop-teleop`) and the `in_distribution` region, so coverage is
 always measured over the training region; a dataset without it is refused and its checks are not met.
+
+What this cannot rule out: the recording log is a file the learner can edit, like the report, so its kind
+and its success flags are trusted (the data cannot be replayed here). As with the quiz key (ADR-053), the
+checker raises the cost of misreporting rather than ruling it out; P2 runs on the honour system.
 """
 
 from __future__ import annotations

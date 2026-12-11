@@ -2525,10 +2525,13 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      the folder-writable problems that combine with others. The checker draws them again to grade
      `outputs/diagnosis.yaml`, so no file names them. `python -m benchtop_lab.checkers.p2_exam [--seed N]`
      writes the dataset (20 episodes, state-only); an instructor's private exam is another seed.
-  2. **The text requirement** is met with D4 and D5, the checks among the exam's that report several kinds
-     of fault (D4: idle starts, idle ends, an arm that never moves; D5: out of range, wrong units, the
-     gripper the wrong way round): every exam holds `idle-start` or `flipped-gripper` (they cannot be
-     planted together), so one finding is identified by its title, not by its check alone.
+  2. **The text requirement** is met as far as the folder problems allow, with D4 and D5, the checks among
+     the exam's that report several kinds of fault (D4: idle starts, idle ends, an arm that never moves;
+     D5: out of range, wrong units, the gripper the wrong way round): every exam holds `idle-start` or
+     `flipped-gripper` (they cannot be planted together), whose finding's title confirms which fault it
+     is. Within the pool each check still maps to one name in `--list`, so the title confirms rather than
+     decides; a truly ambiguous check id (D2) cannot be planted with two others. The lesson does not say
+     that one of the two is always present (that would narrow the answer).
   3. **The same side files in every draw**: object positions with their area (D11) and a calibration
      reference (D17), via `broken_dataset(..., needs=("positions", "reference"))`. Unlike chapter 7's blind
      draw, `same-place` can therefore be in the exam.
@@ -2545,7 +2548,11 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   keeps it out of plain sight); committing the exam dataset (rejected: generated data in git, and a private
   variant would need another commit); planting a D2 problem (impossible with three folder problems, see
   Context); requiring a particular problem in every exam (rejected: a fixed member gives it away).
-- Consequences: the code is open, so a learner can draw the answer, and `solution/` names it; ADR-058's
+- Consequences: the key depends on the doctor's verdicts at draw time (a draw is kept only if the doctor
+  finds it whole), so the exam and its grading must use the same Benchtop Lab version; a test pins the
+  project seed's problems, and the written exam's files are checked to name none of them (its source label
+  is neutral). Repeated grading can probe the key one name at a time; that, too, is left to the honour
+  system. The code is open, so a learner can draw the answer, and `solution/` names it; ADR-058's
   honest-practice framing stays the safeguard, and the lesson says so. Changing the draw (the pool, the
   stream or `broken_dataset`) changes every seed's exam; a test pins the project seed's problems through the
   reference reflections. No new dependencies.

@@ -322,7 +322,8 @@ saved report is part of the hand-in, not the measurement. It refuses a dataset w
 not say it is a `pick_place` recording of the right kind (`benchtop demo` for the expert, `benchtop teleop`
 for yours) in the training region, so hand in the folders the recorders and `outputs/trim.py` wrote, not
 copies made by `lerobot-edit-dataset`. A criterion that is not met says what is missing and the command
-that makes it.
+that makes it. The checker trusts what the recording log says about the episodes (its kind and which
+episodes succeeded), since it cannot replay them: like the rest of P2, grading runs on the honour system.
 
 ## What's next
 
