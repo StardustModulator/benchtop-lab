@@ -356,8 +356,9 @@ Template for each entry (newest first):
 -->
 
 ### S52 · P5 When averaging fails: (b) starter, solution, notebooks — DONE
-- Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap) and 2026-12-11 16:05 – (lane 4:
-  resumed, rebased onto S48, D11 answer applied, end-to-end test, gate, landing)
+- Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap) and 2026-12-11 16:05 – 20:19 and
+  21:45 – (lane 4: resumed, rebased onto S48, S45, S56, S53 and S44, D11 answer applied, end-to-end test, gate,
+  landing)
 - Branch / PR: `session/S52-p5-starter`, PR #66, landed by `land-pr.sh` once CI is green. ADR-062 (ADR-060 is S53's; ADR-061 is S44's).
 - Done (all committed and pushed):
   - **Notebook** (ADR-062): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
