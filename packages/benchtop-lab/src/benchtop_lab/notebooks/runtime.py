@@ -351,7 +351,7 @@ def bundle_checkpoints(plan: RunPlan, *, comparison: bool = True) -> Path:
     step. The weights are stored uncompressed (they do not compress, and zipping a gigabyte twice over is
     slow); the zip is written next to its final name and renamed, and removed if writing fails, so a failed
     or interrupted cell leaves no half bundle. The notebook bundles the primary policy with its record
-    (`comparison=False`), and again with the comparison once that has finished (ADR-057).
+    (`comparison=False`), and again with the comparison once that has finished (ADR-058).
 
     Args:
         plan: The run's plan.

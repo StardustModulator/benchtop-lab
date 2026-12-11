@@ -2375,7 +2375,18 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   re-strip; Kaggle runs both); practice-grading ACT in the notebook as well (rejected: 30 more
   episodes for a number the exam measures anyway); a starter that wraps the training commands in a script
   with TODOs (rejected: the TODOs would be flags to copy, not ideas to implement).
-- Consequences: P4 (S50) and P6 (S54) can opt into a bundle by setting `hand_in`. Whether S52's acceptance
-  "the solution earns Distinction" can be met without a GPU-trained pair is the open owner decision D11
-  (question Q1209130148); until then the end-to-end test proves the hand-in path, not the bars. No new
-  dependencies.
+  6. **What "the solution earns Distinction" means for P5 (D11, owner decision via the parent,
+     2026-12-11, answer to Q1209130148).** No GPU is available to the build and no trained P5 pair exists.
+     P5 counts as done when it ships (a) a CPU-trained baseline pair: a real CPU training run on ADR-056's
+     pose path, its checkpoints and grade recorded in `projects/p5_when_averaging_fails/reference/`; (b) the
+     GPU recipe documented and tested (this ADR's notebook, the T4 settings, commands and expected time in
+     chapter 5 and the GPU notebooks guide; the end-to-end test runs it at dry-run size); and (c) an honest
+     note in the README, chapter 5 and PROGRESS.md that the GPU training run was not done and that Distinction
+     is judged on the CPU baseline only, reported as met or not met as measured. S52 ships (b) and (c); the
+     CPU run (estimated at four to six hours of the shared build machine) did not fit the session and is the
+     P5 follow-up S52x, after which P5 is marked done. Distinction is never claimed for an unmet bar.
+- Alternatives (D11): holding S52 until a T4 run is adopted (rejected by the owner: P5's code and lesson
+  would wait on hardware the build does not have).
+- Consequences: P4 (S50) and P6 (S54) can opt into a bundle by setting `hand_in`. Until S52x records the CPU
+  baseline, the end-to-end test proves the hand-in path, not the bars, and P5's reference has no graded
+  trained pair. No new dependencies.

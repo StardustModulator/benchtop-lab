@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-# The sections notebooks/p5_diffusion.ipynb adds after the shared body (ADR-057); edit here, then:
+# The sections notebooks/p5_diffusion.ipynb adds after the shared body (ADR-058); edit here, then:
 # uv run python tools/notebooks.py build
 
 # %% [markdown]

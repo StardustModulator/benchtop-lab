@@ -8,7 +8,7 @@
 
 A notebook's source is its header (`notebooks/src/<name>.py`) followed by the shared body
 (`notebooks/src/_body.py`) and, for a notebook with sections of its own after the body, its
-`notebooks/src/<name>_after.py` (P5's comparison training, ADR-057), all in the "percent" format: `# %%`
+`notebooks/src/<name>_after.py` (P5's comparison training, ADR-058), all in the "percent" format: `# %%`
 starts a code cell, `# %% [markdown]` a Markdown cell whose lines are comments. Sources are plain Python, so
 ruff lints them and diffs stay readable; the `.ipynb` files are generated, carry no outputs, and are what
 Kaggle and Colab open.
