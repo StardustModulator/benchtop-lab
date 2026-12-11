@@ -352,7 +352,7 @@ Template for each entry (newest first):
 
 ### S46 · P2 Demonstrations that teach: (b) starter, checker, exam dataset, e2e — DONE
 - Date (IST): 2026-12-11 19:16– (lane 2)
-- Branch / PR: `session/S46-p2-starter` → PR (landed by `land-pr.sh` once CI is green). ADR-060.
+- Branch / PR: `session/S46-p2-starter` → PR (landed by `land-pr.sh` once CI is green). ADR-061.
 - Done:
   - **Checker** `benchtop_lab.checkers.p2_demonstrations` (registered as `p2_demonstrations`), per ADR-058:
     re-runs the dataset doctor on both datasets as `benchtop data check` does (D11 judges the recorded
@@ -362,7 +362,7 @@ Template for each entry (newest first):
     starts in N of the 9 cells … (P %)"); successful teleop episodes from the recording log (0 when it is
     out of step with the data); `teleop_idle_episodes` from D4; the diagnosis by problem name (repeats
     count once, unknown names and check ids are wrong).
-  - **Exam** `benchtop_lab.checkers.p2_exam` (ADR-060): `exam.yaml` holds only a seed; three problems are
+  - **Exam** `benchtop_lab.checkers.p2_exam` (ADR-061): `exam.yaml` holds only a seed; three problems are
     drawn from the folder-writable, combinable ones, always one of `idle-start` / `flipped-gripper` (D4/D5
     report several kinds of fault, so the finding's text identifies it), with positions + area and a
     calibration reference in every draw, kept only if the doctor finds exactly the planted problems.

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P2's exam dataset: three planted problems the learner does not know, drawn from a seed (ADR-058, ADR-060).
+"""P2's exam dataset: three planted problems the learner does not know, drawn from a seed (ADR-058, ADR-061).
 
 The project's `exam.yaml` holds only a seed. The three problems are drawn from it, so neither the exam
 dataset's folder nor the project ships their names; the checker draws them again from the same seed to grade
