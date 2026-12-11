@@ -350,8 +350,8 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S54 · P6 Language in the loop: (b) starter, solution, notebooks — PARTIAL (in progress)
-- Date (IST): 2026-12-11 21:45– (lane 5)
+### S54 · P6 Language in the loop: (b) starter, solution, notebooks — PARTIAL
+- Date (IST): 2026-12-11 21:45 – 2026-12-12 01:20 (lane 5), stopped before the 02:15 cap
 - Branch / PR: `session/S54-p6-starter` (not yet merged). ADR-063 (provisional number: S44 holds 061, S52 062).
 - Done:
   - **Starter and solution**: chapter 4's `lora_by_hand.py` (four TODOs: count an adapter's weights, start it
@@ -385,9 +385,17 @@ Template for each entry (newest first):
   `BENCHTOP_OFFICIAL_GRADE=1`, `BENCHTOP_REFLECTIONS=solution/reflections.md`): section 11 built the hand-in
   and graded the 2-step untrained SmolVLA on one exam seed per suite in 416 s; practice (`official` false),
   grade Fail, the three reflection criteria met (232, 274 and 478 words), the success bars not met.
-- Next: resume S54 at "Notes for next session".
-- Blockers: Q1211214742 (D11 for P6) unanswered at the time of writing.
-- Notes for next session: after S52 lands, rebase, rebuild notebooks (`uv run python tools/notebooks.py
+- Tests: targeted, locally: P6 project tests 94 passed + 4 slow (incl. the e2e, ~10 s), `test_notebook_official.py`
+  18/18, `tests/test_gpu_notebooks.py` (non-network) green, ruff, format, mypy (582 files) and import-linter
+  clean via the pre-commit hooks on every commit. A full gate by `test-runner` was started on `0e83b89` and had
+  not reported when the run stopped: re-run it on resume.
+- Next: resume S54 (landing work only, see below), then S55-onwards per the dependency graph.
+- Blockers: **Q1211214742** (D11 for P6: does P6 count as done with the grading path verified but no SmolVLA
+  graded?) unanswered; and the notebook wiring waits for S52 (PR #66) to land.
+- Notes for next session: read the parent's answer to Q1211214742 first (`coord.py answers S54`) and follow
+  it (ADR-063's Consequences line and README's status note may need its wording). Rebase onto main (S44
+  landed as ADR-061 after this branch was cut; keep every PROGRESS entry and recompute the tables; DECISIONS:
+  ADR-063 stays if S52 took 062, else the next free number). After S52 lands, rebase, rebuild notebooks (`uv run python tools/notebooks.py
   build`), remove the temporary `# ruff: noqa: F821` from `notebooks/src/p6_smolvla_after.py` (S52's
   pyproject covers `*_after.py`), extend `tests/test_gpu_notebooks.py`: P6 sections up to 11, `OFFICIAL_GRADE`
   False by default, and the network dry run with `BENCHTOP_OFFICIAL_GRADE=1` and `BENCHTOP_REFLECTIONS` set to
