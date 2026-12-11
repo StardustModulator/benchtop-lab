@@ -356,7 +356,9 @@ Template for each entry (newest first):
 ### S61 · P8 lesson and rubric — DONE
 - Landing run 2026-12-12 03:13– IST (lane 1): the previous run (lane 3) ended PARTIAL only for landing. The
   branch was replayed as one commit onto main `9b97a12` (S46), S61's decision renumbered ADR-062 → **ADR-063**
-  (S46 took 062), the status table recomputed (57/70), full gate re-run, then `land-pr.sh`.
+  (S46 took 062), the status table recomputed (57/70), full gate re-run, then `land-pr.sh`. Gate on the replayed
+  head `3b835ae` green: default 6840 passed (533 deselected), coverage 96.47%; slow (P8 + benchtop-real, CI's
+  `FORCE_COLOR=1`) 2/2; ruff, format, mypy (588 files), import-linter (4 contracts), `mkdocs build --strict` clean.
 - Date (IST): 2026-12-11 20:15– (lane 3; in parallel with S44, S46, S52 and S53 in lanes 1, 2, 4 and 5).
 - Branch / PR: `session/S61-p8-lesson-rubric` → PR #67, rebase-merged by `land-pr.sh` once CI is green. ADR-063
   (written as ADR-061, renumbered 062 after S44 and 063 after S46 landed first).
