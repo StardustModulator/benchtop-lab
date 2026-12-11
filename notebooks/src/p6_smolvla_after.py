@@ -63,7 +63,10 @@ expect would shrink the gap.
 
 # %%
 if not OFFICIAL_GRADE:
-    print("OFFICIAL_GRADE is off: no official grade. To grade the hand-in, set OFFICIAL_GRADE = True.")
+    print(
+        "OFFICIAL_GRADE is off: no official grade. To grade the hand-in, set OFFICIAL_GRADE = True in the "
+        "first code cell, run that cell, then sections 10 and 11."
+    )
 else:
     from benchtop_lab.notebooks.official import (
         find_project,
@@ -72,8 +75,8 @@ else:
         prepare_official_grade,
     )
 
-    source = os.environ.get("BENCHTOP_REFLECTIONS", "")  # a file instead of the cell above (CI's dry run)
-    reflections = Path(source).read_text(encoding="utf-8") if source else REFLECTIONS
+    reflections_file = os.environ.get("BENCHTOP_REFLECTIONS", "")  # instead of the cell above (CI's dry run)
+    reflections = Path(reflections_file).read_text(encoding="utf-8") if reflections_file else REFLECTIONS
     if not has_answers(reflections):
         print("Your reflections are still empty: the grade runs, and the reflection criteria will be unmet.")
     official = plan_official_grade(plan, source=find_project(recipe.project), policy="smolvla")
@@ -81,18 +84,19 @@ else:
     try:
         run_step("official", official.command, log_dir=logs, display=display_command(official.command))
     except BenchtopError as error:
-        print(f"The official grade did not finish: {error.what}\n{error.cause}")
-        print("Run this cell again to resume it: finished episodes are kept.")
+        print(f"The official grade did not finish: {error.what}\n{error.cause}\n{error.fix}")
+        print("If it was cut off, run this cell again: finished episodes are kept.")
     else:
         official_grade = grade_summary(official.report)
         rows = [
             (suite, f"{row['successes']} of {row['episodes']}, lower bound {row['lb95']:.2f}")
             for suite, row in official_grade["suites"].items()
         ]
+        scored = official_grade["grade"] or {"criteria": [], "level": "not scored (see the grade's log)"}
         rows += [
             (criterion["level"].title(), ("met: " if criterion["met"] else "not met: ") + criterion["detail"])
-            for criterion in official_grade["grade"]["criteria"]
+            for criterion in scored["criteria"]
         ]
-        rows.append(("Grade", str(official_grade["grade"]["level"])))
+        rows.append(("Grade", str(scored["level"])))
         rows.append(("Report card", str(official.report / "report.html")))
         print(spec_rows(rows))

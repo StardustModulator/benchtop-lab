@@ -138,9 +138,12 @@ def train_adapter(
 
 def _check_sizes(ranks: list[int], steps: int) -> None:
     if not ranks or any(not 1 <= r <= min(D_OUT, K_IN) for r in ranks):
-        raise SystemExit(f"error: every rank must be between 1 and {min(D_OUT, K_IN)}")
+        raise SystemExit(
+            f"error: every rank must be between 1 and {min(D_OUT, K_IN)}; "
+            f"try --ranks {' '.join(map(str, RANKS))}"
+        )
     if not 0 <= steps <= MAX_STEPS:
-        raise SystemExit(f"error: --steps must be between 0 and {MAX_STEPS}")
+        raise SystemExit(f"error: --steps must be between 0 and {MAX_STEPS}; try --steps {STEPS}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -170,7 +173,7 @@ def _report(ranks: list[int], steps: int, alpha_arg: float | None, seed: int) ->
     print(f"singular values of the change: {', '.join(f'{s:g}' for s in CHANGE)}")
     print(f"{steps:,} gradient steps, seed {seed}\n")
     print("missing: the share of the change not yet learned, ‖learned − ΔW‖ / ‖ΔW‖ (1 = none of it)\n")
-    print(f"{'rank':>4}  {'trained':>9}  {'share':>6}  {'missing before':>14}  {'after':>6}  {'best':>6}")
+    print(f"{'rank':>4}  {'trained':>9}  {'share':>6}  {'missing before':>14}  {'after':>8}  {'best':>6}")
     worst_merge, compared = 0.0, 0
     for r in ranks:
         trained = lora_parameters(D_OUT, K_IN, r)  # the TODOs run in their order: 1, 2, 3, 4
@@ -184,7 +187,7 @@ def _report(ranks: list[int], steps: int, alpha_arg: float | None, seed: int) ->
             after = relative_error(merged - w, delta)
         if np.isfinite(after):  # a diverged adapter has nothing to merge
             worst_merge, compared = max(worst_merge, gap), compared + 1
-        shown = f"{after:>6.3f}" if np.isfinite(after) else f"{'diverged':>8}"
+        shown = f"{after:>8.3f}" if np.isfinite(after) else f"{'diverged':>8}"
         print(
             f"{r:>4}  {trained:>9,}  {trained / full:>6.1%}  {start:>14.3f}  {shown}  "
             f"{best_error(delta, r):>6.3f}"
