@@ -50,6 +50,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Per-lane pytest temp roots (runner).** Parallel lanes share `/tmp/pytest-of-box`; pytest prunes old
+  numbered run directories there, which broke S52's slow P5 end-to-end once mid-grade (2026-12-11). Have the
+  runner set a per-lane `TMPDIR` or `--basetemp` for gate runs.
 - **S52x (contingency, P5's CPU baseline; required before P5 is marked done, ADR-062 §6).** Train the
   Diffusion Policy and ACT pair on ADR-056's pose path on the CPU (chapter 5's CPU commands; measure speed with
   `--steps=2000` first), grade it with `benchtop grade .` on the full exam, record checkpoints' hashes, the
@@ -385,15 +388,20 @@ Template for each entry (newest first):
     that the GPU run was not done, Distinction judged on the CPU baseline as measured. Recorded as ADR-062
     §6, in the README ("What has been run, honestly") and in D11's row. S52 ships (2) and (3); (1), a CPU
     run of four to six hours on the shared machine, did not fit this run and is the contingency **S52x**.
-- Tests (local gate on the rebased head): default 6418 passed, coverage 96.38 %; slow: P5 project folder
-  3/3 (the end-to-end hand-in, 20 min), notebook/GPU-run tests 1 passed + 1 skipped (SmolVLA extra); ruff, format, mypy (562 files), import contracts 4/4, mkdocs
-  strict clean. Render not touched.
+- Tests (local gate on the head rebased onto S53, `963485d`): default 6688/6688 passed, coverage 96.43 %;
+  slow: P5 project folder and notebook/GPU-run tests 4 passed + 1 skipped (SmolVLA extra). The P5 end-to-end
+  hand-in failed once inside the slow run (its `benchtop grade` subprocess exited 1 with a non-policy error
+  while other lanes ran suites against the shared `/tmp/pytest-of-box`) and passed on rerun with a private
+  `--basetemp` (16 min). Pre-commit over the branch, ruff, format, mypy (581 files), import contracts 4/4,
+  `tools/notebooks.py check` and mkdocs strict clean. Render not touched.
 - Next: S53 / S54 / S56 / S57 per the lanes' dependency graph; S52x (P5's CPU baseline) when lanes are idle.
 - Blockers: none (D11 answered).
 - Notes for next session: P5 is complete only after S52x (see "Ideas and follow-ups"). The P5
   end-to-end test needs about 3.6 GB at its training peak and twelve minutes; on the shared host it was
   OOM-killed twice while three other lanes ran suites, so run slow P5 tests when memory is free. P5's dry run
-  moved from tests/test_gpu_notebooks.py (integration shard) to the P5 e2e (packages shard).
+  moved from tests/test_gpu_notebooks.py (integration shard) to the P5 e2e (packages shard). When lanes
+  run slow suites in parallel, give each a private `--basetemp` (or `TMPDIR`): a shared pytest temp root
+  let another lane's cleanup break this e2e once (see Ideas and follow-ups).
 - Usage: stopped early due to usage limit? no (first run stopped by the runner's wall-clock cap; resumed).
 
 ### S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e — DONE
