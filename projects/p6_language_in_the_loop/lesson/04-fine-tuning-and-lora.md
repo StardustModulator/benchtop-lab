@@ -89,6 +89,57 @@ LoRA through --peft.* (PeftConfig defaults: method LORA, rank r = 16)
 Fewer trained weights mean less optimiser memory, a smaller file to keep, and less room to forget: the
 frozen `W` is still there underneath.
 
+## LoRA by hand
+
+Counting weights says what an adapter costs. What it can *learn* is easier to see on one layer you build
+yourself. `starter/lora_by_hand.py` freezes a 256&nbsp;×&nbsp;192 "pretrained" matrix `W` and sets a task
+that needs `W` to change by a matrix `ΔW` of **rank 8**: the change moves the layer's outputs in 8
+directions, by amounts (its *singular values*) from 3 down to 0.1. It then trains adapters of rank 1, 2, 4,
+8 and 16 by plain gradient descent, written out in numpy, and prints how much of `ΔW` each one still misses.
+Fill in its four TODOs first, each one to three lines of numpy: count an adapter's weights, start one with
+`B` at zero, merge it into `W`, and compute the adapted layer's outputs. Until a TODO is done the program
+stops there with a hint. Check your answers with
+
+```bash
+P6_CHECK=starter uv run pytest tests/test_p6_lora.py -q
+```
+
+!!! question "Predict"
+
+    Before training, every adapter misses all of the change. After 5,000 steps, how much does the rank-4
+    adapter still miss: nothing, because training is long enough, or a floor that more steps cannot remove?
+    And what about rank 16, which has twice the directions the change needs?
+
+**Run.** From the project folder:
+
+```bash
+uv run python starter/lora_by_hand.py
+```
+
+<!-- benchtop:output reference/lora-by-hand.txt -->
+```text
+rank    trained   share  missing before   after    best
+   1        448    0.9%           1.000   0.647   0.647
+   2        896    1.8%           1.000   0.400   0.400
+   4      1,792    3.6%           1.000   0.159   0.159
+   8      3,584    7.3%           1.000   0.000   0.000
+  16      7,168   14.6%           1.000   0.000   0.000
+
+merged W + (alpha/r)·B A gives the adapter's outputs on 64 random inputs: yes
+```
+
+**Explain.** Every adapter starts by missing the whole change (1.000), because `B` starts at zero: step 0 is
+exactly the pretrained layer. A rank-*r* adapter can only learn the *r* largest directions of the change;
+the `best` column is the part of `ΔW` that its other directions hold (the Eckart–Young theorem), and
+training reaches it and no further. Rank 4 keeps missing 0.159 however long it trains. From rank 8 on the
+adapter can represent the whole change, and rank 16 does no better than 8, at twice the weights. So a rank
+that is too small does not make fine-tuning slower, it makes some changes impossible. In SmolVLA you cannot
+see the rank of the change a task needs, which is why LoRA ranks are chosen by trying a few. The last line is
+the reason merging is free: `W + (α/r)·B A` computes the same outputs as the adapter.
+
+Try `--steps 300`: training learns the large directions first and the smallest (0.1) last, so rank 8 is not
+yet at its floor.
+
 ## LoRA in LeRobot 0.7
 
 `lerobot-train` wraps a policy in a LoRA adapter when you pass any `--peft.*` flag; it needs LeRobot's
