@@ -47,6 +47,14 @@ on the site; on GitHub, use the list above.
 The success bars (nominal lower bound ≥ 50&nbsp;%; every colour's rate ≥ 40&nbsp;%; wrong-object rate
 ≤ 10&nbsp;%) are **provisional** until a reference run on a T4 is measured (ADR-051).
 
+**What has and has not been run.** Nobody has fine-tuned and graded SmolVLA for this project yet: no GPU
+reference run exists. So it is *not* known whether the recipe's policy reaches Pass, Merit or Distinction.
+What is tested: the notebook's CPU dry run trains an untrained SmolVLA for two steps and grades the hand-in
+on one exam seed per suite (CI's *Notebooks* job), and `tests/test_p6_end_to_end.py` grades a hand-in built
+the same way with the scripted expert standing in for the policy, on the first 26 exam seeds per suite: with
+the model answer in `solution/reflections.md` it earns Distinction, with the empty template Pass. The model
+answer analyses chapter 1's `parrot` listener, whose report card is recorded, not a SmolVLA.
+
 ## Files
 
 | Path | What it is |
