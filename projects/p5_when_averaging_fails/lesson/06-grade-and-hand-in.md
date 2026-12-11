@@ -18,7 +18,8 @@ explain the third.
 ## Reflections
 
 Write `reflections.md` in the project folder with the two headings below exactly as shown: the grader finds
-each answer by its heading. Quote your own numbers, with their intervals.
+each answer by its heading. `starter/reflections.md` is that file with the prompts as comments; copy it to the
+project folder and write under each heading. Quote your own numbers, with their intervals.
 
 ```markdown
 ## predictions
