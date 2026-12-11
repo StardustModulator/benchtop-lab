@@ -6,10 +6,11 @@ No fine-tuned SmolVLA exists to grade (ADR-051), and the P6 notebook's own dry r
 untrained SmolVLA through `benchtop_lab.notebooks.official`, needs LeRobot's `smolvla` extra and the Hub (CI's
 *Notebooks* job). So this test grades the same hand-in with the `sort` scripted expert standing in for the
 policy: `prepare_official_grade` fills the folder from `rubric.yaml` and the solution's reflections, and
-`benchtop grade` runs the notebook's command on a few exam seeds per suite. The only change to the rubric is
-that the stand-in may read the object poses (`environment_state`), which the expert steers by; every
-criterion, suite and reflection is the project's. A policy that meets every bar must earn Distinction with the
-model answer, and the empty starter template must stop at Pass.
+`benchtop grade` runs the notebook's command on the first 26 exam seeds per suite (the first to name every
+colour). The only change to the rubric is the stand-in's inputs: it steers by the object poses
+(`environment_state`) instead of the cameras, which also keeps the test quick; every criterion, suite and
+reflection is the project's. A policy that meets every bar must earn Distinction with the model answer, and
+the empty starter template must stop at Pass.
 """
 
 from __future__ import annotations
@@ -29,8 +30,8 @@ from benchtop_lab.notebooks.official import plan_official_grade, prepare_officia
 pytestmark = pytest.mark.slow
 
 PROJECT: Final = Path(__file__).resolve().parents[1]
-EPISODES: Final = 8
-"""Exam seeds per suite: every colour is named, and 8/8 has a lower bound of 0.68, above the Pass bar."""
+EPISODES: Final = 26
+"""Exam seeds per suite: the 26th is the first to name yellow, so every colour is named (P6 exam seeds)."""
 
 
 class HandIn:
@@ -47,7 +48,8 @@ class HandIn:
         rubric = self.official.folder / "rubric.yaml"
         document = yaml.safe_load(rubric.read_text(encoding="utf-8"))
         assert document == yaml.safe_load((PROJECT / "rubric.yaml").read_text(encoding="utf-8"))
-        document["policy_inputs"] = ["state", "environment_state", *document["policy_inputs"][1:]]
+        assert document["policy_inputs"] == ["state", "front", "wrist", "language"]
+        document["policy_inputs"] = ["state", "environment_state", "language"]
         rubric.write_text(yaml.safe_dump(document, sort_keys=False), encoding="utf-8")
         command = list(self.official.command)
         command[command.index("--policy") + 1] = "smolvla=expert"  # the stand-in, not the empty checkpoint
