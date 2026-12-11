@@ -2628,3 +2628,69 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: P4 (S50) and P6 (S54) can opt into a bundle by setting `hand_in`. Until S52x records the CPU
   baseline, the end-to-end test proves the hand-in path, not the bars, and P5's reference has no graded
   trained pair. No new dependencies.
+  1. **The answer key is a seed.** `projects/p2_demonstrations/exam.yaml` holds only `seed:`; the problems
+     are drawn from it by `benchtop_lab.checkers.p2_exam` (one `numpy` generator from `[seed, 46]`) out of
+     the folder-writable problems that combine with others. The checker draws them again to grade
+     `outputs/diagnosis.yaml`, so no file names them. `python -m benchtop_lab.checkers.p2_exam [--seed N]`
+     writes the dataset (20 episodes, state-only); an instructor's private exam is another seed.
+  2. **The text requirement** is met as far as the folder problems allow, with D4 and D5, the checks among
+     the exam's that report several kinds of fault (D4: idle starts, idle ends, an arm that never moves;
+     D5: out of range, wrong units, the gripper the wrong way round): every exam holds `idle-start` or
+     `flipped-gripper` (they cannot be planted together), whose finding's title confirms which fault it
+     is. Within the pool each check still maps to one name in `--list`, so the title confirms rather than
+     decides; a truly ambiguous check id (D2) cannot be planted with two others. The lesson does not say
+     that one of the two is always present (that would narrow the answer).
+  3. **The same side files in every draw**: object positions with their area (D11) and a calibration
+     reference (D17), via `broken_dataset(..., needs=("positions", "reference"))`. Unlike chapter 7's blind
+     draw, `same-place` can therefore be in the exam.
+  4. **A draw is kept only if the doctor finds exactly the planted problems**, one per check and nothing
+     else; otherwise the next draw from the same generator is taken. Tests check this for several seeds.
+  5. **The report card never names a wrongly named problem**: `diagnosis_wrong`'s detail gives the count,
+     and lists only entries that are not problem names at all (check ids, typos), since listing every
+     problem and reading back the wrong ones would reveal the key in one grade. An instructor's private
+     exam is graded from a project copy whose `exam.yaml` holds its seed (chapter 7 says how).
+  6. **A reference diagnosis as a script** (`solution/diagnose.py`), which names problems from a report's
+     findings by check and title cue, instead of a `diagnosis.yaml` in `solution/`: it shows the reasoning
+     and works on any seed (tested on seven).
+- Alternatives: hashing the answer key (rejected: 18 names are brute-forced instantly, and the seed already
+  keeps it out of plain sight); committing the exam dataset (rejected: generated data in git, and a private
+  variant would need another commit); planting a D2 problem (impossible with three folder problems, see
+  Context); requiring a particular problem in every exam (rejected: a fixed member gives it away).
+- Consequences: the key depends on the doctor's verdicts at draw time (a draw is kept only if the doctor
+  finds it whole), so the exam and its grading must use the same Benchtop Lab version; a test pins the
+  project seed's problems, and the written exam's files are checked to name none of them (its source label
+  is neutral). Repeated grading can probe the key one name at a time; that, too, is left to the honour
+  system. The code is open, so a learner can draw the answer, and `solution/` names it; ADR-058's
+  honest-practice framing stays the safeguard, and the lesson says so. Changing the draw (the pool, the
+  stream or `broken_dataset`) changes every seed's exam; a test pins the project seed's problems through the
+  reference reflections. No new dependencies.
+
+## ADR-063 · P4's (b) part: a by-hand frame walk, a worked-example answer and an ablation the grader verifies
+- Status: Accepted — 2026-12-12 (S50)
+- Context: MILESTONES' session (b) asks for starter code with TODOs, a reference solution and an end-to-end
+  grade reaching Distinction. P4's learner work is a GPU training run, two checkpoints and two reflections;
+  no trained `act_vision`/`act_front_only` pair exists (D2 open, no GPU on the build machine; D11 for P4 is
+  question Q1212031417). S49's reviewer also found that `wrist_ablation` (a `comparison` artifact) checked only
+  that both policies ran the same seeds: one checkpoint graded under both names, or a "front-only" policy that
+  still reads the wrist camera, met it.
+- Decision:
+  1. **Starter: `see_by_hand.py`, five numpy TODOs** done while the GPU trains (chapter 4): uint8 HWC → float
+     CHW in 0–1, ImageNet normalisation per channel, a convolution's output size (giving ResNet-18's 4 × 4
+     grid, 16 tokens), torchvision's contrast change (luma-weighted grey, clipped) and chapter 5's pixel-change
+     measure (mean levels, share of pixels with a channel moved by more than 32). The program renders one
+     `pick_place` frame and prints the walk; `reference/see-by-hand.txt` is its recorded output, quoted in
+     chapter 4 and re-run by a `render` test within one level. `P4_CHECK=starter` runs the behaviour tests on
+     the learner's file, as P5 does. Nothing is trained, so the starter needs no GPU and no torch.
+  2. **The model `reflections.md` is a labelled worked example.** Its success counts are invented (stated in
+     its header) until a trained pair is graded; every interval is the one the report card prints for those
+     counts (Wilson, Newcombe), and every pixel-change or contrast figure is a recorded measurement. A test
+     pins both, so replacing the example with a recorded grade is a deliberate edit.
+  3. **A `comparison` between two checkpoints with the same weights is not met**, for every project; and a
+     comparison may declare `ablated_cameras` (P4: `[wrist]`): then the first policy's checkpoint must declare
+     each camera as an input (`observation.images.<camera>`) and the second's must not. A policy without
+     declared inputs (an expert or a code policy) cannot satisfy an ablation. The field is optional, so every
+     existing rubric and `results.json` still loads; the published rubric schema gains it.
+- Consequences: P4's Distinction now requires a real ablation. Item 3 reads the checkpoint card's input names,
+  so a rename map that renames the ablated camera would hide it (no P4 rubric uses one). The notebook's
+  front-only training step and the end-to-end grade are S50's remaining work; the solution reaching
+  Distinction for a trained pair waits for D11/D2. No new dependencies.

@@ -26,9 +26,10 @@ artifacts:
     kind: comparison
     policies: [act_vision, act_front_only]
     suites: [nominal, lighting, camera_pose, distractors]
+    ablated_cameras: [wrist]
     description: >-
       The front-and-wrist policy against the same recipe trained without the wrist camera, on the same
-      exam seeds of every suite.
+      exam seeds of every suite: two different checkpoints, and act_front_only declares no wrist input.
 
 reflections:
   - id: predictions

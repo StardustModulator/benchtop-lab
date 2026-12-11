@@ -4,7 +4,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 import pytest
 from pydantic import ValidationError
@@ -493,3 +493,89 @@ def test_a_criterion_over_policies_takes_one_suite_and_no_groups(shape: dict[str
             }
             | shape
         )
+
+
+def _checkpoint(name: str, sha: str, inputs: list[str] | None, *suites: SuiteResult) -> PolicyRecord:
+    summary: dict[str, Any] = {} if inputs is None else {"inputs": inputs}
+    return PolicyRecord(
+        id=name, kind="lerobot_checkpoint", ref=f"outputs/{name}", checkpoint_sha256=sha * 64,
+        config_summary=summary, suites=list(suites),
+    )  # fmt: skip
+
+
+def test_a_comparison_of_one_checkpoint_with_itself_is_not_met() -> None:
+    rubric = _rubric(
+        policies=["mlp", "act"],
+        grades={"pass": [{"artifact": "cmp"}]},
+        artifacts=[{"id": "cmp", "kind": "comparison", "policies": ["mlp", "act"], "suites": ["nominal"]}],
+    )
+    suite = _suite("nominal", _outcomes(5, 10))
+    same = [_checkpoint("mlp", "a", None, suite), _checkpoint("act", "a", None, suite)]
+    result = evaluate_grade(rubric, same, Submission()).criteria[0]
+    assert result.met is False
+    assert "same checkpoint (weights aaaaaaaaaaaa…)" in result.detail
+    different = [_checkpoint("mlp", "a", None, suite), _checkpoint("act", "b", None, suite)]
+    assert evaluate_grade(rubric, different, Submission()).criteria[0].met is True
+    # Policies that are not checkpoints have no hash and are never "the same checkpoint".
+    assert (
+        evaluate_grade(rubric, [_policy("mlp", suite), _policy("act", suite)], Submission()).level == "pass"
+    )
+
+
+WRIST: Final = "observation.images.wrist"
+FRONT: Final = "observation.images.front"
+
+
+def _ablation_rubric() -> Rubric:
+    artifact = {
+        "id": "wrist_ablation", "kind": "comparison", "policies": ["both", "front_only"],
+        "suites": ["nominal"], "ablated_cameras": ["wrist"],
+    }  # fmt: skip
+    return _rubric(
+        policies=["both", "front_only"],
+        policy_inputs=["state", "front", "wrist"],
+        grades={"pass": [{"artifact": "wrist_ablation"}]},
+        artifacts=[artifact],
+    )
+
+
+def test_an_ablation_needs_the_second_policy_to_lack_the_camera_the_first_reads() -> None:
+    rubric = _ablation_rubric()
+    suite = _suite("nominal", _outcomes(5, 10))
+    both = _checkpoint("both", "a", ["observation.state", FRONT, WRIST], suite)
+    front_only = _checkpoint("front_only", "b", ["observation.state", FRONT], suite)
+    met = evaluate_grade(rubric, [both, front_only], Submission()).criteria[0]
+    assert met.met is True
+    assert met.detail.endswith("; `front_only` reads no `wrist` camera")
+
+    wrist_too = _checkpoint("front_only", "b", ["observation.state", FRONT, WRIST], suite)
+    result = evaluate_grade(rubric, [both, wrist_too], Submission()).criteria[0]
+    assert result.met is False
+    assert "`front_only` reads the `wrist` camera (observation.images.wrist)" in result.detail
+
+    no_wrist = _checkpoint("both", "a", ["observation.state", FRONT], suite)
+    result = evaluate_grade(rubric, [no_wrist, front_only], Submission()).criteria[0]
+    assert result.met is False
+    assert "`both` does not read the `wrist` camera" in result.detail
+
+
+def test_an_ablation_cannot_be_checked_without_declared_inputs() -> None:
+    rubric = _ablation_rubric()
+    suite = _suite("nominal", _outcomes(5, 10))
+    both = _checkpoint("both", "a", ["observation.state", FRONT, WRIST], suite)
+    unknown = _policy("front_only", suite)  # an expert or code policy: no checkpoint card
+    result = evaluate_grade(rubric, [both, unknown], Submission()).criteria[0]
+    assert result.met is False
+    assert "cannot tell which cameras `front_only` reads" in result.detail
+    garbled = _checkpoint("front_only", "b", None, suite)
+    garbled = garbled.model_copy(update={"config_summary": {"inputs": "observation.state"}})
+    assert "cannot tell" in evaluate_grade(rubric, [both, garbled], Submission()).criteria[0].detail
+
+
+def test_a_rubric_cannot_ablate_a_camera_twice() -> None:
+    artifact = {
+        "id": "cmp", "kind": "comparison", "policies": ["a", "b"], "suites": ["nominal"],
+        "ablated_cameras": ["wrist", "wrist"],
+    }  # fmt: skip
+    with pytest.raises(ValueError, match="lists a camera twice"):
+        _rubric(policies=["a", "b"], artifacts=[artifact], grades={"pass": [{"artifact": "cmp"}]})

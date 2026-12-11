@@ -132,14 +132,19 @@ class DatasetArtifact(_Artifact):
 class ComparisonArtifact(_Artifact):
     """A comparison of two named policies on the same suites and seeds (PLAN §7.5).
 
+    The two policies must be different checkpoints when both are checkpoints (ADR-063).
+
     Attributes:
         policies: The two policies, both listed in the rubric's `policies`.
         suites: Suites to compare them on.
+        ablated_cameras: Cameras the first policy reads and the second must not: the comparison is then an
+            ablation (P4's wrist camera), met only when each checkpoint's declared inputs show it.
     """
 
     kind: Literal["comparison"]
     policies: tuple[PolicyName, PolicyName]
     suites: Annotated[list[Identifier], Field(min_length=1)]
+    ablated_cameras: list[Literal["front", "wrist"]] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _check_policies(self) -> Self:
@@ -148,6 +153,9 @@ class ComparisonArtifact(_Artifact):
             raise ValueError(msg)
         if len(set(self.suites)) != len(self.suites):
             msg = f"`suites` lists a suite twice: {self.suites}"
+            raise ValueError(msg)
+        if len(set(self.ablated_cameras)) != len(self.ablated_cameras):
+            msg = f"`ablated_cameras` lists a camera twice: {self.ablated_cameras}"
             raise ValueError(msg)
         return self
 

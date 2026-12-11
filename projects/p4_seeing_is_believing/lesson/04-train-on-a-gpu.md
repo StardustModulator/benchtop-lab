@@ -183,7 +183,9 @@ projects/p4_seeing_is_believing/outputs/
 ```
 
 The two must be different checkpoints, and `act_front_only` must be the one trained without the wrist
-camera: the grader checks that both ran the same seeds, and your report card records each checkpoint's hash.
+camera: the grader checks that both ran the same seeds, that their weights differ (it records each
+checkpoint's hash) and that `act_front_only` declares no `observation.images.wrist` input. If any of these
+fails, the `wrist_ablation` criterion is not met and the report card says which.
 
 They stay on your machine: the grader reads them locally, and nothing is uploaded anywhere.
 

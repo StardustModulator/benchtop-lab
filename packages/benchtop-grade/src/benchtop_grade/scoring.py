@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from statistics import fmean
 from typing import TYPE_CHECKING, Final
 
+from benchtop_core.compat import IMAGE_PREFIX
 from benchtop_core.stats import newcombe_interval, wilson_interval
 from benchtop_grade.confusion import OBJECTS
 from benchtop_grade.models import (
@@ -305,9 +306,52 @@ def _evaluate_comparison(
         if suite_a.seeds != suite_b.seeds:
             detail = f"`{a.id}` and `{b.id}` ran different seeds on `{suite_id}`"
             return CriterionResult(level=level, criterion=criterion, met=False, detail=detail)
+    problem = _same_checkpoint(a, b) or _ablation_problem(artifact, a, b)
+    if problem:
+        return CriterionResult(level=level, criterion=criterion, met=False, detail=problem)
     suites = ", ".join(f"`{suite_id}`" for suite_id in artifact.suites)
     detail = f"`{a.id}` and `{b.id}` compared on the same seeds of {suites}"
+    if artifact.ablated_cameras:
+        cameras = " and ".join(f"`{camera}`" for camera in artifact.ablated_cameras)
+        detail += f"; `{b.id}` reads no {cameras} camera"
     return CriterionResult(level=level, criterion=criterion, met=True, detail=detail)
+
+
+def _same_checkpoint(a: PolicyRecord, b: PolicyRecord) -> str | None:
+    """Why two checkpoint policies cannot be compared, if they are one checkpoint (ADR-063)."""
+    if a.checkpoint_sha256 is None or a.checkpoint_sha256 != b.checkpoint_sha256:
+        return None
+    return (
+        f"`{a.id}` and `{b.id}` are the same checkpoint (weights {a.checkpoint_sha256[:12]}…): "
+        "the comparison needs two separately trained policies"
+    )
+
+
+def _declared_inputs(policy: PolicyRecord) -> list[str] | None:
+    inputs = policy.config_summary.get("inputs")
+    if not isinstance(inputs, list) or not all(isinstance(name, str) for name in inputs):
+        return None
+    return [str(name) for name in inputs]
+
+
+def _ablation_problem(artifact: ComparisonArtifact, a: PolicyRecord, b: PolicyRecord) -> str | None:
+    """Why the comparison is not the ablation the rubric asks for: `b` must lack each camera `a` reads."""
+    for camera in artifact.ablated_cameras:
+        key = f"{IMAGE_PREFIX}{camera}"
+        for policy in (a, b):
+            if _declared_inputs(policy) is None:
+                return (
+                    f"cannot tell which cameras `{policy.id}` reads (it declares no inputs), so the "
+                    f"`{camera}` ablation cannot be checked: grade a LeRobot checkpoint"
+                )
+        if key in (_declared_inputs(b) or []):
+            return (
+                f"`{b.id}` reads the `{camera}` camera ({key}), but this comparison removes it: "
+                f"train `{b.id}` on a dataset without that camera"
+            )
+        if key not in (_declared_inputs(a) or []):
+            return f"`{a.id}` does not read the `{camera}` camera ({key}), so there is nothing to ablate"
+    return None
 
 
 def evaluate_criterion(
