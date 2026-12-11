@@ -123,7 +123,7 @@ policy_input = observe(obs, hidden)  # the observation the deployed policy sees
 
 ## The diagnosis sheet
 
-A learner answers in one YAML file, `outputs/diagnoses.yaml` in the P7 project folder (ADR-058). PLAN asks
+A learner answers in one YAML file, `outputs/diagnoses.yaml` in the P7 project folder (ADR-059). PLAN asks
 for "a diagnosis (multiple choice + free text)" for each case; the sheet holds both, and the fix:
 
 ```bash

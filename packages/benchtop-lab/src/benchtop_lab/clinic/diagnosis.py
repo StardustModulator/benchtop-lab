@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The diagnosis sheet: a learner's answer for each assigned case (PLAN §5.3 P7, ADR-058).
+"""The diagnosis sheet: a learner's answer for each assigned case (PLAN §5.3 P7, ADR-059).
 
 PLAN asks for "a diagnosis (multiple choice + free text)" for each of the six cases. The sheet is one YAML
 file, `outputs/diagnoses.yaml` in the P7 project folder, written from a template by `benchtop clinic sheet`:

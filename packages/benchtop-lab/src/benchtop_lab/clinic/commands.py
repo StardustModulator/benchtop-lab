@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`benchtop clinic list`, `generate` and `sheet` (PLAN §5.3 P7, ADR-043, ADR-058).
+"""`benchtop clinic list`, `generate` and `sheet` (PLAN §5.3 P7, ADR-043, ADR-059).
 
 `list` prints the nine diagnoses a case can call for. `generate` writes a learner's six cases (from their
 seed) as folders a learner can train on; nothing it prints says which case carries which fault. `sheet`
