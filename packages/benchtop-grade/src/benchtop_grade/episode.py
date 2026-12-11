@@ -497,7 +497,7 @@ def _metrics_or_error(
 def _named_object(text: str | None, objects_in_box: Sequence[str] | None, seed: int) -> str | None:
     """The colour a `sort` instruction names; `None` for a task that reports no box contents.
 
-    The instruction is what the policy was told, so it decides the confusion-matrix row (ADR-058).
+    The instruction is what the policy was told, so it decides the confusion-matrix row (ADR-060).
     """
     if objects_in_box is None:
         return None
