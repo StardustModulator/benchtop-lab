@@ -49,15 +49,13 @@ def test_find_project_prefers_the_hosted_clone_then_the_repository(tmp_path: Pat
     clone = tmp_path / "clone"
     (clone / "projects" / "p6_language_in_the_loop").mkdir(parents=True)
     (clone / "projects" / "p6_language_in_the_loop" / "rubric.yaml").write_text("x", encoding="utf-8")
-    found = find_project("p6_language_in_the_loop", roots=[clone, ROOT])
+    found = find_project("p6_language_in_the_loop", roots=[clone, ROOT])  # in the order given
     assert found == clone / "projects" / "p6_language_in_the_loop"
     assert find_project("p6_language_in_the_loop", roots=[tmp_path / "missing", ROOT]) == P6
     assert CLONE.name == "benchtop-lab"
 
 
-def test_find_project_by_default_finds_this_clone() -> None:
-    if (CLONE / "projects" / "p6_language_in_the_loop" / "rubric.yaml").is_file():
-        pytest.skip("a hosted-style clone exists in the temporary folder")
+def test_find_project_by_default_prefers_the_installed_repository_to_a_stale_clone() -> None:
     assert find_project("p6_language_in_the_loop") == P6
 
 
@@ -166,3 +164,45 @@ def test_prepare_refuses_without_a_trained_checkpoint(tmp_path: Path) -> None:
         prepare_official_grade(grade, plan, reflections="")
     assert "section 6" in error.value.fix
     assert not grade.folder.exists()
+
+
+def test_a_rubric_without_a_one_line_image_size_is_refused_in_a_dry_run(tmp_path: Path) -> None:
+    source = tmp_path / "project"
+    source.mkdir()
+    text = (
+        (P6 / "rubric.yaml")
+        .read_text(encoding="utf-8")
+        .replace("image_size: [128, 128]", "image_size:\n  - 128\n  - 128")
+    )
+    (source / "rubric.yaml").write_text(text, encoding="utf-8")
+    plan = _plan(tmp_path, dry_run=True)
+    _fake_checkpoint(plan)
+    grade = plan_official_grade(plan, source=source, policy="smolvla")
+    with pytest.raises(BenchtopError) as error:
+        prepare_official_grade(grade, plan, reflections="")
+    assert "image size" in error.value.what
+    assert not grade.checkpoint.exists()
+
+
+def test_a_copy_cut_off_part_way_is_redone_not_mistaken_for_a_retrained_checkpoint(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, dry_run=False)
+    _fake_checkpoint(plan)
+    grade = plan_official_grade(plan, source=P6, policy="smolvla")
+    partial = grade.checkpoint.with_name(".smolvla.partial")
+    partial.mkdir(parents=True)
+    (partial / "config.json").write_text("{", encoding="utf-8")  # half written
+    prepare_official_grade(grade, plan, reflections="")
+    assert (grade.checkpoint / "model.safetensors").read_bytes() == b"weights"
+    assert (grade.checkpoint / "config.json").read_text(encoding="utf-8") == "{}"
+    assert not partial.exists()
+    prepare_official_grade(grade, plan, reflections="again")  # the same checkpoint: no error
+
+
+def test_a_checkpoint_with_a_file_of_the_same_size_but_other_bytes_is_refused(tmp_path: Path) -> None:
+    plan = _plan(tmp_path, dry_run=False)
+    _fake_checkpoint(plan)
+    grade = plan_official_grade(plan, source=P6, policy="smolvla")
+    prepare_official_grade(grade, plan, reflections="")
+    (plan.checkpoint / "model.safetensors").write_bytes(b"WEIGHTS")
+    with pytest.raises(BenchtopError, match="different checkpoint"):
+        prepare_official_grade(grade, plan, reflections="")
