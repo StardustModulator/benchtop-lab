@@ -160,14 +160,15 @@
 {%- if v.robustness %}
 <section class="section" id="robustness" aria-labelledby="robustness-h">
 {{ section_head("robustness") }}
-<div class="prose"><p>How much each perturbation changed the success rate against the unperturbed suite of the same task, split and region. Left of zero is a loss. Both suites usually start from the same exam seeds; the 95% Newcombe interval treats their outcomes as independent, which makes it wider (more cautious) when a policy tends to pass or fail the same seeds in both.</p></div>
+{%- set change, against = v.robustness_change %}
+<div class="prose"><p>How much each {{ change }} changed the success rate against {{ against }}{% if change != "held-out wording" %} of the same task, split and region{% endif %}. Left of zero is a loss. Both suites usually start from the same exam seeds; the 95% Newcombe interval treats their outcomes as independent, which makes it wider (more cautious) when a policy tends to pass or fail the same seeds in both.</p></div>
 <figure>
   <div class="chart-frame" tabindex="0" role="region" aria-label="Figure {{ figure_number.robustness }}, scrollable">{{ charts.robustness }}</div>
-  <figcaption><b>Figure {{ figure_number.robustness }}</b>Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.</figcaption>
+  <figcaption><b>Figure {{ figure_number.robustness }}</b>{% if change == "perturbation" %}Change in success rate under each perturbation, relative to the unperturbed baseline, with 95% Newcombe intervals.{% else %}Change in success rate with each {{ change }}, relative to {{ against }}, with 95% Newcombe intervals.{% endif %}</figcaption>
 </figure>
 <div class="table-wrap" tabindex="0" role="region" aria-label="Robustness">
 <table>
-  <thead><tr>{% if v.policies | length > 1 %}<th scope="col">Policy</th>{% endif %}<th scope="col">Suite</th><th scope="col">Perturbation</th><th scope="col">Baseline</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Change [95% CI]</th></tr></thead>
+  <thead><tr>{% if v.policies | length > 1 %}<th scope="col">Policy</th>{% endif %}<th scope="col">Suite</th><th scope="col">{% if v.robustness | selectattr("held_out") | list %}What changed{% else %}Perturbation{% endif %}</th><th scope="col">Baseline</th><th scope="col" class="n">Rate</th><th scope="col" class="n">Change [95% CI]</th></tr></thead>
   <tbody>
   {%- for r in v.robustness %}
   <tr>
@@ -182,6 +183,35 @@
   </tbody>
 </table>
 </div>
+</section>
+{%- endif %}
+
+{%- if v.confusion %}
+<section class="section" id="confusion" aria-labelledby="confusion-h">
+{{ section_head("confusion") }}
+<div class="prose"><p>Which cube was in the box when each episode ended, for each cube the instruction named. A policy that follows the words fills the diagonal (bold, outlined); one that ignores them puts the same column in every row; one that confuses two colours swaps their cells. An episode that ends with two cubes in the box counts in both columns, so a row can add up to more than its episodes. Shares are of the row’s episodes.</p></div>
+{%- for c in v.confusion %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Confusion matrix of {{ c.suite_id }}{% if v.policies | length > 1 %} for {{ c.policy }}{% endif %}">
+<table class="confusion">
+  <caption><code>{{ c.suite_id }}</code>{% if v.policies | length > 1 %} · <code>{{ c.policy }}</code>{% endif %} · {{ c.matrix.episodes }} episodes{% if c.held_out %} · held-out wording{% endif %}</caption>
+  <thead><tr><th scope="col">Instruction named</th>{% for o in c.matrix.objects %}<th scope="col" class="n">{{ o }} in box</th>{% endfor %}<th scope="col" class="n">Box empty</th><th scope="col" class="n">Episodes</th><th scope="col" class="n">Succeeded</th></tr></thead>
+  <tbody>
+  {%- for r in c.matrix.rows %}
+  <tr>
+    <th scope="row">{{ r.named }}</th>
+    {%- for o in c.matrix.objects %}
+    {%- set n = r.in_box[loop.index0] %}
+    <td class="n{% if o == r.named %} hit{% elif n %} miss{% endif %}">{% if r.episodes %}{{ n }} <span class="ci">{{ fmt.number(n / r.episodes) }}</span>{% else %}<span class="ci">–</span>{% endif %}{% if o == r.named %}<span class="visually-hidden"> (the named cube)</span>{% endif %}</td>
+    {%- endfor %}
+    <td class="n">{% if r.episodes %}{{ r.empty }} <span class="ci">{{ fmt.number(r.empty / r.episodes) }}</span>{% else %}<span class="ci">–</span>{% endif %}</td>
+    <td class="n">{{ r.episodes }}</td>
+    <td class="n">{% if r.episodes %}{{ r.successes }} <span class="ci">{{ fmt.number(r.successes / r.episodes) }}</span>{% else %}<span class="ci">not named</span>{% endif %}</td>
+  </tr>
+  {%- endfor %}
+  </tbody>
+</table>
+</div>
+{%- endfor %}
 </section>
 {%- endif %}
 

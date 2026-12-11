@@ -19,6 +19,7 @@ from statistics import fmean
 from typing import TYPE_CHECKING, Final
 
 from benchtop_core.stats import newcombe_interval, wilson_interval
+from benchtop_grade.confusion import OBJECTS
 from benchtop_grade.models import (
     ArtifactCriterion,
     CheckCriterion,
@@ -155,8 +156,17 @@ def route_shares(episodes: Sequence[EpisodeRecord]) -> dict[str, float] | None:
 def _groups(episodes: Sequence[EpisodeRecord], group_by: str) -> dict[str, list[EpisodeRecord]]:
     groups: dict[str, list[EpisodeRecord]] = {}
     for episode in episodes:
-        key = episode.instruction if group_by == "instruction" else episode.metrics.route
+        match group_by:
+            case "instruction":
+                key = episode.instruction
+            case "named_object":
+                key = episode.named_object
+            case _:
+                key = episode.metrics.route
         groups.setdefault(key or "none", []).append(episode)
+    if group_by == "named_object":  # scene order, as in the confusion matrix
+        rank = {name: i for i, name in enumerate(OBJECTS)}
+        return {key: groups[key] for key in sorted(groups, key=lambda k: (rank.get(k, len(OBJECTS)), k))}
     return dict(sorted(groups.items()))
 
 
@@ -177,6 +187,23 @@ def _measure(criterion: MetricCriterion, suites: Sequence[SuiteResult]) -> _Meas
                 return _Measured(values, f"`{suite.suite_id}` has no successful episode to take a route")
             values |= {f"{suite.suite_id}/{route}": share for route, share in shares.items()}
             continue
+        if criterion.group_by == "named_object" and any(e.named_object is None for e in suite.episodes):
+            # A results.json written before episodes recorded their named cube: one "none" group would
+            # stand in for the four colours and `min` would quietly become the overall rate.
+            return _Measured(
+                values,
+                f"`{suite.suite_id}` episodes do not record which cube was named (a results.json from "
+                "before per-colour grouping); grade again with `benchtop grade`",
+            )
+        if criterion.group_by == "named_object":
+            unnamed = [c for c in OBJECTS if not any(e.named_object == c for e in suite.episodes)]
+            if unnamed:
+                # "Every colour" cannot hold for a colour with no episode: it has no rate to check.
+                return _Measured(
+                    values,
+                    f"no `{suite.suite_id}` episode named {', '.join(unnamed)}, so not every colour has a "
+                    "rate; grade more episodes",
+                )
         groups = (
             {suite.suite_id: list(suite.episodes)}
             if criterion.group_by is None

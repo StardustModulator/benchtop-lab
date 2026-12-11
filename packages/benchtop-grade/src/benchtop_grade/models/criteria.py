@@ -33,7 +33,14 @@ __all__ = [
 Comparator = Literal[">=", ">", "<=", "<"]
 GradeLevel = Literal["pass", "merit", "distinction"]
 Aggregate = Literal["mean", "min", "max"]
-GroupBy = Literal["instruction", "route"]
+GroupBy = Literal["instruction", "named_object", "route"]
+"""How a criterion splits a suite's episodes before combining them with `aggregate`.
+
+- `instruction`: by the exact instruction text (`sort` words each cube four ways, so up to 16 groups).
+- `named_object`: by the cube the instruction names (`sort`: `red`, `green`, `blue`, `yellow`), so "every
+  instruction" in P6's Merit bar means every colour, however it was worded (ADR-058).
+- `route`: by the way around the wall (`obstacle_place`).
+"""
 
 SuiteMetric = Literal[
     "success_lb95",
@@ -64,6 +71,7 @@ METRIC_TASKS: Final[Mapping[str, frozenset[str]]] = {
 GROUP_TASKS: Final[Mapping[str, frozenset[str]]] = {
     "route": frozenset({"obstacle_place"}),
     "instruction": frozenset({"sort"}),
+    "named_object": frozenset({"sort"}),
 }
 """Tasks each `group_by` applies to: only `obstacle_place` has routes, only `sort` varies its instruction."""
 
@@ -106,8 +114,8 @@ class MetricCriterion(StrictModel):
         value: The threshold, a fraction in [0, 1].
         aggregate: How to combine several suites, groups or policies into one number: `mean`, `min` or
             `max`.
-        group_by: Measure the metric per instruction or per route, then combine the groups with `aggregate`
-            (`min` means "every group must meet the threshold").
+        group_by: Measure the metric per instruction text, per named cube or per route (see `GroupBy`), then
+            combine the groups with `aggregate` (`min` means "every group must meet the threshold").
         policy: Which named policy is measured; defaults to the rubric's first policy.
         policies: Several named policies, each measured, then combined with `aggregate`: `max` means "the
             better of them", e.g. P3's Pass bar on the better of an MLP and an ACT policy. Give at most one

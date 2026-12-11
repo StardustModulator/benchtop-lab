@@ -111,14 +111,15 @@ MEASUREMENTS: Final[dict[str, Measurement]] = {
         rubric_file="p6-exam100.yaml",
         title="P6 reference measurement: 100 exam seeds of sort, per instruction (S40, provisional)",
         merit=(
-            # "Every instruction >= 40%" is a rate: ~25 episodes per colour give too loose a lower bound.
+            # "Every instruction >= 40%" means every colour named, however worded (ADR-058), and is a rate:
+            # ~25 episodes per colour give too loose a lower bound.
             {
                 "suite": "nominal",
                 "metric": "success_rate",
                 "op": ">=",
                 "value": 0.40,
                 "aggregate": "min",
-                "group_by": "instruction",
+                "group_by": "named_object",
             },
             {"suite": "nominal", "metric": "wrong_object_rate", "op": "<=", "value": 0.10},
         ),

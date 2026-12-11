@@ -36,7 +36,7 @@
         "op": ">=",
         "value": 0.4,
         "aggregate": "min",
-        "group_by": "instruction"
+        "group_by": "named_object"
       },
       {
         "suite": "nominal",

@@ -76,6 +76,7 @@ _SECTIONS: Final = (
     ("success", "Success by suite"),
     ("comparisons", "Comparisons"),
     ("robustness", "Robustness"),
+    ("confusion", "Per-instruction confusion"),
     ("stages", "Stage funnel"),
     ("failures", "Failure taxonomy"),
     ("gallery", "Failure gallery"),
@@ -83,7 +84,9 @@ _SECTIONS: Final = (
     ("reproduce", "Reproduce this run"),
 )
 
-_POLICY_SECTIONS: Final = frozenset({"success", "comparisons", "robustness", "stages", "failures", "gallery"})
+_POLICY_SECTIONS: Final = frozenset(
+    {"success", "comparisons", "robustness", "confusion", "stages", "failures", "gallery"}
+)
 """Sections about policy runs, which a checks-only report card (ADR-052) leaves out."""
 
 
@@ -226,14 +229,18 @@ def _charts(view: ReportView) -> dict[str, object]:
                     )
                     for r in view.robustness
                 ],
-                title="Change in success rate under perturbations",
+                title=(
+                    "Change in success rate under perturbations"
+                    if view.robustness_change[0] == "perturbation"
+                    else f"Change in success rate: {view.robustness_change[0]}"
+                ),
                 desc="; ".join(
                     f"{r.policy} under {r.label}: {fmt.signed(r.diff)} against {r.baseline}, "
                     f"95% interval {fmt.interval(r.low, r.high, sign=True)}"
                     for r in view.robustness
                 )
                 + ".",
-                axis_label="Change in success rate versus the unperturbed suite",
+                axis_label=f"Change in success rate versus {view.robustness_change[1]}",
                 legend=Legend(
                     names if many else (), (("interval", "95% Newcombe interval"), ("zero", "no change"))
                 ),
@@ -333,6 +340,7 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
         if (key not in _POLICY_SECTIONS or not view.checks_only)
         and (key != "comparisons" or view.comparisons)
         and (key != "robustness" or view.robustness)
+        and (key != "confusion" or view.confusion)
         and (key != "stages" or view.funnels)
         and (key != "reflections" or view.reflections or view.reflections_note)
     ]
