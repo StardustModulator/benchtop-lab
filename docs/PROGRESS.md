@@ -50,6 +50,11 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **S52x (contingency, P5's CPU baseline; required before P5 is marked done, ADR-058 §6).** Train the
+  Diffusion Policy and ACT pair on ADR-056's pose path on the CPU (chapter 5's CPU commands; measure speed with
+  `--steps=2000` first), grade it with `benchtop grade .` on the full exam, record checkpoints' hashes, the
+  grade and the times in `projects/p5_when_averaging_fails/reference/`, and report each bar as met or not met.
+  Run it when lanes are idle: the 16 GB host OOM-kills a 3.6 GB training while other lanes run suites.
 - **P5 follow-ups (S51).** (1) The report card shows neither routes nor contact with the wall for
   `obstacle_place` unless a criterion names them; P5's `mode_coverage.py` fills the gap (ADR-056 §4), but a
   report-card "Routes" section for `obstacle_place` would serve every learner. (2) Done in S52: the
@@ -344,10 +349,11 @@ Template for each entry (newest first):
 -->
 
 ### S52 · P5 When averaging fails: (b) starter, solution, notebooks — PARTIAL
-- Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap)
-- Branch / PR: `session/S52-p5-starter` (pushed; no PR yet). ADR-057 (renumber if taken when landing).
+- Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap) and 2026-12-11 16:05 – (lane 4:
+  resumed, rebased onto S48, D11 answer applied, end-to-end test, gate, landing)
+- Branch / PR: `session/S52-p5-starter` (pushed; no PR yet). ADR-058 (S48 took ADR-058 on main).
 - Done (all committed and pushed):
-  - **Notebook** (ADR-057): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
+  - **Notebook** (ADR-058): recipes split into `benchtop_lab.notebooks.catalog`; `GpuRecipe.comparison`
     (`Comparison`: P4's ACT recipe, `job_name="p5_act"`) and `hand_in="diffusion"`; `plan_run(compare=True)`
     adds `train-act` **after** the practice grade; P5's own section 10 (`notebooks/src/p5_diffusion_after.py`,
     appended by `tools/notebooks.py`) trains ACT after Diffusion Policy is trained, graded, recorded and
@@ -364,16 +370,19 @@ Template for each entry (newest first):
     rubric at 64 px), recipe/runtime/adopt/notebook-shape tests. Targeted runs green (208 passed).
   - **Reviews**: `reviewer` and `curriculum-reviewer` (2 must each, all fixed in `8a19f1e` with the
     should-fix items and most nits). Not yet re-run.
+- Resumed 2026-12-11 (lane 4):
+  - Rebased onto main `0b276fd` (S48); the ADR is now ADR-058.
+  - **D11 decided** (Q1209130148, parent for the owner): P5 is done with (1) a CPU-trained baseline pair
+    recorded in `reference/`, (2) the GPU recipe documented and tested at dry-run size, (3) an honest note
+    that the GPU run was not done, Distinction judged on the CPU baseline as measured. Recorded as ADR-058
+    §6, in the README ("What has been run, honestly") and in D11's row. S52 ships (2) and (3); (1), a CPU
+    run of four to six hours on the shared machine, did not fit this run and is the contingency **S52x**.
 - Not done (resume here):
-  1. Run `test_p5_end_to_end.py` once green (earlier local runs were OOM-killed, exit 137, on the shared host
-     while other lanes ran suites; the last run started 17:19 and was cut by the cap). Then the full gate
-     via `test-runner` (default + cov, slow `projects packages/benchtop-lab tests`, render not touched,
-     mkdocs strict).
-  2. Q1209130148 (D11 for P5): MILESTONES' "the solution earns Distinction" needs a trained P5 pair. If the
-     parent allows the ADR relaxation, add it to ADR-057's Consequences and mark DONE; otherwise per answer.
-  3. Open the PR and run land-pr.sh.
+  1. `test_p5_end_to_end.py` green locally (16:33 run OOM-killed by the host's global OOM while three
+     other lanes ran suites; retry when memory allows), then the full gate via `test-runner`.
+  2. Open the PR and run land-pr.sh.
 - Next: resume S52 at "Not done" 1.
-- Blockers: D11 / Q1209130148 (acceptance item only).
+- Blockers: none (D11 answered).
 - Notes for next session: the full gate has not run on this branch; `tools/notebooks.py check` is clean;
   `uv run mypy` on the project tests is clean. P5's dry run moved from tests/test_gpu_notebooks.py
   (integration shard) to the P5 e2e (packages shard).
