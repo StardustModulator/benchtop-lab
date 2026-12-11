@@ -445,7 +445,10 @@ Template for each entry (newest first):
 - **Run 9 (2026-12-11 16:05, lane 2): rebased onto S48.** S48 landed first and took ADR-057, so S45's ADR is
   now **ADR-058** (DECISIONS, README, rubric comment, test docstring, this entry). Only `DECISIONS.md` and
   this file conflicted; the status tables count S45 on top of main (52/70, M7 7/10). Pre-commit over
-  `origin/main..HEAD` is clean; the full gate was re-run on the rebased head before `land-pr.sh`.
+  `origin/main..HEAD` is clean. Full gate on the rebased head `13060ba` (serial): ruff, format (772 files),
+  mypy (562 files), import-linter 4/4 clean; default 6,444 passed, coverage 96.38 %; render 44/44; slow
+  `benchtop-sim`, `benchtop-data`, `p2_demonstrations` 340/340; `mkdocs build --strict` and
+  `tools/check_site.py` clean (122 pages). Landed with `land-pr.sh` (PR #56).
 
 ### S48 · P3 Your first policy: (b) starter, scaling script, solution, e2e — DONE
 - Date (IST): 2026-12-05 20:38 – 23:11 and 2026-12-06 04:06 – 04:14 (lanes 4 and 3; both runs hit the usage
