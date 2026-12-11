@@ -55,14 +55,20 @@ def trim(source: Path, out: Path, keep_seconds: float = KEEP_SECONDS) -> list[in
     dataset = load_dataset(source)
     tolerance = DoctorConfig().idle.tolerance_deg
     keep = round(keep_seconds * dataset.fps)
-    cuts = [max(0, still_frames(episode, tolerance) - keep) for episode in dataset.episodes]
+    # never cut a whole episode: at least its last frame stays
+    cuts = [
+        min(max(0, still_frames(episode, tolerance) - keep), episode.length - 1)
+        for episode in dataset.episodes
+    ]
     episodes = tuple(cut_start(episode, cut) for episode, cut in zip(dataset.episodes, cuts, strict=True))
     # stats=None: LeRobot's writer computes the statistics of the frames that are left (chapter 2)
     trimmed = replace(dataset, episodes=episodes, stats=None)
     write_dataset(trimmed, out, repo_id=log.get("repo_id"), task=log["episodes"][0]["task"])
     # TODO 3: copy the recording log into the new folder, with each episode's "frames" reduced by its cut,
     #   so the doctor still knows the task and region, and the checker still knows which episodes succeeded.
-    #   Write it as JSON to out / LOG, then return cuts.
+    #   write_dataset already wrote a log describing the new folder's files: read it, replace its "repo_id",
+    #   "config", "episodes" and "discarded" with the source log's (episodes with the new frame counts),
+    #   write it back as JSON to out / LOG, then return cuts.
     raise NotImplementedError("TODO 3: copy the recording log, with each episode's new frame count")
 
 

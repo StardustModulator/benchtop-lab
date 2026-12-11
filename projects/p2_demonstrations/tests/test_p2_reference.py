@@ -133,8 +133,7 @@ def _record(tmp_path: Path) -> dict[str, Any]:
             "P2 lesson reference runs (S45): `benchtop demo pick_place --episodes 100 --cameras none` and "
             "`benchtop teleop pick_place --episodes 10 --cameras none --keys-from` a key script from "
             "pick_place_key_script(env, 10, pause_every=3), then solution/trim.py on it (S46); "
-            "re-recorded by "
-            "tests/test_p2_reference.py."
+            "re-recorded by tests/test_p2_reference.py."
         ),
         "expert": {
             "episodes": len(expert_log["episodes"]),
@@ -238,6 +237,11 @@ def test_chapter_5_quotes_the_trim_run() -> None:
     assert len({n for _, n in cut}) == 1  # every pause was the same length
     assert f"{cut[0][1]} frames from each paused episode" in chapter5
     keep = round(_trim_module().KEEP_SECONDS * 30)
+    words = {4: "four"}
+    assert (
+        f"The {words[len(idle)]} paused episodes start with about {(cut[0][1] + keep) / 30:.1f}&nbsp;s"
+        in chapter5
+    )
     assert f"Each pause was {cut[0][1] + keep} still frames; the script\n  keeps the first {keep}" in chapter5
     removed = sum(lengths) - kept_after_filter
     share = f"{100 * sum(trim['cuts']) / sum(lengths):.1f}&nbsp;% of {sum(lengths):,}"

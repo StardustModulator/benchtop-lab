@@ -23,7 +23,7 @@ tried. This is honest practice, not a secret: the code is open, so a determined 
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
@@ -57,6 +57,8 @@ EXAM_FILE: Final = "exam.yaml"
 EXAM_DATASET: Final = "outputs/exam"
 """Where the learner writes the exam dataset, in the project folder."""
 EPISODES: Final = 20
+EXAM_LABEL: Final = "synthetic://p2-exam"
+"""The exam dataset's source label: it names nothing that was planted."""
 PLANTED: Final = 3
 TEXT_IDENTIFIED: Final = frozenset({"idle-start", "flipped-gripper"})
 """Problems whose check reports several kinds of fault (D4: an idle start, an idle end or an arm that never
@@ -88,6 +90,12 @@ def load_exam(path: Path) -> ExamSpec:
     import yaml  # noqa: PLC0415
 
     fix = f"Restore it with `git checkout -- {path.name}`, or write `seed: <a whole number>` in it."
+    if not path.is_file():
+        raise BenchtopError(
+            f"There is no exam file {path}.",
+            cause="the command reads the exam's seed from exam.yaml in the folder it runs in.",
+            fix="Run it from projects/p2_demonstrations, where exam.yaml is, or pass --seed N.",
+        )
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
@@ -165,7 +173,10 @@ def write_exam(spec: ExamSpec, out: Path) -> str:
     from benchtop_data.writer import write_dataset  # noqa: PLC0415
 
     built = build_exam(spec)
-    written = write_dataset(built.dataset, out, repo_id="local/p2-exam", config=built.config)
+    # The in-memory label names the planted problems and the data seed: it would travel into the recording
+    # log and the annotations file, so the exam is written under a neutral one.
+    dataset = replace(built.dataset, source=EXAM_LABEL, path=EXAM_LABEL)
+    written = write_dataset(dataset, out, repo_id="local/p2-exam", config=built.config)
     return written.check_command()
 
 
@@ -187,7 +198,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         0 when written, 2 otherwise.
     """
     parser = argparse.ArgumentParser(
-        prog="python -m benchtop_lab.checkers.p2_exam",
+        prog="uv run python -m benchtop_lab.checkers.p2_exam",
         description="Write P2's exam dataset: 20 episodes with three planted problems it does not name.",
     )
     parser.add_argument("--out", type=Path, default=Path(EXAM_DATASET), help="folder to create")

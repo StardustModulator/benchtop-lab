@@ -51,7 +51,7 @@ if __name__ == "__main__":
     if len(sys.argv[1:]) != 1:
         sys.exit("usage: python solution/diagnose.py <doctor-report.json>")
     found = diagnose(json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")))
-    print("problems:")
+    print("problems:" if found else "problems: []")
     for entry in found:
         print(f"  - problem: {entry['problem']}")
         print(f"    check: {entry['check']}")
