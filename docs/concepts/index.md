@@ -29,4 +29,6 @@ lesson that uses it.
 | [Shortcut learning and out-of-distribution tests](shortcut-learning.md) | P4, and every vision project | Available |
 | [Multimodal demonstrations](multimodal-actions.md) | P5, P6 | Available |
 | [Diffusion Policy](diffusion-policy.md) | P5 | Available |
+| [Vision-language-action models](vision-language-action.md) | P6 | Available |
+| [Fine-tuning and LoRA](fine-tuning-and-lora.md) | P6 | Available |
 | The sim-to-real gap | P8 | Planned |

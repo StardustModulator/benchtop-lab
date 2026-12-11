@@ -471,6 +471,7 @@
             {
               "enum": [
                 "instruction",
+                "named_object",
                 "route"
               ],
               "type": "string"
@@ -480,7 +481,7 @@
             }
           ],
           "default": null,
-          "description": "Measure the metric per instruction or per route, then combine the groups with `aggregate` (`min` means \"every group must meet the threshold\").",
+          "description": "Measure the metric per instruction text, per named cube or per route (see `GroupBy`), then combine the groups with `aggregate` (`min` means \"every group must meet the threshold\").",
           "title": "Group By"
         },
         "policy": {
@@ -682,6 +683,23 @@
           ],
           "title": "Region",
           "type": "string"
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "enum": [
+                "train",
+                "held_out"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`sort` only: word every episode with the `train` templates or the `held_out` paraphrases (P6 Distinction). `None` uses the task's default, the training templates. The scenes and the named cubes do not depend on it, so two suites on the same seeds differ only in wording.",
+          "title": "Instructions"
         }
       },
       "required": [
