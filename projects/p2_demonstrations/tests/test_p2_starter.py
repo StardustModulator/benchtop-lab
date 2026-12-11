@@ -222,3 +222,28 @@ def test_the_solution_costs_answer_is_about_the_project_exam() -> None:
     answers = parse_reflections((SOLUTION / "reflections.md").read_text(encoding="utf-8"))
     for name in draw_problems(load_exam(PROJECT / EXAM_FILE)):
         assert f"**{name} (" in answers["costs"]
+
+
+def test_the_solution_costs_answer_quotes_the_project_exam_s_report() -> None:
+    answers = parse_reflections((SOLUTION / "reflections.md").read_text(encoding="utf-8"))
+    built = build_exam(load_exam(PROJECT / EXAM_FILE))
+    details = " ".join(f.detail for f in diagnose(built.dataset, config=built.config).findings)
+    quoted = [
+        "In 20 of 20 stretches where the gripper is held still against something, the command is more open "
+        "than the measured opening",
+        "move 4 frames before the commands",
+        "the widest is cube at 0.4",
+    ]
+    costs = " ".join(answers["costs"].split())
+    for fragment in quoted:
+        assert fragment in " ".join(details.split()), fragment
+        assert fragment in costs, fragment
+
+
+def test_the_solution_consistency_answer_quotes_the_reference_runs() -> None:
+    record = json.loads((PROJECT / "reference" / "runs.json").read_text(encoding="utf-8"))
+    kept = [a["frames"] for a in record["teleop"]["attempts"] if a["kept"]]
+    answer = " ".join(parse_reflections((SOLUTION / "reflections.md").read_text())["consistency"].split())
+    assert f"run from {min(kept)} to {max(kept)} frames ({sum(kept):,} in all" in answer
+    assert f"({record['trim']['frames']:,} frames left, score {record['trim']['doctor']['score']}" in answer
+    assert f"cut {sorted(set(record['trim']['cuts']))[-1]} frames from each paused episode" in answer

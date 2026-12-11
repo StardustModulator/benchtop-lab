@@ -285,8 +285,25 @@ def measure_diagnosis(project: Path, hand_in: Path) -> tuple[Measured, Measured]
     correct = Measured(
         ids[0], float(right), f"{right} of the {len(planted)} planted problems named{repeated}"
     )
-    listed = f": {', '.join(wrong)}" if wrong else ""
-    return correct, Measured(ids[1], float(len(wrong)), f"{len(wrong)} named that were not planted{listed}")
+    return correct, Measured(ids[1], float(len(wrong)), _wrong_detail(wrong))
+
+
+def _wrong_detail(wrong: list[str]) -> str:
+    """How many named problems were not planted, without saying which real problem names those were.
+
+    Naming them would give the answer away: list every problem and the rest is the key. Entries that are not
+    problem names at all (check ids, typos) can be named, since they are never planted.
+    """
+    from benchtop_data.broken import PROBLEMS  # noqa: PLC0415
+
+    detail = f"{len(wrong)} named that were not planted"
+    unknown = [name for name in wrong if name not in PROBLEMS]
+    if unknown:
+        detail += (
+            f"; not problem names: {', '.join(unknown)} (use the names in `uv run benchtop data broken "
+            "--list`; a check id belongs in `check:`)"
+        )
+    return detail
 
 
 def measure(project: Path, hand_in: Path) -> Measurement:

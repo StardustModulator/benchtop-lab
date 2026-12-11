@@ -216,6 +216,15 @@ def test_the_lesson_quotes_the_record() -> None:
     kept_after_filter = sum(lengths) - sum(lengths[i] for i in idle)
     assert f"Frames: {kept_after_filter}" in chapter5
     assert f"{len(kept) - len(idle)} episodes · {kept_after_filter:,} frames" in chapter5
+
+
+def test_chapter_5_quotes_the_trim_run() -> None:
+    record = json.loads(RECORD.read_text(encoding="utf-8"))
+    kept = [a for a in record["teleop"]["attempts"] if a["kept"]]
+    lengths = [a["frames"] for a in kept]
+    idle = record["teleop"]["doctor"]["findings"]["D4"]
+    kept_after_filter = sum(lengths) - sum(lengths[i] for i in idle)
+    chapter5 = _page("05-trim-and-filter.md")
     trim = record["trim"]
     cut = [(k, n) for k, n in enumerate(trim["cuts"]) if n]
     assert [k for k, _ in cut] == idle
@@ -228,6 +237,8 @@ def test_the_lesson_quotes_the_record() -> None:
     assert f"Score {trim['doctor']['score']}/100: 0 errors, 0 warnings" in chapter5
     assert len({n for _, n in cut}) == 1  # every pause was the same length
     assert f"{cut[0][1]} frames from each paused episode" in chapter5
+    keep = round(_trim_module().KEEP_SECONDS * 30)
+    assert f"Each pause was {cut[0][1] + keep} still frames; the script\n  keeps the first {keep}" in chapter5
     removed = sum(lengths) - kept_after_filter
     share = f"{100 * sum(trim['cuts']) / sum(lengths):.1f}&nbsp;% of {sum(lengths):,}"
     assert f"Trimming removed {sum(trim['cuts'])} frames, {share}; filtering removed {removed:,}" in chapter5
