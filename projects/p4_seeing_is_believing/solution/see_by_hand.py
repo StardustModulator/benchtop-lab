@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P4 chapters 2–5 by hand: one camera frame on its way into ACT, and how much a change moves it.
+"""P4 chapters 2, 3 and 5 by hand: one camera frame on its way into ACT, and how much a change moves it.
 
 The program renders the first frame of one `pick_place` episode with the P4 cameras (128 × 128) and follows
 it through five steps that LeRobot and torchvision do for you during training:
@@ -147,16 +147,16 @@ def report(seed: int, camera: str) -> list[str]:
     image = to_unit(frame)
     low, high = float(image.min()), float(image.max())
     shapes = f"{frame.shape} {frame.dtype} -> {image.shape} {image.dtype}"
-    lines.append(f"TODO 1  to_unit    {shapes}, {low:.3f} to {high:.3f}")
+    lines.append(f"step 1  to_unit    {shapes}, {low:.3f} to {high:.3f}")
 
     normalised = normalise(image, IMAGENET_MEAN, IMAGENET_STD)
-    lines.append(f"TODO 2  normalise  channel means {_channels(normalised.mean(axis=(1, 2)))}")
+    lines.append(f"step 2  normalise  channel means {_channels(normalised.mean(axis=(1, 2)))}")
     lines.append(f"                   channel spreads {_channels(normalised.std(axis=(1, 2)), sign='')}")
 
     sides = feature_grid(height)
     cells = sides[-1] * sides[-1]
     path = " -> ".join(str(side) for side in sides)
-    lines.append(f"TODO 3  ResNet-18  {path}: a {sides[-1]} x {sides[-1]} grid = {cells} tokens per camera")
+    lines.append(f"step 3  ResNet-18  {path}: a {sides[-1]} x {sides[-1]} grid = {cells} tokens per camera")
     others = ", ".join(f"{size} px -> {feature_grid(size)[-1] ** 2}" for size in (96, 224))
     lines.append(f"                   ({others} tokens)")
 
@@ -164,12 +164,14 @@ def report(seed: int, camera: str) -> list[str]:
         changed = adjust_contrast(image, factor)
         shown = np.rint(changed.transpose(1, 2, 0) * 255.0).astype(np.uint8)
         mean_abs, visible = pixel_change(frame, shown)
-        moved = f"mean change {mean_abs:4.1f} levels, visibly changed {visible:6.1%}"
-        lines.append(f"TODO 4  contrast x{factor:.1f}  {moved}")
+        moved = f"mean change {mean_abs:4.1f} levels, visibly changed {visible * 100:5.1f} %"
+        lines.append(f"step 4  contrast x{factor:.1f}  {moved}")
 
     lit = render(seed, camera, "lighting:2")
     mean_abs, visible = pixel_change(frame, lit)
-    lines.append(f"TODO 5  lighting:2     mean change {mean_abs:4.1f} levels, visibly changed {visible:6.1%}")
+    lines.append(
+        f"step 5  lighting:2     mean change {mean_abs:4.1f} levels, visibly changed {visible * 100:5.1f} %"
+    )
     return lines
 
 
@@ -185,6 +187,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         lines = report(args.seed, args.camera)
     except NotImplementedError as todo:
         print(f"Not done yet: {todo}", file=sys.stderr)
+        print(
+            "Check your functions with: P4_CHECK=starter uv run pytest tests/test_p4_see.py -q",
+            file=sys.stderr,
+        )
         return 1
     print("\n".join(lines))
     return 0

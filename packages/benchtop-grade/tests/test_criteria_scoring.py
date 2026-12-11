@@ -551,7 +551,7 @@ def test_an_ablation_needs_the_second_policy_to_lack_the_camera_the_first_reads(
     wrist_too = _checkpoint("front_only", "b", ["observation.state", FRONT, WRIST], suite)
     result = evaluate_grade(rubric, [both, wrist_too], Submission()).criteria[0]
     assert result.met is False
-    assert "`front_only` reads the `wrist` camera (observation.images.wrist)" in result.detail
+    assert "`front_only` reads the `wrist` camera, but this comparison removes it" in result.detail
 
     no_wrist = _checkpoint("both", "a", ["observation.state", FRONT], suite)
     result = evaluate_grade(rubric, [no_wrist, front_only], Submission()).criteria[0]
@@ -578,4 +578,65 @@ def test_a_rubric_cannot_ablate_a_camera_twice() -> None:
         "ablated_cameras": ["wrist", "wrist"],
     }  # fmt: skip
     with pytest.raises(ValueError, match="lists a camera twice"):
-        _rubric(policies=["a", "b"], artifacts=[artifact], grades={"pass": [{"artifact": "cmp"}]})
+        _rubric(
+            policies=["a", "b"], policy_inputs=["state", "wrist"],
+            artifacts=[artifact], grades={"pass": [{"artifact": "cmp"}]},
+        )  # fmt: skip
+
+
+def test_an_ablation_reads_the_cameras_actually_fed_after_a_rename_map() -> None:
+    rubric = _ablation_rubric()
+    suite = _suite("nominal", _outcomes(5, 10))
+    both = _checkpoint("both", "a", ["observation.state", FRONT, WRIST], suite)
+    # A "front-only" checkpoint whose second camera is called cam2, fed the wrist camera through a rename map.
+    renamed = _checkpoint("front_only", "b", ["observation.state", FRONT, "observation.images.cam2"], suite)
+    renamed = renamed.model_copy(
+        update={"config_summary": {**renamed.config_summary, "cameras": ["front", "wrist"]}}
+    )
+    result = evaluate_grade(rubric, [both, renamed], Submission()).criteria[0]
+    assert result.met is False
+    assert "reads the `wrist` camera" in result.detail
+    # And an honest two-camera policy that names its cameras differently is not refused.
+    honest = _checkpoint(
+        "both", "a", ["observation.state", "observation.images.top", "observation.images.hand"], suite
+    )
+    honest = honest.model_copy(
+        update={"config_summary": {**honest.config_summary, "cameras": ["front", "wrist"]}}
+    )
+    front_only = _checkpoint("front_only", "c", ["observation.state", FRONT], suite)
+    assert evaluate_grade(rubric, [honest, front_only], Submission()).criteria[0].met is True
+
+
+def test_an_ablation_of_two_cameras_and_an_unknown_first_policy() -> None:
+    artifact = {
+        "id": "cmp", "kind": "comparison", "policies": ["both", "none"], "suites": ["nominal"],
+        "ablated_cameras": ["front", "wrist"],
+    }  # fmt: skip
+    rubric = _rubric(
+        policies=["both", "none"], policy_inputs=["state", "front", "wrist"],
+        artifacts=[artifact], grades={"pass": [{"artifact": "cmp"}]},
+    )  # fmt: skip
+    suite = _suite("nominal", _outcomes(5, 10))
+    both = _checkpoint("both", "a", ["observation.state", FRONT, WRIST], suite)
+    blind = _checkpoint("none", "b", ["observation.state"], suite)
+    assert evaluate_grade(rubric, [both, blind], Submission()).criteria[0].met is True
+    half = _checkpoint("none", "b", ["observation.state", WRIST], suite)
+    assert (
+        "`none` reads the `wrist` camera"
+        in evaluate_grade(rubric, [both, half], Submission()).criteria[0].detail
+    )
+    unknown = _policy("both", suite)
+    detail = evaluate_grade(rubric, [unknown, blind], Submission()).criteria[0].detail
+    assert "cannot tell which cameras `both` reads" in detail
+
+
+def test_a_rubric_cannot_ablate_a_camera_its_policies_never_see() -> None:
+    artifact = {
+        "id": "cmp", "kind": "comparison", "policies": ["a", "b"], "suites": ["nominal"],
+        "ablated_cameras": ["wrist"],
+    }  # fmt: skip
+    with pytest.raises(ValueError, match="`wrist` is not in the rubric's `policy_inputs`"):
+        _rubric(
+            policies=["a", "b"], policy_inputs=["state", "front"],
+            artifacts=[artifact], grades={"pass": [{"artifact": "cmp"}]},
+        )  # fmt: skip

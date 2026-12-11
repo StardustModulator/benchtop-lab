@@ -61,7 +61,7 @@ def test_only_the_suite_whose_difference_excludes_zero_is_called_real() -> None:
     assert "Only camera_pose shows a real difference" in ANSWERS["ablation"]
 
 
-def test_the_worked_example_would_earn_distinction_on_the_rubrics_bars() -> None:
+def test_the_worked_example_clears_the_pass_and_merit_bars() -> None:
     rows = _rows()
     nominal_low = float(rows["nominal"]["a_lo"])
     merit_mean = sum(float(rows[s]["a_lo"]) for s in ("lighting", "camera_pose", "distractors")) / 3
@@ -71,12 +71,21 @@ def test_the_worked_example_would_earn_distinction_on_the_rubrics_bars() -> None
     assert merit_mean >= merit_bar
 
 
+def _predicted(suite: str) -> int:
+    before = " ".join(ANSWERS["predictions"].split("After grading")[0].split())
+    match = re.search(rf"\b{suite} (\d+) %", before)
+    assert match is not None, suite
+    return int(match[1])
+
+
 def test_the_predictions_after_grading_quote_the_worked_example() -> None:
     rows = _rows()
-    text = ANSWERS["predictions"]
+    text = " ".join(ANSWERS["predictions"].split())
     assert f"lighting cost most ({rows['nominal']['a']} % → {rows['lighting']['a']} %)" in text
     assert f"distractors least ({rows['distractors']['a']} %)" in text
-    assert f"camera_pose ({rows['camera_pose']['a']} %" in text
+    actual, predicted = int(rows["camera_pose"]["a"]), _predicted("camera_pose")
+    direction = "optimistic" if predicted > actual else "pessimistic"
+    assert f"slightly {direction} on camera_pose ({actual} % against my {predicted} %)" in text
     gain = int(rows["camera_pose"]["a"]) - int(rows["camera_pose"]["b"])
     assert f"camera_pose, {gain} points" in text
 
@@ -87,19 +96,22 @@ def test_every_measured_number_quoted_is_recorded() -> None:
     def visible(key: str, camera: str) -> str:
         return f"{changes[key][camera]['visible_share'] * 100:.1f} %"
 
-    both = ANSWERS["predictions"] + ANSWERS["ablation"]
+    both = " ".join((ANSWERS["predictions"] + " " + ANSWERS["ablation"]).split())
     for quoted in (
         visible("lighting:2", "front"),
         visible("lighting:2", "wrist"),
         visible("distractors:2", "front"),
         visible("camera_pose:2", "front"),
         visible("camera_pose:2", "wrist"),
+        visible("augmentation", "front"),
+        f"({changes['augmentation']['front']['mean_abs']} levels on average)",
     ):
         assert quoted in both, quoted
-    contrast = (PROJECT / "reference" / "see-by-hand.txt").read_text(encoding="utf-8")
-    pattern = r"contrast x0\.8\s+mean change\s+([\d.]+) levels, visibly changed\s+([\d.]+)%"
-    match = re.search(pattern, contrast)
-    assert match is not None
-    assert f"by only {match[1]} levels" in ANSWERS["predictions"]
-    assert float(match[2]) == 0.0
-    assert "no pixel visibly changed" in ANSWERS["predictions"]
+
+
+def test_hypotheses_about_unwatched_videos_are_marked() -> None:
+    ablation = ANSWERS["ablation"]
+    assert "missed_grasp" in ablation
+    for sentence in re.split(r"(?<=[.;])\s", ablation):
+        if "missed" in sentence or "videos" in sentence:
+            assert "hypothes" in sentence, sentence

@@ -327,30 +327,42 @@ def _same_checkpoint(a: PolicyRecord, b: PolicyRecord) -> str | None:
     )
 
 
-def _declared_inputs(policy: PolicyRecord) -> list[str] | None:
-    inputs = policy.config_summary.get("inputs")
-    if not isinstance(inputs, list) or not all(isinstance(name, str) for name in inputs):
-        return None
-    return [str(name) for name in inputs]
+def _cameras_read(policy: PolicyRecord) -> set[str] | None:
+    """The cameras a graded checkpoint was fed, or `None` when its record cannot tell.
+
+    `cameras` (recorded since ADR-063) holds the environment's camera names after any rename map; older
+    records only hold the checkpoint card's `inputs`, whose `observation.images.<camera>` names are then used.
+    """
+    summary = policy.config_summary
+    for key, prefix in (("cameras", ""), ("inputs", IMAGE_PREFIX)):
+        names = summary.get(key)
+        if isinstance(names, list) and all(isinstance(name, str) for name in names):
+            return {str(name).removeprefix(prefix) for name in names if str(name).startswith(prefix)}
+    return None
 
 
 def _ablation_problem(artifact: ComparisonArtifact, a: PolicyRecord, b: PolicyRecord) -> str | None:
     """Why the comparison is not the ablation the rubric asks for: `b` must lack each camera `a` reads."""
-    for camera in artifact.ablated_cameras:
-        key = f"{IMAGE_PREFIX}{camera}"
-        for policy in (a, b):
-            if _declared_inputs(policy) is None:
-                return (
-                    f"cannot tell which cameras `{policy.id}` reads (it declares no inputs), so the "
-                    f"`{camera}` ablation cannot be checked: grade a LeRobot checkpoint"
-                )
-        if key in (_declared_inputs(b) or []):
+    if not artifact.ablated_cameras:
+        return None
+    seen: dict[str, set[str]] = {}
+    for policy in (a, b):
+        cameras = _cameras_read(policy)
+        if cameras is None:
+            names = " and ".join(f"`{camera}`" for camera in artifact.ablated_cameras)
             return (
-                f"`{b.id}` reads the `{camera}` camera ({key}), but this comparison removes it: "
-                f"train `{b.id}` on a dataset without that camera"
+                f"cannot tell which cameras `{policy.id}` reads (it declares no inputs), so the {names} "
+                "ablation cannot be checked: grade a LeRobot checkpoint"
             )
-        if key not in (_declared_inputs(a) or []):
-            return f"`{a.id}` does not read the `{camera}` camera ({key}), so there is nothing to ablate"
+        seen[policy.id] = cameras
+    for camera in artifact.ablated_cameras:
+        if camera in seen[b.id]:
+            return (
+                f"`{b.id}` reads the `{camera}` camera, but this comparison removes it: "
+                f"train `{b.id}` on a dataset without {IMAGE_PREFIX}{camera}"
+            )
+        if camera not in seen[a.id]:
+            return f"`{a.id}` does not read the `{camera}` camera, so there is nothing to ablate"
     return None
 
 

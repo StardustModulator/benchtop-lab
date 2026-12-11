@@ -363,6 +363,7 @@ def _summary(adapter: LeRobotCheckpointAdapter) -> dict[str, JsonValue]:
     summary: dict[str, JsonValue] = {
         "policy_type": card.policy_type,
         "inputs": [feature.name for feature in card.inputs],
+        "cameras": list(adapter.inputs.cameras),  # the cameras actually fed, after any rename map (ADR-063)
         "device": adapter.device,
     }
     if card.n_action_steps is not None:

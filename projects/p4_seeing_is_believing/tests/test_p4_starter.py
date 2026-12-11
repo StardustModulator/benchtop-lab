@@ -99,6 +99,7 @@ def test_the_unfinished_starter_prints_the_first_hint_and_exits_1(
     assert module.main([]) == 1
     err = capsys.readouterr().err
     assert err.startswith("Not done yet: TODO 1 (to_unit)")
+    assert "P4_CHECK=starter uv run pytest tests/test_p4_see.py -q" in err  # the next command to run
 
 
 def test_the_solution_walks_all_five_steps(
@@ -109,10 +110,10 @@ def test_the_solution_walks_all_five_steps(
     assert module.main(["--seed", "2", "--camera", "wrist"]) == 0
     out = capsys.readouterr().out.splitlines()
     assert out[0] == "seed 2, wrist camera, 128 x 128 pixels"
-    assert [line.split()[1] for line in out if line.startswith("TODO")] == ["1", "2", "3", "4", "4", "5"]
+    assert [line.split()[1] for line in out if line.startswith("step")] == ["1", "2", "3", "4", "4", "5"]
     assert "a 4 x 4 grid = 16 tokens per camera" in out[4]
     assert "(96 px -> 9, 224 px -> 49 tokens)" in out[5]
-    assert "mean change 50.0 levels, visibly changed 100.0%" in out[-1]  # +50 on every channel
+    assert "mean change 50.0 levels, visibly changed 100.0 %" in out[-1]  # +50 on every channel
 
 
 def test_a_negative_seed_is_refused_with_a_usage_error() -> None:
@@ -142,7 +143,8 @@ def test_the_solution_still_prints_the_recorded_walk() -> None:
     printed, recorded = done.stdout.splitlines(), RECORD.read_text(encoding="utf-8").splitlines()
     assert len(printed) == len(recorded)
     for now, then in zip(printed, recorded, strict=True):
-        # Text exactly; numbers within a rendering tolerance (GL drivers differ in the last few levels).
+        # Text exactly; numbers within a rendering tolerance: GL drivers differ in the last few levels, which
+        # moves a mean by a fraction of a level and a visibly-changed share by under one percentage point.
         assert re.sub(r"[-+]?\d+(?:\.\d+)?", "#", now) == re.sub(r"[-+]?\d+(?:\.\d+)?", "#", then)
         np.testing.assert_allclose(_numbers(now), _numbers(then), atol=1.0)
 
@@ -170,3 +172,14 @@ def test_the_solution_reflections_meet_every_word_count() -> None:
     assert set(minimums) == set(_reflection_ids())
     for reflection, words in minimums.items():
         assert count_words(answers[reflection]) >= words, reflection
+
+
+def test_chapter_6_shows_the_starter_templates_instructions() -> None:
+    chapter = (PROJECT / "lesson" / "06-grade-and-hand-in.md").read_text(encoding="utf-8")
+    template = (STARTER / "reflections.md").read_text(encoding="utf-8")
+    for heading in _reflection_ids():
+        shown = re.search(rf"## {heading}\n\n\((.*?)\)\n", chapter, re.S)
+        kept = re.search(rf"## {heading}\n\n<!--\n(.*?)\n-->", template, re.S)
+        assert shown is not None
+        assert kept is not None
+        assert " ".join(shown[1].split()) == " ".join(kept[1].split()), heading

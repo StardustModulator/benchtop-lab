@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""P4 chapters 2–5 by hand: one camera frame on its way into ACT, and how much a change moves it.
+"""P4 chapters 2, 3 and 5 by hand: one camera frame on its way into ACT, and how much a change moves it.
 
 The program renders the first frame of one `pick_place` episode with the P4 cameras (128 × 128) and follows
 it through five steps that LeRobot and torchvision do for you during training:
@@ -63,8 +63,9 @@ IMAGE_SIZE: Final = (128, 128)
 def to_unit(frame: Frame) -> Image:
     """A uint8 frame (height, width, 3) as float32 from 0 to 1, colour first: (3, height, width)."""
     raise NotImplementedError(
-        "TODO 1 (to_unit): move the colour axis first with `.transpose(2, 0, 1)`, convert to float32 and "
-        "divide by 255 so that 0 stays 0 and 255 becomes 1."
+        "TODO 1 (to_unit): the frame's axes are (row, column, colour) and the result's are (colour, row, "
+        "column): reorder the axes, do not reshape. Then make it float32 so that level 0 becomes 0.0 and "
+        "level 255 becomes 1.0."
     )
 
 
@@ -99,9 +100,9 @@ def adjust_contrast(image: Image, factor: float) -> Image:
     `factor × image + (1 − factor) × grey`, clipped to 0–1: factor 1 changes nothing, 0 gives flat grey.
     """
     raise NotImplementedError(
-        "TODO 4 (adjust_contrast): the grey level is one number: weight the three channels by LUMA, add them "
-        "(`np.tensordot(np.asarray(LUMA), image, axes=1)` gives a height × width brightness image) and take "
-        "the mean. Then blend, `np.clip` to 0–1 and return float32."
+        "TODO 4 (adjust_contrast): first one number, the image's mean grey: each pixel's brightness is "
+        "LUMA's weighted sum of red, green and blue; average that over the image. Then move every value "
+        "towards that grey by the factor, keep the result between 0 and 1, and return float32."
     )
 
 
@@ -114,9 +115,9 @@ def pixel_change(before: Frame, after: Frame) -> tuple[float, float]:
         pixels where any channel moved by more than `VISIBLE` levels.
     """
     raise NotImplementedError(
-        "TODO 5 (pixel_change): convert both frames to a signed type first (uint8 cannot hold 3 - 5), take "
-        "the absolute difference, then its mean; for the share, a pixel counts when its largest channel "
-        "change (`.max(axis=-1)`) is above VISIBLE. Return two Python floats."
+        "TODO 5 (pixel_change): uint8 arithmetic wraps round (3 - 5 is 254 in uint8), so convert to a signed "
+        "integer type before subtracting. The first number averages every absolute difference; for the "
+        "second, a pixel counts once when its largest channel change is above VISIBLE. Return Python floats."
     )
 
 
@@ -159,16 +160,16 @@ def report(seed: int, camera: str) -> list[str]:
     image = to_unit(frame)
     low, high = float(image.min()), float(image.max())
     shapes = f"{frame.shape} {frame.dtype} -> {image.shape} {image.dtype}"
-    lines.append(f"TODO 1  to_unit    {shapes}, {low:.3f} to {high:.3f}")
+    lines.append(f"step 1  to_unit    {shapes}, {low:.3f} to {high:.3f}")
 
     normalised = normalise(image, IMAGENET_MEAN, IMAGENET_STD)
-    lines.append(f"TODO 2  normalise  channel means {_channels(normalised.mean(axis=(1, 2)))}")
+    lines.append(f"step 2  normalise  channel means {_channels(normalised.mean(axis=(1, 2)))}")
     lines.append(f"                   channel spreads {_channels(normalised.std(axis=(1, 2)), sign='')}")
 
     sides = feature_grid(height)
     cells = sides[-1] * sides[-1]
     path = " -> ".join(str(side) for side in sides)
-    lines.append(f"TODO 3  ResNet-18  {path}: a {sides[-1]} x {sides[-1]} grid = {cells} tokens per camera")
+    lines.append(f"step 3  ResNet-18  {path}: a {sides[-1]} x {sides[-1]} grid = {cells} tokens per camera")
     others = ", ".join(f"{size} px -> {feature_grid(size)[-1] ** 2}" for size in (96, 224))
     lines.append(f"                   ({others} tokens)")
 
@@ -176,12 +177,14 @@ def report(seed: int, camera: str) -> list[str]:
         changed = adjust_contrast(image, factor)
         shown = np.rint(changed.transpose(1, 2, 0) * 255.0).astype(np.uint8)
         mean_abs, visible = pixel_change(frame, shown)
-        moved = f"mean change {mean_abs:4.1f} levels, visibly changed {visible:6.1%}"
-        lines.append(f"TODO 4  contrast x{factor:.1f}  {moved}")
+        moved = f"mean change {mean_abs:4.1f} levels, visibly changed {visible * 100:5.1f} %"
+        lines.append(f"step 4  contrast x{factor:.1f}  {moved}")
 
     lit = render(seed, camera, "lighting:2")
     mean_abs, visible = pixel_change(frame, lit)
-    lines.append(f"TODO 5  lighting:2     mean change {mean_abs:4.1f} levels, visibly changed {visible:6.1%}")
+    lines.append(
+        f"step 5  lighting:2     mean change {mean_abs:4.1f} levels, visibly changed {visible * 100:5.1f} %"
+    )
     return lines
 
 
@@ -197,6 +200,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         lines = report(args.seed, args.camera)
     except NotImplementedError as todo:
         print(f"Not done yet: {todo}", file=sys.stderr)
+        print(
+            "Check your functions with: P4_CHECK=starter uv run pytest tests/test_p4_see.py -q",
+            file=sys.stderr,
+        )
         return 1
     print("\n".join(lines))
     return 0

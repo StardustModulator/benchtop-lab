@@ -20,11 +20,10 @@ grading: which predictions held and which did not, and what surprised you.
 ## ablation
 
 <!--
-Distinction, at least 250 words. For each of the four suites, both policies' success with its interval, the
-Comparisons section's interval of the difference, and whether the difference is real or could be noise. Then
-why removing the wrist camera hurt, or did not, where it did: what each camera sees (chapter 1), what each
-perturbation changes in each camera (chapter 5) and what the 4 x 4 grid of tokens can and cannot carry
-(chapter 2). Watch two or three failure videos per policy on the suite that dropped most and say where in
-the task perception failed (the failure taxonomy). End with one shortcut either policy might have learned
-and a test that would expose it.
+Distinction, at least 250 words. For each suite, both policies' success with its interval, the
+Comparisons section's interval of the difference, and whether the difference is real or could be noise.
+Then why removing the wrist camera hurt, or did not, where it did: what each camera sees, what each
+perturbation changes in each camera and what the 4 x 4 grid of tokens can carry. Watch two or three failure
+videos per policy on the suite that dropped most and say where in the task perception failed. End with one
+shortcut either policy might have learned and a test that would expose it.
 -->
