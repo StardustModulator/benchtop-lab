@@ -56,7 +56,7 @@ sections are the hand-in:
 1. **Section 10, *Your reflections*.** A cell holds the three headings above. Write the first half of
    `predictions` there before you grade.
 2. **Section 11, *Official grade*.** Set `OFFICIAL_GRADE = True` in the notebook's first code cell (before
-   *Run all*, or set it and run section 11 alone once training has finished). The cell builds the hand-in
+   *Run all*; or, once training has finished, set it, run that first cell again, then sections 10 and 11). The cell builds the hand-in
    folder `hand-in/p6_language_in_the_loop/` inside the run folder, with the project's `rubric.yaml`, your
    reflections and a copy of the checkpoint as `outputs/smolvla/`, then grades it with `benchtop grade` and
    prints every criterion and your grade.

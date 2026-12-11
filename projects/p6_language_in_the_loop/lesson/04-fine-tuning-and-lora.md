@@ -119,25 +119,26 @@ uv run python starter/lora_by_hand.py
 
 <!-- benchtop:output reference/lora-by-hand.txt -->
 ```text
-rank    trained   share  missing before   after    best
-   1        448    0.9%           1.000   0.647   0.647
-   2        896    1.8%           1.000   0.400   0.400
-   4      1,792    3.6%           1.000   0.159   0.159
-   8      3,584    7.3%           1.000   0.000   0.000
-  16      7,168   14.6%           1.000   0.000   0.000
+rank    trained   share  missing before     after    best
+   1        448    0.9%           1.000     0.647   0.647
+   2        896    1.8%           1.000     0.400   0.400
+   4      1,792    3.6%           1.000     0.159   0.159
+   8      3,584    7.3%           1.000     0.000   0.000
+  16      7,168   14.6%           1.000     0.000   0.000
 
 merged W + (alpha/r)·B A gives the adapter's outputs on 64 random inputs: yes
 ```
 
 **Explain.** Every adapter starts by missing the whole change (1.000), because `B` starts at zero: step 0 is
-exactly the pretrained layer. A rank-*r* adapter can only learn the *r* largest directions of the change;
-the `best` column is the part of `ΔW` that its other directions hold (the Eckart–Young theorem): no rank-*r*
-adapter can do better, and here training reaches that floor. Rank 4 keeps missing 0.159, the square root of (0.5² + 0.3² + 0.2² + 0.1²) / (the sum of all eight squares),
-however long it trains. From rank 8 on the
-adapter can represent the whole change, and rank 16 does no better than 8, at twice the weights. So a rank
-that is too small does not make fine-tuning slower: in this layer it makes part of the change impossible. In SmolVLA you cannot
-see the rank of the change a task needs, which is why LoRA ranks are chosen by trying a few. The last line is
-the reason merging is free: `W + (α/r)·B A` computes the same outputs as the adapter.
+exactly the pretrained layer. A rank-*r* adapter can change the layer in at most *r* directions, and its
+best choice is the change's *r* largest. The `best` column is what the other directions hold (the
+Eckart–Young theorem): no rank-*r* adapter can miss less, and here training reaches that floor. Rank 4 keeps
+missing 0.159 = √[(0.5² + 0.3² + 0.2² + 0.1²) / (3² + 2² + … + 0.1²)], the four directions it has no room
+for, however long it trains. From rank 8 on, the adapter can represent the whole change, and rank 16 does no
+better than 8, at twice the weights. So a rank that is too small does not make fine-tuning slower: in this
+layer it makes part of the change impossible. In SmolVLA you cannot see the rank of the change a task needs,
+which is why LoRA ranks are chosen by trying a few. The last line is the reason merging is free:
+`W + (α/r)·B A` computes the same outputs as the adapter.
 
 Try `--steps 300`: training learns the large directions first and the smallest (0.1) last, so rank 8 is not
 yet at its floor.

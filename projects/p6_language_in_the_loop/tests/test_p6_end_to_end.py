@@ -106,10 +106,15 @@ def test_the_empty_starter_template_stops_at_pass(hand_in: HandIn, model_answer:
     reflections.write_text(
         (PROJECT / "starter" / "reflections.md").read_text(encoding="utf-8"), encoding="utf-8"
     )
+    episodes = sorted((hand_in.official.report / "episodes").rglob("*.jsonl"))
+    before = {path: (path.stat().st_mtime_ns, path.read_bytes()) for path in episodes}
     try:
         results = hand_in.grade()
     finally:
         reflections.write_text(kept, encoding="utf-8")
+    after = {path: (path.stat().st_mtime_ns, path.read_bytes()) for path in episodes}
+    assert episodes
+    assert after == before, "a second grade reuses every episode and only scores again"
     assert [e["seed"] for e in results["policies"][0]["suites"][0]["episodes"]] == [
         e["seed"] for e in model_answer["policies"][0]["suites"][0]["episodes"]
     ]

@@ -4,11 +4,11 @@ singular values of the change: 3, 2, 1.2, 0.8, 0.5, 0.3, 0.2, 0.1
 
 missing: the share of the change not yet learned, ‖learned − ΔW‖ / ‖ΔW‖ (1 = none of it)
 
-rank    trained   share  missing before   after    best
-   1        448    0.9%           1.000   0.647   0.647
-   2        896    1.8%           1.000   0.400   0.400
-   4      1,792    3.6%           1.000   0.159   0.159
-   8      3,584    7.3%           1.000   0.000   0.000
-  16      7,168   14.6%           1.000   0.000   0.000
+rank    trained   share  missing before     after    best
+   1        448    0.9%           1.000     0.647   0.647
+   2        896    1.8%           1.000     0.400   0.400
+   4      1,792    3.6%           1.000     0.159   0.159
+   8      3,584    7.3%           1.000     0.000   0.000
+  16      7,168   14.6%           1.000     0.000   0.000
 
 merged W + (alpha/r)·B A gives the adapter's outputs on 64 random inputs: yes

@@ -78,13 +78,14 @@ def find_project(project: str, *, roots: Iterable[Path] | None = None) -> Path:
 
     Args:
         project: The project id (`p6_language_in_the_loop`).
-        roots: Repository folders to look in, in order. Default: a hosted notebook's clone, then every
-            folder above this module (an editable install in a clone of the repository).
+        roots: Repository folders to look in, in order. Default: every folder above this module (an
+            editable install in a clone of the repository), then a hosted notebook's clone, which a stale
+            temporary clone must not shadow.
 
     Raises:
         BenchtopError: If no candidate holds `projects/<project>/rubric.yaml`.
     """
-    candidates = list(roots) if roots is not None else [CLONE, *Path(__file__).resolve().parents]
+    candidates = list(roots) if roots is not None else [*Path(__file__).resolve().parents, CLONE]
     for root in candidates:
         folder = root / "projects" / project
         if (folder / "rubric.yaml").is_file():
@@ -108,6 +109,14 @@ def plan_official_grade(plan: RunPlan, *, source: Path, policy: str) -> Official
 
     The command is the practice grade's (same device, camera renames and, in a dry run, episode count and
     videos) on the hand-in folder's rubric, with the checkpoint as `policy`.
+
+    Args:
+        plan: The notebook run whose checkpoint is handed in.
+        source: The project folder holding the rubric (`find_project`).
+        policy: The policy id the rubric grades.
+
+    Returns:
+        The hand-in folder's paths and the grade command; nothing is written.
     """
     project = plan.recipe.project
     folder = plan.root / "hand-in" / project
@@ -131,13 +140,25 @@ def plan_official_grade(plan: RunPlan, *, source: Path, policy: str) -> Official
     )
 
 
-def _digest(folder: Path) -> dict[str, str]:
-    """Every file under `folder` (relative path) with its SHA-256."""
+def _sizes(folder: Path) -> dict[str, int]:
     return {
-        path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(folder.rglob("*"))
-        if path.is_file()
+        p.relative_to(folder).as_posix(): p.stat().st_size for p in sorted(folder.rglob("*")) if p.is_file()
     }
+
+
+def _same_files(a: Path, b: Path) -> bool:
+    """Whether two folders hold the same files with the same bytes (sizes first, then SHA-256 in chunks)."""
+    sizes = _sizes(a)
+    if sizes != _sizes(b):
+        return False
+    for name in sizes:
+        with (a / name).open("rb") as first, (b / name).open("rb") as second:
+            if (
+                hashlib.file_digest(first, "sha256").digest()
+                != hashlib.file_digest(second, "sha256").digest()
+            ):
+                return False
+    return True
 
 
 def prepare_official_grade(grade: OfficialGrade, plan: RunPlan, *, reflections: str) -> None:
@@ -157,8 +178,9 @@ def prepare_official_grade(grade: OfficialGrade, plan: RunPlan, *, reflections: 
             cause="the training step did not finish, or this cell ran before it.",
             fix="Run the cells from the top (section 6 trains the policy), then this one.",
         )
+    partial = grade.checkpoint.with_name(f".{grade.checkpoint.name}.partial")
     if grade.checkpoint.exists():
-        if _digest(grade.checkpoint) != _digest(plan.checkpoint):
+        if not _same_files(grade.checkpoint, plan.checkpoint):
             raise BenchtopError(
                 f"{grade.folder} holds a hand-in of a different checkpoint.",
                 cause="the policy was trained again after the last official grade: its episodes are stale.",
@@ -170,7 +192,16 @@ def prepare_official_grade(grade: OfficialGrade, plan: RunPlan, *, reflections: 
     rubric = (grade.source / "rubric.yaml").read_text(encoding="utf-8")
     if plan.dry_run and DRY_RUN.image_size is not None:
         height, width = DRY_RUN.image_size
-        rubric = _IMAGE_SIZE.sub(f"image_size: [{height}, {width}]", rubric, count=1)
+        rubric, found = _IMAGE_SIZE.subn(f"image_size: [{height}, {width}]", rubric, count=1)
+        if found != 1:
+            raise BenchtopError(
+                f"The dry run could not set the image size in {grade.source / 'rubric.yaml'}.",
+                cause="the rubric has no one-line `image_size: [h, w]`, so the checkpoint trained at "
+                f"{height} pixels would be graded at another size.",
+                fix="Write the rubric's image size on one line, as `image_size: [128, 128]`.",
+            )
     (grade.folder / "rubric.yaml").write_text(rubric, encoding="utf-8")
     (grade.folder / "reflections.md").write_text(reflections, encoding="utf-8")
-    shutil.copytree(plan.checkpoint, grade.checkpoint)
+    shutil.rmtree(partial, ignore_errors=True)  # an earlier copy that was cut off
+    shutil.copytree(plan.checkpoint, partial)
+    partial.rename(grade.checkpoint)  # only a complete copy is ever a hand-in
