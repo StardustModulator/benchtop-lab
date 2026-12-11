@@ -448,6 +448,24 @@
           "default": null,
           "description": "Which way around the wall the object went (`obstacle_place`), e.g. `left`.",
           "title": "Route"
+        },
+        "objects_in_box": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The cubes in the box when the episode ended (`sort`: colour words in scene order, e.g. `[\"red\"]`; empty when the box was empty). With `EpisodeRecord.named_object` it places the episode in the per-instruction confusion matrix.",
+          "title": "Objects In Box"
         }
       },
       "title": "EpisodeMetrics",
@@ -525,7 +543,8 @@
             "drops": null,
             "wrong_object": null,
             "final_object_error_m": null,
-            "route": null
+            "route": null,
+            "objects_in_box": null
           },
           "description": "Measurements of the episode."
         },
@@ -558,6 +577,21 @@
           "default": null,
           "description": "The language instruction the policy was given, if the task has one.",
           "title": "Instruction"
+        },
+        "named_object": {
+          "anyOf": [
+            {
+              "description": "Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The object that instruction names (`sort`: the cube's colour word, e.g. `red`), the row of the per-instruction confusion matrix and the key of `group_by: named_object`.",
+          "title": "Named Object"
         }
       },
       "required": [
@@ -694,6 +728,7 @@
             {
               "enum": [
                 "instruction",
+                "named_object",
                 "route"
               ],
               "type": "string"
@@ -703,7 +738,7 @@
             }
           ],
           "default": null,
-          "description": "Measure the metric per instruction or per route, then combine the groups with `aggregate` (`min` means \"every group must meet the threshold\").",
+          "description": "Measure the metric per instruction text, per named cube or per route (see `GroupBy`), then combine the groups with `aggregate` (`min` means \"every group must meet the threshold\").",
           "title": "Group By"
         },
         "policy": {
@@ -956,6 +991,23 @@
           ],
           "default": null,
           "description": "Perturbation applied, if any."
+        },
+        "instructions": {
+          "anyOf": [
+            {
+              "enum": [
+                "train",
+                "held_out"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "`sort` only: which instruction wordings the episodes used (`None`: the task's default, the training templates).",
+          "title": "Instructions"
         },
         "n": {
           "description": "Number of episodes.",

@@ -248,6 +248,15 @@ nav:
           - 5. Train both on a free GPU: projects/p5_when_averaging_fails/05-train-both.md
           - 6. Grade and hand in: projects/p5_when_averaging_fails/06-grade-and-hand-in.md
           - Common failures: projects/p5_when_averaging_fails/common-failures.md
+      - P6 · Language in the loop:
+          - projects/p6_language_in_the_loop/index.md
+          - 1. Who is listening?: projects/p6_language_in_the_loop/01-who-is-listening.md
+          - 2. Words into tokens: projects/p6_language_in_the_loop/02-words-into-tokens.md
+          - 3. Inside a VLA: projects/p6_language_in_the_loop/03-inside-a-vla.md
+          - 4. Fine-tune, don't start from scratch: projects/p6_language_in_the_loop/04-fine-tuning-and-lora.md
+          - 5. Train on a free GPU: projects/p6_language_in_the_loop/05-train-on-a-gpu.md
+          - 6. Grade and hand in: projects/p6_language_in_the_loop/06-grade-and-hand-in.md
+          - Common failures: projects/p6_language_in_the_loop/common-failures.md
       - P7 · Debugging clinic:
           - projects/p7_debugging_clinic/index.md
           - 1. Your six cases: projects/p7_debugging_clinic/01-your-six-cases.md
@@ -274,6 +283,8 @@ nav:
       - Shortcut learning and out-of-distribution tests: concepts/shortcut-learning.md
       - Multimodal demonstrations: concepts/multimodal-actions.md
       - Diffusion Policy: concepts/diffusion-policy.md
+      - Vision-language-action models: concepts/vision-language-action.md
+      - Fine-tuning and LoRA: concepts/fine-tuning-and-lora.md
   - Guides:
       - guides/index.md
       - LeRobot commands: guides/lerobot-commands.md
