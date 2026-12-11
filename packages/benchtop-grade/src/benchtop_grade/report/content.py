@@ -15,9 +15,12 @@ from benchtop_grade.report._format import TARGET_HALF_WIDTH, number
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from benchtop_grade.confusion import ConfusionMatrix
+
 __all__ = [
     "CHECKS_ONLY_NOTE",
     "ComparisonRow",
+    "ConfusionView",
     "CriterionRow",
     "FunnelSeries",
     "FunnelView",
@@ -69,6 +72,7 @@ class SuiteRow:
     Attributes:
         to_target: Episodes that would bring the interval to ±`TARGET_HALF_WIDTH` at the same rate (`n` when
             it already is; `None` when more than 10 000 would be needed).
+        instructions: `sort` only: `held_out` when the suite used the paraphrased instructions.
     """
 
     policy: str
@@ -84,6 +88,7 @@ class SuiteRow:
     low: float
     high: float
     to_target: int | None
+    instructions: str | None = None
 
     @property
     def half_width(self) -> float:
@@ -144,6 +149,25 @@ class TaxonomyRow:
 
 
 @dataclass(frozen=True)
+class ConfusionView:
+    """One policy's per-instruction confusion matrix on one `sort` suite (`benchtop_grade.confusion`).
+
+    Attributes:
+        policy: The policy's id.
+        index: The policy's position in the run.
+        suite_id: The suite.
+        held_out: Whether the suite used the held-out paraphrases.
+        matrix: The counts.
+    """
+
+    policy: str
+    index: int
+    suite_id: str
+    held_out: bool
+    matrix: ConfusionMatrix
+
+
+@dataclass(frozen=True)
 class RobustnessRow:
     """A perturbed suite against its unperturbed baseline: the change in success rate with its interval."""
 
@@ -157,6 +181,8 @@ class RobustnessRow:
     diff: float
     low: float
     high: float
+    held_out: bool = False
+    """The suite differs from its baseline in the held-out wording of its instructions (`sort`)."""
 
 
 @dataclass(frozen=True)
@@ -243,6 +269,8 @@ class ReportView:
         threshold_note: A plain-language example of what a lower-bound threshold needs, or `""`.
         checks_only: The run graded no policy (ADR-052): the report shows the criteria, reflections and
             reproduction only, without the success, failure and gallery sections.
+        confusion: Per-instruction confusion matrices of the `sort` suites (ADR-058), one per policy and
+            suite.
     """
 
     title: str
@@ -272,6 +300,22 @@ class ReportView:
     threshold_note: str
     generator: str
     checks_only: bool = False
+    confusion: tuple[ConfusionView, ...] = ()
+
+    @property
+    def robustness_change(self) -> tuple[str, str]:
+        """What the robustness rows change and what they are measured against, for titles and captions.
+
+        `("perturbation", "the unperturbed suite")` for perturbation suites, `("held-out wording", "the same
+        suite in the training wording")` for `sort`'s paraphrase suites (ADR-058), or a phrase for both.
+        """
+        held = any(r.held_out for r in self.robustness)
+        perturbed = any(r.label != "held-out wording" for r in self.robustness)
+        if held and not perturbed:
+            return "held-out wording", "the same suite in the training wording"
+        if held:
+            return "perturbation or held-out wording", "its baseline suite"
+        return "perturbation", "the unperturbed suite"
 
 
 def target_text(row: SuiteRow) -> str:

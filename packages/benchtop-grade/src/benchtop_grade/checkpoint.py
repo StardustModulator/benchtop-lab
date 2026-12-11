@@ -26,6 +26,7 @@ from benchtop_grade.errors import SuiteRunnerError
 from benchtop_grade.models import (
     EpisodeRecord,
     Identifier,
+    InstructionSet,
     PerturbationSpec,
     PolicyKind,
     Region,
@@ -55,6 +56,7 @@ class RunPlan(StrictModel):
         split: Seed split.
         region: Workspace region objects were placed in.
         perturbation: Perturbation applied to every episode, if any.
+        instructions: `sort` only: the instruction wordings, `train` or `held_out` (`None`: the default).
         exam_salt: Salt the exam seeds were derived from. Stored for every split so the file says which
             project the run belonged to; train and val seeds do not depend on it.
         seeds: Every seed this run will execute, in report order.
@@ -77,6 +79,7 @@ class RunPlan(StrictModel):
     split: Split
     region: Region
     perturbation: PerturbationSpec | None = None
+    instructions: InstructionSet | None = None
     exam_salt: Annotated[str, Field(min_length=1, max_length=_SALT_MAX)]
     seeds: list[Annotated[int, Field(ge=0, lt=2**63)]]
     stages: list[Identifier]

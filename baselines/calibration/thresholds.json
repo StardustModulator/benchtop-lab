@@ -313,7 +313,7 @@
         "level": "merit",
         "op": "<=",
         "value": 0.1,
-        "description": "Share of the 100 exam episodes in which a cube other than the named one ends up in the box.",
+        "description": "Share of the 100 exam episodes in which a cube other than the named one has been in the box at any step (the end state is the confusion matrix).",
         "status": "provisional",
         "margin": 0.05,
         "blocked_by": "No reference has been measured on a GPU: D2 (a free Kaggle account for the build) is not approved, so the run waits for the owner or a volunteer (help wanted, ADR-051). Calibrated by one full run of notebooks/p6_smolvla.ipynb with MEASURE = True on a T4, checked and kept with tools/calibration_evidence.py adopt; then evidence points at baselines/gpu/runs/.",

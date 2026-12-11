@@ -40,7 +40,7 @@ PLAN_BARS = {
     ],
     "p6_smolvla": [
         ("pass", "success_lb95", ">=", 0.50, None, None, ("nominal",)),
-        ("merit", "success_rate", ">=", 0.40, "min", "instruction", ("nominal",)),
+        ("merit", "success_rate", ">=", 0.40, "min", "named_object", ("nominal",)),
         ("merit", "wrong_object_rate", "<=", 0.10, None, None, ("nominal",)),
     ],
 }

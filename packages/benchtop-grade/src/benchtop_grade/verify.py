@@ -13,10 +13,11 @@ Verification has two parts.
    the record.
 
 On the platform that recorded the run (same OS, machine architecture and MuJoCo version) episodes are
-deterministic, so every re-run must match its record exactly: success, steps, furthest stage and failure
-category. Across platforms, floating-point differences in contact physics can move an episode by a step
-or, rarely, flip it, so only success is compared and up to `max(1, round(10% of the re-runs))` flips are
-tolerated (ADR-036).
+deterministic, so every re-run must match its record exactly: success, steps, furthest stage, failure
+category, the instruction and the objects in the box. Across platforms, floating-point differences in contact
+physics can move an episode by a step or, rarely, flip it, so only success and the instruction are compared,
+and up to `max(1, round(10% of the re-runs))` success flips are tolerated (ADR-036). The instruction is drawn
+from the seed, not from the physics, so a different instruction is never tolerated (ADR-058).
 """
 
 from __future__ import annotations
@@ -85,7 +86,8 @@ class EpisodeCheck:
         suite_id: The suite.
         recorded: The episode in `results.json`.
         rerun: The same seed run again.
-        differences: Fields that differ (`success`, `steps`, `stage_reached`, `failure_category`).
+        differences: Fields that differ (`success`, `steps`, `stage_reached`, `failure_category`,
+            `instruction`, `objects_in_box`).
     """
 
     policy: str
@@ -252,9 +254,48 @@ def policy_targets(results: Results, base: Path) -> dict[str, str]:
     return targets
 
 
+_EXACT_FIELDS: Final = (
+    "success",
+    "steps",
+    "stage_reached",
+    "failure_category",
+    "instruction",
+    "objects_in_box",
+)
+_CROSS_PLATFORM_FIELDS: Final = ("success", "instruction")
+
+
+def _field(record: EpisodeRecord, name: str) -> object:
+    return record.metrics.objects_in_box if name == "objects_in_box" else getattr(record, name)
+
+
 def _differences(recorded: EpisodeRecord, rerun: EpisodeRecord, *, exact: bool) -> tuple[str, ...]:
-    fields = ("success", "steps", "stage_reached", "failure_category") if exact else ("success",)
-    return tuple(name for name in fields if getattr(recorded, name) != getattr(rerun, name))
+    # The instruction is deterministic (the seed draws it), so a re-run in another wording set always differs.
+    # A record from before `objects_in_box` existed (None) has nothing to compare it with.
+    fields = _EXACT_FIELDS if exact else _CROSS_PLATFORM_FIELDS
+    return tuple(
+        name
+        for name in fields
+        if _field(recorded, name) != _field(rerun, name)
+        and not (name == "objects_in_box" and recorded.metrics.objects_in_box is None)
+    )
+
+
+def _mismatches(checks: Sequence[EpisodeCheck], *, exact: bool) -> tuple[int, list[EpisodeCheck]]:
+    """The re-runs that break the grade, and how many success flips are tolerated.
+
+    On the same platform nothing is tolerated. Across platforms up to `max(1, round(10% of the re-runs))`
+    episodes may differ in success alone; any other difference (the instruction does not depend on the
+    physics) is always a mismatch.
+    """
+    differing = [check for check in checks if check.differences]
+    if exact:
+        return 0, differing
+    tolerance = max(1, round(CROSS_PLATFORM_FLIP_SHARE * len(checks)))
+    flips = [check for check in differing if check.differences == ("success",)]
+    if len(flips) <= tolerance:
+        return tolerance, [check for check in differing if check.differences != ("success",)]
+    return tolerance, differing
 
 
 def _suite_of(result: SuiteResult) -> Suite:
@@ -265,6 +306,7 @@ def _suite_of(result: SuiteResult) -> Suite:
         episodes=result.n,
         perturbation=result.perturbation,
         region=result.region,
+        instructions=result.instructions,
     )
 
 
@@ -287,7 +329,7 @@ def rerun_sample(
         policies: The rebuilt policies, by name.
         sample: Seeds to re-run per suite (all of them when the suite is smaller).
         seed: Seed of the generator that draws the sample.
-        exact: Compare every outcome field (same platform), or success only.
+        exact: Compare every outcome field (same platform), or success and the instruction only.
         workers: Worker processes.
         console: Where progress goes (it stays quiet).
 
@@ -368,14 +410,12 @@ def verify(
     checks = rerun_sample(
         results, rubric, policies, sample=sample, seed=seed, exact=exact, workers=workers, console=console
     )
-    differing = [check for check in checks if check.differences]
-    tolerance = 0 if exact else max(1, round(CROSS_PLATFORM_FLIP_SHARE * len(checks)))
-    if len(differing) > tolerance:
-        for check in differing:
-            changes = ", ".join(
-                f"{name} {getattr(check.recorded, name)!r} → {getattr(check.rerun, name)!r}"
-                for name in check.differences
-            )
-            message = f"`{check.policy}` on `{check.suite_id}` seed {check.recorded.seed}: {changes}"
-            findings.append(Finding("mismatch", message))
+    tolerance, mismatched = _mismatches(checks, exact=exact)
+    for check in mismatched:
+        changes = ", ".join(
+            f"{name} {_field(check.recorded, name)!r} → {_field(check.rerun, name)!r}"
+            for name in check.differences
+        )
+        message = f"`{check.policy}` on `{check.suite_id}` seed {check.recorded.seed}: {changes}"
+        findings.append(Finding("mismatch", message))
     return VerifyReport(findings=findings, checks=checks, same_platform=exact, tolerance=tolerance)

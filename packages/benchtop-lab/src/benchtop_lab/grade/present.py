@@ -311,7 +311,10 @@ def print_verify(
         rule = (
             "same platform: every field must match"
             if report.same_platform
-            else f"other platform: success only, up to {report.tolerance} may differ"
+            else (
+                "other platform: success and instruction compared, "
+                f"up to {_plural(report.tolerance, 'success flip')} tolerated"
+            )
         )
         console.print(
             f"Re-ran {_plural(len(report.checks), 'episode')} (sample seed {sample_seed}); {matched} match "
