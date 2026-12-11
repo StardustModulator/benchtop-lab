@@ -1,9 +1,9 @@
 seed 0, front camera, 128 x 128 pixels
-TODO 1  to_unit    (128, 128, 3) uint8 -> (3, 128, 128) float32, 0.000 to 0.953
-TODO 2  normalise  channel means red +0.29, green +0.34, blue +0.33
+step 1  to_unit    (128, 128, 3) uint8 -> (3, 128, 128) float32, 0.000 to 0.953
+step 2  normalise  channel means red +0.29, green +0.34, blue +0.33
                    channel spreads red 0.72, green 0.66, blue 0.71
-TODO 3  ResNet-18  128 -> 64 -> 32 -> 16 -> 8 -> 4: a 4 x 4 grid = 16 tokens per camera
+step 3  ResNet-18  128 -> 64 -> 32 -> 16 -> 8 -> 4: a 4 x 4 grid = 16 tokens per camera
                    (96 px -> 9, 224 px -> 49 tokens)
-TODO 4  contrast x0.8  mean change  6.7 levels, visibly changed   0.0%
-TODO 4  contrast x1.2  mean change  6.3 levels, visibly changed   0.0%
-TODO 5  lighting:2     mean change 41.0 levels, visibly changed  90.3%
+step 4  contrast x0.8  mean change  6.7 levels, visibly changed   0.0 %
+step 4  contrast x1.2  mean change  6.3 levels, visibly changed   0.0 %
+step 5  lighting:2     mean change 41.0 levels, visibly changed  90.3 %

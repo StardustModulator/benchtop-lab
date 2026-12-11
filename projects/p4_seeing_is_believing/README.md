@@ -8,7 +8,7 @@ out, with an ablation, what the wrist camera is worth.
 
 | Budget | |
 | --- | --- |
-| Time | 5–7&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional) |
+| Time | 6–8&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional) |
 | Compute | A free GPU notebook (Kaggle or Colab, T4); the CPU path works but is very slow |
 | Prerequisites | P3 (behaviour cloning, ACT, reading an interval) |
 | Graded on | Nominal success, robustness under three visual perturbations, a wrist-camera ablation |

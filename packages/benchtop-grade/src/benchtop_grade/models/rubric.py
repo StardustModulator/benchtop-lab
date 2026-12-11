@@ -456,4 +456,12 @@ class Rubric(VersionedModel):
             for i, suite_id in enumerate(artifact.suites)
             if suite_id not in known
         ]
+        problems += [
+            (
+                ("ablated_cameras", i),
+                f"`{camera}` is not in the rubric's `policy_inputs`, so no policy reads it",
+            )
+            for i, camera in enumerate(artifact.ablated_cameras)
+            if camera not in self.policy_inputs
+        ]
         return problems

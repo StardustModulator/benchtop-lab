@@ -22,16 +22,19 @@ kept exactly as shown: the grader finds each answer by its heading. Quote your o
 ```markdown
 ## predictions
 
-(Merit, at least 80 words. Written before grading, as numbers: act_vision's success on each of
-nominal, lighting, camera_pose and distractors; which perturbation will cost it most and why; how many
-points the wrist camera will add on each suite. After grading: which predictions held and which did not.)
+(Merit, at least 80 words. Before grading, as numbers: act_vision's success on each of nominal, lighting,
+camera_pose and distractors; which perturbation will cost it most and why (chapter 5's pixel-change table
+and what augmentation covers, chapter 3); how many points the wrist camera will add on each suite. After
+grading: which predictions held and which did not, and what surprised you.)
 
 ## ablation
 
-(Distinction, at least 250 words. For each suite, both policies' success with its interval, and whether
-the difference is real or could be noise. Then why removing the wrist camera hurt, or did not, where it did,
-from what each camera sees and what each perturbation changes; and what shortcut either policy might have
-learned.)
+(Distinction, at least 250 words. For each suite, both policies' success with its interval, the
+Comparisons section's interval of the difference, and whether the difference is real or could be noise.
+Then why removing the wrist camera hurt, or did not, where it did: what each camera sees, what each
+perturbation changes in each camera and what the 4 x 4 grid of tokens can carry. Watch two or three failure
+videos per policy on the suite that dropped most and say where in the task perception failed. End with one
+shortcut either policy might have learned and a test that would expose it.)
 ```
 
 ## The official grade

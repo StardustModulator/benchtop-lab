@@ -128,7 +128,7 @@ and torchvision do out of sight. `starter/see_by_hand.py` asks you to write them
 each: turn the uint8 frame into floats from 0 to 1 with colour first; normalise each channel with ImageNet's
 numbers (chapter&nbsp;2); count the positions of ResNet-18's shrinking layers to find its feature grid
 (chapter&nbsp;2's 16 tokens); change the contrast as the augmentation does (chapter&nbsp;3); and measure how
-many pixels a change visibly moves, the measure chapter&nbsp;5's table uses. Fill in the TODOs in order;
+many pixels a change visibly moves, a measure you will meet again in chapter&nbsp;5. Fill in the TODOs in order;
 each is one to four lines, and until one is done the program stops there and prints its hint. Check your
 functions without rendering anything:
 
@@ -140,7 +140,7 @@ P4_CHECK=starter uv run pytest tests/test_p4_see.py -q
 
     LeRobot's augmentation changes contrast by up to 20&nbsp;% either way. What share of the front image's
     pixels do you think a 20&nbsp;% contrast change visibly moves (any channel by more than 32 of 255
-    levels)? And a lighting change at severity&nbsp;2?
+    levels)? And a lighting change at severity&nbsp;2, the middle of the exam's three strengths?
 
 **Run.** From the project folder (put `MUJOCO_GL=egl` in front on a machine without a display), once every
 TODO passes:
@@ -152,22 +152,27 @@ uv run python starter/see_by_hand.py
 <!-- benchtop:output reference/see-by-hand.txt -->
 ```text
 seed 0, front camera, 128 x 128 pixels
-TODO 1  to_unit    (128, 128, 3) uint8 -> (3, 128, 128) float32, 0.000 to 0.953
-TODO 2  normalise  channel means red +0.29, green +0.34, blue +0.33
+step 1  to_unit    (128, 128, 3) uint8 -> (3, 128, 128) float32, 0.000 to 0.953
+step 2  normalise  channel means red +0.29, green +0.34, blue +0.33
                    channel spreads red 0.72, green 0.66, blue 0.71
-TODO 3  ResNet-18  128 -> 64 -> 32 -> 16 -> 8 -> 4: a 4 x 4 grid = 16 tokens per camera
+step 3  ResNet-18  128 -> 64 -> 32 -> 16 -> 8 -> 4: a 4 x 4 grid = 16 tokens per camera
                    (96 px -> 9, 224 px -> 49 tokens)
-TODO 4  contrast x0.8  mean change  6.7 levels, visibly changed   0.0%
-TODO 4  contrast x1.2  mean change  6.3 levels, visibly changed   0.0%
-TODO 5  lighting:2     mean change 41.0 levels, visibly changed  90.3%
+step 4  contrast x0.8  mean change  6.7 levels, visibly changed   0.0 %
+step 4  contrast x1.2  mean change  6.3 levels, visibly changed   0.0 %
+step 5  lighting:2     mean change 41.0 levels, visibly changed  90.3 %
 ```
 
-**Explain.** After ImageNet's normalisation the channels sit near zero with a spread below one, which is what
-the pretrained filters expect; they are not exactly 0 and 1 because a simulated table is not a photograph.
-The grid shrinks 128 pixels to 4 in five halvings. And the contrast change that augmentation draws moves the
-frame by under 7 levels with no pixel visibly changed, while a severity-2 lighting change visibly moves 90&nbsp;%
-of it: augmentation widens what training sees, but nowhere near as far as the exam's lighting suite goes
-(chapter&nbsp;5). The reference solution is `solution/see_by_hand.py`.
+**Explain.** After ImageNet's normalisation the channels sit near zero with spreads below one: the range the
+pretrained filters were trained on. One frame is not ImageNet's average, so they are not exactly 0 and 1. The
+grid shrinks 128 pixels to 4 in five halvings, so each of the 16 tokens stands for a 32-pixel block. A
+contrast change of 20&nbsp;% moves the frame by under 7 levels with no pixel visibly changed: the blend moves
+each channel by a fifth of its distance from the mean grey, so to move more than 32 levels a channel would
+have to lie more than 160 levels from grey. That is one transform of three that augmentation draws per frame;
+with brightness, hue, sharpness and the affine shift, chapter&nbsp;3 measured the whole augmentation at 15.8
+levels and 13.6&nbsp;% of front pixels visibly changed. The lighting change at severity&nbsp;2 (the middle of
+the exam's three strengths, chapter&nbsp;5) visibly moves 90.3&nbsp;% of this one frame; chapter&nbsp;5 averages
+20 episodes (91.1&nbsp;%). Augmentation covers lighting only partly, and chapter&nbsp;5 shows why pixel distance
+alone does not predict what a perturbation costs. The reference solution is `solution/see_by_hand.py`.
 
 ## Bring the checkpoints home
 

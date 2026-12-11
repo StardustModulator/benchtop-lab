@@ -16,7 +16,7 @@ camera and objects it has never seen, and measure honestly how much each one cos
 { .lead }
 
 <dl class="spec">
-<dt>Time</dt><dd>5–7&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional)</dd>
+<dt>Time</dt><dd>6–8&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional)</dd>
 <dt>Compute</dt><dd>A free GPU notebook (Kaggle or Colab, T4); the CPU path works but is very slow</dd>
 <dt>Prerequisites</dt><dd>P3 (behaviour cloning, ACT, reading an interval)</dd>
 <dt>You hand in</dt><dd>Two checkpoints (graded, not uploaded) · reflections.md</dd>

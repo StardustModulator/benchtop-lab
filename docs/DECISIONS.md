@@ -2633,7 +2633,11 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      each camera as an input (`observation.images.<camera>`) and the second's must not. A policy without
      declared inputs (an expert or a code policy) cannot satisfy an ablation. The field is optional, so every
      existing rubric and `results.json` still loads; the published rubric schema gains it.
-- Consequences: P4's Distinction now requires a real ablation. Item 3 reads the checkpoint card's input names,
-  so a rename map that renames the ablated camera would hide it (no P4 rubric uses one). The notebook's
+  The grade records which environment cameras each checkpoint was fed, after any rename map
+  (`config_summary.cameras`), and the ablation check reads that (older records fall back to the card's
+  `inputs`), so a rename map can neither hide a camera nor make an honest policy look blind. A rubric that
+  ablates a camera outside its `policy_inputs` is refused when it loads.
+- Consequences: P4's Distinction now requires a real ablation. Hub checkpoints carry no weights hash, so the
+  same Hub id under both names is not caught by the same-checkpoint rule (a follow-up could hash snapshots). The notebook's
   front-only training step and the end-to-end grade are S50's remaining work; the solution reaching
   Distinction for a trained pair waits for D11/D2. No new dependencies.
