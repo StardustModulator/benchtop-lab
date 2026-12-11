@@ -34,6 +34,7 @@ __all__ = [
     "GRADE_LOOK",
     "criterion_label",
     "print_batch",
+    "print_criteria",
     "print_measurement",
     "print_plan",
     "print_results",
@@ -222,6 +223,20 @@ def _criteria_table(look: _Look, criteria: Sequence[CriterionResult]) -> Table:
     return table
 
 
+def print_criteria(
+    console: Console, criteria: Sequence[CriterionResult], *, heading: str = "Criteria"
+) -> None:
+    """Print criterion results as the grade's criteria table, under a heading.
+
+    Args:
+        console: Where to print.
+        criteria: The results to show, in order.
+        heading: The heading above the table.
+    """
+    _heading(console, heading)
+    console.print(_criteria_table(_Look(console), criteria))
+
+
 def print_results(
     console: Console, results: Results, path: Path, *, command: str, report: Path | None = None
 ) -> None:
@@ -251,20 +266,24 @@ def print_results(
     console.print(f"[muted]Results:[/muted] {escape(str(path))}")
     if report is not None:
         console.print(f"[muted]Report:[/muted]  {escape(str(report))}")
-    console.print(f"[muted]Verify:[/muted]  {escape(command)}")
+    # Never wrapped: a command broken across lines cannot be copied and run.
+    console.print(f"[muted]Verify:[/muted]  {escape(command)}", soft_wrap=True)
 
 
-def print_measurement(console: Console, measurement: Measurement, rubric: Rubric) -> None:
+def print_measurement(
+    console: Console, measurement: Measurement, rubric: Rubric, *, heading: str = "Measured from your hand-in"
+) -> None:
     """Print the checks a project's checker measured from the hand-in, with where each came from.
 
     Args:
         console: Where to print.
         measurement: What the checker measured.
         rubric: The rubric, for each check's unit.
+        heading: The heading above the table.
     """
     look = _Look(console)
     units = {check.id: check.unit for check in rubric.checks}
-    _heading(console, "Measured from your hand-in")
+    _heading(console, heading)
     table = look.table(("Check", False), ("Value", True), ("From", False))
     for item in measurement.checks:
         if item.value is None:

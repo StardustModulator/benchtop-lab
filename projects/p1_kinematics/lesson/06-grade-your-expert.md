@@ -104,6 +104,48 @@ Verify:  benchtop grade rubric.yaml --verify outputs/reference/results.json
   which renders camera images and takes longer; keep `--no-videos` while you iterate and film the final
   run.
 
+## Measure your kinematics
+
+The three `check` criteria read `checks.json`, and the project's checker writes it. It imports `fk()` from
+`starter/p1/kinematics.py` and `ik()` from `starter/p1/ik.py` and runs the protocol of chapters&nbsp;2
+and&nbsp;4: the same 1,000 configurations and 200 targets, from the same seeds, that the thresholds were
+calibrated on. It measures every IK answer with MuJoCo's own forward kinematics, not yours, so a wrong
+`fk()` cannot hide a wrong `ik()`. First run the starter's own tests, then the checker:
+
+```bash
+uv run pytest starter/tests -q                # 16 tests of fk, jacobian, frames, ik and PickLiftFSM
+uv run python tools/check_kinematics.py       # measures starter/p1 and writes checks.json
+```
+
+The checker needs no `PYTHONPATH`: it looks for the package `p1` in `starter/` (`--package-dir` points it at
+another folder, `--out` writes somewhere else). Rerun it whenever you change `fk()` or `ik()`: the grade
+reads whatever `checks.json` holds, and a stale file grades old code.
+
+!!! question "Predict"
+
+    Benchtop Lab's reference solution stops each IK solve as soon as the tool-centre point is within
+    0.1&nbsp;mm of the target. Will its median error be close to 0.1&nbsp;mm, well below it, or above it?
+
+**Run.** The reference solution, measured with
+`uv run python tools/check_kinematics.py --package-dir solution --out solution/checks.json` and recorded in
+`reference/check.txt`:
+
+```text
+--8<-- "projects/p1_kinematics/reference/check.txt"
+```
+
+**Explain.**
+
+- `fk_max_error_mm` is rounding, 10⁻¹³&nbsp;mm: the same product of transforms MuJoCo computes.
+- The IK median, 0.045&nbsp;mm, is well below the 0.1&nbsp;mm tolerance. A solve stops at the first step
+  inside the tolerance, and a damped step usually lands well inside it, so most errors are far smaller than
+  the stopping rule. All 200 targets are within 1&nbsp;cm.
+- An `ik()` answer that raises, is not five finite angles or leaves the joint limits counts as a miss, and
+  the table says how many of each and quotes the first error. When `fk()` fails, its row names the
+  configuration, in degrees, so you can reproduce it.
+- On the unfinished starter every row reads *none* with the TODO's message, `checks.json` is written empty
+  (an old value never survives), and the command exits with status&nbsp;1.
+
 ## Grade your own expert
 
 Your expert lives in `starter/p1/expert.py`, so tell Python where to find the package `p1` and pass the
@@ -119,12 +161,10 @@ An exception inside `act` fails that episode only; the others go on. Then open
 reached `reach`, `grasp`, `lift` and `hold`), the **failure categories**
 ([failure taxonomy](../../concepts/failure-taxonomy.md)) and videos of the failures.
 
-!!! note "Your kinematics in the grade"
-
-    The three `check` criteria read `checks.json`, which the project's checker writes after measuring your
-    `fk()` and `ik()` on the protocol of chapters&nbsp;2 and 4. The checker and the one command that runs
-    it come with P1's starter code (`starter/`, with its own README); until you have run it, those criteria
-    show *no value*, as above.
+Benchtop Lab's reference solution, graded this way with its `checks.json` and the failure analysis
+chapter&nbsp;7 asks for, earns **Distinction**: 100 of 100 on `nominal`, `mass` and `friction`, and 88 of
+100 under action noise (`reference/grade.txt`). Its expert is the state machine of chapter&nbsp;5 with the
+retry; the built-in open-loop expert scored 84 on the same `noise` seeds.
 
 !!! note "For instructors: what Merit separates"
 
