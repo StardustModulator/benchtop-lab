@@ -68,6 +68,12 @@ def _p0(project: Path, hand_in: Path) -> Measurement:
     return measure(project, hand_in)
 
 
+def _p2(project: Path, hand_in: Path) -> Measurement:
+    from benchtop_lab.checkers.p2_demonstrations import measure  # noqa: PLC0415  (imports the dataset doctor)
+
+    return measure(project, hand_in)
+
+
 def _p3(project: Path, hand_in: Path) -> Measurement:
     from benchtop_lab.checkers.p3_first_policy import measure  # noqa: PLC0415  (imports the grader)
 
@@ -82,6 +88,7 @@ def _p7(project: Path, hand_in: Path) -> Measurement:
 
 CHECKERS: Final[Mapping[str, Checker]] = {
     "p0_setup": _p0,
+    "p2_demonstrations": _p2,
     "p3_first_policy": _p3,
     "p7_debugging_clinic": _p7,
 }

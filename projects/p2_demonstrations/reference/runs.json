@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "P2 lesson reference runs (S45): `benchtop demo pick_place --episodes 100 --cameras none` and `benchtop teleop pick_place --episodes 10 --cameras none --keys-from` a key script from pick_place_key_script(env, 10, pause_every=3); re-recorded by tests/test_p2_reference.py.",
+  "description": "P2 lesson reference runs (S45): `benchtop demo pick_place --episodes 100 --cameras none` and `benchtop teleop pick_place --episodes 10 --cameras none --keys-from` a key script from pick_place_key_script(env, 10, pause_every=3), then solution/trim.py on it (S46); re-recorded by tests/test_p2_reference.py.",
   "expert": {
     "episodes": 100,
     "frames": 25993,
@@ -602,6 +602,26 @@
       ],
       "occupied": 6,
       "cells": 9
+    }
+  },
+  "trim": {
+    "cuts": [
+      16,
+      0,
+      16,
+      0,
+      16,
+      0,
+      0,
+      0,
+      16,
+      0
+    ],
+    "frames": 2300,
+    "doctor": {
+      "score": 100,
+      "errors": 0,
+      "findings": {}
     }
   }
 }

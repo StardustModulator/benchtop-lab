@@ -11,12 +11,13 @@ against the lesson's text. Set `BENCHTOP_UPDATE_REFERENCE=1` to rewrite the reco
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from typer.testing import CliRunner
@@ -31,6 +32,9 @@ from benchtop_lab.data.workspace import recorded_area
 from benchtop_lab.teleop.inputs import read_key_script
 from benchtop_sim import BenchtopEnv, EnvConfig, PickPlaceTask
 from benchtop_sim.teleop.script import pick_place_key_script
+
+if TYPE_CHECKING:
+    from types import ModuleType
 
 PROJECT = Path(__file__).resolve().parents[1]
 RECORD = PROJECT / "reference" / "runs.json"
@@ -75,6 +79,17 @@ def _doctor(root: Path) -> dict[str, Any]:
     return {"score": report.score, "errors": errors, "findings": findings}
 
 
+def _trim_module() -> ModuleType:
+    """The reference solution's `trim.py` (chapter 5), loaded from its file."""
+    path = PROJECT / "solution" / "trim.py"
+    spec = importlib.util.spec_from_file_location("p2_solution_trim", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _record(tmp_path: Path) -> dict[str, Any]:
     expert = tmp_path / "pick_place-expert"
     result = runner.invoke(
@@ -109,12 +124,16 @@ def _record(tmp_path: Path) -> dict[str, Any]:
         ],
         key=lambda attempt: attempt["seed"],
     )
+    trimmed = tmp_path / "pick_place-teleop-trimmed"
+    cuts = _trim_module().trim(teleop, trimmed)
+    trimmed_log = json.loads((trimmed / "meta" / "benchtop" / "recording.json").read_text(encoding="utf-8"))
     return {
         "version": 1,
         "description": (
             "P2 lesson reference runs (S45): `benchtop demo pick_place --episodes 100 --cameras none` and "
             "`benchtop teleop pick_place --episodes 10 --cameras none --keys-from` a key script from "
-            "pick_place_key_script(env, 10, pause_every=3); re-recorded by tests/test_p2_reference.py."
+            "pick_place_key_script(env, 10, pause_every=3), then solution/trim.py on it (S46); "
+            "re-recorded by tests/test_p2_reference.py."
         ),
         "expert": {
             "episodes": len(expert_log["episodes"]),
@@ -131,6 +150,11 @@ def _record(tmp_path: Path) -> dict[str, Any]:
             "frames": sum(int(ep["frames"]) for ep in log["episodes"]),
             "doctor": _doctor(teleop),
             "coverage": _coverage(teleop),
+        },
+        "trim": {
+            "cuts": cuts,
+            "frames": sum(int(ep["frames"]) for ep in trimmed_log["episodes"]),
+            "doctor": _doctor(trimmed),
         },
     }
 
@@ -191,3 +215,34 @@ def test_the_lesson_quotes_the_record() -> None:
     kept_after_filter = sum(lengths) - sum(lengths[i] for i in idle)
     assert f"Frames: {kept_after_filter}" in chapter5
     assert f"{len(kept) - len(idle)} episodes · {kept_after_filter:,} frames" in chapter5
+
+
+def test_chapter_5_quotes_the_trim_run() -> None:
+    record = json.loads(RECORD.read_text(encoding="utf-8"))
+    kept = [a for a in record["teleop"]["attempts"] if a["kept"]]
+    lengths = [a["frames"] for a in kept]
+    idle = record["teleop"]["doctor"]["findings"]["D4"]
+    kept_after_filter = sum(lengths) - sum(lengths[i] for i in idle)
+    chapter5 = _page("05-trim-and-filter.md")
+    trim = record["trim"]
+    cut = [(k, n) for k, n in enumerate(trim["cuts"]) if n]
+    assert [k for k, _ in cut] == idle
+    shown = ", ".join(f"{k} ({n})" for k, n in cut)
+    assert f"Trimmed {len(cut)} of {len(kept)} episodes, {sum(trim['cuts'])} frames in all" in chapter5
+    assert f"Episodes trimmed (frames cut): {shown}" in chapter5
+    assert f"{len(kept)} episodes · {trim['frames']:,} frames" in chapter5
+    assert trim["frames"] == sum(lengths) - sum(trim["cuts"])
+    assert trim["doctor"] == {"score": 100, "errors": 0, "findings": {}}
+    assert f"Score {trim['doctor']['score']}/100: 0 errors, 0 warnings" in chapter5
+    assert len({n for _, n in cut}) == 1  # every pause was the same length
+    assert f"{cut[0][1]} frames from each paused episode" in chapter5
+    keep = round(_trim_module().KEEP_SECONDS * 30)
+    words = {4: "four"}
+    assert (
+        f"The {words[len(idle)]} paused episodes start with about {(cut[0][1] + keep) / 30:.1f}&nbsp;s"
+        in chapter5
+    )
+    assert f"Each pause was {cut[0][1] + keep} still frames; the script\n  keeps the first {keep}" in chapter5
+    removed = sum(lengths) - kept_after_filter
+    share = f"{100 * sum(trim['cuts']) / sum(lengths):.1f}&nbsp;% of {sum(lengths):,}"
+    assert f"Trimming removed {sum(trim['cuts'])} frames, {share}; filtering removed {removed:,}" in chapter5

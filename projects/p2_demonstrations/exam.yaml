@@ -1,0 +1,8 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# P2's exam (ADR-058, ADR-062): the three planted problems are drawn from this seed, so this file names none
+# of them. `uv run python -m benchtop_lab.checkers.p2_exam` writes the exam dataset to outputs/exam, and the
+# checker draws the same problems again to grade outputs/diagnosis.yaml. An instructor who wants a private
+# exam changes the seed in their copy and hands out the dataset written with it.
+seed: 46
