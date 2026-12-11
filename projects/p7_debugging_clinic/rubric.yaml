@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# P7 grades diagnoses (ADR-058): no suites. The project's checker measures the checks from
+# P7 grades diagnoses (ADR-059): no suites. The project's checker measures the checks from
 # outputs/diagnoses.yaml (written with `benchtop clinic sheet`), marked against the answer key that
 # the learner's seed gives (`benchtop_lab.clinic.assign`, ADR-043), and checked against the cases
 # generated in outputs/cases/. PLAN §5.3 P7: >= 5 of 6 correct diagnoses (Pass); fixes restore the

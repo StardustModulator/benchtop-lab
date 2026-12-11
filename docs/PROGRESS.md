@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; S43: P1's lesson, rubric, figures and practice sweep; S45: P2's lesson, rubric, primers and teleop reference; S47–S48: P3 complete (lesson, best-of-two rubric, figures; scaling script, measured scaling checks, reference run and e2e Distinction); S49: P4's lesson, provisional rubric and two primers); M8 Projects P5–P7 in progress (S51: P5's lesson, rubric, mode-coverage tool and two primers; S55: the clinic cases); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 started early in parallel lanes (S58–S60); M0–M5 complete |
+| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; S43: P1's lesson, rubric, figures and practice sweep; S45: P2's lesson, rubric, primers and teleop reference; S47–S48: P3 complete (lesson, best-of-two rubric, figures; scaling script, measured scaling checks, reference run and e2e Distinction); S49: P4's lesson, provisional rubric and two primers); M8 Projects P5–P7 in progress (S51: P5's lesson, rubric, mode-coverage tool and two primers; S55: the clinic cases; S56: P7's lesson, diagnosis sheet and checker); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 started early in parallel lanes (S58–S60); M0–M5 complete |
 | Next session | S44 · P1 Kinematics and a scripted expert: (b) starter, checker, e2e |
-| Sessions done | 52 / 70 (S01–S43, S45, S47–S49, S51, S55, S58–S60; + 0 contingency used of ~7) |
-| Percent complete | 74.3% |
-| Estimated sessions remaining | 18 |
-| Estimated build time remaining | ~3.6 five-hour usage windows (18 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S45 merge (P2 lesson, checks-only rubric, two primers, teleop key-script reference, ADR-058), rebase-merged by `land-pr.sh` once CI is green; before it the S48 merge (P3 starter, scaling script and checker, reference run, e2e Distinction, ADR-057), rebase-merged by `land-pr.sh` once CI is green; before it the S51 merge (P5 lesson, provisional rubric with a CPU path from object poses, `mode_coverage.py`, two primers, ADR-056), rebase-merged by `land-pr.sh` once CI is green; before it the S49 merge (P4 lesson, provisional rubric and practice rubric, two primers, lesson figures tool), rebase-merged by `land-pr.sh` once CI is green; before it the S47 merge (P3 lesson, rubric over the better of two policies, lesson figures, ADR-055), rebase-merged by `land-pr.sh` once CI is green; before it the S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Sessions done | 53 / 70 (S01–S43, S45, S47–S49, S51, S55, S56, S58–S60; + 0 contingency used of ~7) |
+| Percent complete | 75.7% |
+| Estimated sessions remaining | 17 |
+| Estimated build time remaining | ~3.4 five-hour usage windows (17 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S56 merge (P7 lesson, diagnosis sheet, `benchtop clinic sheet`, P7 checker and rubric, ADR-059), rebase-merged by `land-pr.sh` once CI is green; before it the S45 merge (P2 lesson, checks-only rubric, two primers, teleop key-script reference, ADR-058), rebase-merged by `land-pr.sh` once CI is green; before it the S48 merge (P3 starter, scaling script and checker, reference run, e2e Distinction, ADR-057), rebase-merged by `land-pr.sh` once CI is green; before it the S51 merge (P5 lesson, provisional rubric with a CPU path from object poses, `mode_coverage.py`, two primers, ADR-056), rebase-merged by `land-pr.sh` once CI is green; before it the S49 merge (P4 lesson, provisional rubric and practice rubric, two primers, lesson figures tool), rebase-merged by `land-pr.sh` once CI is green; before it the S47 merge (P3 lesson, rubric over the better of two policies, lesson figures, ADR-055), rebase-merged by `land-pr.sh` once CI is green; before it the S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -28,7 +28,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
 | M7 Projects P0–P4 | S41–S50 | 7/10 | in progress (S41–S42 done: P0 complete; S43 done: P1 lesson; S45 done: P2 lesson; S47–S48 done: P3 complete; S49 done: P4 lesson) |
-| M8 Projects P5–P7 | S51–S57 | 2/7 | in progress (S51 done: P5 lesson; S55 done early) |
+| M8 Projects P5–P7 | S51–S57 | 3/7 | in progress (S51 done: P5 lesson; S55 done early; S56 done: P7 lesson and checker) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
@@ -133,10 +133,16 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   `benchtop real camera-check` that finds the four ArUco markers in a camera frame and reports the view (the
   guide shows a five-line OpenCV script instead; a command would need OpenCV declared in `benchtop-real`, a
   dependency decision). (3) Optional: a mat texture in the simulator, so sim cameras see the same grid.
+- **P7 lesson follow-ups (S56, ADR-059).** (1) Recorded figures for chapter 3 (case-2 against a normal case in
+  seconds; the grasp roll per episode as a strip plot per case; the tracker against the commanded gripper
+  position), Okabe–Ito and dark-mode-safe, from `reference/` data (curriculum review). (2) A starter TODO
+  where the learner writes one probe of their own and cites it (objective 3). (3) If `BRIEF.md` keeps asking
+  for the success rate after a fix, the sheet may want a field for it once the harness exists.
 - **Debugging clinic follow-ups (S55, ADR-043).** (1) Measure every case with the S37 CPU recipes (S38/S57):
   that each fault hurts a trained policy, by how much, and that its fix restores success to within 10 points of
   the clean variant; resize any fault that does not hurt. (2) A deployment harness in the grader that applies
-  `benchtop_lab.clinic.deploy.conditions` (the knocked camera, the parked leader's tracker) for P7's rubric.
+  `benchtop_lab.clinic.deploy.conditions` (the knocked camera, the parked leader's tracker) for P7's rubric
+  (S57: it gives the P7 checker's `fixes_restored` its value, ADR-059).
   (3) Symptom notes in `BRIEF.md` once they are measured. (4) A D11 area for clinic datasets (the `pick_place`
   region), so the doctor runs D11 on them. (5) `benchtop clinic generate --all` for instructors (all nine).
 - **Reference datasets follow-ups (S36, ADR-042).** (1) Write `next.success` in `benchtop demo` recordings so
@@ -343,6 +349,78 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S56 · P7 Debugging clinic: lesson, diagnosis answer format and checker — DONE
+- Date (IST): 2026-12-09 17:21–18:20; resumed 2026-12-11 16:05–18:55 to rebase onto S48 and S45 (checker registry
+  keeps P3 and P7; S48 and S45 took ADR-057 and ADR-058, so S56's decision is ADR-059) and land (lane 3).
+- Branch / PR: `session/S56-p7-lesson` → PR #65, rebase-merged by `land-pr.sh` once CI is green. ADR-059.
+- Done:
+  - **Diagnosis answer format** (`benchtop_lab.clinic.diagnosis`): `outputs/diagnoses.yaml`, `DiagnosisSheet`
+    v1 (seed, vision, per case a `diagnosis` as fault id or option number, free-text `evidence` and `fix`),
+    JSON Schema `clinic-diagnoses.schema.json` (the schema module now publishes both clinic schemas);
+    `mark(sheet)` recomputes the key with `assign`; `benchtop clinic sheet --seed N [--vision] --out …` writes
+    the empty sheet (refuses to overwrite without `--force`).
+  - **P7 checker** (`benchtop_lab.checkers.p7_debugging_clinic`, in `CHECKERS`): `diagnoses_correct`,
+    `diagnoses_explained` (≥ 30 words), `fixes_described` (≥ 20 words) out of 6, `fixes_restored` unmeasured
+    until the deployment harness exists; never names a wrong diagnosis; refuses a sheet whose seed/vision
+    disagree with `outputs/cases/*/case.json` or that sits beside clean variants.
+  - **Rubric** (`projects/p7_debugging_clinic/rubric.yaml`, checks only): Pass ≥ 5 correct + 6 explained;
+    Merit `fixes_restored` ≥ 4 + ≥ 4 fixes described + `method` ≥ 150 words; Distinction
+    `outputs/new-case.patch` + `new_case` ≥ 200 words.
+  - **Lesson** (index, 5 chapters, common failures; nav, projects index, README): your six cases; start with
+    the doctor (a method, the doctor on all six seed-0 cases, reading D17/D6/D16 as diagnoses); when the doctor
+    is silent (`lesson/code/probes.py`: frames, seconds, peak joint speed, wide grasps, tracker travel); fix
+    and verify (a fix per fault, a recorded stale-stats fix that the doctor confirms, the provisional
+    restored-success protocol); write up and hand in (the worked sheet graded Pass). Worked example seed 0;
+    every quoted output is in `reference/` and checked line by line.
+  - **Measured on seed 0** (50 episodes a case, build machine under load 11–14): generating six cases 1 min
+    37 s; doctor warns on 3 of 6 (D17 elbow_flex −15°, D6 5.3 frames, D16 radians); probes single out the
+    other three (wrong fps 130 frames and 172°/s against 260 and 85–91°/s; mixed strategies 40 % wide grasps
+    against 2–6 %; leader in view 218 mm tracker travel against 0); `lerobot-edit-dataset recompute_stats`
+    fixes D16 in 7 s (score 98 → 100).
+  - Docs: the diagnosis sheet in `docs/reference/clinic.md`, schema index, API reference.
+- Tests: full gate on `dc48315` via `test-runner`: ruff, ruff format, mypy (551 files), lint-imports (4
+  contracts), default **6365 passed**, coverage **96.38 %** (the new `clinic/diagnosis.py` and
+  `checkers/p7_debugging_clinic.py` at 100 %), slow `packages/benchtop-lab` + P7 **25/25** (incl. the probes
+  on freshly built cases), `mkdocs build --strict` and `tools/check_site.py` (118 pages). P7 project tests 53.
+- Review: `reviewer` CHANGES REQUIRED (3 must: the no-sheet message pointed at a chapter 6; the chapter 2
+  diagram had no text alternative; chapter 4 left the learner in a case folder and chapter 5 wrote the patch
+  to a repo-root path) — all fixed, with the should-fix items (the grade can still be probed one answer at a
+  time: wording and ADR say so; blank `evidence:`/`fix:`/`case-N:` mean not answered; strict `seed` and
+  `vision`; the schema describes the accepted forms and quoted numbers) and nits (CLI next step, slots,
+  empty episodes, `-OO`, partial case folders). `curriculum-reviewer` (6 must: the "two humps" claim, which
+  the data do not show, replaced by the recorded per-episode listing, `probes.py --episodes`: all 20 wide
+  grasps on odd episodes; the wrong-fps second observation, now 130/15 = 8.7 s and 172/2 = 86°/s; the
+  worked sheet now gives a second observation for every case and says which fixes were run; objective 3 is
+  "run and extend probes"; contributed faults opt-in, `Fault.assigned`, ADR-059 §7; figures) — fixed except
+  the figures: chapter 3's plots are now recorded text listings, and recorded SVG figures (Okabe–Ito,
+  dark-mode-safe) are left to S57's M8 review (Ideas). Should-fix done: D16 quote ends at "ranges.", the ratio
+  checked on three joints, provisional wording for what wrong fps costs, the 10-point bar's chance noise
+  (≈ 10 points at 60 % on 50 episodes), `delete_episodes` needs `--operation.episode_indices` (printed by
+  `--episodes`), prerequisites (P0 and P3; P2/P4/P5 help), the brief's success-rate request, the vision time,
+  the calibration sign; the doctor-check pairing for idle starts and flipped grippers is no longer spelled out
+  in chapter 3. UI: site built strict, `tools/check_site.py` 118 pages, P7 chapter 3 screenshotted at 800 px
+  and 360 px (light) and the index in dark mode: house tokens, tables and code blocks scroll on mobile.
+- Re-gate after the rebase onto S48 (2026-12-11, `test-runner`): ruff, ruff format (774 files), mypy (565
+  files), lint-imports, default pytest 6492/6492 with coverage 96.41 %, render 44/44, mkdocs `--strict` all
+  green; slow 472/474: one skip (smolvla extra) and `test_gpu_notebooks.py::…[p5_diffusion]` OOM-killed twice
+  (`dmesg`: 4.8 GB RSS with ~3 GB free while five lanes shared the 15 GB box; P5's notebook, untouched by S56).
+  The rebase onto S45 only renumbered the ADR; targeted P7/clinic tests and ruff/mypy re-run, CI decides.
+- Dependencies: none added.
+- Next: S57 · P7 starter, solution, e2e (incl. the deployment harness); M8 review.
+- Blockers: none.
+- Notes for next session (S57):
+  - Give `fixes_restored` its value: a harness that trains (or loads) a policy on a fixed case and on its
+    clean variant (`--clean`, instructor-only), deploys both with `benchtop_lab.clinic.deploy`
+    (`deployment_env`, `observe(obs, conditions(...))`) on the same seeds and counts cases within 10 points
+    (`thresholds.json` `fix_restores_within`, provisional). The checker currently returns `None` with
+    `_NOT_MEASURED`; keep the check id and the sheet format (ADR-059).
+  - Starter/solution: fix scripts per fault (chapter 4's table), the worked sheet
+    `reference/worked-sheet-seed0.yaml` is a model answer for seed 0 only.
+  - The probes are lesson code (`lesson/code/probes.py`, mypy-checked by hand: `uv run mypy --strict
+    projects/p7_debugging_clinic/lesson/code/probes.py`); a few wide grasps (2–6 %) are normal because the
+    expert grips across when the box is beside the cube (`benchtop_sim.experts.frames.clear_heading`).
+- Usage: stopped early due to usage limit? no
 
 ### S45 · P2 Demonstrations that teach: (a) lesson, rubric, primers — DONE
 - Date (IST): 2026-12-05 10:00–11:11 (lane 3, cut off by the usage limit; runner WIP checkpoints b151a13,

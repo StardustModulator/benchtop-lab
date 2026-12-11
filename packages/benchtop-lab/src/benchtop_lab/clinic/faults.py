@@ -28,7 +28,7 @@ class Fault:
         doctor_check: The dataset-doctor check that reports it, or `None` when the doctor cannot see it (the
             learner has to find it another way). The tests hold the generator to this.
         assigned: Whether `assign` draws it. A contributed fault starts with `False`: adding one to the
-            draw would change most seeds' cases and answer keys (ADR-058), so `assign` leaves it out until a
+            draw would change most seeds' cases and answer keys (ADR-059), so `assign` leaves it out until a
             release adds it on purpose; its tests build it directly (`build_case` with an `AssignedCase`).
     """
 

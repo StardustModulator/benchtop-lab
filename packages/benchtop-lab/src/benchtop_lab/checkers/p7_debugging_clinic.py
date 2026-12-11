@@ -1,19 +1,19 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The P7 checker: measures a debugging-clinic hand-in's checks from its diagnosis sheet (ADR-058).
+"""The P7 checker: measures a debugging-clinic hand-in's checks from its diagnosis sheet (ADR-059).
 
 | Check | Measured as |
 | --- | --- |
 | `diagnoses_correct` | cases in `outputs/diagnoses.yaml` whose multiple-choice answer names their fault |
 | `diagnoses_explained` | cases with a diagnosis and at least `EVIDENCE_WORDS` words of evidence |
 | `fixes_described` | cases with at least `FIX_WORDS` words describing the fix |
-| `fixes_restored` | no value yet: needs the clinic's deployment harness (S57, ADR-058) |
+| `fixes_restored` | no value yet: needs the clinic's deployment harness (S57, ADR-059) |
 
 The answer key is recomputed from the sheet's seed (`benchtop_lab.clinic.assign`). When the generated case
 folders are in `outputs/cases/`, their `case.json` files must agree with the sheet's seed and `--vision`, so
 a typo in the seed cannot silently mark the sheet against someone else's cases. The details never say which
 diagnoses are wrong, only how many. (Editing one answer at a time and re-grading still reveals whether that
-answer was right; like the public code of the key, that is covered by the honour system, ADR-058.)
+answer was right; like the public code of the key, that is covered by the honour system, ADR-059.)
 """
 
 from __future__ import annotations

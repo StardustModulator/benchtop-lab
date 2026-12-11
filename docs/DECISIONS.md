@@ -2388,7 +2388,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   instructor generate private variants (another `--seed` and choice of problems), and the honest-practice
   framing stays the main safeguard.
 
-## ADR-058 · P7's diagnosis sheet, its checker, and a Merit that waits for the deployment harness
+## ADR-059 · P7's diagnosis sheet, its checker, and a Merit that waits for the deployment harness
 - Status: Accepted — 2026-12-09 (S56)
 - Context: PLAN §5.3 asks each P7 learner for "a diagnosis (multiple choice + free text) and a fix" for six
   cases, and grades ≥ 5 of 6 correct diagnoses (Pass), fixes that restore the success point estimate to within

@@ -50,7 +50,7 @@ is, Merit cannot be reached (see the lesson's index).
 
 | Path | What |
 | --- | --- |
-| `rubric.yaml` | what `benchtop grade` checks, with PLAN §5.3's bars (ADR-058) |
+| `rubric.yaml` | what `benchtop grade` checks, with PLAN §5.3's bars (ADR-059) |
 | `lesson/` | the chapters; `lesson/code/probes.py` is chapter 3's probe table |
 | `reference/` | every command output the lesson quotes, recorded on the worked example (seed 0), and its graded sheet |
 | `tests/` | the rubric, the probes, the lesson's shape and its recorded outputs |
