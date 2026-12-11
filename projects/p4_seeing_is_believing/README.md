@@ -55,9 +55,11 @@ perturbation suites) are **provisional** until a reference run on a T4 is measur
 | `rubric.yaml` | The exam: four suites of 100 exam seeds, two policies, the criteria |
 | `practice.yaml` | Practice on 30 validation seeds per suite, plus `textures` |
 | `act_size.py` | Chapter 2: builds ACT for two cameras and counts its parameters and tokens |
+| `starter/` | Your files: `see_by_hand.py` (chapter 4, five TODOs) and the `reflections.md` template |
+| `solution/` | The reference solution of `see_by_hand.py` and a worked-example `reflections.md` (no trained pair has been graded yet, so its success counts are illustrative) |
 | `lesson/` | The chapters, with figures made by `tools/p4_lesson_figures.py` |
 | `reference/` | Recorded outputs of every command the lesson quotes, and the pixel-change measurements |
-| `tests/` | Checks that the lesson, rubric and recorded outputs agree |
+| `tests/` | Checks that the lesson, rubric, recorded outputs, starter and solution agree; `P4_CHECK=starter uv run pytest tests/test_p4_see.py -q` checks your TODOs |
 
 The training notebook is `notebooks/p4_act_vision.ipynb` at the repository root. Lesson text is CC BY 4.0;
 code is Apache-2.0.
