@@ -389,7 +389,23 @@ def _grade(
     if submission is not None:
         command += ["--submission", str(submission)]
     report = outcome.reports.html if outcome.reports else None
-    print_results(console, outcome.results, outcome.path, command=shlex.join(command), report=report)
+    print_results(
+        console, outcome.results, outcome.path, command=_verify_hint(command, policy), report=report
+    )
+
+
+def _verify_hint(command: list[str], policy: list[str] | None) -> str:
+    """The verify command, with the `-p` options and PYTHONPATH that code policies need to run again.
+
+    `--verify` runs Python code only when it is named on the command line (ADR-061), so a hint for an
+    expert such as `p1.expert:PickLiftFSM` repeats its `-p` option, and the PYTHONPATH it was imported from.
+    """
+    from benchtop_grade.policy_spec import is_code, parse_policy_spec  # noqa: PLC0415
+
+    code = [text for text in policy or () if is_code(parse_policy_spec(text).target)]
+    hint = shlex.join([*command, *(part for text in code for part in ("-p", text))])
+    path = os.environ.get("PYTHONPATH")
+    return f"PYTHONPATH={shlex.quote(path)} {hint}" if code and path else hint
 
 
 def _unmeasured(rubric: Rubric) -> Measurement:
