@@ -97,12 +97,10 @@ Findings
 The score is 95, above P2's bar of 90, with three serious problems in it. **A passing score is not a clean
 bill of health.** Read the findings, not just the number.
 
-## Diagnose the exam dataset
+## Practise blind
 
-The exam dataset is like the practice one, except that you do not know which three problems were planted.
-It will come with P2's starter code, together with the checker that grades your diagnosis. Until then,
-practise blind: ask someone else to plant three problems for you, or let a script draw them so that you
-never see their names. Save this as `outputs/blind.py`:
+Before the exam, practise once without knowing the answer: ask someone else to plant three problems for
+you, or let a script draw them so that you never see their names. Save this as `outputs/blind.py`:
 
 ```python
 import shutil
@@ -165,7 +163,43 @@ the findings gives a problem away. Write your
 diagnosis, then open `outputs/blind-answer.txt` and compare. Delete all three before the next draw
 (`rm -r outputs/blind outputs/blind-*`); the script refuses to overwrite them.
 
-Write your diagnosis into `outputs/diagnosis.yaml`, one entry per problem:
+## Diagnose the exam dataset
+
+The exam dataset is like the practice one, except that you do not know which three problems were planted.
+Write it from the project folder, then check it with the command it prints:
+
+```bash
+uv run python -m benchtop_lab.checkers.p2_exam
+```
+
+```text
+✓ Wrote the exam dataset to outputs/exam: 20 episodes, three problems planted.
+  Next: uv run benchtop data check outputs/exam --annotations outputs/exam/meta/benchtop/annotations.json --calibration-reference outputs/exam/meta/benchtop/calibration-reference.json --out outputs/exam-doctor
+```
+
+Run that `benchtop data check` command as printed. Its report, in `outputs/exam-doctor/`, is what you
+diagnose; this page does not show it, since that would give the answer away.
+
+How the exam is made, so you know what can and cannot help you:
+
+- **The project's `exam.yaml` holds only a seed.** The three problems are drawn from it each time, from the
+  problems a dataset folder can hold that can be planted together (all of `--list`'s *folder* problems
+  except `renamed-joints` and `wrong-fps`, which must be planted alone). No file names them.
+- **Every exam carries the same side files**: cube positions with the area they should cover (for D11)
+  and a calibration reference (for D17). Which files exist, and which checks run, says nothing.
+- **At least one problem is found by a check that reports several kinds of fault** (D4 also reports idle
+  ends and arms that never move; D5 also reports values out of range and the wrong units). Read the
+  finding's title and text, not only its check number.
+- **The doctor finds each planted problem with its own check, and nothing else.** An exam is kept only if
+  that holds, so every warning or error in the report is one of the three.
+
+This is honest practice, not a secret. The code is open, so a determined learner could draw the answer,
+and `solution/` names the problems. Do the diagnosis first; read the solution afterwards to compare
+reasoning. (An instructor who wants a private exam changes the seed in their copy of `exam.yaml`, or passes
+`--seed`, and hands out the dataset written with it.)
+
+Write your diagnosis into `outputs/diagnosis.yaml` (start from `cp starter/diagnosis.yaml outputs/`), one
+entry per problem:
 
 ```yaml
 problems:
@@ -229,6 +263,7 @@ or proposes no fix (or a fix that would not remove the problem, such as filterin
 projects/p2_demonstrations/
   outputs/pick_place-expert/          # chapter 1: 100 expert episodes
   outputs/pick_place-teleop/          # chapters 3 and 5: at least 10 of yours, no idle starts
+  outputs/trim.py                     # chapter 5, if you trimmed
   outputs/pick_place-expert-doctor/   # chapter 6: the doctor's report on the expert dataset
   outputs/diagnosis.yaml              # this chapter
   reflections.md                      # this chapter
@@ -252,13 +287,21 @@ projects/p2_demonstrations/
 The rubric behind this table is
 [`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p2_demonstrations/rubric.yaml).
 
-!!! note "Automatic checking"
+## Grade your hand-in
 
-    The checker that reads these files and writes the grade, with a report card, will come with P2's
-    starter code, as will the exam dataset. It runs the dataset doctor on your datasets itself; the saved
-    report is part of the hand-in, not the measurement. Until then, `benchtop grade .` (run in the
-    project folder) finds no `checks.json` from a checker and marks every check "not met"; check your
-    hand-in against the table above.
+Run the grader in the project folder:
+
+```bash
+uv run benchtop grade .
+```
+
+P2's checker measures every check in the table from your files, prints each criterion with its value and
+where it came from, and writes a report card. It runs the dataset doctor on both datasets itself: the
+saved report is part of the hand-in, not the measurement. It refuses a dataset whose recording log does
+not say it is a `pick_place` recording of the right kind (`benchtop demo` for the expert, `benchtop teleop`
+for yours) in the training region, so hand in the folders the recorders and `outputs/trim.py` wrote, not
+copies made by `lerobot-edit-dataset`. A criterion that is not met says what is missing and the command
+that makes it.
 
 ## What's next
 

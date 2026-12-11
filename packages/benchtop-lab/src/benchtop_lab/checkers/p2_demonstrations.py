@@ -95,7 +95,8 @@ def _recording_log(folder: str, root: Path) -> tuple[list[object] | None, str]:
         why = f"`{folder}` has no recording log (`{RECORDING_LOG.as_posix()}`)"
         return None, (
             f"{why}, so its task and region are unknown; {again} (copies made by "
-            "`lerobot-edit-dataset` drop the log: hand in the original folder)"
+            "`lerobot-edit-dataset` drop the log: hand in the original folder, or the one "
+            "`outputs/trim.py` wrote)"
         )
     try:
         data = json.loads(_read(path, MAX_JSON_BYTES))

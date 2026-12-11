@@ -1,6 +1,6 @@
 ---
 title: "P2 · Common failures"
-description: What goes wrong in P2 (recording, resuming, teleoperating pick-and-place, editing datasets, measuring coverage and planting problems), why, and the command that fixes it.
+description: What goes wrong in P2 (recording, resuming, teleoperating pick-and-place, editing datasets, measuring coverage, planting problems and grading), why, and the command that fixes it.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -102,6 +102,42 @@ doctor can describe where objects started, but not judge whether they covered it
 **Fix.** Hand in the original recording, not the edited copy. To check an edited copy anyway, copy the log
 across (`mkdir -p NEW/meta/benchtop && cp OLD/meta/benchtop/recording.json NEW/meta/benchtop/`): its task and
 region still apply, although its episode list now describes the original.
+
+## The grader says your dataset "has no recording log" { #no-recording-log }
+
+`benchtop grade .` measures nothing for one of your datasets, with this on every one of its checks:
+
+```text
+teleop_episodes        ▲ none   outputs/pick_place-teleop has no recording log (meta/benchtop/recording.json),
+                                so its task and region are unknown; record it again with uv run benchtop
+                                teleop pick_place --episodes 10 --cameras none --out outputs/pick_place-teleop
+                                (copies made by lerobot-edit-dataset drop the log: hand in the original
+                                folder, or the one outputs/trim.py wrote)
+```
+
+**Cause.** The folder is a copy made by `lerobot-edit-dataset` (chapter 5's filtered dataset, renamed), or
+its `meta/benchtop/` folder was deleted. The grader reads Benchtop's recording log to check that the
+dataset is a `pick_place` recording of the right kind in the training region, and to count the successful
+episodes; without it, any dataset would count.
+
+**Fix.** Hand in the folder `benchtop teleop` (or `benchtop demo`) wrote, or the one `outputs/trim.py`
+wrote from it, which copies the log. If neither is left, record again.
+
+## "0 of the 3 planted problems named" with the right checks { #check-ids-are-not-names }
+
+The grader marks every entry of your diagnosis wrong, although the checks are the ones the doctor warned
+about:
+
+```text
+diagnosis_correct           0   0 of the 3 planted problems named
+diagnosis_wrong             3   3 named that were not planted: D10, D11, D8
+```
+
+**Cause.** Each `problem:` holds a check id. The diagnosis is graded by the problem's *name*, because one
+check can find several problems (D2 finds both `wrong-fps` and `dropped-frames`).
+
+**Fix.** Write the names from `uv run benchtop data broken --list` in `problem:`, and keep the check id in
+`check:` as your evidence (chapter 7's format).
 
 ## A score above 90 with serious problems in it { #a-passing-score-with-problems }
 

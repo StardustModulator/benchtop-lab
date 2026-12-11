@@ -49,13 +49,18 @@ ignores both (and the `checks.json` the grader reads).
 | --- | --- | --- |
 | `outputs/pick_place-expert/` | `benchtop demo pick_place --episodes 100` | Pass: 100 episodes, doctor ≥ 90, no errors, coverage ≥ 0.8 |
 | `outputs/pick_place-expert-doctor/` | `benchtop data check … --out` | Pass |
-| `outputs/diagnosis.yaml` | your diagnosis of the exam dataset | Pass: 3 of 3 planted problems, none wrong |
-| `outputs/pick_place-teleop/` | `benchtop teleop pick_place` | Merit: 10 successful episodes, no errors; Distinction: doctor ≥ 90, no idle starts (D4) |
+| `outputs/diagnosis.yaml` | your diagnosis of the exam dataset (`starter/diagnosis.yaml` is the format) | Pass: 3 of 3 planted problems, none wrong |
+| `outputs/pick_place-teleop/` | `benchtop teleop pick_place`, trimmed with `outputs/trim.py` | Merit: 10 successful episodes, no errors; Distinction: doctor ≥ 90, no idle starts (D4) |
 | `reflections.md` | sections `consistency` and `costs` | Merit, Distinction |
 
 The grade criteria are in [`rubric.yaml`](rubric.yaml). P2 grades no policy (ADR-052): every criterion is a
 count, a score, a file or a reflection. The Pass bars on the expert dataset are calibrated
 (`baselines/calibration/thresholds.json`, ADR-047); the rest of P2's grading is ADR-058.
+
+Grade your hand-in from this folder with `uv run benchtop grade .`. P2's checker
+(`benchtop_lab.checkers.p2_demonstrations`) measures every check from your files: it runs the dataset
+doctor on both datasets itself (the saved report is evidence, not the measurement), reads each dataset's
+recording log, and compares `outputs/diagnosis.yaml` with the problems the exam's seed planted.
 
 ## In this folder
 
@@ -63,5 +68,8 @@ count, a score, a file or a reflection. The Pass bars on the expert dataset are 
 | --- | --- |
 | `lesson/` | The chapters (CC BY 4.0), rendered on the docs site |
 | `rubric.yaml` | What is graded and the thresholds |
+| `exam.yaml` | The exam's seed: the three planted problems are drawn from it, so no file names them |
+| `starter/` | `trim.py` with three TODOs (chapter 5), the diagnosis format, the reflection headings |
+| `solution/` | The reference solution: `trim.py`, `diagnose.py` (how the reference reads the exam's report) and the reflections; it names the exam's problems, so try the exam first |
 | `reference/runs.json` | The reference runs behind the lesson's numbers, re-recorded by a test |
-| `tests/` | Checks that the rubric and the lesson stay consistent |
+| `tests/` | Checks that the rubric, the lesson, the starter and the solution stay consistent, and an end-to-end run that earns Distinction |

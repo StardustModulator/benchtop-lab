@@ -143,9 +143,8 @@ JSON:     outputs/pick_place-expert-doctor/doctor-report.json
 Figure:   outputs/pick_place-expert-doctor/doctor-points.svg
 ```
 
-Hand in exactly this folder: it is the record of the check you ran. P2's checker (part of the starter code,
-still to come) runs the doctor again on the dataset itself, so the grade never depends on an edited
-report. Open
+Hand in exactly this folder: it is the record of the check you ran. P2's checker runs the doctor again
+on the dataset itself, so the grade never depends on an edited report. Open
 `doctor-report.md` to read the same report as a page; it lists the thresholds the doctor used, so a reader
 can repeat your check.
 
