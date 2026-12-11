@@ -1,0 +1,28 @@
+benchtop demo · sort
+  Dataset   outputs/recorded (local/p6_sort)
+  Episodes  16 · successful episodes only
+  Seeds     train 0–39, at most 40 tried
+  Cameras   none (state-only dataset)
+  Region    in_distribution
+  seed      0  failure       450 frames  left out  0/16
+  seed      1  success       260 frames  saved  1/16
+  seed      2  success       260 frames  saved  2/16
+  seed      3  success       260 frames  saved  3/16
+  seed      4  success       258 frames  saved  4/16
+  seed      5  success       259 frames  saved  5/16
+  seed      6  success       266 frames  saved  6/16
+  seed      7  success       261 frames  saved  7/16
+  seed      8  success       260 frames  saved  8/16
+  seed      9  success       260 frames  saved  9/16
+  seed     10  success       260 frames  saved  10/16
+  seed     11  success       264 frames  saved  11/16
+  seed     12  success       260 frames  saved  12/16
+  seed     13  success       260 frames  saved  13/16
+  seed     14  success       260 frames  saved  14/16
+  seed     15  success       261 frames  saved  15/16
+  seed     16  success       273 frames  saved  16/16
+✓ Saved 16 episodes (4,182 frames) to outputs/recorded
+  Seeds tried  17
+  Successful   16 of the saved episodes
+  Left out     1 timed out (this run: seeds 0) · 0 expert errors
+  Train        lerobot-train --policy.type=act --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/p6_sort --dataset.root=outputs/recorded --output_dir=outputs/train/recorded-act

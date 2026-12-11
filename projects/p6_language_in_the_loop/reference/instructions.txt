@@ -1,0 +1,28 @@
+Training wordings: 4 templates × 4 colours = 16
+  Put the {colour} cube in the box.
+  Place the {colour} cube in the box.
+  Pick up the {colour} cube and put it in the box.
+  Move the {colour} cube into the box.
+  12 words besides the colour: and, box, cube, in, into, it, move, pick, place, put, the, up
+
+Held-out paraphrases (never demonstrated)                 new words
+  Drop the {colour} block into the container.             drop, block, container
+  The {colour} cube belongs in the box, so put it there.  belongs, so, there
+  Find the {colour} one and set it inside the tray.       find, one, set, inside, tray
+  Could you sort the {colour} cube into the box?          could, you, sort
+
+Colour words: red, green, blue, yellow. Every instruction names exactly one.
+
+Dataset outputs/recorded: 16 episodes, 10 of the 16 training instructions
+  colour   episodes    wordings
+  red             6      3 of 4
+  green           3      2 of 4
+  blue            3      2 of 4
+  yellow          4      3 of 4
+  never demonstrated: 6
+    Place the blue cube in the box.
+    Place the green cube in the box.
+    Place the yellow cube in the box.
+    Put the blue cube in the box.
+    Put the green cube in the box.
+    Put the red cube in the box.
