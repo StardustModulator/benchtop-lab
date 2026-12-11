@@ -374,7 +374,17 @@ Template for each entry (newest first):
     grade is unknown until a GPU reference run is adopted.
 - Reviews: `curriculum-reviewer`: no must; 6 should (three-heading text and pointers to the template and model
   answer, section 11 title, section 10 prompts drifted from the rubric, TODO 2 hint gave the answer, re-grade
-  of a retrained checkpoint, index time box) all fixed, nits mostly fixed.
+  of a retrained checkpoint, index time box) all fixed, nits mostly fixed. `reviewer` APPROVE, no must; 7 should
+  (a stale `/tmp/benchtop-lab` clone could shadow the installed repository, a silent no-op of the dry-run
+  image-size rewrite, whole-file hashing of a GB checkpoint, a cut-off copy mistaken for a retrained one, the
+  failure message hiding `error.fix`, "set OFFICIAL_GRADE" without re-running the cell, the table's
+  `diverged` column) all fixed with tests; nits fixed except the cp1252 console note and recording the
+  `--steps 300` run (kept qualitative).
+- Evidence: the real P6 notebook ran top to bottom locally in CPU dry-run mode with S52's `_after.py` support
+  applied in a scratch worktree (`uv run --with transformers --with num2words`, `BENCHTOP_MEASURE=1`,
+  `BENCHTOP_OFFICIAL_GRADE=1`, `BENCHTOP_REFLECTIONS=solution/reflections.md`): section 11 built the hand-in
+  and graded the 2-step untrained SmolVLA on one exam seed per suite in 416 s; practice (`official` false),
+  grade Fail, the three reflection criteria met (232, 274 and 478 words), the success bars not met.
 - Next: resume S54 at "Notes for next session".
 - Blockers: Q1211214742 (D11 for P6) unanswered at the time of writing.
 - Notes for next session: after S52 lands, rebase, rebuild notebooks (`uv run python tools/notebooks.py
