@@ -36,6 +36,10 @@
 # in a [GPU reference result](https://github.com/StardustModulator/benchtop-lab/issues/new?template=gpu-result.yml)
 # issue.
 #
+# **Hand in.** Sections 10 and 11, after the record, grade your hand-in the way P6 is graded: write your
+# reflections in section 10, set `OFFICIAL_GRADE = True` in the first code cell, and section 11 grades the
+# checkpoint on 100 exam seeds with the training wordings and with held-out paraphrases (lesson chapter 6).
+#
 # **Dry run.** With `BENCHTOP_DRY_RUN=1` the same cells run on the CPU at a tiny size (one 64-pixel episode,
 # two training steps, one graded episode) with SmolVLA's architecture but untrained weights, so nothing
 # large is downloaded. Benchtop Lab's nightly CI runs it this way.
@@ -50,4 +54,6 @@ REF = "main"
 DRY_RUN = os.environ.get("BENCHTOP_DRY_RUN", "").strip().lower() in {"1", "true", "yes", "on"}
 # True: also grade 100 exam seeds per suite, the reference measurement of ADR-051 (section 8).
 MEASURE = os.environ.get("BENCHTOP_MEASURE", "").strip().lower() in {"1", "true", "yes", "on"}
+# True: grade the hand-in on the project's own rubric after the record is saved (sections 10 and 11).
+OFFICIAL_GRADE = os.environ.get("BENCHTOP_OFFICIAL_GRADE", "").strip().lower() in {"1", "true", "yes", "on"}
 ROOT = os.environ.get("BENCHTOP_NOTEBOOK_ROOT", "")  # empty: /kaggle/working, /content or outputs/
