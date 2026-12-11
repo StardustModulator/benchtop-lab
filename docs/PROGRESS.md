@@ -385,8 +385,8 @@ Template for each entry (newest first):
   `BENCHTOP_OFFICIAL_GRADE=1`, `BENCHTOP_REFLECTIONS=solution/reflections.md`): section 11 built the hand-in
   and graded the 2-step untrained SmolVLA on one exam seed per suite in 416 s; practice (`official` false),
   grade Fail, the three reflection criteria met (232, 274 and 478 words), the success bars not met.
-- Tests: targeted, locally: P6 project tests 94 passed + 4 slow (incl. the e2e, ~10 s), `test_notebook_official.py`
-  18/18, `tests/test_gpu_notebooks.py` (non-network) green, ruff, format, mypy (582 files) and import-linter
+- Tests: targeted, locally: P6 project tests 92 passed + 8 slow passed (incl. the e2e), `test_notebook_official.py`
+  and `tests/test_gpu_notebooks.py` (non-network) 34 passed, ruff, format, mypy (582 files) and import-linter
   clean via the pre-commit hooks on every commit. A full gate by `test-runner` was started on `0e83b89` and had
   not reported when the run stopped: re-run it on resume.
 - Next: resume S54 (landing work only, see below), then S55-onwards per the dependency graph.
