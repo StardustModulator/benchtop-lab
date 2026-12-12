@@ -22,6 +22,7 @@ from benchtop_core.errors import BenchtopError
 from benchtop_grade.adapters import LeRobotCheckpointAdapter
 from benchtop_grade.errors import PolicyActError, SuiteRunnerError
 from benchtop_grade.models import Suite
+from benchtop_grade.policy_spec import _summary
 from benchtop_grade.runner import SuiteRunner
 from benchtop_sim.env import EnvConfig
 from benchtop_sim.so101 import HOME
@@ -316,3 +317,27 @@ def test_for_rubric_takes_the_rubric_inputs_and_image_size(fake: FakePolicy) -> 
     adapter = LeRobotCheckpointAdapter.for_rubric("ckpt", rubric, ref="act")  # type: ignore[arg-type]
     assert adapter.inputs.state
     assert adapter.ref == "act"
+
+
+def test_the_report_summary_records_the_cameras_fed_after_a_rename_map(fake: FakePolicy) -> None:
+    fake.card = PolicyCard(
+        "act",
+        (
+            PolicyInputFeature("observation.state", "state", (6,)),
+            PolicyInputFeature("observation.images.front", "image", (3, 64, 64)),
+            PolicyInputFeature("observation.images.cam2", "image", (3, 64, 64)),
+        ),
+        (6,),
+        4,
+    )
+    renamed = _adapter(
+        policy_inputs=["state", "front", "wrist"],
+        image_size=(64, 64),
+        rename_map={"observation.images.wrist": "observation.images.cam2"},
+    )
+    summary = _summary(renamed)
+    # ADR-063's ablation check reads `cameras`: the environment's cameras, after the rename map.
+    assert summary["cameras"] == ["front", "wrist"]
+    assert summary["inputs"] == ["observation.state", "observation.images.front", "observation.images.cam2"]
+    fake.card = STATE_CARD
+    assert _summary(_adapter())["cameras"] == []

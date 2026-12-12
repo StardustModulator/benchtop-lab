@@ -7,6 +7,8 @@
 # The suites and both bars are the S40 measurement rubric's (baselines/calibration/rubrics/p4-exam100.yaml,
 # thresholds vision_nominal and vision_robustness_mean). Both bars are PROVISIONAL until a reference run
 # on a T4 is adopted (ADR-051, decision D2); tests/test_p4_rubric.py keeps the two files in step.
+# `wrist_ablation` is met only for two different checkpoints of which act_front_only is fed no wrist
+# camera (`ablated_cameras`, ADR-063).
 schema_version: 1
 project: p4_seeing_is_believing
 title: "Seeing is believing"

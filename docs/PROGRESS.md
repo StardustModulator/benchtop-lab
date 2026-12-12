@@ -27,7 +27,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M4 Grader | S23–S30 | 8/8 | done |
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
-| M7 Projects P0–P4 | S41–S50 | 9/10 | in progress (S41–S42 done: P0 complete; S43–S44 done: P1 complete; S45–S46 done: P2 complete; S47–S48 done: P3 complete; S49 done: P4 lesson) |
+| M7 Projects P0–P4 | S41–S50 | 9/10 | in progress (S41–S42 done: P0 complete; S43–S44 done: P1 complete; S45–S46 done: P2 complete; S47–S48 done: P3 complete; S49 done: P4 lesson; S50 PARTIAL: starter, solution, grader ablation check done, notebook ablation on `wip/S50-nb`, waiting on Q1212031417 and S52) |
 | M8 Projects P5–P7 | S51–S57 | 4/7 | in progress (S51 done: P5 lesson; S53 done: P6 lesson; S55 done early; S56 done: P7 lesson and checker) |
 | M9 Hardware path | S58–S62 | 3/5 | in progress (S58–S60 done early) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
@@ -349,6 +349,77 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S50 · P4 Seeing is believing: (b) starter, solution, notebook ablation, e2e; M7 review — PARTIAL
+- Date (IST): 2026-12-12 03:13 – 06:10 (lane 3)
+- Branch / PR: `session/S50-p4-starter` (on main 9b97a12; pushed, not merged). Notebook part on
+  `wip/S50-nb` (stacked on S52's `origin/wip/S52-r5`, because it extends S52's unmerged `Comparison` and
+  hand-in bundle). Decision ADR-063 (provisional number: S52 and S61 also announced 063; renumber on landing).
+- Why PARTIAL: (1) D11 for P4 is open as **Q1212031417** (does the P5 answer to Q1209130148 apply to P4:
+  CPU-trained baseline pair in a contingency S50x, documented T4 recipe tested at dry-run size, honest note?);
+  the acceptance item "the solution earns Distinction" cannot be met or waived without it. (2) The notebook
+  ablation builds on S52 (PR #66), which has not landed. (3) M7 milestone review not run yet.
+- Done (session branch):
+  - **Starter/solution `see_by_hand.py`** (chapter 4, "While it trains: one frame by hand"): five numpy TODOs
+    (uint8 HWC → float CHW 0–1, ImageNet normalisation, convolution output size → ResNet-18's 4 × 4 grid,
+    torchvision's contrast change, chapter 5's pixel-change measure); renders one `pick_place` frame and
+    prints the walk; `reference/see-by-hand.txt` quoted in chapter 4 and re-run by a `render` test. Reviewer
+    verified parity with torchvision (`adjust_contrast`, `normalize`, a real resnet18 body at 128/96/224/97/33).
+    `P4_CHECK=starter uv run pytest tests/test_p4_see.py -q` checks a learner's work (all 15 fail with hints
+    on the shipped starter).
+  - **Reflections**: `starter/reflections.md` (template; chapter 6 shows the same instructions, tested) and
+    `solution/reflections.md`, a labelled worked example (invented success counts, report-card intervals
+    recomputed by a test; every measured figure from `pixel-change.json`/`see-by-hand.txt`; video
+    observations marked as hypotheses, tested). Chapter 5 now says `cp starter/reflections.md reflections.md`.
+  - **Grader (ADR-063)**: a `comparison` of two checkpoints with the same weights hash is not met (all
+    projects); optional `ComparisonArtifact.ablated_cameras` (P4: `[wrist]`): the first policy must have been
+    fed the camera and the second not, read from the new `config_summary.cameras` (cameras fed after any
+    rename map; older records fall back to the card's `inputs`); a rubric ablating a camera outside its
+    `policy_inputs` is refused. Rubric schema regenerated; schema reference page documents it.
+- Done (`wip/S50-nb`, on S52):
+  - `Comparison.drop_cameras`; `RunPlan.compare_strip/compare_set/compare_steps`; P4 recipe `hand_in =
+    act_vision`, comparison `act_front_only` (same flags, `drop_cameras=("wrist",)`, job `p4_act_front_only`);
+    notebook header `COMPARE`, section 10 (`notebooks/src/p4_act_vision_after.py`) strips the wrist camera
+    and trains the ablation after `act_vision` is graded and packed; `checkpoints.zip` holds both;
+    `tools/gpu_runs.py` checks all comparison steps; chapter 4 and the GPU-notebooks guide updated.
+  - `projects/p4_seeing_is_believing/tests/test_p4_end_to_end.py` (slow): notebook dry run → bundle →
+    `benchtop grade .` with the solution reflections: reflections and the verified `wrist_ablation` met,
+    success bars measured and not met (two-step policies).
+- M7 milestone review (`reviewer`): P0–P3 meet acceptance (P0 e2e Distinction, P1/P3 recorded
+  Distinction, P2 e2e Distinction); P4 open (D11, S52). Must fix (test for `config_summary.cameras`) fixed;
+  follow-ups recorded below.
+- Reviews: `reviewer` CHANGES REQUIRED (1 must: "slightly pessimistic" was backwards; should: rename map could
+  defeat the ablation check, unlabelled invented observations, token reasoning, test name, impossible
+  ablations, missing tests) and `curriculum-reviewer` (4 must: chapter 4's Explain and the model answer
+  over-claimed from contrast alone, optimistic/pessimistic, unlabelled observations, "darker"): all fixed in
+  4410727, with most should-fix items and nits (step labels, next command on an unfinished TODO, % style,
+  conceptual hints, chapter 5/6 template, time estimate 6–8 h).
+- Tests (gate on 4410727, via `test-runner`, 04:15–05:52 on a loaded shared box): ruff, format (850 files),
+  mypy (589 files), import contracts (4 kept) clean; default 6826 passed, coverage 96.47 % (first attempt
+  OOM-killed by other lanes' memory, rerun green); render (P4, grade) 6 passed; slow (grade, P4, P3) 18 passed;
+  `mkdocs build --strict` and `tools/check_site.py site` (139 pages) clean. After the gate only a test and two
+  comments changed (M7 review must-fix: `config_summary.cameras` written after a rename map, now tested;
+  targeted tests 105 passed). On `wip/S50-nb`: notebook/recipe/gpu-runs tests 149 passed; the P4 e2e dry run
+  completed the notebook (both trainings, bundle) — see the e2e line in the notes for its grade step.
+- Dependencies: none added.
+- Next: resume S50 (see notes).
+- Blockers: Q1212031417 (D11 for P4); S52 landing.
+- Notes for next session (S50 resume):
+  1. `coord.py answers S50` first. If D11 follows P5's answer: add a contingency S50x row (CPU baseline pair)
+     and an honest note in README/lesson index/PROGRESS.
+  2. Once S52 is on main: rebase `session/S50-p4-starter` onto main, then bring `wip/S50-nb`'s last commit
+     (the notebook ablation, e2e, docs) over (`git cherry-pick`), `uv run python tools/notebooks.py build`,
+     renumber ADR-063 to the next free number (also in rubric.py's docstring and the P4 notebook/after file),
+     re-run the P4 e2e (`uv run pytest -m slow projects/p4_seeing_is_believing`), the full gate, reviewer once
+     on the notebook part, then the M7 milestone review (reviewer + curriculum-reviewer over P0–P4), PROGRESS
+     tables, land-pr.sh.
+  3. M7 review follow-ups (not S50 scope unless noted): P1 has no `starter/reflections.md` template (its lesson
+     asks for `failure_modes`); P2 quotes no recorded grade output (`reference/grade.txt`); the self-check
+     convention differs (P1 `uv run pytest starter/tests`, P4/P5 `P4_CHECK=starter`; P0/P2/P3 none) — worth an
+     ADR or a Projects-index row; chapter 4's `{ROOT}` cell (S51 follow-up 5) is resolved by `wip/S50-nb`'s
+     rewrite; mypy `files` still skips project scripts (`act_size.py`, `see_by_hand.py` are covered only via
+     tests); Hub checkpoints have no weights hash, so the same-checkpoint rule cannot catch a Hub id used twice.
+- Usage: stopped early due to usage limit? no (stopped for the open question and the S52 dependency).
 
 ### S46 · P2 Demonstrations that teach: (b) starter, checker, exam dataset, e2e — DONE
 - Date (IST): 2026-12-11 19:16–23:40 (lane 2); landed 2026-12-11/12 (lane 1)

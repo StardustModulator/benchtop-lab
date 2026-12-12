@@ -46,7 +46,8 @@ on the site; on GitHub, use the list above.
 | Predictions and the ablation analysis | `reflections.md` | Merit, Distinction |
 
 The success bars (nominal lower bound ≥ 60&nbsp;%; mean lower bound ≥ 40&nbsp;% across the three
-perturbation suites) are **provisional** until a reference run on a T4 is measured (ADR-051).
+perturbation suites) are **provisional** until a reference run on a T4 is measured (ADR-051). The ablation counts only
+for two different checkpoints, the second fed no wrist camera (ADR-063).
 
 ## Files
 
