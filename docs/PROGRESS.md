@@ -398,7 +398,11 @@ Template for each entry (newest first):
     that the GPU run was not done, Distinction judged on the CPU baseline as measured. Recorded as ADR-064
     §6, in the README ("What has been run, honestly") and in D11's row. S52 ships (2) and (3); (1), a CPU
     run of four to six hours on the shared machine, did not fit this run and is the contingency **S52x**.
-- Tests (local gate on the head rebased onto S44, `14bdd01`, lane 2, 2026-12-12; the replay onto S46 touches no shared code file): default 6747/6747 passed,
+- Tests (local gate on the head rebased onto S61, `9a877d4`, lane 1, 2026-12-12 06:52 – 08:26): ruff, format,
+  mypy (593 files), contracts 4/4, `tools/notebooks.py check`, mkdocs strict clean; default 6881/6881 passed,
+  coverage 96.47 %; slow (P5 project folder, GPU notebooks and runs) 4 passed + 1 skipped (SmolVLA extra),
+  21 min with a private `--basetemp`. Render not touched.
+- Earlier tests (local gate on the head rebased onto S44, `14bdd01`, lane 2, 2026-12-12; the replay onto S46 touches no shared code file): default 6747/6747 passed,
   coverage 96.46 %; slow: P5 project folder and notebook/GPU-run tests 4 passed + 1 skipped (SmolVLA extra; the
   P5 end-to-end hand-in took 18 min with a private `--basetemp`). Pre-commit over the branch, ruff, format, mypy
   (585 files), import contracts 4/4, `tools/notebooks.py check` and mkdocs strict clean. Render not touched.
