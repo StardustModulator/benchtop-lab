@@ -410,7 +410,9 @@ Template for each entry (newest first):
   report card) 4/4; ruff, format, mypy (592 files), import-linter, `mkdocs build --strict` clean. Final gate
   after the review fixes, on the committed head: default 6888 passed (535 deselected), coverage 96.50%; slow
   (P8, benchtop-real, report card; CI's `FORCE_COLOR=1`) 4/4; ruff, format, mypy (595 files), import-linter
-  (4 contracts), `mkdocs build --strict` clean.
+  (4 contracts), `mkdocs build --strict` clean. After the replay onto `105d8ec` (S52): default 6929 passed
+  (535 deselected), coverage 96.50%; slow 4/4; ruff, format, mypy (600 files), import-linter, `mkdocs build
+  --strict` clean.
 - Review: `reviewer` CHANGES REQUIRED (2 Must fix: symlink-loop/NUL video paths crashed `benchtop grade`; an
   expert grade relabelled as a checkpoint earned Distinction) + 12 Should fix; `curriculum-reviewer` Revise
   (3 Must fix: a false common-failure cause, fixes that did not lead to a grade, a model answer whose
