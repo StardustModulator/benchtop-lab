@@ -2694,6 +2694,12 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   (`config_summary.cameras`), and the ablation check reads that (older records fall back to the card's
   `inputs`), so a rename map can neither hide a camera nor make an honest policy look blind. A rubric that
   ablates a camera outside its `policy_inputs` is refused when it loads.
+  4. **The P4 notebook trains the ablation.** `Comparison` (ADR-062) gains `drop_cameras`: before the
+     comparison trains, `lerobot-edit-dataset` copies the pose-free training set without those cameras
+     (`data/<policy id>`), and only the dataset, output folder and job name differ from the primary run. P4's
+     recipe hands in `act_vision` and compares `act_front_only` (`drop_cameras=("wrist",)`); its section 10
+     (`notebooks/src/p4_act_vision_after.py`) runs both steps after `act_vision` is graded and packed, and
+     `checkpoints.zip` holds both. `COMPARE = False` skips it (Pass and Merit need `act_vision` only).
 - Consequences: P4's Distinction now requires a real ablation. Hub checkpoints carry no weights hash, so the
   same Hub id under both names is not caught by the same-checkpoint rule (a follow-up could hash snapshots). The notebook's
   front-only training step and the end-to-end grade are S50's remaining work; the solution reaching

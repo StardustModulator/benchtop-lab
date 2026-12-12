@@ -79,8 +79,8 @@ training set you already have and train again:
     end higher or lower than `act_vision`'s? And does a lower training loss mean a higher exam success (think
     back to P3)?
 
-**Run.** The notebook trains `act_vision` only, so you add the ablation yourself. First, on your own machine,
-see what removing the wrist stream does to the small dataset of chapter&nbsp;1:
+**Run.** First, on your own machine, see what removing the wrist stream does to the small dataset of
+chapter&nbsp;1:
 
 ```bash
 uv run lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root=outputs/train-set \
@@ -96,24 +96,26 @@ INFO ... Dataset saved to ...
 INFO ... Remaining features: ['observation.state', 'observation.images.front', 'action', 'timestamp', 'frame_index', 'episode_index', 'index', 'task_index']
 ```
 
-Then, in the notebook, once its last cell has finished, add a new cell with the two commands below. They
-do the same on the full training set and train again with the same recipe, changing only the dataset, the
-output folder and the job name. The `!` runs a shell command and `{ROOT}` is replaced by the run folder. Copy
-the precision flag from the command the notebook printed for step&nbsp;3 (on a T4 it is `fp16`, shown here):
+The notebook does the same on the full training set in its section&nbsp;10, after `act_vision` has been
+trained, graded and packed, and then trains again with the same recipe, changing only the dataset, the
+output folder and the job name. Written with `outputs/` for the run folder, its two commands are:
 
 ```bash
-!lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root={ROOT}/data/train \
-  --new_repo_id=local/p4_act_vision-front --new_root={ROOT}/data/front \
+# 5. Remove the wrist camera from the training set
+lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root=outputs/data/train \
+  --new_repo_id=local/p4_act_vision-act_front_only --new_root=outputs/data/act_front_only \
   --operation.type=remove_feature "--operation.feature_names=['observation.images.wrist']"
-!lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
+# 6. Train the same recipe on it
+lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
   --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
-  --dataset.repo_id=local/p4_act_vision-front --dataset.root={ROOT}/data/front \
-  --accelerator.mixed_precision=fp16 --steps=40000 --batch_size=32 --num_workers=4 --log_freq=100 \
-  --save_freq=40000 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 \
-  --output_dir={ROOT}/train-front --job_name=p4_act_front_only
+  --dataset.repo_id=local/p4_act_vision-act_front_only --dataset.root=outputs/data/act_front_only \
+  --steps=40000 --batch_size=32 --num_workers=4 --seed=1000 \
+  --output_dir=outputs/train-act_front_only --job_name=p4_act_front_only
 ```
 
-If you aim for Pass or Merit only, you can skip this second run: those grades need `act_vision` alone.
+If you aim for Pass or Merit only, set `COMPARE = False` in the notebook's first code cell to skip this second
+run: those grades need `act_vision` alone. On Colab, whose free runtimes rarely last 8&nbsp;hours, that is the
+safer choice.
 
 **Explain.** Compare the last logged `loss` of the two runs. Whichever is lower, do not read it as a
 verdict: training loss measures how well each policy imitates the expert on frames it has seen, not whether
@@ -176,15 +178,19 @@ alone does not predict what a perturbation costs. The reference solution is `sol
 
 ## Bring the checkpoints home
 
-Each run's policy is the folder `checkpoints/last/pretrained_model/` under its `--output_dir`: a
-`config.json`, the weights in `model.safetensors`, and the normalisation statistics. Download both (on
-Kaggle, from the notebook's *Output* panel; on Colab, from the file browser), then put them into your project
-folder:
+The notebook packs both trained policies into `checkpoints.zip` in its run folder, one folder per policy,
+named as the rubric names them: each is LeRobot's `pretrained_model/` (a `config.json`, the weights in
+`model.safetensors` and the normalisation statistics). Download the zip (on Kaggle, from the notebook's
+*Output* panel; on Colab, from the file browser) and unzip it into your project folder:
+
+```bash
+unzip checkpoints.zip -d projects/p4_seeing_is_believing/outputs/
+```
 
 ```text
 projects/p4_seeing_is_believing/outputs/
-  act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/ from the notebook
-  act_front_only/    ← {ROOT}/train-front/checkpoints/last/pretrained_model/
+  act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/
+  act_front_only/    ← {ROOT}/train-act_front_only/checkpoints/last/pretrained_model/
 ```
 
 The two must be different checkpoints, and `act_front_only` must be the one trained without the wrist

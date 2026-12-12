@@ -187,3 +187,28 @@ def test_adopt_explains_an_unreadable_record(
     out = capsys.readouterr().out
     assert str(path) in out
     assert "cannot read" in out or "not a notebook-run.json" in out
+
+
+def _p4_record(**overrides: str) -> dict[str, Any]:
+    plan = plan_run(get_recipe("p4_act_vision"), Path("/kaggle/working/p4"), device="cuda", precision="fp16",
+                    dry_run=False)  # fmt: skip
+    commands = {name: display_command(argv) for name, argv in plan.steps}
+    commands["exam"] = display_command(plan_measurement(plan).command)
+    return {"recipe": "p4_act_vision", "precision": "fp16", "commands": commands | overrides}
+
+
+def test_p4s_ablation_steps_are_checked_together_once_either_ran() -> None:
+    record = _p4_record()
+    assert {"strip-act_front_only", "train-act_front_only"} <= set(record["commands"])  # ADR-063
+    assert gr.recipe_problems(record) == []
+    changed = record["commands"]["strip-act_front_only"].replace(
+        "observation.images.wrist", "observation.state"
+    )
+    problems = gr.recipe_problems(_p4_record(**{"strip-act_front_only": changed}))
+    assert any("the strip-act_front_only step ran" in problem for problem in problems), problems
+    half = _p4_record()
+    del half["commands"]["train-act_front_only"]  # stripped but never trained: not the recipe
+    assert any("train-act_front_only" in problem for problem in gr.recipe_problems(half))
+    off = _p4_record()
+    del off["commands"]["strip-act_front_only"], off["commands"]["train-act_front_only"]  # COMPARE = False
+    assert gr.recipe_problems(off) == []

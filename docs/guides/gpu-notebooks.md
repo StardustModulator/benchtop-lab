@@ -17,7 +17,7 @@ Reference recipes
 
 | Notebook | Task | Policy | Demos | Steps × batch | Budget |
 | --- | --- | --- | ---: | ---: | ---: |
-| [P4 · ACT from cameras](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) | pick_place | ACT on the front and wrist cameras and the joint state | 200 | 40,000 × 32 | 4 h |
+| [P4 · ACT from cameras](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p4_act_vision.ipynb) | pick_place | ACT on the front and wrist cameras and the joint state; then the same recipe without the wrist camera for the ablation (`COMPARE = False` skips it) | 200 | 40,000 × 32, twice | 4 h; about 4 more for the ablation |
 | [P5 · Diffusion Policy](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p5_diffusion.ipynb) | obstacle_place | Diffusion Policy on both cameras and the joint state; then ACT on the same training set for the comparison (P4's recipe, `COMPARE = False` skips it) | 200 | 50,000 × 64; ACT 40,000 × 32 | 4 h; about 4 more for ACT |
 | [P6 · SmolVLA](https://github.com/StardustModulator/benchtop-lab/blob/main/notebooks/p6_smolvla.ipynb) | sort | SmolVLA fine-tuned from LeRobot's smolvla_base, on the cameras, the state and the instruction | 200 | 10,000 × 32 | 6 h |
 
@@ -68,9 +68,10 @@ How much GPU time you get (checked 4 December 2026):
 7. **Grade** on 30 practice (`val`) seeds with `benchtop grade`.
 8. **Measure** (only with `MEASURE = True`): grade again on 100 exam seeds of every suite of the project's
    measurement rubric.
-9. **Save** `notebook-run.json` (and P5's `checkpoints.zip`).
-10. **Compare** (P5 only, with `COMPARE = True`): train ACT on the same training set, then add it to the
-    record and the zip.
+9. **Save** `notebook-run.json` (and P4's and P5's `checkpoints.zip`).
+10. **Compare** (P4 and P5, with `COMPARE = True`): P5 trains ACT on the same training set; P4 removes the
+    wrist camera from the training set and trains the same recipe again (its ablation). Either is then added
+    to the record and the zip.
 
 Every step is an ordinary command, printed before it runs, so you can copy it into a terminal. While a step
 runs the notebook samples the GPU's memory with `nvidia-smi` every two seconds and keeps the peak.

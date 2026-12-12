@@ -42,6 +42,7 @@ __all__ = [
 ]
 
 ENV_STATE: Final = "observation.environment_state"
+IMAGE_PREFIX: Final = "observation.images."
 _NO_UPLOAD: Final = "--policy." + "push" + "_to_hub=false"  # the literal is blocked in shell commands
 
 
@@ -148,6 +149,9 @@ class RunPlan:
         grade: The practice-grade command.
         compare: The comparison policy's training command (the recipe's `comparison`), or `()`.
         compare_checkpoint: The comparison policy's trained checkpoint, or `None`.
+        compare_strip: The command that removes the comparison's `drop_cameras` from the training set into
+            `compare_set` before it trains (P4's wrist ablation, ADR-063), or `()`.
+        compare_set: The comparison's own training set, or `None` when it trains on `training_set`.
         bundle: The zip of the checkpoints laid out for the project's `outputs/` folder (the recipe's
             `hand_in`), or `None`.
     """
@@ -167,12 +171,23 @@ class RunPlan:
     compare: tuple[str, ...] = ()
     compare_checkpoint: Path | None = None
     bundle: Path | None = None
+    compare_strip: tuple[str, ...] = ()
+    compare_set: Path | None = None
 
     @property
     def compare_step(self) -> str | None:
         """The comparison training's step name (`train-act`), or `None` when the plan has none."""
         comparison = self.recipe.comparison
         return f"train-{comparison.policy_id}" if comparison is not None and self.compare else None
+
+    @property
+    def compare_steps(self) -> list[tuple[str, tuple[str, ...]]]:
+        """`(name, command)` for the comparison: its strip step, if any (P4), then its training."""
+        comparison = self.recipe.comparison
+        if comparison is None or self.compare_step is None:
+            return []
+        strip = [(f"strip-{comparison.policy_id}", self.compare_strip)] if self.compare_strip else []
+        return [*strip, (self.compare_step, self.compare)]
 
     @property
     def steps(self) -> list[tuple[str, tuple[str, ...]]]:
@@ -182,9 +197,7 @@ class RunPlan:
         bundled, so a comparison that fails or is cut off costs nothing already done (ADR-062).
         """
         steps = [("record", self.record), ("strip", self.strip), ("train", self.train), ("grade", self.grade)]
-        if self.compare_step is not None:
-            steps.append((self.compare_step, self.compare))
-        return steps
+        return [*steps, *self.compare_steps]
 
     @property
     def hand_in(self) -> dict[str, Path]:
@@ -232,7 +245,8 @@ def plan_run(
         precision: `--accelerator.mixed_precision` (`fp16` on a T4, `no` on the CPU).
         dry_run: Use `DRY_RUN`'s tiny sizes and the recipe's download-free policy flags.
         compare: Also train the recipe's comparison policy, if it has one (P5's ACT), on the same training
-            set, seed, device and precision, into `root/train-<policy id>`.
+            set, seed, device and precision, into `root/train-<policy id>`; with `drop_cameras` (P4), on a
+            copy of the training set without those cameras, `root/data/<policy id>`.
 
     Returns:
         The plan.
@@ -266,14 +280,16 @@ def plan_run(
     policy = merge_flags(offline_policy(recipe), recipe.small_image_policy) if dry_run else recipe.policy
     renames = rename_map_json(recipe, policy)
 
-    def training(flags: tuple[str, ...], n_steps: int, n_batch: int, out: Path, job: str) -> tuple[str, ...]:
+    def training(
+        flags: tuple[str, ...], n_steps: int, n_batch: int, out: Path, job: str, *, data: tuple[str, Path]
+    ) -> tuple[str, ...]:
         flag_renames = rename_map_json(recipe, flags)
         return (
             "-m", "lerobot.scripts.lerobot_train",
             *flags,
             f"--policy.device={device}",
             _NO_UPLOAD,
-            f"--dataset.repo_id={repo}-train", f"--dataset.root={training_set}",
+            f"--dataset.repo_id={data[0]}", f"--dataset.root={data[1]}",
             *precision_flags(precision),
             *([f"--rename_map={flag_renames}"] if flag_renames else []),
             f"--steps={n_steps}", f"--batch_size={n_batch}", f"--num_workers={workers}",
@@ -282,12 +298,26 @@ def plan_run(
             f"--seed={recipe.seed}", f"--output_dir={out}", f"--job_name={job}",
         )  # fmt: skip
 
-    train = training(policy, steps, batch, output, recipe.name)
+    train = training(policy, steps, batch, output, recipe.name, data=(f"{repo}-train", training_set))
     checkpoint = output / "checkpoints" / "last" / "pretrained_model"
     comparison = recipe.comparison if compare else None
     compare_train: tuple[str, ...] = ()
     compare_checkpoint = None
+    compare_strip: tuple[str, ...] = ()
+    compare_set = None
     if comparison is not None:
+        data = (f"{repo}-train", training_set)
+        if comparison.drop_cameras:
+            compare_set = root / "data" / comparison.policy_id
+            data = (f"{repo}-{comparison.policy_id}", compare_set)
+            removed = ", ".join(f"'{IMAGE_PREFIX}{camera}'" for camera in comparison.drop_cameras)
+            compare_strip = (
+                "-m", "lerobot.scripts.lerobot_edit_dataset",
+                f"--repo_id={repo}-train", f"--root={training_set}",
+                f"--new_repo_id={data[0]}", f"--new_root={compare_set}",
+                "--operation.type=remove_feature",
+                f"--operation.feature_names=[{removed}]",
+            )  # fmt: skip
         other = comparison.policy
         if dry_run:
             other = merge_flags(merge_flags(other, comparison.dry_run_policy), comparison.small_image_policy)
@@ -298,6 +328,7 @@ def plan_run(
             scale.batch_size or comparison.batch_size,
             out,
             comparison.job_name,
+            data=data,
         )
         compare_checkpoint = out / "checkpoints" / "last" / "pretrained_model"
     rubric, grade_dir = root / "practice-rubric.yaml", root / "grade"
@@ -324,6 +355,8 @@ def plan_run(
         compare=compare_train,
         compare_checkpoint=compare_checkpoint,
         bundle=root / "checkpoints.zip" if recipe.hand_in else None,
+        compare_strip=compare_strip,
+        compare_set=compare_set,
     )
 
 
