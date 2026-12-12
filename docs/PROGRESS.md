@@ -399,8 +399,11 @@ Template for each entry (newest first):
   OOM-killed by other lanes' memory, rerun green); render (P4, grade) 6 passed; slow (grade, P4, P3) 18 passed;
   `mkdocs build --strict` and `tools/check_site.py site` (139 pages) clean. After the gate only a test and two
   comments changed (M7 review must-fix: `config_summary.cameras` written after a rename map, now tested;
-  targeted tests 105 passed). On `wip/S50-nb`: notebook/recipe/gpu-runs tests 149 passed; the P4 e2e dry run
-  completed the notebook (both trainings, bundle) — see the e2e line in the notes for its grade step.
+  targeted tests 105 passed). On `wip/S50-nb`: notebook/recipe/gpu-runs tests 149 passed; the P4 e2e
+  (`test_p4_end_to_end.py`, slow) passed in 25 min with `MUJOCO_GL=egl` (a first run without it failed only on
+  the box's X display): dry-run notebook trains both policies, `checkpoints.zip` holds both, `benchtop grade .`
+  meets both reflections and the verified `wrist_ablation`, success bars measured and not met. Branch
+  `wip/S50-nb` head 2eaf2fd (hooks passed; targeted tests 241 passed).
 - Dependencies: none added.
 - Next: resume S50 (see notes).
 - Blockers: Q1212031417 (D11 for P4); S52 landing.
