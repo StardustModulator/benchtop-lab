@@ -5,7 +5,8 @@
 A project whose rubric has `checks` can register a checker here. `benchtop grade` then measures the values
 from the learner's files instead of trusting a hand-written `checks.json`, writes them to the run folder's
 `checks.json`, and grades them; `--batch` does the same for every submission. Projects without a checker
-keep reading `checks.json` from the submission (P8's `benchtop real eval --checks` writes it, for example).
+keep reading `checks.json` from the submission. P8 has a checker too: it recomputes the numbers `benchtop real
+eval --checks` writes from the evaluation log itself (ADR-065).
 
 A checker registered here reads files only: it never runs code from the submission, so it is safe on
 untrusted hand-ins. A project whose checks are properties of learner code (P1's `fk()` and `ik()`) measures
@@ -86,11 +87,18 @@ def _p7(project: Path, hand_in: Path) -> Measurement:
     return measure(project, hand_in)
 
 
+def _p8(project: Path, hand_in: Path) -> Measurement:
+    from benchtop_lab.checkers.p8_real_arm import measure  # noqa: PLC0415  (imports the doctor and the grader)
+
+    return measure(project, hand_in)
+
+
 CHECKERS: Final[Mapping[str, Checker]] = {
     "p0_setup": _p0,
     "p2_demonstrations": _p2,
     "p3_first_policy": _p3,
     "p7_debugging_clinic": _p7,
+    "p8_real_arm": _p8,
 }
 """Project id → its checker."""
 

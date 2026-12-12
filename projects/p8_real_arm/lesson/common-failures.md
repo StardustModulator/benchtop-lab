@@ -138,16 +138,56 @@ limit. Keep whichever you choose for all twenty trials.
 
 ### The grade counts fewer videos than trials
 
-**Cause.** A video was not copied to the path in the log, or was saved under another name.
+**Cause.** A video was not copied to the path in the log, or was saved under another name, or it is empty,
+outside the project folder (an absolute path elsewhere), or the same file as another trial's. The grader
+counts each file once, and only inside your hand-in.
 
 **Fix.** Copy each video to the path the log names (`outputs/real-eval/videos/trial-NN.mp4` by default), then
 `uv run benchtop real eval --resume --checks checks.json --out outputs/real-eval` to rewrite the reports and
-`checks.json`.
+`checks.json`. If the log names a path outside the project folder (one you typed in full), copy the video to
+`outputs/real-eval/videos/trial-NN.mp4` and change that trial's `"video"` in `real-eval.json` to
+`"videos/trial-NN.mp4"`: the path is the one field of a trial you may correct by hand, since loading the log
+re-checks every outcome, zone and number but not where the video lives. Give the same trial number, so
+each video stays with its own trial.
 
-### The report card says the calibration and dataset checks were not measured
+### The report card says the calibration check does not match the evaluation
 
-**Cause.** P8's checker, which measures `calib_passed`, `calib_max_offset_deg`, `dataset_episodes` and
-`doctor_errors` from your files, is not released yet.
+**Cause.** `calib_matches_eval` is 0: the follower in `outputs/real-eval/real-eval.json` has another id than
+the one in `outputs/calib-check/calib-check.json`, or its calibration file is not the same file (the arm was
+recalibrated between the check and the trials, or the evaluation was started with `--robot-id` and an id or
+`--calibration-dir` that points at another arm's file).
 
-**Fix.** Nothing to fix in your work: keep the files where the rubric expects them, and grade again once the
-checker ships.
+**Fix.** First find out which calibration the trials ran with. If you recalibrated *after recording your
+demonstrations*, the policy now runs under a calibration it was not trained with (see "misses by the same
+few centimetres" above): restore the original calibration file if you still have it, and check again. Then
+check the arm as it is now, with chapter 1's command:
+
+```bash
+uv run benchtop real calib-check \
+  --follower-port /dev/ttyACM0 --follower-id my_follower \
+  --leader-port /dev/ttyACM1 --leader-id my_leader \
+  --out outputs/calib-check
+```
+
+If the trials did not run with that calibration, the evaluation has to be run again: move the old folder
+aside (`mv outputs/real-eval outputs/real-eval-old`, since the logger refuses a folder that already holds a
+log) and run chapter 6's command again, with `--calib-check outputs/calib-check/calib-check.json` and
+`--out outputs/real-eval`. Twenty more trials take about 1½–2 hours at the bench.
+
+### The report card says the doctor report describes another dataset
+
+**Cause.** `doctor_errors` is not measured because `outputs/real-dataset-doctor/doctor-report.json` counts
+other episodes or frames than `outputs/real-dataset/` holds: you recorded, removed or merged episodes after
+running the doctor.
+
+**Fix.** Run the doctor again on the dataset you hand in, and read its findings again:
+`uv run benchtop data check outputs/real-dataset --video --out outputs/real-dataset-doctor`.
+
+### The report card does not count the sim grade
+
+**Cause.** `sim_grade_nominal` is 0 when `outputs/sim-grade/results.json` is the practice grade of chapter 4
+(the scripted `expert`, or `--episodes 10`), names its policy something other than `act_vision`, ran a
+perturbed suite instead of `nominal`, or comes from another project's rubric.
+
+**Fix.** Grade your twin's checkpoint on all of P4's `nominal` suite, the second command of chapter 4's
+[sim grade](04-train-both-policies.md#grade-the-twin-in-simulation), with `--out outputs/sim-grade`.
