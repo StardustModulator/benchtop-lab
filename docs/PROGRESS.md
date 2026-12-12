@@ -361,7 +361,13 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S52 · P5 When averaging fails: (b) starter, solution, notebooks — DONE
+### S52 · P5 When averaging fails: (b) starter, solution, notebooks — PARTIAL (landing only)
+- PARTIAL (2026-12-12 05:50, lane 2, wall-clock cap): all work done and reviewed; replayed as one commit onto
+  main `9b97a12` (S46) at `wip/S52-r7`, ADR-063. On the replay: ruff, format, mypy (591 files), contracts 4/4,
+  notebooks check, mkdocs strict clean; the default suite's only failures were host OOM kills of xdist workers
+  in `test_perturbations_visual.py` (that file passes alone, 299/299); a serial default run was still going at
+  the cap. **Resume from:** `git checkout -B session/S52-p5-starter origin/wip/S52-r7`, rerun the default
+  suite serially (`--basetemp` private), flip this heading to DONE, `land-pr.sh --ci-timeout 5400` (PR #66).
 - Date (IST): 2026-12-09 12:59 – 17:21 (lane 5; stopped at the runner's cap) and 2026-12-11 16:05 – 20:19 and
   21:45 – 23:30 (lane 4: resumed, rebased onto S48, S45, S56, S53 and S44, D11 answer applied, end-to-end test,
   gate) and 2026-12-12 01:37 – 06:10 (lane 2: gate on the S44-based head, replayed onto S46) and 06:50 – (lane 1:
