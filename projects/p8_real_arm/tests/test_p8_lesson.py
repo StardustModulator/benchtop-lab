@@ -123,7 +123,8 @@ def test_the_index_states_the_rubrics_numbers() -> None:
     assert f"At least {values['dataset_episodes']:.0f} real demonstrations" in index
     assert f"at least {values['real_trials']:.0f} trials whose 95% lower bound is at least" in index
     assert f"{values['real_success_lb95']:.0%} (13 of 20 successes)" in index
-    assert f"each of at least {values['real_videos']:.0f} trials" in index
+    assert f"A video file of its own for every trial, at least {values['real_videos']:.0f}" in index
+    assert values["unfilmed_trials"] == 0
     assert f"all {values['real_zones_tested']:.0f} zones tested" in index
     assert f"(≥ {words['zones']}&nbsp;words)" in index
     assert f"(≥ {words['sim_vs_real']}&nbsp;words)" in index

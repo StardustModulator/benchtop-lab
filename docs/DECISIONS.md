@@ -2719,3 +2719,61 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: P4 (S50) and P6 (S54) can opt into a bundle by setting `hand_in`. Until S52x records the CPU
   baseline, the end-to-end test proves the hand-in path, not the bars, and P5's reference has no graded
   trained pair. No new dependencies.
+
+## ADR-065 · P8's checker: every number from the files, the evaluated arm is the checked one, one video per trial
+- Status: Accepted — 2026-12-12 (S62)
+- Context: ADR-063 left P8's grading flow to S62: register a checker that measures `calib_passed`,
+  `calib_max_offset_deg`, `dataset_episodes` and `doctor_errors`; read `real-eval.json` itself rather than trust
+  `checks.json`; confirm that the calibration check's follower is the evaluated arm; refuse calibration reports
+  with looser thresholds; accept as `sim_grade` only P4's full `nominal` grade of a checkpoint; consider one video
+  per trial. Artifact criteria only test that a file exists, so the last three need checks of their own. P8 is
+  "semi-automatic, self-reported with video evidence" (PLAN §5.3): no grader can run the arm.
+- Decision:
+  1. **`benchtop_lab.checkers.p8_real_arm`**, registered as `CHECKERS["p8_real_arm"]` (ADR-053), measures all
+     fifteen checks from the hand-in's files and nothing from `checks.json` (ignored, as for every project with
+     a checker). It reads files only and runs nothing, so it is safe on untrusted hand-ins: every input must
+     resolve (symlinks followed) inside the hand-in, so one submission of a `--batch` cannot use another's
+     files; the four JSON files (calibration report, evaluation log, doctor report, sim grade) are read up to
+     64 MB each; any path that cannot be resolved counts as missing; and no note carries the hand-in's
+     absolute path. It lives in three modules (`p8_real_arm`, `p8_dataset`, `p8_sim_grade`) plus `_p8_files`.
+  2. **Calibration**: the report is re-validated by `CalibCheckReport` (every statistic must follow from its
+     poses). `calib_passed` judges each joint at the *default* thresholds (3°, 5 points), whatever the report
+     ran with: stricter thresholds change nothing, looser ones and rehearsals score 0. `calib_max_offset_deg` is
+     the largest `max_abs_offset` of the five arm joints (none for a rehearsal).
+  3. **New Pass check `calib_matches_eval`** (≥ 1): the log's `robot.id` and `robot.calibration_sha256` equal the
+     report's follower's; a log without a hash (started with `--robot-id`) scores 0. A recalibration between
+     check and evaluation is therefore caught.
+  4. **Real dataset**: `dataset_episodes` and the doctor's errors come from running the doctor here with
+     `benchtop data check`'s defaults (no video decoding); because the camera checks (D13–D15) need `--video`,
+     `doctor_errors` is the larger of that count and the handed-in `doctor-report.json`'s, which must describe
+     the same number of episodes and frames (else unmeasured: the dataset changed after the report), use the
+     doctor's default thresholds (no `--config`) and, when the dataset has cameras, have run D13–D15. A
+     dataset whose Benchtop recording log names a simulator recorder (`benchtop-demo`, `benchtop-teleop`) is
+     refused as not real; deleting that log defeats this, which is accepted under self-reporting. The checker
+     does not yet require a `front` camera in the real dataset (Benchtop's dataset writer cannot produce a
+     filmed test fixture); a dataset without one cannot train P4's recipe anyway (follow-up).
+  5. **Evaluation**: the eight `real_*` values are `benchtop_real.evaluation.check_values` of the log loaded with
+     `RealEvalLog` validation (plan and summary re-checked, as `load_log` does), except `real_videos`, which
+     counts a video only when it resolves (symlinks followed) to a file inside the hand-in of at least 1 KB that
+     starts like a video container (MP4/MOV `ftyp`, Matroska/WebM, AVI) and that no earlier trial named. **New Pass check
+     `unfilmed_trials`** (≤ 0): every trial needs its own video, so a run longer than 20 trials cannot leave
+     some unfilmed (ADR-063's "consider `real_videos == real_trials`").
+  6. **New Distinction check `sim_grade_nominal`** (≥ 1): `outputs/sim-grade/results.json` validates as
+     `Results`, grades `p4_seeing_is_believing`, and its `act_vision` policy is a `lerobot_checkpoint` with its
+     weights' SHA-256 (not `ref: expert`) and an unperturbed `exam` suite `nominal` of all 100 episodes
+     (`NOMINAL_EPISODES`, kept in step with P4's rubric by a test); and the grader's own file checks
+     (`benchtop_grade.verify.static_findings` against P4's rubric) find no `mismatch`: the exam seeds of P4's
+     salt, the seed-list hash and the recorded criteria. `official` is not required: grading only
+     `--suites nominal` is a non-official run by design, and it is the run chapter 4 asks for. Which data the
+     checkpoint learnt from cannot be read from the file: an instructor confirms it, and the weights, with
+     `benchtop grade --verify` and the checkpoint.
+  7. **Starter and solution**: P8 has no code to write, so the starter is `starter/reflections.md` (the two
+     questions as a template) and the solution a model answer about the synthetic example hand-in the tests
+     build (`tests/plugins/p8_hand_ins.py`), its numbers marked illustrative until a real arm (D5). The
+     end-to-end test grades that hand-in through `benchtop grade` and must reach Distinction with every
+     criterion met; the starter's template earns no more than Pass.
+- Consequences: P8's grade no longer depends on numbers the learner types or edits; what it cannot rule out is
+  a fabricated report, log or recording, which the trial videos exist to expose to an instructor. Every bar stays
+  provisional until measured on a real arm (D5) and stays out of `baselines/calibration/thresholds.json`
+  (ADR-063). `benchtop real eval --checks` still writes `checks.json` as a preview; its `real_videos` can exceed
+  the graded one when a video is outside the hand-in or shared. No new dependencies.

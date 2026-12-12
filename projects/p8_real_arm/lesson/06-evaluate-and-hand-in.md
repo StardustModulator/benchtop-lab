@@ -58,7 +58,8 @@ uv run benchtop real eval --task "pick_place: red cube into the box" \
 
 For each trial the logger names a zone; follow its five reset steps, start your phone's video, run the
 policy, and answer: `s` or `f`, a failure category, a note, the video's path. Then copy the video to that
-path (the suggestion is `videos/trial-01.mp4` and so on, inside `outputs/real-eval/`). The plan gives each of
+path (the suggestion is `videos/trial-01.mp4` and so on, inside `outputs/real-eval/`). Keep every video
+inside the project folder, one file per trial: the grader counts only those. The plan gives each of
 the nine zones two trials and two zones a third, in an order drawn from `--seed` (keep the default); do not
 reorder it, and do not repeat a trial that went badly. Judge each outcome as chapter 5 says, when the run's
 60&nbsp;s are up. A trial you stopped by pulling the plug is a *Safety stop* failure.
@@ -67,8 +68,9 @@ reorder it, and do not repeat a trial that went badly. Judge each outcome as cha
 `uv run benchtop real eval --resume --checks checks.json --out outputs/real-eval`.
 
 When the last trial is in, the logger writes `real-eval.json` (the log), `real-eval.md` (the report) and
-`zone-heatmap.svg` (the map) in `outputs/real-eval/`, and the evaluation's numbers into `checks.json`, where
-`benchtop grade` reads them.
+`zone-heatmap.svg` (the map) in `outputs/real-eval/`, and the evaluation's numbers into `checks.json`, a
+preview of what the grader will find. `benchtop grade` does not trust that file: P8's checker recomputes
+every number from `real-eval.json` itself, which is checked against its plan when it loads.
 
 ## Read the map
 
@@ -103,12 +105,24 @@ uv run benchtop grade .
 The report card lists every criterion of the rubric with what it measured; the files it reads are in the
 [rubric table](index.md#how-p8-is-graded). Check before you hand in:
 
-- `outputs/calib-check/calib-check.json` is a check of your real arms with every joint passing (not the
-  rehearsal of chapter 1), and its follower is the one in `outputs/real-eval/real-eval.json`.
+- `outputs/calib-check/calib-check.json` is a check of your real arms with every joint passing at the default
+  thresholds (not the rehearsal of chapter 1), and its follower, with the same calibration file, is the one
+  in `outputs/real-eval/real-eval.json` (start the evaluation with `--calib-check`, as above, and do not
+  recalibrate in between).
 - `outputs/real-dataset/` holds at least 50 episodes and `outputs/real-dataset-doctor/doctor-report.json`
   shows no error.
-- `outputs/real-eval/` holds the complete log and a video file at every path it names.
-- For Distinction: `outputs/sim-twin-dataset/` and `outputs/sim-grade/results.json`.
+- `outputs/real-eval/` holds the complete log and a non-empty video file at every path it names, inside the
+  project folder, one per trial.
+- For Distinction: `outputs/sim-twin-dataset/` and `outputs/sim-grade/results.json`, the full `nominal`
+  grade of chapter 4 (all 100 episodes of the checkpoint you trained on the twin's data, not the practice
+  grade). The checker cannot tell which data a checkpoint was trained on; your instructor can, from the
+  training command and its output folder.
+
+[`starter/reflections.md`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p8_real_arm/starter/reflections.md)
+is a template for `reflections.md` with both questions in it;
+[`solution/reflections.md`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p8_real_arm/solution/reflections.md)
+is a model answer about an example hand-in (its numbers and videos are made up, not from a real arm). Read
+it for the depth an answer needs after you have written yours.
 
 Your instructor, or you, can watch any trial's video and compare it with its recorded outcome: that is what
 makes a self-reported result trustworthy.

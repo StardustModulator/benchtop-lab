@@ -8,13 +8,13 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | | |
 | --- | --- |
 | Phase | 3: build in progress |
-| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; P1 complete: S43 lesson, rubric, figures and practice sweep, S44 starter, kinematics checker, solution and recorded Distinction; S45–S46: P2 complete (lesson, rubric, primers and teleop reference; checker, seed-drawn exam dataset, trim starter and solution, e2e Distinction); S47–S48: P3 complete (lesson, best-of-two rubric, figures; scaling script, measured scaling checks, reference run and e2e Distinction); S49: P4's lesson, provisional rubric and two primers); M8 Projects P5–P7 in progress (S51: P5's lesson, rubric, mode-coverage tool and two primers; S52: P5's starter, solution and the notebook that trains and bundles both policies, P5 complete once S52x records the CPU baseline (D11); S53: P6's lesson, rubric with held-out wording suites, per-instruction confusion matrix and two primers; S55: the clinic cases; S56: P7's lesson, diagnosis sheet and checker); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 started early in parallel lanes (S58–S60: calib-check, real evaluation, grid mat; S61: P8's lesson and rubric); M0–M5 complete |
-| Next session | S50 · P4 (b), S54 · P6 (b), S62 · P8 (b) and the rest of M7–M9 as the dependency graph allows (parallel lanes pick their own) |
-| Sessions done | 58 / 70 (S01–S49, S51–S53, S55, S56, S58–S61; + 0 contingency used of ~7) |
-| Percent complete | 82.9% |
-| Estimated sessions remaining | 12 (+ S52x, P5's CPU baseline) |
-| Estimated build time remaining | ~2.4 five-hour usage windows (12 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
-| Last green `main` commit | S52 merge (P5 starter and solution, the notebook trains Diffusion Policy and ACT and bundles both, ADR-064), rebase-merged by `land-pr.sh` once CI is green; before it the S61 merge (P8 lesson: six chapters and common failures, checks-only rubric, recorded reference outputs, ADR-063), rebase-merged by `land-pr.sh` once CI is green; before it the S46 merge (P2 checker, seed-drawn exam dataset, trim starter and solution, e2e Distinction, ADR-062), rebase-merged by `land-pr.sh` once CI is green; before it the S44 merge (P1 starter, kinematics checker, reference solution, recorded Distinction, grader verify hint for code policies, ADR-061), rebase-merged by `land-pr.sh` once CI is green; before it the S53 merge (P6 lesson, provisional rubric with held-out wording suites, per-instruction confusion matrix on the report card, two primers, ADR-060), rebase-merged by `land-pr.sh` once CI is green; before it the S56 merge (P7 lesson, diagnosis sheet, `benchtop clinic sheet`, P7 checker and rubric, ADR-059), rebase-merged by `land-pr.sh` once CI is green; before it the S45 merge (P2 lesson, checks-only rubric, two primers, teleop key-script reference, ADR-058), rebase-merged by `land-pr.sh` once CI is green; before it the S48 merge (P3 starter, scaling script and checker, reference run, e2e Distinction, ADR-057), rebase-merged by `land-pr.sh` once CI is green; before it the S51 merge (P5 lesson, provisional rubric with a CPU path from object poses, `mode_coverage.py`, two primers, ADR-056), rebase-merged by `land-pr.sh` once CI is green; before it the S49 merge (P4 lesson, provisional rubric and practice rubric, two primers, lesson figures tool), rebase-merged by `land-pr.sh` once CI is green; before it the S47 merge (P3 lesson, rubric over the better of two policies, lesson figures, ADR-055), rebase-merged by `land-pr.sh` once CI is green; before it the S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
+| Current milestone | M7 Projects P0–P4 in progress (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; P1 complete: S43 lesson, rubric, figures and practice sweep, S44 starter, kinematics checker, solution and recorded Distinction; S45–S46: P2 complete (lesson, rubric, primers and teleop reference; checker, seed-drawn exam dataset, trim starter and solution, e2e Distinction); S47–S48: P3 complete (lesson, best-of-two rubric, figures; scaling script, measured scaling checks, reference run and e2e Distinction); S49: P4's lesson, provisional rubric and two primers); M8 Projects P5–P7 in progress (S51: P5's lesson, rubric, mode-coverage tool and two primers; S52: P5's starter, solution and the notebook that trains and bundles both policies, P5 complete once S52x records the CPU baseline (D11); S53: P6's lesson, rubric with held-out wording suites, per-instruction confusion matrix and two primers; S55: the clinic cases; S56: P7's lesson, diagnosis sheet and checker); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 Hardware path complete (S58–S60: calib-check, real evaluation, grid mat; S61: P8's lesson and rubric; S62: P8's checker, starter, solution, e2e and the M9 review); M0–M5 complete |
+| Next session | S50 · P4 (b), S54 · P6 (b) and the rest of M7–M8 as the dependency graph allows (parallel lanes pick their own) |
+| Sessions done | 59 / 70 (S01–S49, S51–S53, S55, S56, S58–S62; + 0 contingency used of ~7) |
+| Percent complete | 84.3% |
+| Estimated sessions remaining | 11 (+ S52x, P5's CPU baseline) |
+| Estimated build time remaining | ~2.2 five-hour usage windows (11 sessions ÷ ~5 per window on Opus 5.5 high effort, all subagents included; range 5–16 incl. contingency). Running non-stop from the owner's go, ~1 day (~4.8 windows a day); longer if the owner's own Claude use or the weekly cap intervenes |
+| Last green `main` commit | S62 merge (P8 checker measuring every check from the hand-in's files, starter and solution reflections, e2e Distinction, M9 review, ADR-065), rebase-merged by `land-pr.sh` once CI is green; before it the S52 merge (P5 starter and solution, the notebook trains Diffusion Policy and ACT and bundles both, ADR-064), rebase-merged by `land-pr.sh` once CI is green; before it the S61 merge (P8 lesson: six chapters and common failures, checks-only rubric, recorded reference outputs, ADR-063), rebase-merged by `land-pr.sh` once CI is green; before it the S46 merge (P2 checker, seed-drawn exam dataset, trim starter and solution, e2e Distinction, ADR-062), rebase-merged by `land-pr.sh` once CI is green; before it the S44 merge (P1 starter, kinematics checker, reference solution, recorded Distinction, grader verify hint for code policies, ADR-061), rebase-merged by `land-pr.sh` once CI is green; before it the S53 merge (P6 lesson, provisional rubric with held-out wording suites, per-instruction confusion matrix on the report card, two primers, ADR-060), rebase-merged by `land-pr.sh` once CI is green; before it the S56 merge (P7 lesson, diagnosis sheet, `benchtop clinic sheet`, P7 checker and rubric, ADR-059), rebase-merged by `land-pr.sh` once CI is green; before it the S45 merge (P2 lesson, checks-only rubric, two primers, teleop key-script reference, ADR-058), rebase-merged by `land-pr.sh` once CI is green; before it the S48 merge (P3 starter, scaling script and checker, reference run, e2e Distinction, ADR-057), rebase-merged by `land-pr.sh` once CI is green; before it the S51 merge (P5 lesson, provisional rubric with a CPU path from object poses, `mode_coverage.py`, two primers, ADR-056), rebase-merged by `land-pr.sh` once CI is green; before it the S49 merge (P4 lesson, provisional rubric and practice rubric, two primers, lesson figures tool), rebase-merged by `land-pr.sh` once CI is green; before it the S47 merge (P3 lesson, rubric over the better of two policies, lesson figures, ADR-055), rebase-merged by `land-pr.sh` once CI is green; before it the S43 merge (P1 lesson, rubric, practice sweep, lesson figures, ADR-054), rebase-merged by `land-pr.sh` once CI is green; before it the S42 merge (P0 checker, checks-only grading, starter, solution, recorded reference outputs, keyboard-path e2e reaching Distinction, ADR-053), rebase-merged by `land-pr.sh` once CI is green; before it the S41 merge (P0 lesson, tour quiz, checks-only rubric, lessons served from `projects/`, ADR-052), rebase-merged by `land-pr.sh` once CI is green; before it the S40 merge (P4–P6 provisional thresholds, measurement rubrics, the notebooks' opt-in exam step, `calibration_evidence.py adopt`, ADR-051), rebase-merged by `land-pr.sh` once CI is green; before it the S39 merge (`e49ebc2`, GPU recipes and notebooks, PR #51); before it the S60 merge (`benchtop real mat`: the printable grid mat on A3, Tabloid, A4 and Letter, and the grid-mat, cameras-and-lighting and safety guides, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S38 merge (threshold calibration: P1/P2 evidence, P3's CPU Pass bar from the exam, noise-injected demonstrations and relative actions, PR #48), rebase-merged by `land-pr.sh` once CI is green; before it the S59 merge (`benchtop real eval`: the real evaluation protocol, trial log, zone heatmap and report-card checks, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S58 merge (`benchtop real calib-check`: read-only SO-101 access in compat, passive/active calibration check, PR #47), rebase-merged by `land-pr.sh` once CI is green; before it the S37 merge (`benchtop_mlp` plugin, CPU training recipes and measured times, PR #46), rebase-merged by `land-pr.sh` once CI is green; before it the S55 merge (`benchtop clinic`: nine deterministic debugging-clinic cases, PR), rebase-merged by `land-pr.sh` once CI is green; before it the S36 merge (reference datasets, cards and doctor reports, PR #44), rebase-merged by `land-pr.sh` once CI is green; before it the S30 merge (grade ↔ `lerobot-eval` cross-check, v0.1.0 release notes, M4 review, sharded slow CI job, PR #43), rebase-merged by `land-pr.sh` once CI is green; before it S35 (`af2180b`, `benchtop data check`, broken datasets, PR #42), S33 (`55d3db0`, dataset doctor D10 and D11, PR #33), S22 (`d5d81ce`, `benchtop teleop`, M3 review), S29 (`454e31b`, report cards), S20 (`86750f2`, `obstacle_place` expert), S28 (`e54e2a5`), S27 (`e06991e`, PR #36), S26 (`8811897`, PR #35), S19 (`5ac0e22`, PR #32) and S25 (`efad083`), all via `land-pr.sh`; before them S21 (`7508f19`; S16's `a6657ed` had a red Slow-tests job, fixed by S25) |
 
 ## Milestones
 
@@ -29,7 +29,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
 | M7 Projects P0–P4 | S41–S50 | 9/10 | in progress (S41–S42 done: P0 complete; S43–S44 done: P1 complete; S45–S46 done: P2 complete; S47–S48 done: P3 complete; S49 done: P4 lesson) |
 | M8 Projects P5–P7 | S51–S57 | 5/7 | in progress (S51–S52 done: P5 lesson, starter, notebook; P5's CPU baseline is S52x; S53 done: P6 lesson; S55 done early; S56 done: P7 lesson and checker) |
-| M9 Hardware path | S58–S62 | 4/5 | in progress (S58–S60 done early; S61 done: P8 lesson and rubric) |
+| M9 Hardware path | S58–S62 | 5/5 | done (P8 bars provisional until a real SO-101: D5) |
 | M10 Hardening and v1.0 | S63–S70 | 0/8 | not started |
 
 ## Blockers and decisions waiting on Shiva
@@ -50,6 +50,19 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **P8 and M9 follow-ups (S62 review).** (1) A real-arm run (D5): calib-check, a 20-trial evaluation and the
+  `hardware`-marked tests, then move P8's bars into `baselines/calibration/thresholds.json` and replace the
+  solution's example answer with a recorded one. (2) `benchtop real eval` could record each trial video's
+  SHA-256 and size in `Trial`, so the checker can confirm the handed-in file is the logged one. (3) A dataset
+  hash in `DoctorReport.dataset`, so the P8 checker's "same dataset" test is stronger than equal episode and
+  frame counts; and an optional `--video` doctor re-run in `benchtop grade --batch`. (4) Require
+  `observation.images.front` in P8's real dataset once a filmed on-disk fixture exists (Benchtop's dataset
+  writer cannot write videos). (5) An instructor page for P8 batch grading: spot-check videos against the log,
+  `benchtop grade --verify` on `outputs/sim-grade/results.json` with the checkpoint, and confirm the twin's
+  training data. (6) `benchtop_real/calib/procedure.py` is 462 lines: split the active-mode safety checklist
+  from the passive flow. (7) The `real_videos` description (shared with `benchtop real eval`'s
+  `CHECK_IDS`) still says "video file exists"; the checker counts distinct ≥ 1 KB video files inside the
+  hand-in, which its note says.
 - **P8 bench figure (S61).** Chapter 3 describes the bench (mat, box beside row `B`, front camera, lamp) in
   prose only; an annotated top-down SVG with alt text, in the grid-mat guide's style, would make the set-up
   unambiguous. Also: an absolute calibration check with the mat's `T1`/`T2` touch points (PLAN §9).
@@ -360,6 +373,59 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S62 · P8 integration and M9 review — DONE
+- Date (IST): 2026-12-12 06:50– (lane 2; in parallel with S50 and S52 in lanes 3 and 1).
+- Branch / PR: `session/S62-p8-integration` → PR, rebase-merged by `land-pr.sh` once CI is green. ADR-065
+  (written as ADR-064; S52 landed first with 064). Replayed as one commit onto main `105d8ec` (S52).
+- Done (both Tasks; M9 5/5):
+  - **P8's semi-automatic grading flow.** `benchtop_lab.checkers.p8_real_arm`, registered as
+    `CHECKERS["p8_real_arm"]`, measures all fifteen checks from the hand-in's files and ignores
+    `checks.json`: the calibration report re-validated and judged at the default thresholds (rehearsals
+    and looser thresholds score 0); new `calib_matches_eval` (the evaluated follower and calibration hash
+    are the checked ones); the real dataset re-checked by the doctor here plus the handed-in report's errors
+    (same episodes and frames, default thresholds, camera checks run when there are cameras; simulator
+    recordings refused); the `real_*` values recomputed from the validated log; new `unfilmed_trials`
+    (every trial needs its own ≥ 1 KB video file inside the hand-in); new `sim_grade_nominal` (P4's full
+    `nominal` suite of a checkpoint with its weights' hash, passing the grader's `static_findings`). Every
+    input must resolve inside the hand-in, JSON files are capped at 64 MB, notes carry no absolute path and
+    name each missing file once. Modules: `p8_real_arm`, `p8_dataset`, `p8_sim_grade`, `_p8_files`.
+  - **Rubric** gains the three checks (Pass: `calib_matches_eval >= 1`, `unfilmed_trials <= 0`;
+    Distinction: `sim_grade_nominal >= 1`); all bars stay provisional (D5).
+  - **Starter and solution**: `starter/reflections.md` (template), `solution/reflections.md` (a model answer
+    about the synthetic example hand-in, visibly marked as made up). Test builders in
+    `tests/plugins/p8_hand_ins.py` write every file in its tool's format (calib report, log built through
+    `new_log`/`with_trial`, datasets via Benchtop's writer, the doctor's own report, `zone_heatmap`, a P4
+    `Results` with P4's real salt, seeds, rubric hash and criteria).
+  - **Lesson and docs**: index rubric table and a note on how the grader reads files (replacing "waits for
+    P8's checker"), chapter 6's hand-in checklist and the starter/solution links, three new common failures
+    (calibration mismatch, a stale doctor report, the sim grade) and a working fix for videos outside the
+    project, README, `docs/reference/real-eval.md`.
+  - **M9 review** (S58–S62): no blocking gap; follow-ups recorded under "Ideas and follow-ups" (real-arm run,
+    video hashes in the log, dataset hash in doctor reports, camera requirement, instructor page, splitting
+    `calib/procedure.py`, the shared `real_videos` description).
+- Tests: P8 107 default + 3 slow (e2e: the solution hand-in graded through `benchtop grade` reaches
+  Distinction with every criterion met; the starter's template earns Pass). First full gate (before the
+  review fixes) green: default 6875 passed (535 deselected), coverage 95.68%; slow (P8, benchtop-real,
+  report card) 4/4; ruff, format, mypy (592 files), import-linter, `mkdocs build --strict` clean. Final gate
+  after the review fixes, on the committed head: default 6888 passed (535 deselected), coverage 96.50%; slow
+  (P8, benchtop-real, report card; CI's `FORCE_COLOR=1`) 4/4; ruff, format, mypy (595 files), import-linter
+  (4 contracts), `mkdocs build --strict` clean.
+- Review: `reviewer` CHANGES REQUIRED (2 Must fix: symlink-loop/NUL video paths crashed `benchtop grade`; an
+  expert grade relabelled as a checkpoint earned Distinction) + 12 Should fix; `curriculum-reviewer` Revise
+  (3 Must fix: a false common-failure cause, fixes that did not lead to a grade, a model answer whose
+  disclaimer was hidden and whose calibration argument contradicted chapter 1) + Should fix. All Must fix
+  and Should fix done except the camera requirement in the real dataset (no filmed fixture; Ideas (4)) and
+  the shared `real_videos` description (pinned to `CHECK_IDS`; the note explains; Ideas (7)). Regression
+  tests for both crashes and the relabelled expert. UI: CLI output only (the measured-checks table), checked
+  with `NO_COLOR` at 100 columns for a complete, a partial and an empty hand-in.
+- Next: S50 · P4 (b), S52 · P5 (b), S54 · P6 (b), then M7/M8 reviews and M10.
+- Blockers: none. D5 (a real SO-101) is needed to run P8 end to end and settle its bars.
+- Notes for next session: (1) ADR-065 is final (S52 took 064; S54 takes the next free number). (2) `NOMINAL_EPISODES` (100) is pinned to P4's rubric by a test; if S50 changes P4's nominal
+  suite, update it. (3) The sim-grade check reads P4's rubric from `projects/p4_seeing_is_believing/` next to
+  P8 and runs `benchtop_grade.verify.static_findings`; only `mismatch` findings fail it (a `stale` or
+  `changed` P4 rubric does not).
+- Usage: stopped early due to usage limit? no
 
 ### S52 · P5 When averaging fails: (b) starter, solution, notebooks — DONE
 - Landing (2026-12-12, lane 1): `wip/S52-r7` (the replay onto S46, default suite 6821/6821, coverage 96.47 %)

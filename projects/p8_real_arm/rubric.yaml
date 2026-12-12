@@ -5,8 +5,9 @@
 # P8 grades no policy run by the grader (ADR-052): a real arm cannot be graded on exam seeds, so the
 # evidence is self-reported with video (PLAN §5.3 P8, semi-automatic; ADR-063). The real_* checks are the
 # numbers `benchtop real eval --checks checks.json` writes from outputs/real-eval/real-eval.json
-# (benchtop_real.evaluation.CHECK_IDS, same ids and descriptions; a test keeps them in step). The
-# calibration and dataset checks are measured from the files in outputs/ by P8's checker (S62). PLAN's
+# (benchtop_real.evaluation.CHECK_IDS, same ids and descriptions; a test keeps them in step). P8's checker
+# (benchtop_lab.checkers.p8_real_arm, ADR-065) measures every check from the files in outputs/, recomputing
+# the real_* values from the log rather than reading checks.json. PLAN's
 # bars: calibration offsets < 3° on all joints; the dataset doctor passes (no error); a 95% Wilson lower
 # bound of at least 40% on 20 complete real trials, each filmed (Pass); a success map across the nine zones
 # (Merit); a sim-versus-real comparison of the same recipe (Distinction). Every bar is provisional until it
@@ -23,6 +24,10 @@ checks:
   - id: calib_max_offset_deg
     description: "Largest offset of any of the five arm joints in that calibration check, in degrees."
     unit: "°"
+  - id: calib_matches_eval
+    description: >-
+      1 when the follower in outputs/real-eval/real-eval.json is the one in the calibration check, with the
+      same calibration file (id and SHA-256), else 0.
   - id: dataset_episodes
     description: "Episodes in your real dataset, outputs/real-dataset, recorded on the follower with the leader."
   - id: doctor_errors
@@ -43,6 +48,13 @@ checks:
     description: "Grid-mat zones with at least one success (of 9)"
   - id: real_videos
     description: "Trials whose video file exists (relative paths are read from the log's folder)"
+  - id: unfilmed_trials
+    description: "Trials without their own non-empty video file inside the hand-in."
+  - id: sim_grade_nominal
+    description: >-
+      1 when outputs/sim-grade/results.json grades a trained checkpoint (yours, trained on the twin's data)
+      as act_vision on all 100 episodes of P4's nominal suite (not the expert, not a run cut short with
+      --episodes), else 0.
 
 artifacts:
   - id: calib_report
@@ -92,6 +104,7 @@ grades:
     - {artifact: calib_report}
     - {check: calib_passed, op: ">=", value: 1}
     - {check: calib_max_offset_deg, op: "<", value: 3.0}
+    - {check: calib_matches_eval, op: ">=", value: 1}
     - {artifact: real_dataset}
     - {artifact: doctor_report}
     - {check: dataset_episodes, op: ">=", value: 50}
@@ -101,6 +114,7 @@ grades:
     - {check: real_complete, op: ">=", value: 1}
     - {check: real_success_lb95, op: ">=", value: 0.40}
     - {check: real_videos, op: ">=", value: 20}
+    - {check: unfilmed_trials, op: "<=", value: 0}
   merit:
     - {artifact: zone_map}
     - {check: real_zones_tested, op: ">=", value: 9}
@@ -108,4 +122,5 @@ grades:
   distinction:
     - {artifact: sim_dataset}
     - {artifact: sim_grade}
+    - {check: sim_grade_nominal, op: ">=", value: 1}
     - {reflection: sim_vs_real, min_words: 250}

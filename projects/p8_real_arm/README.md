@@ -47,15 +47,17 @@ ignores all three. `uv run benchtop grade .` reads them and writes your report c
 | `outputs/calib-check/calib-check.json` | `benchtop real calib-check` (chapter 1) | Pass: every joint passes, largest arm-joint offset < 3° |
 | `outputs/real-dataset/` | `lerobot-record` (chapter 3) | Pass: at least 50 episodes |
 | `outputs/real-dataset-doctor/doctor-report.json` | `benchtop data check --out` (chapter 3) | Pass: no error |
-| `outputs/real-eval/real-eval.json`, `checks.json` | `benchtop real eval --checks` (chapter 6) | Pass: ≥ 20 complete trials, lower bound ≥ 40%, a video file for ≥ 20 of them |
+| `outputs/real-eval/real-eval.json` | `benchtop real eval --calib-check` (chapter 6) | Pass: the checked follower, ≥ 20 complete trials, lower bound ≥ 40%, a video file of its own for every trial |
 | `outputs/real-eval/zone-heatmap.svg` | the same | Merit: all nine zones tested |
 | `outputs/sim-twin-dataset/` | `lerobot-record` with the sim twin (chapter 2) | Distinction |
-| `outputs/sim-grade/results.json` | `benchtop grade` with P4's rubric (chapter 4) | Distinction |
+| `outputs/sim-grade/results.json` | `benchtop grade` with P4's rubric (chapter 4) | Distinction: the full `nominal` grade of the checkpoint you trained on the twin's data |
 | `reflections.md` | you | Merit: `zones` (≥ 150 words); Distinction: `sim_vs_real` (≥ 250 words) |
 
-`rubric.yaml` holds the exact criteria. The calibration and dataset checks are measured by P8's checker,
-which is not released yet; until then the report card shows them as not measured. `reference/` holds the
-recorded output that the lesson quotes, and `tests/` checks the rubric and the lesson.
+`rubric.yaml` holds the exact criteria. P8's checker (`benchtop_lab.checkers.p8_real_arm`) measures every
+check from these files; a `checks.json` you wrote is ignored. `starter/reflections.md` is the template for
+your reflections and `solution/reflections.md` a model answer about an example hand-in (made-up numbers
+and videos). `reference/` holds the recorded output that the lesson quotes, and `tests/` checks the rubric, the
+checker, the lesson and an end-to-end grade.
 
 ## Safety
 

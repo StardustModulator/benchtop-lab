@@ -96,27 +96,34 @@ Grades are cumulative: Merit needs Pass, Distinction needs Merit.
 | --- | --- | --- |
 | Pass | A calibration check of your real arms in which every joint passes, the largest arm-joint offset below 3° | `outputs/calib-check/calib-check.json` |
 | | At least 50 real demonstrations, with no error from the dataset doctor | `outputs/real-dataset/` and its doctor report |
-| | A complete real evaluation of at least 20 trials whose 95% lower bound is at least 40% (13 of 20 successes) | `outputs/real-eval/real-eval.json`, via `checks.json` |
-| | A video file for each of at least 20 trials | the paths in that log |
+| | The evaluated follower is the one you checked, with the same calibration file | the calibration report and `outputs/real-eval/real-eval.json` |
+| | A complete real evaluation of at least 20 trials whose 95% lower bound is at least 40% (13 of 20 successes) | `outputs/real-eval/real-eval.json` |
+| | A video file of its own for every trial, at least 20 | the paths in that log, inside your hand-in |
 | Merit | Pass, plus the zone map, with all 9 zones tested | `outputs/real-eval/zone-heatmap.svg` |
 | | What the map says and what you would do about it (≥ 150&nbsp;words) | `reflections.md`, section `zones` |
-| Distinction | Merit, plus the sim twin: its dataset, and the same recipe trained on it and graded in simulation | `outputs/sim-twin-dataset/`, `outputs/sim-grade/results.json` |
+| Distinction | Merit, plus the sim twin: its dataset, and the same recipe trained on it and graded on all of P4's `nominal` suite | `outputs/sim-twin-dataset/`, `outputs/sim-grade/results.json` |
 | | Sim against real, with the evidence for the gap (≥ 250&nbsp;words) | `reflections.md`, section `sim_vs_real` |
 
 The bars come from the project plan, except the 50 demonstrations, which
 [ADR-063](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/DECISIONS.md) adds (chapter 3
-records 54, six per zone). None has been measured on a real arm yet, so all are *provisional*. Why 13 of
+records 54, six per zone), and three rules of
+[ADR-065](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/DECISIONS.md): the evaluated
+follower must be the checked one, each trial's video must be a file of its own inside your hand-in, and the
+sim grade must be the full `nominal` suite. None has been measured on a real arm yet, so all are *provisional*. Why 13 of
 20, and not 8 (40% of 20)? Because the bar is on the **lower bound** of the 95% Wilson interval, the bottom
 of the range the true success rate probably lies in, not on the success rate itself: on 20 trials,
 13 successes give a lower bound of 43%, 12 give 39% (chapter 6 explains the interval).
 
-!!! warning "The calibration and dataset checks wait for P8's checker"
+!!! note "How the grader reads your files"
 
-    `benchtop real eval --checks checks.json` writes the evaluation's numbers for the grader today. The
-    calibration and dataset numbers are measured from your files by P8's checker, which is not released yet;
-    until it is, the report card lists `calib_passed`, `calib_max_offset_deg`, `dataset_episodes` and
-    `doctor_errors` as not measured and the grade stays below Pass. Do every step anyway: the files are the
-    evidence, and the checker reads them as they are.
+    P8's checker measures every number from the files themselves: it re-validates the calibration report
+    and judges it at the default thresholds, checks that the evaluated follower is the one you checked, with
+    the same calibration file, runs the dataset doctor again, recomputes the evaluation's numbers from
+    `real-eval.json` (a `checks.json` you wrote is ignored), counts a video only when it is a non-empty file
+    inside your hand-in that no other trial names, and accepts as the sim grade only the full `nominal`
+    grade of a trained checkpoint. It cannot tell which data that checkpoint learnt from, or whether a video
+    shows the trial its log describes: your instructor checks those against your training output and your
+    videos. The report card says where each number came from, or what to run to produce it.
 
 ## Further reading
 

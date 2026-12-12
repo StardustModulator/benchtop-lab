@@ -107,7 +107,8 @@ Trial 3 of 20 · zone C3 (far right) · 1 success so far
 Enter accepts the suggested video path, relative to the output folder (`--video-pattern` changes it;
 `{index}` is the trial number). Record each trial's video there with your camera or with `lerobot-record`'s
 videos. A path you type is also read from the output folder (`~` works); one outside it is stored in full,
-with a warning, because the log would then show your home folder. The logger says at once when there is no
+with a warning, because the log would then show your home folder (and P8's grader does not count a video
+outside the hand-in). The logger says at once when there is no
 file at the path yet. An answer it cannot read is asked again; `q` at any prompt stops after the last saved
 trial, without saving the trial you were entering.
 
@@ -195,10 +196,13 @@ bound behind. A short or unfinished run has a lower bound too (three successes i
 rubric must also ask for the trials and a finished run. For P8 this reads, for example, `{check: real_trials,
 op: ">=", value: 20}`, `{check: real_complete, op: ">=", value: 1}` and `{check: real_success_lb95, op: ">=",
 value: 0.40}` for Pass, and `{check: real_zones_tested, op:
-">=", value: 9}` with the heatmap artifact for the success map of Merit (PLAN §5.3; P8's own rubric arrives
-with its lesson). The terminal and `real-eval.md` call the P8 Pass bar *provisional* until a complete run
-of at least 20 trials. The grader reads `checks.json` from the project
-folder, as for every project ([What else the rubric reads](../guides/grading.md#what-else-the-rubric-reads)).
+">=", value: 9}` with the heatmap artifact for the success map of Merit (PLAN §5.3; see P8's
+[`rubric.yaml`](https://github.com/StardustModulator/benchtop-lab/blob/main/projects/p8_real_arm/rubric.yaml)). The terminal and `real-eval.md` call the P8 Pass bar *provisional* until a complete run
+of at least 20 trials. For a project without a checker the grader reads `checks.json` from the project
+folder ([What else the rubric reads](../guides/grading.md#what-else-the-rubric-reads)). P8 has one: its
+checker recomputes these numbers from `real-eval.json` itself and ignores `checks.json`, and it counts a
+video only when it is a non-empty file inside the hand-in that no other trial names, so `real_videos` in the
+report card can be lower than the number `--checks` wrote.
 
 ## Options
 

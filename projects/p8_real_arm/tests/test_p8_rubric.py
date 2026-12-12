@@ -26,6 +26,7 @@ PROJECT: Final = Path(__file__).resolve().parents[1]
 PASSING: Final[dict[str, float]] = {
     "calib_passed": 1,
     "calib_max_offset_deg": 2.4,
+    "calib_matches_eval": 1,
     "dataset_episodes": 54,
     "doctor_errors": 0,
     "real_trials": 20,
@@ -36,6 +37,8 @@ PASSING: Final[dict[str, float]] = {
     "real_zones_tested": 9,
     "real_zones_succeeded": 8,
     "real_videos": 20,
+    "unfilmed_trials": 0,
+    "sim_grade_nominal": 1,
 }
 """A hand-in that clears every bar; 13 of 20 is the fewest successes whose lower bound reaches 40%."""
 
@@ -69,21 +72,34 @@ def test_the_real_checks_are_the_ones_real_eval_writes(rubric: Rubric) -> None:
     assert set(descriptions) - set(CHECK_IDS) == {
         "calib_passed",
         "calib_max_offset_deg",
+        "calib_matches_eval",
         "dataset_episodes",
         "doctor_errors",
+        "unfilmed_trials",
+        "sim_grade_nominal",
     }
+
+
+def test_the_checks_are_the_ones_the_checker_measures_in_order(rubric: Rubric) -> None:
+    from benchtop_lab.checkers import checker_for
+    from benchtop_lab.checkers.p8_real_arm import CHECKS
+
+    assert tuple(check.id for check in rubric.checks) == CHECKS
+    assert checker_for(rubric.project) is not None
 
 
 def test_pass_is_plans_calibration_dataset_and_twenty_filmed_trials(rubric: Rubric) -> None:
     assert _checks(rubric, "pass") == {
         ("calib_passed", ">=", 1),
         ("calib_max_offset_deg", "<", Thresholds().degrees),
+        ("calib_matches_eval", ">=", 1),
         ("dataset_episodes", ">=", 50),
         ("doctor_errors", "<=", 0),
         ("real_trials", ">=", DEFAULT_TRIALS),
         ("real_complete", ">=", 1),
         ("real_success_lb95", ">=", PASS_LOWER_BOUND),
         ("real_videos", ">=", DEFAULT_TRIALS),
+        ("unfilmed_trials", "<=", 0),
     }
     assert Thresholds().degrees == 3.0, "PLAN §5.3: calibration offsets < 3° on all joints"
     assert _artifacts(rubric, "pass") == {"calib_report", "real_dataset", "doctor_report", "real_eval_log"}
@@ -92,7 +108,7 @@ def test_pass_is_plans_calibration_dataset_and_twenty_filmed_trials(rubric: Rubr
 def test_merit_is_the_zone_map_and_distinction_the_sim_comparison(rubric: Rubric) -> None:
     assert _checks(rubric, "merit") == {("real_zones_tested", ">=", len(ZONE_IDS))}
     assert _artifacts(rubric, "merit") == {"zone_map"}
-    assert _checks(rubric, "distinction") == set()
+    assert _checks(rubric, "distinction") == {("sim_grade_nominal", ">=", 1)}
     assert _artifacts(rubric, "distinction") == {"sim_dataset", "sim_grade"}
     reflections = {
         (c.reflection, c.min_words)
@@ -159,6 +175,11 @@ def test_distinction_needs_the_sim_twin_and_a_long_enough_comparison(rubric: Rub
     (tmp_path / "short").mkdir()
     _hand_in(tmp_path / "short", PASSING, words=200)
     assert _level(rubric, tmp_path / "short") == "merit", "200 words is a merit reflection, not distinction"
+    (tmp_path / "practice").mkdir()
+    _hand_in(tmp_path / "practice", PASSING | {"sim_grade_nominal": 0})
+    assert _level(rubric, tmp_path / "practice") == "merit", (
+        "a practice or expert sim grade is not the twin's"
+    )
 
 
 def test_merit_needs_the_zone_map(rubric: Rubric, tmp_path: Path) -> None:
@@ -180,6 +201,8 @@ def test_merit_needs_the_zone_map(rubric: Rubric, tmp_path: Path) -> None:
         ),
         ({"real_complete": 0}, "an unfinished run"),
         ({"real_videos": 19}, "a trial without its video"),
+        ({"unfilmed_trials": 1}, "one of the trials has no video of its own"),
+        ({"calib_matches_eval": 0}, "the checked follower is not the evaluated one"),
     ],
 )
 def test_each_pass_bar_fails_a_hand_in_that_misses_it(
@@ -219,7 +242,17 @@ def test_each_pass_artifact_is_required(rubric: Rubric, tmp_path: Path, artifact
     assert _level(rubric, tmp_path) == "fail"
 
 
-@pytest.mark.parametrize("check", ["dataset_episodes", "doctor_errors", "real_videos", "real_complete"])
+@pytest.mark.parametrize(
+    "check",
+    [
+        "dataset_episodes",
+        "doctor_errors",
+        "real_videos",
+        "real_complete",
+        "calib_matches_eval",
+        "unfilmed_trials",
+    ],
+)
 def test_each_unmeasured_pass_check_fails(rubric: Rubric, tmp_path: Path, check: str) -> None:
     _hand_in(tmp_path, {key: value for key, value in PASSING.items() if key != check})
     assert _level(rubric, tmp_path) == "fail"
