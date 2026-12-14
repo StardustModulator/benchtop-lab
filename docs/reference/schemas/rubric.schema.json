@@ -96,7 +96,7 @@
     },
     "ComparisonArtifact": {
       "additionalProperties": false,
-      "description": "A comparison of two named policies on the same suites and seeds (PLAN §7.5).",
+      "description": "A comparison of two named policies on the same suites and seeds (PLAN §7.5).\n\nThe two policies must be different checkpoints when both are checkpoints (ADR-063).",
       "properties": {
         "id": {
           "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
@@ -153,6 +153,18 @@
           },
           "minItems": 1,
           "title": "Suites",
+          "type": "array"
+        },
+        "ablated_cameras": {
+          "description": "Cameras the first policy reads and the second must not: the comparison is then an ablation (P4's wrist camera), met only when each checkpoint's declared inputs show it.",
+          "items": {
+            "enum": [
+              "front",
+              "wrist"
+            ],
+            "type": "string"
+          },
+          "title": "Ablated Cameras",
           "type": "array"
         }
       },

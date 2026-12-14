@@ -115,8 +115,9 @@ a hint, not a result.
 
 ## Write your predictions now
 
-Before chapter&nbsp;6, write the `predictions` section of `reflections.md` (template in
-[chapter&nbsp;6](06-grade-and-hand-in.md#reflections)): your expected nominal success for `act_vision`, which
+Before chapter&nbsp;6, copy the template into the project folder (`cp starter/reflections.md reflections.md`)
+and write its `predictions` section ([chapter&nbsp;6](06-grade-and-hand-in.md#reflections) shows both
+headings): your expected success for `act_vision` on each suite, which
 suite will cost most and why, and what the wrist camera will add. Write them *before* the official grade, and
 do not edit them afterwards; after grading, add a paragraph saying which held.
 

@@ -16,7 +16,7 @@ camera and objects it has never seen, and measure honestly how much each one cos
 { .lead }
 
 <dl class="spec">
-<dt>Time</dt><dd>5–7&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional)</dd>
+<dt>Time</dt><dd>6–8&nbsp;hours of your attention, plus a day or two of unattended runs (two trainings of about 4&nbsp;hours each and the exam grade; estimates, provisional)</dd>
 <dt>Compute</dt><dd>A free GPU notebook (Kaggle or Colab, T4); the CPU path works but is very slow</dd>
 <dt>Prerequisites</dt><dd>P3 (behaviour cloning, ACT, reading an interval)</dd>
 <dt>You hand in</dt><dd>Two checkpoints (graded, not uploaded) · reflections.md</dd>
@@ -83,6 +83,10 @@ The exact rules are in [`rubric.yaml`](https://github.com/StardustModulator/benc
     The 60&nbsp;% and 40&nbsp;% bars are the plan's values, not yet measured: they stand until a reference
     run of the P4 recipe on a T4 GPU is recorded (ADR-051). If that run shows a bar is out of reach, it moves,
     and this page says so. The ablation and the reflections do not depend on it.
+
+    So far the recipe has been run only at its dry-run size (two training steps per policy), as a test of
+    the commands and the hand-in: no trained P4 pair has been graded yet, and no level is claimed for one
+    (ADR-066).
 
 ## Further reading
 

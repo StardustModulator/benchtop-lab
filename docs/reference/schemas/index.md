@@ -79,6 +79,10 @@ Success thresholds use `success_lb95`, the lower bound of the 95% Wilson interva
 rate, so a lucky small sample cannot pass ([ADR-006](../../DECISIONS.md#adr-006-thresholds-use-the-wilson-95-lower-bound-and-are-calibrated-from-measurements)).
 Quote comparison operators (`op: ">="`): an unquoted `>` starts a folded block in YAML.
 
+A `comparison` artifact is met when both policies ran the same seeds of every listed suite and, when both are
+checkpoints, their weights differ. An ablation adds `ablated_cameras` (P4's `ablated_cameras: [wrist]`): then
+the first policy's checkpoint must declare each listed camera as an input and the second's must not.
+
 ### Checking a rubric in your editor
 
 Editors that use the YAML language server (VS Code with the Red Hat YAML extension, Neovim, Zed, JetBrains IDEs)
