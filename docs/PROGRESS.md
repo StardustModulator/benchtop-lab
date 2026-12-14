@@ -424,7 +424,15 @@ Template for each entry (newest first):
   `BENCHTOP_OFFICIAL_GRADE=1`, `BENCHTOP_REFLECTIONS=solution/reflections.md`): section 11 built the hand-in
   and graded the 2-step untrained SmolVLA on one exam seed per suite in 416 s; practice (`official` false),
   grade Fail, the three reflection criteria met (232, 274 and 478 words), the success bars not met.
-- Tests: GATE_PENDING
+- Tests: on the rebased head, targeted: P6 project tests, `test_notebook_official.py` and
+  `tests/test_gpu_notebooks.py` (non-network) 127 passed; ruff, format, mypy, import-linter and
+  `tools/notebooks.py check` clean. Full gate by `test-runner` (default with coverage, render, slow for
+  P6/notebooks, mkdocs strict, the P6 network dry run) run alongside landing; CI (default, slow, render,
+  the *Notebooks* P6 network dry run with the official grade, docs) is green on the landed head, since
+  `land-pr.sh` merges only then. Reviewer (one pass over the final diff): 1 must (the lesson's Colab zip
+  command zipped an empty `ROOT`), 3 should (official step not in `notebook-run.json`, a refused hand-in
+  raised outside the `try`, the placeholder test line), all fixed; nits fixed except the `cause=` casing and
+  routing the e2e's template grade through `prepare_official_grade`.
 - Next: S50 · P4 (b) (lane 1), S57 · P7 starter, solution, e2e and M8 review, then M10 as the graph allows.
 - Blockers: none. P6's bars stay provisional and Distinction for a real SmolVLA unverified until D2 or a
   volunteer GPU run is adopted (ADR-051, ADR-066).
