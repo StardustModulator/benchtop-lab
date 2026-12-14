@@ -1,7 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-# ruff: noqa: F821
-# The sections notebooks/p6_smolvla.ipynb adds after the shared body; edit here, then:
+# The sections notebooks/p6_smolvla.ipynb adds after the shared body (ADR-066); edit here, then:
 # uv run python tools/notebooks.py build
 
 # %% [markdown]
