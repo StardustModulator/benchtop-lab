@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -181,7 +182,15 @@ def _dry_run(
     assert record["recipe"] == name
     assert record["dry_run"] is True
     assert record["precision"] == "no"
-    steps = ["record", "strip", "train", "grade", *(["exam"] if measure else [])]
+    official = "BENCHTOP_OFFICIAL_GRADE" in (extra_env or {})
+    steps = [
+        "record",
+        "strip",
+        "train",
+        "grade",
+        *(["exam"] if measure else []),
+        *(["official"] if official else []),
+    ]
     assert [step["name"] for step in record["steps"]] == steps
     assert record["grade"]["suites"]["nominal"]["episodes"] == 1
     if measure:  # one episode per suite of the measurement rubric: practice, so never evidence
@@ -216,7 +225,12 @@ def test_smolvla_notebook_runs_top_to_bottom_in_dry_run_mode(tmp_path: Path) -> 
     # rubric with the model answer as the reflections (ADR-066).
     project = "p6_language_in_the_loop"
     model_answer = Path(__file__).resolve().parents[1] / "projects" / project / "solution" / "reflections.md"
-    official = {"BENCHTOP_OFFICIAL_GRADE": "1", "BENCHTOP_REFLECTIONS": str(model_answer)}
+    # COLAB_RELEASE_TAG: also run the Colab-only zips (the run folder's, then the hand-in's).
+    official = {
+        "BENCHTOP_OFFICIAL_GRADE": "1",
+        "BENCHTOP_REFLECTIONS": str(model_answer),
+        "COLAB_RELEASE_TAG": "dry-run",
+    }
     _dry_run("p6_smolvla", tmp_path, measure=True, extra_env=official)
     hand_in = tmp_path / "run" / "hand-in" / project
     handed_in = (hand_in / "reflections.md").read_text(encoding="utf-8")
@@ -231,3 +245,7 @@ def test_smolvla_notebook_runs_top_to_bottom_in_dry_run_mode(tmp_path: Path) -> 
         c["criterion"]["reflection"]: c["met"] for c in criteria if c["criterion"].get("reflection")
     }
     assert reflections == {"predictions": True, "architecture": True, "paraphrases": True}
+    with zipfile.ZipFile(hand_in.with_suffix(".zip")) as archive:
+        names = set(archive.namelist())
+    for part in ("rubric.yaml", "reflections.md", "outputs/smolvla/config.json", "outputs/benchtop/grade/"):
+        assert any(name.startswith(f"{project}/{part}") for name in names), (part, sorted(names)[:20])
