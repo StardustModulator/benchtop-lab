@@ -12,16 +12,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from typing import TYPE_CHECKING
+from pathlib import Path
 
 import pytest
 
 import gpu_memory as gm
 import notebooks as nb
 from benchtop_lab.notebooks import RECIPES
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 
 def test_one_notebook_per_recipe() -> None:
@@ -65,12 +62,17 @@ def test_notebook_shape(name: str) -> None:
         assert settings["COMPARE"] is True
     else:
         assert "COMPARE" not in settings
+    if name == "p6_smolvla":  # ADR-066: grading the hand-in on P6's rubric is opt-in, like the measurement
+        assert settings["OFFICIAL_GRADE"] is False
+    else:
+        assert "OFFICIAL_GRADE" not in settings
     for cell in cells:
         if cell["cell_type"] == "code":
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
     headings = [c["source"][0] for c in cells if c["cell_type"] == "markdown"][1:]
-    sections = 10 if name == "p5_diffusion" else 9  # P5's section 10 trains ACT (notebooks/src/*_after.py)
+    # notebooks/src/*_after.py: P5's section 10 trains ACT; P6's 10 and 11 write and grade the hand-in
+    sections = {"p5_diffusion": 10, "p6_smolvla": 11}.get(name, 9)
     assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, sections + 1)]
 
 
@@ -167,9 +169,12 @@ def test_memory_check_rejects_a_batch_that_does_not_fit_or_a_forged_estimate() -
 # --- acceptance: every notebook runs top to bottom in CPU dry-run mode ---
 
 
-def _dry_run(name: str, tmp_path: Path, *, measure: bool = False) -> None:
+def _dry_run(
+    name: str, tmp_path: Path, *, measure: bool = False, extra_env: dict[str, str] | None = None
+) -> None:
     env = {"BENCHTOP_DRY_RUN": "1", "BENCHTOP_NOTEBOOK_ROOT": str(tmp_path / "run")}
-    done = nb.run(name, cwd=tmp_path, env=env | ({"BENCHTOP_MEASURE": "1"} if measure else {}), timeout=2400)
+    env |= {"BENCHTOP_MEASURE": "1"} if measure else {}
+    done = nb.run(name, cwd=tmp_path, env=env | (extra_env or {}), timeout=2400)
     assert done.returncode == 0, (done.stdout[-3000:], done.stderr[-3000:])
     assert "[notebook] every cell ran" in done.stderr
     record = json.loads((tmp_path / "run" / "notebook-run.json").read_text(encoding="utf-8"))
@@ -207,4 +212,22 @@ def test_p4_notebook_runs_top_to_bottom_in_dry_run_mode(
 @pytest.mark.network
 @pytest.mark.skipif(importlib.util.find_spec("transformers") is None, reason="needs LeRobot's smolvla extra")
 def test_smolvla_notebook_runs_top_to_bottom_in_dry_run_mode(tmp_path: Path) -> None:
-    _dry_run("p6_smolvla", tmp_path, measure=True)  # the per-instruction criterion on a real grade
+    # The per-instruction criterion on a real grade, then section 11's grade of the hand-in on P6's own
+    # rubric with the model answer as the reflections (ADR-066).
+    project = "p6_language_in_the_loop"
+    model_answer = Path(__file__).resolve().parents[1] / "projects" / project / "solution" / "reflections.md"
+    official = {"BENCHTOP_OFFICIAL_GRADE": "1", "BENCHTOP_REFLECTIONS": str(model_answer)}
+    _dry_run("p6_smolvla", tmp_path, measure=True, extra_env=official)
+    hand_in = tmp_path / "run" / "hand-in" / project
+    handed_in = (hand_in / "reflections.md").read_text(encoding="utf-8")
+    assert handed_in == model_answer.read_text(encoding="utf-8")
+    results = hand_in / "outputs" / "benchtop" / "grade" / project / "results.json"
+    graded = json.loads(results.read_text(encoding="utf-8"))
+    assert graded["official"] is False, "one dry-run episode per suite is practice, never the official grade"
+    suites = {suite["suite_id"]: suite["n"] for suite in graded["policies"][0]["suites"]}
+    assert suites == {"nominal": 1, "held_out": 1}
+    criteria = graded["grade"]["criteria"]
+    reflections = {
+        c["criterion"]["reflection"]: c["met"] for c in criteria if c["criterion"].get("reflection")
+    }
+    assert reflections == {"predictions": True, "architecture": True, "paraphrases": True}
