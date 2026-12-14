@@ -50,6 +50,10 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **Nightly link check is red on `main` (seen by S54, 2026-12-15).** Lychee reports "File not found" for
+  relative links in the generated `docs/projects/p1`–`p6` lesson pages (P1–P6 chapters and indexes), and the
+  Nightly macOS 3.12 job failed. Not caused by S54; a hardening session (M10) or the next lesson-owning
+  session should make lychee check the built site (or exclude the generated `docs/projects/` copies).
 - **P8 and M9 follow-ups (S62 review).** (1) A real-arm run (D5): calib-check, a 20-trial evaluation and the
   `hardware`-marked tests, then move P8's bars into `baselines/calibration/thresholds.json` and replace the
   solution's example answer with a recorded one. (2) `benchtop real eval` could record each trial video's

@@ -56,15 +56,16 @@ sections are the hand-in:
 1. **Section 10, *Your reflections*.** A cell holds the three headings above. Write the first half of
    `predictions` there before you grade.
 2. **Section 11, *Official grade*.** Set `OFFICIAL_GRADE = True` in the notebook's first code cell (before
-   *Run all*; or, once training has finished, set it, run that first cell again, then sections 10 and 11). The cell builds the hand-in
-   folder `hand-in/p6_language_in_the_loop/` inside the run folder, with the project's `rubric.yaml`, your
-   reflections and a copy of the checkpoint as `outputs/smolvla/`, then grades it with `benchtop grade` and
-   prints every criterion and your grade.
+   *Run all*; or, once training has finished, set it, run that first cell again, then sections 10 and 11).
+   The cell builds the hand-in folder `hand-in/p6_language_in_the_loop/` inside the run folder, with the
+   project's `rubric.yaml`, your reflections and a copy of the checkpoint as `outputs/smolvla/`, then grades
+   it with `benchtop grade` and prints every criterion and your grade.
 
 To finish `predictions` after grading, edit the section 10 cell, run it, and run section 11 again: the second
-grade reuses every episode and only scores again. Download the run folder (on Kaggle it is the notebook's
-output; on Colab, run `shutil.make_archive("hand-in", "zip", ROOT)` in a new cell and download
-`hand-in.zip`). No reference time is measured yet for the exam on a T4.
+grade reuses every episode and only scores again. Then download the hand-in folder: on Kaggle it is part of
+the notebook's output; on Colab, section 11 zips it and prints the zip's path, which you download from the
+*Files* panel before the runtime ends. No reference time is measured yet for the exam on a T4; section 11
+records yours in `notebook-run.json`.
 
 On your own machine the same grade is one command from the project folder, once the checkpoint is in
 `outputs/smolvla/` and LeRobot's `smolvla` extra is installed (chapter&nbsp;5):
@@ -84,8 +85,9 @@ scores again: on the warm-up of chapter&nbsp;1 that took about a second.
 !!! note "Not yet run on a T4"
 
     No reference run of P6 exists yet (ADR-051), so sections 10 and 11 have not been run on Kaggle or Colab
-    by us; our CI runs them only in the notebook's CPU dry run, on an untrained SmolVLA. If one fails, [Common failures](common-failures.md#the-grader-cannot-import-transformers) and the
-    notebook's own printed commands are the places to start.
+    by us; our CI runs them only in the notebook's CPU dry run, on an untrained SmolVLA. If one fails,
+    [Common failures](common-failures.md#the-grader-cannot-import-transformers) and the notebook's own
+    printed commands are the places to start.
 
 ## Reading the report card
 

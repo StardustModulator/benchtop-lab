@@ -184,7 +184,8 @@ def prepare_official_grade(grade: OfficialGrade, plan: RunPlan, *, reflections: 
             raise BenchtopError(
                 f"{grade.folder} holds a hand-in of a different checkpoint.",
                 cause="the policy was trained again after the last official grade: its episodes are stale.",
-                fix=f"Delete the old hand-in and grade again: import shutil; shutil.rmtree('{grade.folder}')",
+                fix="Delete the old hand-in and grade again: "
+                f"import shutil; shutil.rmtree({str(grade.folder)!r})",
             )
         (grade.folder / "reflections.md").write_text(reflections, encoding="utf-8")
         return

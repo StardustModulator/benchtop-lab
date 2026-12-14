@@ -45,7 +45,7 @@ def _fake_checkpoint(plan: RunPlan) -> None:
     (plan.checkpoint / "model.safetensors").write_bytes(b"weights")
 
 
-def test_find_project_prefers_the_hosted_clone_then_the_repository(tmp_path: Path) -> None:
+def test_find_project_searches_the_given_roots_in_order(tmp_path: Path) -> None:
     clone = tmp_path / "clone"
     (clone / "projects" / "p6_language_in_the_loop").mkdir(parents=True)
     (clone / "projects" / "p6_language_in_the_loop" / "rubric.yaml").write_text("x", encoding="utf-8")

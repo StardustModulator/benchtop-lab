@@ -55,10 +55,11 @@ expect would shrink the gap.
 # episodes that render both cameras. It builds the hand-in folder `hand-in/p6_language_in_the_loop/` in the
 # run folder (rubric, your reflections and a copy of the checkpoint), grades it there with `benchtop grade`
 # and the camera renames of section 7, and leaves `results.json` and the report card (`report.md` and a
-# self-contained `report.html`) in its `outputs/benchtop/grade/`. Nobody has timed it on a T4 yet: no
-# reference run exists (ADR-051). If it stops part way, run this cell again: finished episodes are kept. If
-# the session itself ends, download the checkpoint and grade on your own machine (chapter 6). The dry run
-# grades one episode per suite at 64 pixels: practice, never official.
+# self-contained `report.html`) in its `outputs/benchtop/grade/`. Its time goes into `notebook-run.json`:
+# nobody has timed it on a T4 yet, as no reference run exists (ADR-051). On Colab the cell also zips the
+# hand-in folder: download that zip before the runtime ends. If the grade stops part way, run this cell
+# again: finished episodes are kept. If the session itself ends, download the checkpoint and grade on your
+# own machine (chapter 6). The dry run grades one episode per suite at 64 pixels: practice, never official.
 
 # %%
 if not OFFICIAL_GRADE:
@@ -78,14 +79,28 @@ else:
     reflections = Path(reflections_file).read_text(encoding="utf-8") if reflections_file else REFLECTIONS
     if not has_answers(reflections):
         print("Your reflections are still empty: the grade runs, and the reflection criteria will be unmet.")
-    official = plan_official_grade(plan, source=find_project(recipe.project), policy="smolvla")
-    prepare_official_grade(official, plan, reflections=reflections)  # again: new reflections, same episodes
     try:
-        run_step("official", official.command, log_dir=logs, display=display_command(official.command))
+        official = plan_official_grade(plan, source=find_project(recipe.project), policy="smolvla")
+        prepare_official_grade(
+            official, plan, reflections=reflections
+        )  # again: new reflections, same episodes
+        step = run_step("official", official.command, log_dir=logs, display=display_command(official.command))
     except BenchtopError as error:
         print(f"The official grade did not finish: {error.what}\n{error.cause}\n{error.fix}")
         print("If it was cut off, run this cell again: finished episodes are kept.")
     else:
+        results = [*(done for done in results if done.name != "official"), step]  # a re-grade replaces it
+        write_record(
+            plan.root / "notebook-run.json",
+            plan,
+            platform=platform,
+            accelerator=accelerator,
+            precision=precision,
+            steps=results,
+            grade=grade,
+            versions=versions,
+            exam=exam,
+        )
         official_grade = grade_summary(official.report)
         rows = [
             (suite, f"{row['successes']} of {row['episodes']}, lower bound {row['lb95']:.2f}")
@@ -96,6 +111,12 @@ else:
             (criterion["level"].title(), ("met: " if criterion["met"] else "not met: ") + criterion["detail"])
             for criterion in scored["criteria"]
         ]
-        rows.append(("Grade", str(scored["level"])))
+        rows.append(("Grade", str(scored["level"]).title()))
+        rows.append(("Time", f"{step.seconds / 60:.1f} min (in {plan.root / 'notebook-run.json'})"))
         rows.append(("Report card", str(official.report / "report.html")))
+        if platform == "colab":  # the runtime's files vanish with it: one zip of the whole hand-in folder
+            archive = shutil.make_archive(
+                str(official.folder), "zip", root_dir=official.folder.parent, base_dir=official.folder.name
+            )
+            rows.append(("Hand-in zip", f"{archive} (download it from the Files panel)"))
         print(spec_rows(rows))
