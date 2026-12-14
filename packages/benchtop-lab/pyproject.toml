@@ -31,7 +31,7 @@ dependencies = [
     "benchtop-grade==0.1.0.dev0",
     "benchtop-data==0.1.0.dev0",
     "benchtop-real==0.1.0.dev0",
-    "mujoco>=4.0,<4.1",
+    "mujoco>=4.0,<4.2",
     "rich>=13.9",
     "typer>=0.15",
 ]

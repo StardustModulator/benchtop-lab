@@ -29,7 +29,7 @@ dependencies = [
     "benchtop-core==0.1.0.dev0",
     "benchtop-sim==0.1.0.dev0",
     # Episode videos render a scene camera directly (`benchtop_grade.video`); same pin as benchtop-sim.
-    "mujoco>=4.0,<4.1",
+    "mujoco>=4.0,<4.2",
     "numpy>=2.1",
     # GIF thumbnails and poster frames of episode videos. MIT-CMU (HPND) licence, permissive.
     "pillow>=11.0",
