@@ -2784,7 +2784,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   grade reaching Distinction. P4's learner work is a GPU training run, two checkpoints and two reflections;
   no trained `act_vision`/`act_front_only` pair exists (D2 open, no GPU on the build machine). The parent's
   answer to Q1212031417 applies P5's D11 answer to P4: ship the starter, solution and notebook, grade the
-  solution at dry-run size, and say plainly that Distinction is unverified until a trained pair is graded. S49's reviewer also found that `wrist_ablation` (a `comparison` artifact) checked only
+  solution at dry-run size, and say plainly that Distinction is unverified until a trained pair is graded.
+  S49's reviewer also found that `wrist_ablation` (a `comparison` artifact) checked only
   that both policies ran the same seeds: one checkpoint graded under both names, or a "front-only" policy that
   still reads the wrist camera, met it.
 - Decision:

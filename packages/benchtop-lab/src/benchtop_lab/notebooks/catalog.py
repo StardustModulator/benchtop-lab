@@ -97,10 +97,12 @@ class GpuRecipe:
         num_workers: Data-loader processes (Kaggle gives 4 CPU cores, a free Colab runtime 2).
         seed: LeRobot's `--seed`.
         rationale: Why these numbers.
-        hand_in: The policy id the project's rubric grades this checkpoint as (P5's `diffusion`), or `""`.
+        hand_in: The policy id the project's rubric grades this checkpoint as (P4's `act_vision`, P5's
+            `diffusion`), or `""`.
             With it the notebook packs the trained checkpoints into a bundle laid out as the project's
             `outputs/` folder expects (`<policy id>/config.json`, ...).
-        comparison: A second policy trained on the same training set (P5's ACT), or `None`.
+        comparison: A second policy, trained on the same training set (P5's ACT) or on a copy without
+            some cameras (P4's `act_front_only`, `drop_cameras`), or `None`.
     """
 
     name: str
@@ -123,19 +125,24 @@ class GpuRecipe:
     comparison: Comparison | None = None
 
 
+# P4's ACT flags, shared by `act_vision` and its ablation so the two runs differ only in the data (ADR-066).
+_P4_ACT_POLICY: Final[tuple[str, ...]] = (
+    "--policy.type=act",
+    "--policy.chunk_size=50",
+    "--policy.n_action_steps=50",
+    "--dataset.image_transforms.enable=true",
+)
+_P4_ACT_DRY_RUN: Final[tuple[str, ...]] = ("--policy.pretrained_backbone_weights=null",)
+
+
 RECIPES: Final[dict[str, GpuRecipe]] = {
     "p4_act_vision": GpuRecipe(
         name="p4_act_vision",
         project="p4_seeing_is_believing",
         title="ACT from the front and wrist cameras and the joint state",
         demo=DemoSpec(task="pick_place", episodes=200),
-        policy=(
-            "--policy.type=act",
-            "--policy.chunk_size=50",
-            "--policy.n_action_steps=50",
-            "--dataset.image_transforms.enable=true",
-        ),
-        dry_run_policy=("--policy.pretrained_backbone_weights=null",),
+        policy=_P4_ACT_POLICY,
+        dry_run_policy=_P4_ACT_DRY_RUN,
         steps=40_000,
         batch_size=32,
         pass_bar=0.60,
@@ -149,13 +156,8 @@ RECIPES: Final[dict[str, GpuRecipe]] = {
         comparison=Comparison(
             policy_id="act_front_only",
             title="The same ACT recipe without the wrist camera",
-            policy=(
-                "--policy.type=act",
-                "--policy.chunk_size=50",
-                "--policy.n_action_steps=50",
-                "--dataset.image_transforms.enable=true",
-            ),
-            dry_run_policy=("--policy.pretrained_backbone_weights=null",),
+            policy=_P4_ACT_POLICY,
+            dry_run_policy=_P4_ACT_DRY_RUN,
             steps=40_000,
             batch_size=32,
             job_name="p4_act_front_only",

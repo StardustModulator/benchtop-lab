@@ -118,4 +118,6 @@ def test_the_notebooks_bundle_is_a_hand_in_that_benchtop_grade_reads(
     assert ablation["met"] is True, ablation["detail"]
     assert ablation["detail"].endswith("`act_front_only` reads no `wrist` camera")
     assert criteria[("pass", "success_lb95")]["met"] is False  # two training steps, one episode
+    assert criteria[("merit", "success_lb95")]["met"] is False  # the robustness bar, honestly not met either
+    assert results["grade"]["achieved"] == "fail"  # Pass needs the success bar: no level is claimed (ADR-066)
     assert (out / "report.html").is_file()

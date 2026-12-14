@@ -109,7 +109,8 @@ lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root=outputs/data/tra
 lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
   --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
   --dataset.repo_id=local/p4_act_vision-act_front_only --dataset.root=outputs/data/act_front_only \
-  --steps=40000 --batch_size=32 --num_workers=4 --seed=1000 \
+  --accelerator.mixed_precision=fp16 --steps=40000 --batch_size=32 --num_workers=4 --log_freq=100 \
+  --save_freq=40000 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 \
   --output_dir=outputs/train-act_front_only --job_name=p4_act_front_only
 ```
 

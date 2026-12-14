@@ -46,8 +46,8 @@ on the site; on GitHub, use the list above.
 | Predictions and the ablation analysis | `reflections.md` | Merit, Distinction |
 
 The success bars (nominal lower bound ≥ 60&nbsp;%; mean lower bound ≥ 40&nbsp;% across the three
-perturbation suites) are **provisional** until a reference run on a T4 is measured (ADR-051). The ablation counts only
-for two different checkpoints, the second fed no wrist camera (ADR-066).
+perturbation suites) are **provisional** until a reference run on a T4 is measured (ADR-051). The ablation
+counts only for two different checkpoints, the second fed no wrist camera (ADR-066).
 
 **What has been run, honestly.** The GPU recipe has been run only at its dry-run size (two training steps
 per policy, one graded episode per suite), as a test of the commands, the wrist ablation and the hand-in;
