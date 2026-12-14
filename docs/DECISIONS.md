@@ -2805,5 +2805,8 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   4. **Honesty.** README, chapter 6 and PROGRESS say that no SmolVLA has been graded, so whether the recipe
      reaches any grade is unknown until a GPU reference run is adopted (D2 or a volunteer).
 - Consequences: P6's (b) acceptance item "the solution earns Distinction" is met by the grading path, not by
-  a measured SmolVLA; the parent's answer to Q1211214742 decides whether P6 counts as done or waits for a
-  contingency or GPU run. No new dependencies.
+  a measured SmolVLA. The parent's answer to Q1211214742 (option (a), the same rule as D11 for P5): P6 counts
+  as done with the starter and solution, the opt-in official grade exercised by CI's P6 dry run (two-step
+  SmolVLA, one episode per suite, the reflection criteria met, the success bars honestly not met) and the
+  offline end-to-end grade; no CPU SmolVLA contingency. Distinction for a real SmolVLA stays unverified until
+  D2 or a volunteer GPU run is adopted. No new dependencies.
