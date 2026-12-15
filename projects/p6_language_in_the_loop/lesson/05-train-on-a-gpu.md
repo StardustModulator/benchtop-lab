@@ -22,7 +22,8 @@ and switch *Internet* on (the notebook downloads `smolvla_base`); on Colab choos
 *Run all*. The notebook installs Benchtop Lab with LeRobot's `smolvla` extra, picks the mixed precision your
 GPU supports (`fp16` on a T4, which has no fast `bf16`) and runs four commands in its run folder, which it
 prints and keeps in `plan.root` (`/kaggle/working/p6_smolvla` on Kaggle, `/content/p6_smolvla` on Colab;
-set `ROOT` to override it). Written with `outputs/` for that folder, they are:
+the environment variable `BENCHTOP_NOTEBOOK_ROOT` overrides it). Written with `outputs/` for that folder,
+they are:
 
 ```bash
 # 1. Record 200 successful demonstrations with both cameras (chapter 2's dataset, with cameras)
