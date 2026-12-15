@@ -64,7 +64,7 @@ INFO ... le_timer.py:617 Cadence summary — whole run · target 30 Hz (33.3 ms 
    to close that loop, choosing each action from what it currently sees.
 2. **It ran at about 3.6&nbsp;steps per second, not 30.** Each `send` advances the physics one step and draws
    both cameras. On this computer, which has no GPU, a step took 0.1&nbsp;ms without cameras and about
-   280&nbsp;ms with both (285&nbsp;ms in the separate run below, 279&nbsp;ms a send in this log): the drawing is
+   280&nbsp;ms with both (285&nbsp;ms in the separate run below, 278&nbsp;ms a send in this log): the drawing is
    nearly all of it. LeRobot warns at every slow step because on a real arm a late action is a jerky motion.
    A simulation simply waits for each step, so the motion is the same, only slower to watch.
 

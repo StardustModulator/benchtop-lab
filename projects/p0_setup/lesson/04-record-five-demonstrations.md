@@ -60,12 +60,12 @@ the target is held, the 60&nbsp;s limit runs out, or you stop it.
 | Esc | quit (saved episodes stay) |
 
 The [teleoperation guide](../../guides/teleop.md) has the details. Two habits make better data: move in
-smooth bursts rather than tapping, and come to rest inside the target rather than sweeping through it, because
+smooth, deliberate steps, and come to rest inside the target rather than sweeping through it, because
 the hold only counts while the tip stays inside. Expect a few attempts per episode at first; failed attempts
 are not saved.
 
 On a computer without a GPU, rendering both cameras is the slow part of every step (chapter 6 measures it at
-about a quarter of a second), so the arm answers a few times a second rather than 30. That is expected: press,
+about 0.3&nbsp;s), so the arm answers a few times a second rather than 30. That is expected: press,
 watch it move, then press again, rather than holding a key down. For smoother driving, render smaller
 images with `--height 64 --width 64`; the dataset then holds 64 × 64 frames.
 
