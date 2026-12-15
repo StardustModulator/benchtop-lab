@@ -47,8 +47,8 @@ benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/l
 
 The training command is shortened here: the notebook adds the precision flag, logs every 100 steps and saves
 only the last checkpoint (`--log_freq=100 --save_freq=<steps>`; LeRobot's own default logs every 200), and
-turns off LeRobot's periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`,
-`--trackio.enable=false`), and prints the exact command before it runs it. What the SmolVLA flags do:
+turns off LeRobot's periodic evaluation and upload
+(`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the exact command before it runs it. What the SmolVLA flags do:
 
 | Flag | Why |
 | --- | --- |
