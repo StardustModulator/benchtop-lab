@@ -690,6 +690,9 @@ Template for each entry (newest first):
     either branch of an OR, the SBOM refuses to build on a failing audit; report and ADR wording corrected.
   - UI: `docs/project/audit.md` screenshotted at 375/768/1280 px, light and dark (headless Chrome); no automated
     accessibility check was run because the box has no axe/pa11y tooling (Playwright is not in the dev group).
+- Tests: 7118/7118 fast tests, coverage 96.54%; ruff, mypy (616 files), import-linter (4 kept), `make docs`
+  (148 pages), `make hooks`, `make reuse` (1183/1183), `make licenses`, `make sbom` all green on `f81aeac`; slow and
+  render suites not run (no sim, grader or rendering change)
 - Next: resume S68 once S63–S67 have landed.
 - Blockers: S63–S67 not merged yet (S68 depends on them); D12 for the owner (question in the swarm log).
 - Notes for next session: on resume, rebase onto `main` after S63–S67 land; renumber ADR-071 if taken (grep
