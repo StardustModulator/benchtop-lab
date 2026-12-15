@@ -92,11 +92,12 @@ For the worked example (seed 0; your cases, numbers and lists differ), from the 
 ```bash
 uv run python starter/fix_case.py outputs/cases/case-1 --fix leader-in-view --out outputs/fixes/case-1
 uv run python starter/fix_case.py outputs/cases/case-2 --fix wrong-fps --out outputs/fixes/case-2
+uv run python starter/fix_case.py outputs/cases/case-3 --fix mixed-strategies \
+  --drop "1, 3, 7, 9, 11, 13, 15, 17, 19, 21, 25, 27, 29, 31, 35, 37, 39, 41, 47, 49" --out outputs/fixes/case-3
 uv run python starter/fix_case.py outputs/cases/case-4 --fix calibration-offset \
   --joint elbow_flex --offset −15 --out outputs/fixes/case-4
 uv run python starter/fix_case.py outputs/cases/case-5 --fix action-lag --lag 5 --out outputs/fixes/case-5
-uv run python starter/fix_case.py outputs/cases/case-3 --fix mixed-strategies \
-  --drop "1, 3, 7, 9, 11, 13, 15, 17, 19, 21, 25, 27, 29, 31, 35, 37, 39, 41, 47, 49" --out outputs/fixes/case-3
+# case-6 (stale-stats): the worked fix below goes through it step by step
 ```
 
 **Check the symptom is gone.** The reference solution (`solution/fix_case.py`) fixed all six seed-0 cases
@@ -194,7 +195,7 @@ that the same way for every case:
 2. **Your fixed policy.** You train the same recipe on your fixed copy (with your training settings). The
    recipe is P3's MLP (P3 chapter&nbsp;2 explains every flag), pointed at the fixed dataset. (A vision case,
    made with `--vision`, gives camera pictures and joints instead of 17 numbers: train it with an image
-   policy and camera-pose augmentation as in P4, because `benchtop_mlp` refuses image inputs.)
+   policy and camera-pose augmentation on a GPU as in P4, because `benchtop_mlp` refuses image inputs.)
 
     ```bash
     OMP_NUM_THREADS=2 uv run lerobot-train \

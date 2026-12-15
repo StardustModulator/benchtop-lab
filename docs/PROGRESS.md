@@ -396,7 +396,8 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   reading"). (3) `docs/concepts/lerobot-dataset.md`: "about 0.8 MB" has no recorded source, and its
   `stats.json` field list omits quantiles. (4) `docs/reference/cli.md` (S67): note that `NO_COLOR` wins over
   `FORCE_COLOR`. (5) The curriculum reviewer estimates P8 at 20–30 hours of attention for a first real-arm
-  set-up, above the stated 15–25.
+  set-up, above the stated 15–25. (6) P7: no recorded `benchtop clinic deploy` output (record
+  `--policy expert` on seed-0 case-6 into `reference/` and quote it in chapter 4, with the time of 50 episodes).
 
 ## Session log
 
@@ -415,46 +416,50 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S66 · Editorial pass 2: P5–P8, concepts, reference, FAQ, troubleshooting — PARTIAL
-- Date (IST): 2026-12-15 (swarm lane s66, speculative pre-work: S57 had not landed).
-- Branch / PR: `session/S66-editorial-pass-2` → draft PR "docs: S66 editorial pass 2 (speculative, waits on
-  S57)"; not merged.
+### S66 · Editorial pass 2: P5–P8, concepts, reference, FAQ, troubleshooting — DONE
+- Date (IST): 2026-12-15 (lane s66, pre-work while S57 was open) and 2026-12-16 00:40–01:10 (lane 2, P7 and landing).
+- Branch / PR: `session/S66-editorial-pass-2` → PR #81, rebase-merged by `land-pr.sh` once CI is green
+  (written before landing). No ADR.
 - Done:
   - **New pages**: `docs/start/faq.md` (cost, hardware, GPU, time, order, grading, LeRobot, privacy, safety,
     courses) and `docs/guides/troubleshooting.md` (the `benchtop doctor` report check by check; rendering,
     PyTorch build, OOM kills, slow CPU training, notebooks), in the nav; `tests/test_troubleshooting_guide.py`
-    keeps its GL packages, sync command and thresholds equal to `benchtop_lab.doctor.checks`.
+    keeps its GL packages (now with `libopengl0`, S63), sync command and thresholds equal to
+    `benchtop_lab.doctor.checks`.
   - **P5, P6**: Diffusion's per-pass cost against ACT (249 M U-Net vs 52 M), chunk sizes, the fair-comparison
-    lead and sample counts, wall contact as a share of 450 steps, `plan.root`, the full LoRA regex.
+    lead and sample counts, wall contact as a share of 450 steps, `plan.root` and its
+    `BENCHTOP_NOTEBOOK_ROOT` override, the full LoRA regex.
+  - **P7** (after S57 landed): the worked sheet's case-1 fix now parks the tracker (the old "leave the
+    tracker inputs out" is refused by `clinic deploy`) and says all six fixes were run; chapter 4's
+    "training settings" no longer offer dropping inputs, shows all five `fix_case.py` commands, says a vision
+    case needs an image policy on a GPU, and splits the Merit-bar paragraph; chapter 5, the index and the
+    README hand in `outputs/fixes/case-N/deployment.json` for Merit; the reflections template is named;
+    common failures gain a "Fixing" section (TODO hints, "cannot be deployed", MLP refuses images); README
+    and index time lines agree.
   - **P8 and real-arm guides**: a to-scale bench figure (`tools/p8_lesson_figures.py`, tested against the mat
     geometry and the simulator's camera, box and lights) and the example zone map in chapter 6; the safety
     guide names `lerobot-rollout` and covers policies trained on real images; the model answer's backwards
     camera reasoning replaced; `--video` in the doctor command; leader/follower defined; Colab resume advice;
     `sim_vs_real` prompt now asks about a shared offset (objective 1).
-  - **Concepts, reference**: P3 rubric example re-abridged from the real rubric, D9's `next.success` source,
-    stale reference-index states, DAgger/DART, ACT's `ENV` normalisation, "Where it is used" on three primers,
-    training-recipe counts, calib-check's absolute-check status, `wrist_roll`'s zero in the conventions.
-  - `curriculum-reviewer` (three scoped passes, then a verification pass): every Must fix resolved; `reviewer`:
-    both Must fixes (FAQ motion claim, figure contrast) and its Should fixes applied.
-- Tests: targeted suites green (1,283 passed across P5/P6/P8, `tests/`, schemas); `make lint`, `make type` and
-  `make docs` (strict build, `check_site`) green. The full `make test` was stopped twice by the shared machine
-  (a 10-minute background cap at 66 %, then the OOM killer, exit 137, at 61 %, load average 29), with no
-  failure before either stop: rerun `make gate` on resume, and CI on the PR runs the full suite.
-  Screenshots of the bench figure at 1280 and 375 px, light and dark, inspected; no axe run (no Playwright).
-- Next: resume S66 (P7 part), then S67–S70.
-- Blockers: S57 (P7 (b) and M8 review) not merged when this ran.
-- Notes for next session (resume): `git fetch && git checkout session/S66-editorial-pass-2 && git rebase
-  origin/main` once S57 has landed; finish P7; run the gate; `gh pr ready`; then land with `land-pr.sh`.
-  P7 items left: (1) a full `curriculum-reviewer` pass over `projects/p7_debugging_clinic/` as S57 leaves it
-  (the light pass found nothing clearly wrong in the S56 lesson: clinic flags, probes, `lerobot-edit-dataset`
-  flags, anchors and rubric thresholds all checked); (2) P7's README says "6–10 hours" while its lesson index
-  says "of your attention": make them agree; (3) `docs/projects/index.md`'s banner still says starter code and
-  checkers "come next" for P7–P8 rows; (4) the FAQ's P7 time and prerequisites and the troubleshooting page's
-  "CPU training (P3, P7)" against whatever S57 ships; (5) `docs/reference/index.md`'s clinic row ("used by
-  P7"). Expect small conflicts with PR #74 in `mkdocs.yml` and `docs/guides/index.md` (adjacent rows), and
-  #74 changes `GL_PACKAGES`: `tests/test_troubleshooting_guide.py` will fail until the guide quotes the new list.
-- Usage: stopped early due to usage limit? no
-
+  - **Concepts, reference, projects index**: P3 rubric example re-abridged from the real rubric, D9's
+    `next.success` source, stale reference-index states, DAgger/DART, ACT's `ENV` normalisation, "Where it
+    is used" on three primers, training-recipe counts, calib-check's absolute-check status, `wrist_roll`'s
+    zero; the Projects banner now says all nine projects are complete and which bars stay provisional.
+  - `curriculum-reviewer`: P5/P6/P8/concepts/reference (three scoped passes and a verification pass) and P7
+    (one pass, 2 Must fixes, both fixed, plus its Should fixes except a recorded `clinic deploy` output);
+    no open Must fix. `reviewer`: first pass's two Must fixes applied; final pass APPROVE, Should fixes
+    (vision Merit needs a GPU, line wrap) applied.
+- Tests: full gate on the rebased branch: ruff, format, mypy (637 files), lint-imports clean; default suite
+  7869/7870 with coverage 96.89 % (the one failure, P6 chapter 5's `ROOT` wording, fixed and its file
+  re-run: 94 passed); slow P7+P8 8/8; `mkdocs build --strict` clean. Re-run after the review fixes: P7,
+  editorial and troubleshooting tests 334 passed, strict build clean. Bench figure screenshots at 1280 and
+  375 px, light and dark, inspected in the first run; no axe run (no Playwright).
+- Next: S64 (lane 1) and S68–S70 as the dependency graph allows.
+- Blockers: none.
+- Notes for next session: the force-push of the rebased branch is left to `land-pr.sh`; the rebased tip
+  was also saved to `origin/wip/S66-rebased`. P7 follow-up in Ideas: record a `benchtop clinic deploy
+  --policy expert` run on seed-0 case-6 in `reference/` and quote it in chapter 4, and measure the time
+  of a 50-episode deployment.
 ### S57 · P7 Debugging clinic: starter, solution, e2e (deployment harness); M8 review — DONE
 - **Landing (lane 3, 2026-12-15 14:46–):** the first run (lane 1) was cut off by the wall-clock cap after a
   rebase conflict with S65 and replayed the branch as one commit onto S65. This run gated that replay in full
