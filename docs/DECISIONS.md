@@ -2915,3 +2915,35 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: a lesson that slips into American spelling or ships an image without alt text fails the
   default test run. A rubric prompt with American spelling stays until that rubric changes for another
   reason. No new dependencies.
+
+## ADR-070 · The fresh-machine check: install.md word for word, a timed quickstart, then P0–P3 end to end
+
+- Status: accepted (S63, 2026-12-15)
+- Context: M10's S63 asks for a clean Docker Ubuntu image and a macOS CI run that do P0→P3 non-interactively,
+  with "quickstart to first graded result < 10 min (excluding downloads)" (PLAN §17). The README's quickstart
+  was a placeholder (PyPI install, P3 flags "landing with M6"), and P3's own recipe trains for over 30 minutes
+  on CPU, so it cannot be the 10-minute path. GitHub's macOS VMs cannot render offscreen at all (nightly).
+  install.md never told Linux users to install the OpenGL packages that `benchtop doctor` asks for.
+- Decision:
+  1. **Quickstart** = install.md's two commands after `uv sync`: `benchtop doctor`, then the built-in scripted
+     expert graded on P1's practice exam (`--suites nominal --no-videos`, 30 validation episodes, Pass, a report
+     card). The budget counts `benchtop --version`, the doctor and that grade; the clone and `uv sync` are the
+     downloads and are recorded but not counted. Filming is off because software rendering of every frame took
+     over 10 minutes for 30 episodes on the shared build machine.
+  2. **P0→P3** = each project's existing end-to-end test (the lesson's commands, a fresh hand-in folder, the
+     reference hand-in graded): P0 keyboard path, P1's re-measured checks and re-run recorded Distinction, P2,
+     P3 at the tiny recipe. Run with pytest because install.md installs the dev group and tells learners to run
+     the tests.
+  3. **Driver** `tools/fresh_machine.py`, standard library only (it runs before anything is installed); records
+     every step's command, status and seconds in `fresh-machine.json` and a job summary; fails on any failed
+     step or a missed budget. **Machines**: `docker/fresh-machine/Dockerfile` (stock `ubuntu:24.04`, git, uv and
+     the doctor's four GL packages; no Python; clones the checkout as an unprivileged user) and `macos-latest`
+     with uv's cache off. Workflow `fresh-machine.yml`: nightly, by hand, and on pull requests that change the
+     run or install.md. It does not use the shared setup action (installing from nothing is the point).
+  4. **macOS without rendering**: `--allow-no-render` continues state-only only when offscreen rendering is
+     the doctor's sole failing required check, skips P0 (cameras, and its checker counts doctor failures) and
+     says so in the record.
+  5. install.md gains the Linux GL packages, `export MUJOCO_GL=egl` for machines without a display, and the
+     quickstart; tests keep the driver, the image and install.md word for word in step.
+- Consequences: a missing or wrong install step fails a nightly job before a learner meets it. P0 is proven on
+  Linux only until macOS runners can render. The real-laptop time of P3's full recipe is not part of the budget.

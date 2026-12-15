@@ -259,7 +259,9 @@ def test_run_steps_do_not_interpolate_expressions_into_shell(path: Path) -> None
 def test_uv_run_never_resyncs_away_the_cpu_torch_wheels(path: Path) -> None:
     # LeRobot depends on torch, so a plain `uv run` would replace the CPU wheels with PyPI's CUDA build.
     workflow = load(path)
-    assert any("actions/setup" in str(step.get("uses", "")) for _, step in steps_of(workflow))
+    # The fresh-machine run installs from nothing, as install.md says (test_fresh_machine.py checks its sync).
+    if path.name != "fresh-machine.yml":
+        assert any("actions/setup" in str(step.get("uses", "")) for _, step in steps_of(workflow))
     assert workflow["env"]["UV_NO_SYNC"] == "1"
 
 
