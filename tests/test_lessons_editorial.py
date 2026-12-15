@@ -25,17 +25,23 @@ EDITED = (
 LESSONS = [ROOT / "projects" / name / "lesson" for name in EDITED]
 PAGES = sorted(page for lesson in LESSONS for page in lesson.glob("*.md"))
 FIGURE_FILES = sorted(
-    path for lesson in LESSONS for path in lesson.rglob("*") if path.suffix in {".svg", ".png", ".jpg"}
+    path
+    for lesson in LESSONS
+    for path in lesson.rglob("*")
+    if path.suffix in {".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"}
 )
 
-FENCE = re.compile(r"^(?P<fence>```|~~~)[^\n]*\n.*?^(?P=fence)[ \t]*$", re.S | re.M)
+FENCE = re.compile(
+    r"^(?P<indent>[ \t]*)(?P<fence>```|~~~)[^\n]*\n.*?^(?P=indent)(?P=fence)[ \t]*$", re.S | re.M
+)
 MERMAID = re.compile(r"^```mermaid[ \t]*\n(?P<body>.*?)^```[ \t]*$", re.S | re.M)
 MD_IMAGE = re.compile(r"!\[(?P<alt>[^\]]*)\]\((?P<src>[^)\s]+)[^)]*\)")
 HTML_IMG = re.compile(r"<img\b(?P<attrs>[^>]*)>", re.I)
 FIGURE = re.compile(r"<figure\b.*?</figure>", re.S | re.I)
 SNIPPET = re.compile(r'^--8<-- "(?P<path>[^"]+)"', re.M)
 FRONT_MATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
-INLINE_CODE = re.compile(r"(`+).+?\1", re.S)
+SHOWN_KEY = re.compile(r"^(?:title|description):")  # front-matter values the site renders
+INLINE_CODE = re.compile(r"(`+)(?:(?!\n[ \t]*\n).)+?\1", re.S)  # never across a blank line
 LINK_TARGET = re.compile(r"\]\([^)]*\)")
 URL = re.compile(r"https?://\S+")
 HTML_TAG = re.compile(r"<[^>]+>")
@@ -51,19 +57,21 @@ VAGUE_ALT = re.compile(r"^(image|picture|figure|screenshot|chart|plot|diagram)\b
 # for word) are stripped first, so identifiers such as LeRobot's ``normalization_mapping`` or MuJoCo's
 # ``modeling.html`` are untouched.
 HOUSE_TERMS: dict[str, str] = {
-    r"\bSO[ _]?101\b": "SO-101",
+    r"\b(?i:so[ _]?101)\b": "SO-101",
     r"\bSO-ARM101\b": "SO-101",
     r"\bLerobot\b": "LeRobot",
     r"\b(?:Mujoco|MuJoco)\b": "MuJoCo",
     r"\bFPS\b(?! and timestamps)": "fps (with a non-breaking space after the number, 30&nbsp;fps)",
     r"\btele-?op\b": "teleoperation (or the command name in code)",
+    r"\btele-operat": "teleoperation",
     r"\bsuccess-rate\b": "success rate",
     r"\breport-card\b": "report card",
-    r"\bdata set\b": "dataset",
+    r"\bdata sets?\b": "dataset",
     r"\bcheck-point\b": "checkpoint",
     # Any -ize word (normalize, optimizer, generalizes, rationalization…), except the -ize words British
-    # spelling shares: size, resize, seize, prize, capsize and their forms.
-    r"\b(?![A-Za-z]*(?:siz|seiz|priz))[A-Za-z]+iz(?:e|es|ed|ing|ation|ations|er|ers)\b": "British -ise",
+    # spelling shares: size, seize, prize and their compounds (resize, downsize, oversized, capsize…).
+    r"\b(?!(?i:(?:re|down|up|over|under|cap)?(?:siz|seiz|priz)))[A-Za-z]+iz"
+    r"(?:e|es|ed|ing|ation|ations|er|ers|able|ably)\b": "British -ise",
     r"\bbehaviors?\b": "behaviour",
     r"\bcolors?\b": "colour",
     r"\bcent(?:er|ered|ers)\b": "centre",
@@ -79,8 +87,17 @@ def _prose(text: str) -> str:
     def blank(match: re.Match[str]) -> str:
         return re.sub(r"[^\n]", " ", match.group(0))
 
+    def shown_front_matter(match: re.Match[str]) -> str:
+        lines = match.group(0).split("\n")
+        return "\n".join(
+            SHOWN_KEY.sub(lambda key: " " * len(key.group(0)), line)
+            if SHOWN_KEY.match(line)
+            else " " * len(line)
+            for line in lines
+        )
+
+    text = FRONT_MATTER.sub(shown_front_matter, text)
     for pattern in (
-        FRONT_MATTER,
         FENCE,
         BLOCKQUOTE,
         INLINE_CODE,
@@ -137,7 +154,9 @@ def test_every_figure_has_a_caption_and_an_accessible_name(page: Path) -> None:
 @pytest.mark.parametrize("figure", [p for p in FIGURE_FILES if p.suffix == ".svg"], ids=_rel)
 def test_every_svg_figure_is_a_named_image(figure: Path) -> None:
     svg = figure.read_text(encoding="utf-8")
-    assert 'role="img"' in svg, f'{_rel(figure)}: add role="img" to the <svg> element'
+    root = re.search(r"<svg\b[^>]*>", svg)
+    assert root is not None, f"{_rel(figure)} has no <svg> element"
+    assert 'role="img"' in root.group(0), f'{_rel(figure)}: add role="img" to the <svg> element'
     title = re.search(r"<title[^>]*>(?P<title>.*?)</title>", svg, re.S)
     assert title is not None, f"{_rel(figure)}: the SVG needs a <title>"
     assert len(title["title"].strip()) >= 10, f"{_rel(figure)}: the SVG's <title> is too short to name it"
@@ -147,7 +166,9 @@ def test_every_svg_figure_is_a_named_image(figure: Path) -> None:
 def test_every_figure_file_is_used_by_a_page(figure: Path) -> None:
     lesson = next(lesson for lesson in LESSONS if figure.is_relative_to(lesson))
     texts = "\n".join(page.read_text(encoding="utf-8") for page in lesson.glob("*.md"))
-    assert figure.name in texts, f"{_rel(figure)} is not shown on any page of its lesson"
+    assert re.search(rf"[/(\"]{re.escape(figure.name)}\b", texts), (
+        f"{_rel(figure)} is not shown on any page of its lesson"
+    )
 
 
 @pytest.mark.parametrize("page", PAGES, ids=_rel)
@@ -194,6 +215,16 @@ def test_svg_titles_and_descriptions_follow_the_house_spelling_and_terms(figure:
         ("Its behavior changes.", True),
         ("The MLP generalizes to new seeds.", True),
         ("Resize the image to the batch size.", False),
+        ("Do not emphasize it.", True),
+        ("The data were synthesized.", True),
+        ("A customizable recipe.", True),
+        ("Capsized, downsized and oversized prizes.", False),
+        ("Two data sets.", True),
+        ("Drive the so101 arm.", True),
+        ("    ```python\n    normalized = x\n    ```", False),
+        ("A stray ` backtick.\n\nThe inputs are normalized.", True),
+        ("---\ntitle: Normalized inputs\nhide: [toc]\n---\n", True),
+        ("---\ntitle: Inputs\nsearch_boost: normalized\n---\n", False),
         ("Run `lerobot-record --robot.type=so101_follower`.", False),
         ("See [the guide](https://mujoco.readthedocs.io/en/stable/modeling.html).", False),
         ("LeRobot's `normalization_mapping` normalises the state.", False),

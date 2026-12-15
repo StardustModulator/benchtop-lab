@@ -53,8 +53,8 @@ under every family and severity, and compares each pair of images pixel by pixel
 MUJOCO_GL=egl uv run python ../../tools/p4_lesson_figures.py --out outputs/pixel-change
 ```
 
-It takes about 3&nbsp;minutes; `--out` keeps its figures and measurements in your `outputs/` instead of
-over the lesson's own copies. The table below is the recorded run.
+It takes about 3&nbsp;minutes; `--out` writes the figures to `outputs/pixel-change/lesson/figures/` and the
+measurements to `outputs/pixel-change/reference/pixel-change.json`, instead of over the lesson's own copies. The table below is the recorded run.
 
 | Change | Severity | Front, mean | Front, visible | Wrist, mean | Wrist, visible |
 | --- | ---: | ---: | ---: | ---: | ---: |
