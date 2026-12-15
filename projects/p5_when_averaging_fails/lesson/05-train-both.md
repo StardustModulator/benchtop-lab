@@ -10,9 +10,10 @@ P5 · Chapter 5
 
 # Train both on a free GPU
 
-A comparison is only fair when one thing differs. Here that thing is the policy: Diffusion Policy and ACT
-learn from the same 200 demonstrations, from the same cameras, and are graded on the same exam seeds. This
-chapter trains both in one notebook session and brings them back to grade.
+A comparison is fair when everything around the two policies is shared. Here Diffusion Policy and ACT learn
+from the same 200 demonstrations, from the same cameras, with the same training seed, and are graded on the
+same exam seeds; each keeps its own training recipe. This chapter trains both in one notebook session and
+brings them back to grade.
 { .lead }
 
 ## Your predictions, first
@@ -69,8 +70,8 @@ turns off LeRobot's periodic evaluation and upload (`--env_eval_freq=0 --eval_st
 `--noise 1` adds one degree of random noise to the expert's commands while recording (the recorded actions
 stay the expert's clean ones), so the demonstrations include small recoveries, as in P3. The two-route coin
 of chapter&nbsp;1 is untouched, but a seed whose noisy episode fails is left out, so the 200 kept
-demonstrations split close to half and half rather than exactly; the command prints the count of each route. 50,000 steps of 64 samples
-is 3.2&nbsp;million samples.
+demonstrations split close to half and half rather than exactly; the command prints the count of each route.
+50,000 steps of 64 samples is 3.2&nbsp;million samples.
 
 !!! warning "Time and memory on a T4 are estimates until measured"
 
@@ -98,7 +99,9 @@ Merit only, set `COMPARE = False` before running: those grades need `diffusion` 
 needs Kaggle, or the CPU path below.
 
 Each policy keeps its own recipe (Diffusion Policy its random crops, ACT its colour augmentation), as a
-practitioner would use them; what they share is the data, the cameras, the training seed and the exam.
+practitioner would use them; what they share is the data, the cameras, the training seed and the exam. The
+recipes also differ in length: Diffusion Policy sees 50,000&nbsp;×&nbsp;64 = 3.2&nbsp;million samples, ACT
+40,000&nbsp;×&nbsp;32 = 1.28&nbsp;million. Mention that difference in your `collisions` reflection.
 
 !!! question "Predict"
 
@@ -123,9 +126,9 @@ Each training leaves its policy in the folder `checkpoints/last/pretrained_model
 a `config.json`, the weights in `model.safetensors`, and the normalisation statistics. The notebook packs
 them into one file, `checkpoints.zip` in the run folder, with one folder per policy named as the rubric
 names it: section&nbsp;9 writes it with Diffusion Policy, and section&nbsp;10 rewrites it with ACT added when
-ACT has finished. It is large (Diffusion Policy alone has 278&nbsp;million parameters, the GPU notebooks
-guide's memory table, so over a gigabyte of weights). Download it from the saved version's *Output* tab
-(Kaggle) or the file browser (Colab) and unzip it into the project's `outputs/` folder; from the project
+ACT has finished. It is large: Diffusion Policy alone has 278&nbsp;million parameters
+([memory table](../../guides/gpu-notebooks.md)), over a gigabyte in fp32. Download it from the saved
+version's *Output* tab (Kaggle) or the file browser (Colab) and unzip it into the project's `outputs/` folder; from the project
 folder, on any system:
 
 ```bash

@@ -18,7 +18,8 @@ policy on paraphrased instructions it never saw.
 1. Measure a language-conditioned policy instruction by instruction, and read a confusion matrix.
 2. Explain how a vision-language-action model turns an instruction into tokens, and what its pretrained
    backbone and its action expert each contribute.
-3. Fine-tune SmolVLA on 200 demonstrations on a free GPU, and explain why that beats training from scratch.
+3. Fine-tune SmolVLA on 200 demonstrations on a free GPU, and explain why that is expected to beat training
+   from scratch.
 4. Diagnose language-grounding failures from a report card, and test generalisation with held-out paraphrases.
 5. Explain what LoRA changes when you fine-tune, and what it costs in parameters.
 
