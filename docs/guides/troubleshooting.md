@@ -108,7 +108,7 @@ uv run benchtop doctor
 ```
 
 - **Debian or Ubuntu with no working backend:** install the libraries first with
-  `sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6`.
+  `sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libopengl0 libosmesa6`.
 - **macOS:** `unset MUJOCO_GL`. macOS uses its own OpenGL and needs no extra packages.
 - **The error mentions `PYOPENGL_PLATFORM`:** `unset PYOPENGL_PLATFORM`. It conflicts with `MUJOCO_GL`, and
   MuJoCo sets it itself.

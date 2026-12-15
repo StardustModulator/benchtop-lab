@@ -7,7 +7,7 @@ was wrong, with the evidence for each, and fixed them at their source.
 
 | Budget | |
 | --- | --- |
-| Time | 6–10&nbsp;hours (estimate, provisional); generating your six cases takes about 2&nbsp;minutes |
+| Time | 6–10&nbsp;hours of your attention (estimate, provisional); generating your six cases takes about 2&nbsp;minutes; Merit adds a CPU training of about 35&nbsp;minutes per fixed case (provisional) |
 | Compute | Any laptop; no GPU (an optional vision case films a camera) |
 | Prerequisites | P0 and P3 (P2, P4 and P5 help) |
 | Graded on | ≥ 5 of 6 correct diagnoses with evidence (Pass); fixes that restore success (Merit, provisional); a new case of your own (Distinction) |
