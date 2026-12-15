@@ -16,7 +16,7 @@ import sys
 import tomllib
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Self
 
 import pytest
 import typer
@@ -549,7 +549,7 @@ class _FakeResponse:
     def __init__(self, url: str, body: bytes) -> None:
         self.url, self.body = url, body
 
-    def __enter__(self) -> _FakeResponse:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_: object) -> None:

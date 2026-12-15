@@ -112,7 +112,7 @@ class TestScalingRun:
             ({"predicted_at_utc": None}, "both be set or both be null"),
             ({"prediction": 31}, "prediction of 31 out of 30"),
             ({"rate": 0.5}, "outside its interval"),
-            ({"predicted_at_utc": datetime(2026, 12, 5, 15, 0)}, "timezone"),
+            ({"predicted_at_utc": datetime(2026, 12, 5, 15, 0)}, "timezone"),  # noqa: DTZ001 naive on purpose
             ({"surprise": 1}, "Extra inputs"),
         ],
     )
