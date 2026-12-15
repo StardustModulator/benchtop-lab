@@ -395,6 +395,28 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S63 · Fresh-machine end-to-end on clean Ubuntu and macOS — IN PROGRESS
+- Date (IST): 2026-12-15 09:43– (lane 2)
+- Branch / PR: `session/S63-fresh-machine` → PR #74. **ADR-068** (S50 holds ADR-067).
+- Done:
+  - `tools/fresh_machine.py` (standard library only): clone, install.md's `uv sync`, then a timed quickstart
+    (`benchtop --version`, `benchtop doctor --json`, the built-in expert graded on P1's practice exam,
+    `--suites nominal --no-videos`, must be Pass) against a 10-minute budget, then P0–P3's end-to-end tests;
+    `fresh-machine.json`, a Markdown job summary and one log per step. `--allow-no-render` for runners with no
+    offscreen OpenGL (state-only, P0 skipped, recorded).
+  - `docker/fresh-machine/Dockerfile` (stock `ubuntu:24.04`, git, uv 0.13.8 and the doctor's four GL packages,
+    no Python, unprivileged user, clones the read-only checkout) and `.github/workflows/fresh-machine.yml`
+    (nightly 03:30 IST, by hand, and on PRs changing the run or install.md; Ubuntu Docker job and a macOS job
+    with uv's cache off; record kept as an artifact).
+  - install.md: Linux GL packages, `export MUJOCO_GL=egl` without a display, "Your first graded result";
+    README's placeholder quickstart replaced by the real one; Start here's stale "What works today" table
+    refreshed; new guide `docs/guides/fresh-machine.md`.
+- Notes for next session:
+  - S64 (nightly matrix): the nightly macOS job fails 4 fast tests on main (accelerator warning, expert video
+    listing, P8 calib rehearsal text, kinematics record), and the Ubuntu nightly jobs hit 60 minutes.
+  - At 10:14 IST a pattern `pkill -f spawn_main` in lane 2 may have killed other lanes' multiprocessing
+    workers; a run that failed then with killed workers should simply be rerun.
+
 ### S65 · Editorial pass 1: P0–P4 lessons (clarity, accuracy, consistent terms, alt text) — DONE
 - Date (IST): 2026-12-15 10:55–11:40 (lane 4), then landing (rebased onto S67 at 12:05; ADR renumbered 068 → 069).
 - Branch / PR: `session/S65-editorial-p0-p4` → PR, rebase-merged by `land-pr.sh` once CI is green. Decision
