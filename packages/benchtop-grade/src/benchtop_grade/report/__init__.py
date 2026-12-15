@@ -79,7 +79,7 @@ def _rubric(results: Results, rubric: Rubric | None, rubric_path: Path | None) -
     return rubric or load_rubric(rubric_path), ""
 
 
-def _answers(submission: Path | None) -> dict[str, str] | None:
+def _answers(submission: Path | None, rubric: Rubric | None) -> dict[str, str] | None:
     path = submission / REFLECTIONS_FILE if submission else None
     if path is None or not path.is_file():
         return None
@@ -89,7 +89,8 @@ def _answers(submission: Path | None) -> dict[str, str] | None:
             cause="Answers are a few hundred words each; a file this large is probably not reflections.md.",
             fix="Shorten it (one `## <id>` section per question), then rerun benchtop report.",
         )
-    return parse_reflections(path.read_text(encoding="utf-8", errors="replace"), source=str(path))
+    ids = {reflection.id for reflection in rubric.reflections} if rubric is not None else None
+    return parse_reflections(path.read_text(encoding="utf-8", errors="replace"), source=str(path), ids=ids)
 
 
 def _shown_path(path: Path) -> str:
@@ -138,7 +139,7 @@ def write_reports(
     view: ReportView = build_view(
         results,
         rubric=chosen,
-        reflections=reflections if reflections is not None else _answers(submission),
+        reflections=reflections if reflections is not None else _answers(submission, chosen),
         run_dir=run_dir,
         report_dir=out,
         results_path=_shown_path(results_path),
