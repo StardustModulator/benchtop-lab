@@ -56,6 +56,7 @@ whatever code it carries, so `--batch` refuses a submission that contains any.""
 
 _HEADING: Final = re.compile(r"^##[ \t]+(?P<title>[^\n]*?)[ \t#]*$")
 _FENCE: Final = re.compile(r"^[ \t]{0,3}(```|~~~)")
+_ID_LIKE: Final = re.compile(r"[a-z0-9_]+")
 _MAX_TEXT_BYTES: Final = 1 << 20
 _SIGNATURES: Final[Mapping[str, tuple[tuple[int, bytes], ...]]] = {
     ".png": ((0, b"\x89PNG\r\n\x1a\n"),),
@@ -100,9 +101,11 @@ def parse_reflections(
     Args:
         text: The Markdown file's text.
         source: The file name, for error messages.
-        ids: The rubric's reflection ids. When given, only a `## <id>` heading for one of them starts an
-            answer; any other `##` heading (a learner's own sub-heading such as `## The data`) stays part
-            of the answer it is in, so it neither cuts that answer short nor counts as a second answer.
+        ids: The rubric's reflection ids. When given, a `##` heading whose first word is neither one of
+            them nor id-like (lower case letters, digits and `_`), such as a learner's own `## The data`,
+            stays part of the answer it is in, so it neither cuts that answer short nor counts as a second
+            answer. An id-like heading still starts its own (unknown) answer, so a misspelt id such as
+            `## why_scalling` is not silently merged into the answer before it.
 
     Returns:
         Reflection id → answer text, trimmed.
@@ -135,7 +138,7 @@ def parse_reflections(
             continue
         words = heading["title"].split()
         key = words[0].rstrip(":") if words else ""
-        if ids is not None and key not in ids:
+        if ids is not None and key not in ids and not _ID_LIKE.fullmatch(key):
             if current is not None:
                 current.append(line)
             continue

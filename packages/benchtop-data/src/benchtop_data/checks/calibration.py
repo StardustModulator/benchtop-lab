@@ -331,7 +331,11 @@ class CalibrationCheck(Check):
 
 
 def _same_robot(first: str, second: str) -> bool:
-    """Whether two `robot_type`s name the same arm: any two SO-101 names (`so_follower`, `so101_follower`)."""
+    """Whether two `robot_type`s name the same arm.
+
+    Any two SO-101 names (`so_follower`, `so101_follower`) match, and so does the same name in another case
+    or with surrounding spaces.
+    """
     if is_so101(first) and is_so101(second):
         return True
     return first.strip().lower() == second.strip().lower()

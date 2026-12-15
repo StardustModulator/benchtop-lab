@@ -159,7 +159,8 @@ def test_timestamps_in_another_unit_are_named(
     assert f"the timestamps look like {unit}: divide them by {factor} to get seconds" in findings[0].fix
     # Regression: the title rounded the measured rate to one decimal, "timestamps advance at 0 fps".
     assert "advance at 0\u00a0fps" not in findings[0].title
-    assert "advance at 0.0" in findings[0].title
+    rate = {"milliseconds": "0.03", "microseconds": "0.00003", "nanoseconds": "0.00000003"}[unit]
+    assert f"advance at {rate}\u00a0fps" in findings[0].title
 
 
 def test_an_infinite_timestamp_is_left_to_d1(clean: DoctorDataset, findings_of: FindingsOf) -> None:

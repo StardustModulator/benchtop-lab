@@ -44,9 +44,10 @@ def test_clean_dataset_passes(clean: DoctorDataset) -> None:
     assert report.checks[0].status == "passed"
 
 
-def test_an_empty_episode_is_skipped_not_a_crash(clean: DoctorDataset) -> None:
+@pytest.mark.parametrize("rows", [0, 1])
+def test_an_empty_or_one_frame_episode_is_skipped_not_a_crash(clean: DoctorDataset, rows: int) -> None:
     # Regression: np.ptp on a zero-row action raised ValueError and aborted the whole diagnosis.
-    empty: FloatArray = np.zeros((0, 6))
+    empty: FloatArray = np.zeros((rows, 6))
     episode = replace(
         clean.episodes[0],
         values=MappingProxyType({**clean.episodes[0].values, "action": empty, "observation.state": empty}),

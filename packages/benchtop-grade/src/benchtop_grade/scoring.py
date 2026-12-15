@@ -230,7 +230,7 @@ def _shown(observed: float, threshold: float) -> tuple[str, str]:
         >>> _shown(0.5999943530979508, 0.6)
         ('0.59999', '0.60000')
     """
-    for decimals in range(2, 12):
+    for decimals in range(2, 12):  # past 11 decimals a float's own digits run out; show it exactly
         left, right = f"{observed:.{decimals}f}", f"{threshold:.{decimals}f}"
         if left != right or observed == threshold:
             return left, right
