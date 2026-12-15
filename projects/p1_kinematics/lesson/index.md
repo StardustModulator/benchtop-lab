@@ -17,7 +17,7 @@ you will break it on purpose and explain why it broke.
 
 <dl class="spec">
 <dt>Time</dt><dd>10–14&nbsp;hours: chapters 1–4 about 4–5, chapter 5 about 4–6, chapters 6–7 about 2–3</dd>
-<dt>Compute</dt><dd>Any laptop; no GPU; state-only simulation, no camera rendering until the final graded run</dd>
+<dt>Compute</dt><dd>Any laptop; no GPU; state-only simulation, with camera rendering only for the failure videos of practice and graded runs (add <code>--no-videos</code> to skip them)</dd>
 <dt>Prerequisites</dt><dd>P0; Python and NumPy arrays; school trigonometry (sine, cosine, vectors)</dd>
 <dt>You hand in</dt><dd><code>starter/p1/</code> (your fk, ik and expert) · <code>checks.json</code> · <code>reflections.md</code> · a graded run</dd>
 <dt>Graded on</dt><dd>FK &lt; 1&nbsp;mm, IK 95&nbsp;% within 1&nbsp;cm, expert lower bound ≥ 0.85 on 100 exam seeds</dd>
@@ -28,7 +28,7 @@ you will break it on purpose and explain why it broke.
 1. **Implement** forward kinematics for the SO-101 from its MJCF model and **verify** it against MuJoCo to
    under a millimetre.
 2. **Compute** the arm's Jacobian, use it in your inverse kinematics, and **read** from its singular values
-   when a pose is close to singular.
+   when a pose is close to singular (practised in chapter&nbsp;3, not graded).
 3. **Implement** inverse kinematics with damped least squares, and **measure** its accuracy on 200
    reachable targets.
 4. **Design** a finite-state-machine expert for `pick_lift` and **measure** its success rate with an interval

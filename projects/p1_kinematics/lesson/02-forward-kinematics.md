@@ -130,7 +130,7 @@ uv run python lesson/code/fk_bugs.py
 - **Missing tool offset:** the error is the same, 98.9&nbsp;mm, for every configuration: the length of the
   site's offset (chapter&nbsp;1's 98.1&nbsp;mm down and 12.0&nbsp;mm across, 98.9&nbsp;mm combined). A constant
   error of about 10&nbsp;cm is this bug's fingerprint.
-- **Degrees as radians:** errors of 37&nbsp;cm typical and up to 82&nbsp;cm, as big as the arm's reach. An
+- **Degrees as radians:** errors of 37&nbsp;cm typical and up to 82&nbsp;cm, more than the arm's whole reach. An
   angle of 60 "radians" is almost ten full turns, so the arm points somewhere unrelated. A nonsense position
   far from anything nearby means a units bug.
 - **Swapped joints:** errors of 12&nbsp;cm typical, up to 23&nbsp;cm, and they vary with the pose. Varying

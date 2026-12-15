@@ -75,8 +75,8 @@ workspace.
 **Cause.** No damping ($\lambda = 0$, the plain pseudo-inverse). Near a singularity (chapter&nbsp;3, the
 straight elbow) a singular value is almost zero and the step divides by it.
 
-**Fix.** Use the damped step with $\lambda$ around 0.01–0.05, and cap each step's joint change (a few
-degrees per iteration).
+**Fix.** Use the damped step with $\lambda$ around 0.01–0.05, and cap each step's joint change (the
+starter's `MAX_STEP_DEG = 15`).
 
 ## `No module named 'p1'` { #no-module-named-p1 }
 
