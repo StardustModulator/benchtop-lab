@@ -29,7 +29,8 @@ flowchart TB
 ```
 
 - A **robot** is something LeRobot can read observations from and send actions to. The SO-101 *follower*
-  is the arm that does the work; its type in LeRobot is `so_follower`.
+  is the arm that does the work; LeRobot labels its datasets with the robot type `so_follower` (on the
+  command line, a real arm is `--robot.type=so101_follower`).
 - A **teleoperator** produces actions while a person is in control: a second SO-101 used as a *leader arm*
   that you move by hand, a gamepad, or a keyboard mapping.
 - A **dataset** is a recording of what the robot observed and the actions it was sent, frame by frame, with
@@ -53,6 +54,7 @@ That agreement is written down once, as the **conventions** every Benchtop task 
 uv run python -c "from benchtop_sim.so101 import LEROBOT_SIM; print(LEROBOT_SIM)"
 ```
 
+<!-- benchtop:output reference/lerobot_sim.txt -->
 ```text
 {'fps': 30, 'control_mode': 'position', 'semantics': 'so101-joint-degrees-v1', 'state_names': ('shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos'), 'action_names': ('shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos'), 'robot_type': 'so_follower'}
 ```
@@ -74,13 +76,16 @@ LeRobot loads simulated environments through **EnvHub**: a folder (or a Hugging 
 ```bash
 uv run python -c "from benchtop_sim.envhub import export; export('reach', './outputs/envhub/reach')"
 ls outputs/envhub/reach
+du -sh outputs/envhub/reach
 ```
 
+<!-- benchtop:output reference/export-ls.txt -->
 ```text
 LICENSE  NOTICE  README.md  _vendor  benchtop_export.json  env.py  requirements.txt
+19M	outputs/envhub/reach
 ```
 
-The folder is self-contained (about 20&nbsp;MB, mostly the arm's 3D meshes in `_vendor/`): it carries its own copy
+The folder is self-contained (about 19&nbsp;MB, mostly the arm's 3D meshes in `_vendor/`): it carries its own copy
 of the simulator, so LeRobot can load it without Benchtop Lab installed. `README.md` is the task card;
 `benchtop_export.json` lists a checksum for every file.
 

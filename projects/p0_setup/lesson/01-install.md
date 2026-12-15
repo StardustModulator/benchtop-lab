@@ -60,16 +60,18 @@ uv run benchtop doctor
 
 On the machine this lesson was written on (8 CPUs, no GPU), it printed:
 
+<!-- benchtop:output reference/doctor.txt -->
 ```text
+
 Benchtop Lab doctor
 
  Status   Check                 Result
- ─────────────────────────────────────────────────────────────────────────────────────
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────
  ✓ pass   Python                3.12.16
- ✓ pass   Operating system      Linux 6.12.113+ (x86_64)
+ ✓ pass   Operating system      Linux 6.12.115+ (x86_64)
  ✓ pass   CPU                   8 logical CPUs
  ✓ pass   Memory                15.6 GiB
- ✓ pass   Disk space            44.5 GiB free in the current folder
+ ✓ pass   Disk space            59.1 GiB free in the current folder
  ✓ pass   MuJoCo                4.0.1
  ✓ pass   Offscreen rendering   MUJOCO_GL unset (platform default); 64×64 test scene rendered
  ✓ pass   LeRobot               0.7.0 (supported: >=0.7,<0.8)

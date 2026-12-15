@@ -12,7 +12,7 @@ Project P0 · Laptop path
 
 By the end of this project you will have a working robot-learning stack on your own computer, five
 demonstrations you recorded yourself, and a clear picture of the numbers that flow between a robot, a dataset
-and a policy.
+and a policy (the program that chooses the robot's actions).
 { .lead }
 
 <dl class="spec">
@@ -27,7 +27,7 @@ and a policy.
 
 1. **Install** Benchtop Lab and LeRobot, and **verify** the install with `benchtop doctor`.
 2. **Explain** the SO-101's six joints, their order, their units and where zero is.
-3. **Record** a five-episode dataset of the `reach` task by teleoperation, and **inspect** its episodes,
+3. **Record** a five-episode dataset of the `reach` task by teleoperation (driving the arm yourself, live), and **inspect** its episodes,
    features, statistics and videos.
 4. **Replay** a recorded episode on a simulated robot with LeRobot's own `lerobot-replay` command, and
    **explain** why replaying actions does not replay the outcome.
