@@ -156,8 +156,8 @@ def test_leader_route_errors_are_clear() -> None:
     bad_region = runner.invoke(
         app, ["teleop", "reach", "--leader-port", "p", "--leader-id", "a", "--region", "moon"]
     )
-    assert bad_region.exit_code == 1
-    assert "Cannot build the 'reach' environment" in bad_region.output
+    assert bad_region.exit_code == 2
+    assert "Unknown --region 'moon'" in bad_region.output
     assert "Traceback" not in bad_region.output
     bad_camera = runner.invoke(
         app, ["teleop", "reach", "--leader-port", "p", "--leader-id", "a", "--cameras", "top"]

@@ -271,4 +271,4 @@ def test_an_expert_that_keeps_failing_is_reported(monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(record_module, "record_episode", lambda *_: SimpleNamespace(success=False))
     with pytest.raises(BenchtopError, match="succeeded in only 0 of 14") as caught:
         record_module.record(2, 0)
-    assert "benchtop envs expert pick_place" in caught.value.fix
+    assert "benchtop envs expert-report pick_place" in caught.value.fix
