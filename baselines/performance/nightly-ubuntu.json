@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "description": "Nightly performance regression thresholds (S64, ADR-072). Baselines are the ubuntu-latest benchmark job of Nightly run 49477786134 (PR #76, commit e35f801), one run of the command below; rates may fall to 40% of their baseline and latencies rise to 2.5x before the nightly benchmark job fails. The build box measured within 25% of these (median of three, 2026-12-15).",
+  "machine": {
+    "runner": "ubuntu-latest",
+    "cpus": "4",
+    "MUJOCO_GL": "egl (Mesa llvmpipe)",
+    "python": "3.12.16",
+    "mujoco": "4.0.1",
+    "measured": "2026-12-15"
+  },
+  "command": "make benchmark",
+  "thresholds": [
+    {"measurement": "State-only step", "unit": "steps/s", "baseline": 11257.0, "min": 4500.0},
+    {"measurement": "reset(), median", "unit": "ms", "baseline": 1.33, "max": 3.33},
+    {"measurement": "reset(), 95th percentile", "unit": "ms", "baseline": 5.34, "max": 13.35},
+    {"measurement": "Render, 2 cameras 128×128", "unit": "steps/s", "baseline": 2.3, "min": 0.92}
+  ]
+}

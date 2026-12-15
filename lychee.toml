@@ -16,6 +16,10 @@ exclude = [
   # Links to files in this repository on main. GitHub answers runners with 503 for these pages, so they are
   # checked offline against the checkout instead (tests/test_docs_site.py).
   '^https://github\.com/StardustModulator/benchtop-lab/(blob|tree)/main/',
+  # Site pages that exist only inside the MkDocs build: tools/docs_hooks.py serves projects/<p>/lesson/*.md at
+  # docs/projects/<p>/, so links to them from docs/ have no file on disk. `mkdocs build --strict` checks them on
+  # every pull request (S64: these 33 "File not found" errors kept the nightly red).
+  '^file://.*/docs/projects/p[0-9]+_[a-z0-9_]+/',
   # Local servers in examples (mkdocs serve).
   '^https?://(127\.0\.0\.1|localhost)([:/]|$)',
   # The docs site goes live once GitHub Pages is enabled (PROGRESS.md, D9); remove this line then.

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import warnings
 from types import SimpleNamespace
 from typing import Any
 
@@ -77,3 +78,33 @@ def test_describe_this_machine_without_fakes() -> None:
     info = describe_accelerator()
     assert info.device in {"cuda", "mps", "cpu"}
     assert info.torch_version
+
+
+def _warns_like_a_paravirtual_mac() -> bool:
+    warnings.warn(
+        "Skipping device Apple Paravirtual device that does not support Metal 2.0", UserWarning, stacklevel=1
+    )
+    return False
+
+
+def test_a_mac_without_metal_2_falls_back_to_the_cpu_quietly(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Regression (S64): GitHub's macOS VMs made torch warn while probing MPS, failing the nightly run."""
+    fake = _fake_torch(cuda=False)
+    fake.backends.mps.is_available = _warns_like_a_paravirtual_mac
+    monkeypatch.setattr(accelerator_module, "torch_module", lambda: fake)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert describe_accelerator().device == "cpu"
+
+
+def test_other_warnings_from_the_mps_probe_still_surface(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = _fake_torch(cuda=False)
+
+    def odd() -> bool:
+        warnings.warn("something else entirely", UserWarning, stacklevel=1)
+        return False
+
+    fake.backends.mps.is_available = odd
+    monkeypatch.setattr(accelerator_module, "torch_module", lambda: fake)
+    with pytest.warns(UserWarning, match="something else"):
+        describe_accelerator()

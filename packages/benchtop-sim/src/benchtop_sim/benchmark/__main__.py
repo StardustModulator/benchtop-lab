@@ -12,6 +12,12 @@ from typing import TYPE_CHECKING, Final
 
 from benchtop_sim import benchmark
 from benchtop_sim.benchmark.report import format_report
+from benchtop_sim.benchmark.thresholds import (
+    ThresholdError,
+    check_thresholds,
+    format_thresholds,
+    load_thresholds,
+)
 from benchtop_sim.rng import MAX_SEED
 from benchtop_sim.tasks import TASKS
 
@@ -79,12 +85,29 @@ def _parser() -> argparse.ArgumentParser:
     add("--seed", type=_seed, default=0, help="first episode seed (default: 0)")
     add("--json", type=Path, metavar="PATH", help="also write the report as JSON to PATH")
     add("--check", action="store_true", help="exit with status 1 unless every budget is measured and met")
+    add(
+        "--thresholds",
+        type=Path,
+        metavar="PATH",
+        help="regression thresholds (JSON, e.g. baselines/performance/nightly-ubuntu.json): exit with status "
+        "1 when a measurement falls past its limit or is not measured",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the benchmark; return the exit status (0 ok, 1 budget missed with `--check`, 2 usage error)."""
+    """Run the benchmark; return the exit status.
+
+    0 ok; 1 a budget missed with `--check` or a threshold crossed with `--thresholds`; 2 a usage error.
+    """
     args = _parser().parse_args(argv)
+    thresholds = None
+    if args.thresholds is not None:
+        try:
+            thresholds = load_thresholds(args.thresholds)
+        except ThresholdError as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 2
     if args.json is not None and not args.json.parent.is_dir():
         print(
             f"error: cannot write the JSON report to {args.json}: the folder {args.json.parent} does not "
@@ -105,9 +128,32 @@ def main(argv: Sequence[str] | None = None) -> int:
         seed=args.seed,
     )
     print(format_report(report))
+    document = report.to_dict()
+    regressed = False
+    if thresholds is not None:
+        results = check_thresholds(report, thresholds)
+        regressed = not all(r.passed for r in results)
+        print()
+        print(format_thresholds(results, str(args.thresholds)))
+        document["thresholds"] = {
+            "file": str(args.thresholds),
+            "results": [
+                {
+                    "measurement": r.threshold.measurement,
+                    "unit": r.threshold.unit,
+                    "value": r.value,
+                    "baseline": r.threshold.baseline,
+                    "min": r.threshold.min,
+                    "max": r.threshold.max,
+                    "passed": r.passed,
+                    "note": r.note,
+                }
+                for r in results
+            ],
+        }
     if args.json is not None:
         try:
-            args.json.write_text(json.dumps(report.to_dict(), indent=2, ensure_ascii=False) + "\n", "utf-8")
+            args.json.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", "utf-8")
         except OSError as error:
             print(
                 f"error: could not write the JSON report to {args.json}: {error.strerror or error}. "
@@ -115,7 +161,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 file=sys.stderr,
             )
             return 2
-    return 1 if args.check and not report.budgets_met else 0
+    return 1 if regressed or (args.check and not report.budgets_met) else 0
 
 
 if __name__ == "__main__":  # pragma: no cover

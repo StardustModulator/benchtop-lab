@@ -1,0 +1,198 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# LeRobot upstream canary (ARCHITECTURE §6, PLAN §12 and §18, S64, ADR-072). Every night, run Benchtop's LeRobot
+# contract tests against the pinned LeRobot (the baseline) and then against LeRobot's `main` branch. A failure
+# only `main` has is upstream's: the `report` job opens an issue labelled `upstream-canary` (or comments on the
+# open one), and closes it on the first night `main` passes again. A failing baseline is ours; the nightly and
+# pull-request checks report that, so it never files an issue.
+#
+# Kept apart from nightly.yml so that "Nightly" stays a statement about this repository's code, and so the only
+# token that can write anything lives in one small job that never installs or runs LeRobot.
+name: Upstream canary
+
+on:
+  schedule:
+    - cron: "30 22 * * *" # 04:00 IST, after the nightly run and apart from the fresh-machine run
+  workflow_dispatch:
+  # Changes to the canary are proven on the pull request that makes them (the report job skips there).
+  pull_request:
+    paths:
+      - .github/workflows/canary.yml
+      - tools/upstream_canary.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: canary-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: "1"
+  UV_NO_PROGRESS: "1"
+  # Keep `uv run` from re-syncing: that would replace LeRobot main with the locked release mid-run.
+  UV_NO_SYNC: "1"
+  LEROBOT_GIT: https://github.com/huggingface/lerobot
+  # tools/upstream_canary.py prints the same selection in the issue's "reproduce locally" commands.
+  CANARY_TESTS: packages/benchtop-core/tests/compat packages/benchtop-core/tests/policies
+  CANARY_MARKERS: "not render and not network and not gpu and not hardware"
+
+jobs:
+  canary:
+    name: Contract tests vs LeRobot main
+    if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # The contract tests record camera images through `lerobot-eval` and `lerobot-record`.
+      MUJOCO_GL: egl
+    outputs:
+      verdict: ${{ steps.verdict.outputs.verdict }}
+      failures: ${{ steps.verdict.outputs.failures }}
+      lerobot-sha: ${{ steps.prepare.outputs.sha }}
+      lerobot-version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install offscreen OpenGL (EGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
+      - uses: ./.github/actions/setup
+      - name: Contract tests against the pinned LeRobot (baseline)
+        id: pinned
+        continue-on-error: true
+        run: |
+          read -ra tests <<< "$CANARY_TESTS"
+          uv run pytest "${tests[@]}" -m "$CANARY_MARKERS" -q -p no:cacheprovider
+      # Our own preparation: if it fails, the run is `incomplete` (red, no issue), never blamed on upstream.
+      # `--python .venv`: setup-uv exports UV_PYTHON, which would point `uv pip` at the bare interpreter.
+      - name: Resolve LeRobot main and hold torch at the locked build
+        id: prepare
+        if: steps.pinned.outcome == 'success'
+        run: |
+          set -o pipefail
+          sha="$(git ls-remote "$LEROBOT_GIT.git" refs/heads/main | cut -f1)"
+          if [ "${#sha}" -ne 40 ]; then echo "::error::Could not resolve LeRobot main ('$sha')."; exit 1; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "LeRobot main is $sha"
+          # Hold torch and torchvision at the locked CPU builds; anything else may move as LeRobot main asks.
+          # From package metadata: `uv pip freeze` may print an index wheel as `torch @ <url>`, not `torch==`.
+          uv run python -c 'from importlib.metadata import version as v; [print(f"{n}=={v(n)}") for n in ("torch", "torchvision")]' \
+            > "$RUNNER_TEMP/torch-constraints.txt"
+          cat "$RUNNER_TEMP/torch-constraints.txt"
+          uv pip freeze --python .venv | grep -iE '^(torch|torchvision)( |=)' || true
+      - name: Install LeRobot main over the locked environment
+        id: install
+        if: steps.prepare.outcome == 'success'
+        continue-on-error: true
+        env:
+          SHA: ${{ steps.prepare.outputs.sha }}
+        # Two tries, so one flaky fetch from GitHub or PyPI is not reported as LeRobot's breakage.
+        run: |
+          for attempt in 1 2; do
+            if uv pip install --python .venv --constraint "$RUNNER_TEMP/torch-constraints.txt" \
+              "lerobot[dataset] @ git+$LEROBOT_GIT.git@$SHA"; then
+              exit 0
+            fi
+            echo "::warning::Install attempt $attempt failed."
+            if [ "$attempt" -eq 1 ]; then sleep 30; fi
+          done
+          exit 1
+      - name: Record the installed LeRobot version
+        id: version
+        if: steps.install.outcome == 'success'
+        run: |
+          version="$(uv run python -c 'from importlib.metadata import version; print(version("lerobot"))')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Testing LeRobot $version"
+      - name: Contract tests against LeRobot main
+        id: main
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        # Failures are re-run once (`--last-failed`), so a one-off flaky test does not file an issue; the
+        # JUnit report then lists only the tests that failed twice.
+        run: |
+          read -ra tests <<< "$CANARY_TESTS"
+          if ! uv run pytest "${tests[@]}" -m "$CANARY_MARKERS" -q --junitxml="$RUNNER_TEMP/canary.xml"; then
+            echo "::warning::Re-running the failed contract tests once to rule out flakiness."
+            uv run pytest "${tests[@]}" -m "$CANARY_MARKERS" -q --last-failed --last-failed-no-failures none \
+              --junitxml="$RUNNER_TEMP/canary.xml"
+          fi
+      - name: Verdict (red unless LeRobot main is green)
+        id: verdict
+        if: always()
+        env:
+          PINNED: ${{ steps.pinned.outcome }}
+          INSTALL: ${{ steps.install.outcome }}
+          MAIN: ${{ steps.main.outcome }}
+          SHA: ${{ steps.prepare.outputs.sha }}
+          VERSION: ${{ steps.version.outputs.version }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          flags=()
+          # On a pull request only our own failures are red: LeRobot main's must not block an unrelated merge.
+          if [ "$EVENT" = pull_request ]; then flags=(--pull-request); fi
+          python3 tools/upstream_canary.py verdict --pinned "$PINNED" --install "$INSTALL" --main "$MAIN" \
+            --junit "$RUNNER_TEMP/canary.xml" --lerobot-sha "$SHA" --lerobot-version "$VERSION" "${flags[@]}"
+
+  # The only job with a write scope in this workflow. It runs on the nightly schedule (or by hand) on main only,
+  # never on pull requests, and never installs or runs LeRobot or the workspace: it checks this repository out
+  # for the standard-library script that writes the issue text and calls `gh`.
+  report:
+    name: Open, update or close the canary issue
+    needs: canary
+    if: >-
+      always() && github.repository == 'StardustModulator/benchtop-lab' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+      contains(fromJSON('["install-broken", "contract-broken", "green"]'), needs.canary.outputs.verdict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write the issue text
+        env:
+          VERDICT: ${{ needs.canary.outputs.verdict }}
+          FAILURES: ${{ needs.canary.outputs.failures }}
+          SHA: ${{ needs.canary.outputs.lerobot-sha }}
+          VERSION: ${{ needs.canary.outputs.lerobot-version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 tools/upstream_canary.py issue --verdict="$VERDICT" --failures="$FAILURES" \
+            --lerobot-sha="$SHA" --lerobot-version="$VERSION" --run-url="$RUN_URL" --out="$RUNNER_TEMP/canary"
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ needs.canary.outputs.lerobot-sha }}
+        run: |
+          out="$RUNNER_TEMP/canary"
+          # Only the bot's own issue counts: anyone who labels another issue must not redirect or close it.
+          open="$(gh issue list --label upstream-canary --author app/github-actions --state open --limit 1 \
+            --json number --jq '.[0].number // empty')"
+          if [ -f "$out/body.md" ]; then
+            if [ -n "$open" ]; then
+              # One comment per LeRobot commit: a known breakage is not repeated every night.
+              seen="$(gh issue view "$open" --json body,comments --jq '[.body, .comments[].body] | join("\n")')"
+              if [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] && grep -qF -- "$SHA" <<< "$seen"; then
+                echo "Issue #$open already reports LeRobot $SHA."
+              else
+                gh issue comment "$open" --body-file "$out/body.md"
+              fi
+            else
+              gh label create upstream-canary --force --color D93F0B \
+                --description "LeRobot main breaks Benchtop Lab's contract tests (nightly canary)"
+              gh issue create --title "$(cat "$out/title.txt")" --label upstream-canary --body-file "$out/body.md"
+            fi
+          elif [ -f "$out/recovered.md" ] && [ -n "$open" ]; then
+            gh issue close "$open" --comment "$(cat "$out/recovered.md")"
+          else
+            echo "Nothing to report."
+          fi

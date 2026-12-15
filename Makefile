@@ -4,7 +4,7 @@
 # Convenience targets. Each one is a thin wrapper over the commands in CLAUDE.md "The gate".
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format type test test-slow test-render test-all hooks docs reuse envhub gate
+.PHONY: help setup lint format type test test-slow test-render test-all benchmark hooks docs reuse envhub gate
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -37,6 +37,12 @@ test-render: ## Render suite (needs offscreen OpenGL; MUJOCO_GL defaults to egl)
 	MUJOCO_GL=$${MUJOCO_GL:-egl} uv run pytest -q -m "render"
 
 test-all: test test-slow test-render ## Fast tests plus the slow and render suites
+
+# The nightly benchmark job runs this; the thresholds file records the same command (S64, ADR-072).
+BENCHMARK_THRESHOLDS ?= baselines/performance/nightly-ubuntu.json
+benchmark: ## Throughput vs the nightly regression thresholds (needs offscreen OpenGL)
+	MUJOCO_GL=$${MUJOCO_GL:-egl} uv run python -m benchtop_sim.benchmark --steps 5000 --resets 300 \
+		--render-steps 60 --thresholds $(BENCHMARK_THRESHOLDS)
 
 # The hooks skipped here have their own targets and CI jobs; gitleaks's hook only scans staged changes.
 hooks: ## File hygiene and workflow lint (pre-commit hooks not covered by lint, type or reuse)

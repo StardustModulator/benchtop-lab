@@ -10,6 +10,7 @@ gradient scaler runs on its tensor cores. Native bfloat16 starts with Ampere (co
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Literal
 
@@ -93,6 +94,21 @@ def describe_accelerator() -> AcceleratorInfo:
             torch_version=version,
             cuda_version=cuda_built,
         )
-    if bool(torch.backends.mps.is_available()):
+    if _mps_available():
         return AcceleratorInfo("mps", "Apple MPS", 0, None, None, version, cuda_built)
     return AcceleratorInfo("cpu", "CPU", 0, None, None, version, cuda_built)
+
+
+def _mps_available() -> bool:
+    """Whether Apple MPS is usable, without torch's warning about Metal devices it skips.
+
+    On a Mac whose only GPU lacks Metal 2.0 (GitHub's macOS VMs expose an "Apple Paravirtual device"), torch
+    warns `Skipping device ... that does not support Metal 2.0` while probing. The answer (`False`) is what
+    matters; the warning would only confuse a learner, and it fails test runs that treat warnings as errors.
+    `warnings.catch_warnings` swaps process-wide state, so this is not thread-safe; call it from one thread
+    (the CLI and the doctor do).
+    """
+    torch = torch_module()
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message=r"Skipping device .*Metal", category=UserWarning)
+        return bool(torch.backends.mps.is_available())

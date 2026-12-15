@@ -1,9 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# Nightly platform matrix (PLAN §12): the fast and slow suites on Linux and macOS (arm64), Python 3.12 and 3.13.
-# Also checks every external link in the Markdown sources (lychee). Later sessions add the full golden runs, the
-# end-to-end integration test, throughput benchmarks and the LeRobot upstream canary here.
+# Nightly matrix (PLAN §12, S64, ADR-072):
+# - platform: the fast suite with the coverage gate on Linux and macOS (arm64), Python 3.12 and 3.13;
+# - slow: the whole slow suite (full golden expert sweeps, LeRobot contracts, the project end-to-end runs) on
+#   Linux, Python 3.13, in the same shards as ci.yml (pull requests already run it on 3.12);
+# - benchmark: throughput against the regression thresholds in baselines/performance/;
+# - links: every external link in the Markdown sources (lychee).
+# The LeRobot upstream canary is its own workflow (canary.yml), so this one stays about our code.
+# No macOS slow job yet: its first run found tests that need OpenGL or a real Mac GPU (PROGRESS.md, S64).
 name: Nightly
 
 on:
@@ -33,11 +38,11 @@ env:
 
 jobs:
   platform:
-    name: ${{ matrix.os }} · Python ${{ matrix.python-version }}
+    name: Fast · ${{ matrix.os }} · Python ${{ matrix.python-version }}
     # Scheduled runs belong to the main repository only; forks can still start one by hand.
     if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -47,22 +52,95 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # The slow LeRobot contract tests render camera images through EGL on Linux. GitHub's macOS VMs give CGL no
-      # pixel format, so there those tests skip (a probe decides) and the rest of the slow suite still runs.
-      - name: Install offscreen OpenGL (EGL)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
       - uses: ./.github/actions/setup
         with:
           python-version: ${{ matrix.python-version }}
       - name: Fast tests with the coverage gate (85%)
         run: make test
+
+  slow:
+    name: Slow · Linux · Python 3.13 (${{ matrix.shard.name }})
+    if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.shard.timeout }}
+    # The shards are ci.yml's slow shards, name for name (tests/test_nightly_config.py keeps them equal): one
+    # 60-minute job for the whole suite was cancelled every night from 10 to 14 December 2026.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: experts
+            timeout: 45
+            args: >-
+              packages/benchtop-sim/tests/test_expert_rollouts.py
+              packages/benchtop-sim/tests/test_expert_obstacle.py
+          - name: sim
+            timeout: 45
+            args: >-
+              packages/benchtop-sim
+              --ignore=packages/benchtop-sim/tests/test_expert_rollouts.py
+              --ignore=packages/benchtop-sim/tests/test_expert_obstacle.py
+          - name: packages
+            timeout: 45
+            args: >-
+              packages projects
+              --ignore=packages/benchtop-sim
+              --ignore=projects/p4_seeing_is_believing/tests/test_p4_end_to_end.py
+              --ignore=projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py
+          - name: p4 e2e
+            timeout: 75
+            args: projects/p4_seeing_is_believing/tests/test_p4_end_to_end.py
+          - name: p5 e2e
+            timeout: 45
+            args: projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py
+          - name: integration
+            timeout: 45
+            args: tests
+    env:
+      MUJOCO_GL: egl
+      SLOW_ARGS: ${{ matrix.shard.args }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install offscreen OpenGL (EGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
+      - uses: ./.github/actions/setup
+        with:
+          python-version: "3.13"
       - name: Tests marked slow
-        env:
-          MUJOCO_GL: ${{ runner.os == 'Linux' && 'egl' || '' }}
         run: make test-slow
+
+  benchmark:
+    name: Throughput vs regression thresholds
+    if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      MUJOCO_GL: egl
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install offscreen OpenGL (EGL)
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libegl1 libegl-mesa0 libgl1-mesa-dri
+      - uses: ./.github/actions/setup
+      # The thresholds file records its own command; `make benchmark` runs exactly that (S64, ADR-072).
+      - name: Benchmark against baselines/performance/nightly-ubuntu.json
+        run: |
+          set -o pipefail
+          make benchmark | tee "$RUNNER_TEMP/benchmark.txt"
+      - name: Add the tables to the run summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/benchmark.txt" ]; then
+            { echo '## Throughput benchmark'; echo; echo '```text'; cat "$RUNNER_TEMP/benchmark.txt"; echo '```'; } \
+              >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   links:
     name: Link check (lychee)

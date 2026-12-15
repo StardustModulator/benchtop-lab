@@ -264,16 +264,18 @@ def test_the_balance_verdict_needs_200_episodes_around_the_wall() -> None:
     )
 
 
-def test_videos_are_listed_and_a_replay_that_differs_is_flagged(tmp_path: Path) -> None:
+def test_videos_are_listed_and_a_replay_that_differs_is_flagged() -> None:
+    # A short relative folder: a long temporary one (macOS's /private/var/folders/...) wraps the line (S64).
+    videos_dir = Path("outputs/videos")
     info = VideoInfo(
-        path=tmp_path / "a.mp4", frames=30, width=64, height=32, fps=30, codec="h264", size_bytes=1
+        path=videos_dir / "a.mp4", frames=30, width=64, height=32, fps=30, codec="h264", size_bytes=1
     )
     videos = [
-        EpisodeVideo(seed=0, path=tmp_path / "a.mp4", info=info, episode=SAMPLE.episodes[0], matches=True),
-        EpisodeVideo(seed=1, path=tmp_path / "b.mp4", info=info, episode=SAMPLE.episodes[2], matches=False),
+        EpisodeVideo(seed=0, path=videos_dir / "a.mp4", info=info, episode=SAMPLE.episodes[0], matches=True),
+        EpisodeVideo(seed=1, path=videos_dir / "b.mp4", info=info, episode=SAMPLE.episodes[2], matches=False),
     ]
     text = _printed(SAMPLE, 140, videos=videos)
-    assert "a.mp4  seed 0, success, 1.0 s" in text
+    assert "outputs/videos/a.mp4  seed 0, success, 1.0 s" in text
     assert "(the replay ended differently from the report's run)" in _flat(text)
 
 

@@ -146,13 +146,17 @@ def test_the_sim_twin_commands_are_what_benchtop_teleop_prints() -> None:
     assert _flat(result.output) == _flat((REFERENCE / "sim-twin-commands.txt").read_text(encoding="utf-8"))
 
 
-def test_the_calibration_rehearsal_is_what_calib_check_prints(tmp_path: Path) -> None:
-    args = ["real", "calib-check", "--rehearse", "--out", str(tmp_path / "outputs" / "calib-check")]
+def test_the_calibration_rehearsal_is_what_calib_check_prints(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A relative --out, as the lesson runs it: an absolute temporary path wraps mid-path on macOS (S64).
+    monkeypatch.chdir(tmp_path)
+    args = ["real", "calib-check", "--rehearse", "--out", "outputs/calib-check"]
     result = CliRunner().invoke(app, args, input="\n" * 40, env={"NO_COLOR": "1", "COLUMNS": "110"})
     assert result.exit_code == 1, result.output
     summary = result.output[result.output.index("✕ fail Calibration check") :]
     recorded = (REFERENCE / "calib-check-rehearsal.txt").read_text(encoding="utf-8")
-    assert _flat(summary.replace(str(tmp_path) + "/", "")) == _flat(recorded)
+    assert _flat(summary) == _flat(recorded)
 
 
 def test_the_twin_and_the_real_robot_record_the_same_instruction() -> None:
