@@ -71,7 +71,8 @@ position targets, in degrees):
 
 - `LeftOnly` sends the left expert's command: a policy that has learned only one of the two modes;
 - `AverageOfTwo` sends the average of the two commands, every step: the action MSE pulls towards;
-- `Blend(w)` sends `w` times the left command plus `1 − w` times the right one, for any `w` from 0 to 1.
+- `Blend(w)` sends `w` times the left command plus `1 − w` times the right one, for any `w` from 0 to 1
+  (`Blend(0)` is the "right only" row below).
 
 These read the object poses, like the expert itself. They are not policies you could train; they are
 experiments that show what averaging *does*, with nothing learned in the way. They also average *joint

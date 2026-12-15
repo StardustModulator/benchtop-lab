@@ -119,6 +119,7 @@ uv run python starter/lora_by_hand.py
 
 <!-- benchtop:output reference/lora-by-hand.txt -->
 ```text
+⋮
 rank    trained   share  missing before     after    best
    1        448    0.9%           1.000     0.647   0.647
    2        896    1.8%           1.000     0.400   0.400
@@ -146,7 +147,8 @@ yet at its floor.
 ## LoRA in LeRobot 0.7
 
 `lerobot-train` wraps a policy in a LoRA adapter when you pass any `--peft.*` flag; it needs LeRobot's
-`peft` extra (`pip install 'lerobot[peft]'`). The flags are those of `PeftConfig`:
+`peft` extra (`uv pip install 'lerobot[peft]>=0.7,<0.8'`; `uv sync` removes it again). The flags are
+those of `PeftConfig`:
 
 | Flag | Default | Meaning |
 | --- | --- | --- |

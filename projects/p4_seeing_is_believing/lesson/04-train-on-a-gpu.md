@@ -21,7 +21,7 @@ both back to grade.
 [GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose *GPU T4 x2*
 and switch *Internet* on; on Colab choose the *T4 GPU* runtime; then *Run all*. The notebook installs
 Benchtop Lab, picks the mixed precision your GPU supports (`fp16` on a T4, which has no fast `bf16`) and runs
-four commands in its run folder, which it prints and keeps in the Python variable `ROOT`
+four commands in its run folder, which it prints and keeps in the Python variable `plan.root`
 (`/kaggle/working/p4_act_vision` on Kaggle, `/content/p4_act_vision` on Colab). Written with `outputs/` for
 that folder, they are:
 
@@ -185,7 +185,7 @@ alone does not predict what a perturbation costs. The reference solution is `sol
 The notebook packs both trained policies into `checkpoints.zip` in its run folder, one folder per policy,
 named as the rubric names them: each is LeRobot's `pretrained_model/` (a `config.json`, the weights in
 `model.safetensors` and the normalisation statistics). Download the zip (on Kaggle, from the notebook's
-*Output* panel; on Colab, from the file browser) and unzip it into your project folder:
+*Output* panel; on Colab, from the file browser) and, from the project folder, unzip it into `outputs/`:
 
 ```bash
 unzip checkpoints.zip -d outputs/
@@ -193,8 +193,8 @@ unzip checkpoints.zip -d outputs/
 
 ```text
 outputs/
-  act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/
-  act_front_only/    ← {ROOT}/train-act_front_only/checkpoints/last/pretrained_model/
+  act_vision/        ← {plan.root}/train/checkpoints/last/pretrained_model/
+  act_front_only/    ← {plan.root}/train-act_front_only/checkpoints/last/pretrained_model/
 ```
 
 The two must be different checkpoints, and `act_front_only` must be the one trained without the wrist

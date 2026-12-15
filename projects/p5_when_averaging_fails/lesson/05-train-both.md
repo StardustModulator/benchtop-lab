@@ -61,8 +61,9 @@ lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=5
   --output_dir=outputs/train-act --job_name=p5_act
 ```
 
-The training commands are shortened here: the notebook adds the precision flag and turns off LeRobot's
-periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
+The training commands are shortened here: the notebook adds the precision flag, logs every 100 steps and saves
+only the last checkpoint (`--log_freq=100 --save_freq=<steps>`; LeRobot's own default logs every 200), and
+turns off LeRobot's periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
 exact command before it runs it.
 
 `--noise 1` adds one degree of random noise to the expert's commands while recording (the recorded actions
