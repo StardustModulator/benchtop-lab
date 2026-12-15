@@ -38,7 +38,8 @@ Do these in order, and do not change them until the evaluation in chapter 6 is f
 <figcaption id="fig-p8-bench">The bench from above, to scale, with the follower's base at the bottom. The
 grid's nine 60&nbsp;mm zones start 130&nbsp;mm in front of the base; the box is taped beside row&nbsp;B on the
 robot's right; the front camera stands beyond row&nbsp;C and to the right, aimed at zone A2. Measurements:
-the <a href="../../../guides/grid-mat/">grid mat</a> and <a href="../../../guides/camera-and-lighting/">cameras
+the <a href="../../../guides/grid-mat/">grid mat</a> and <a
+href="../../../guides/camera-and-lighting/">cameras
 and lighting</a> guides.</figcaption>
 </figure>
 
@@ -68,7 +69,8 @@ The ports, ids and camera indexes are yours; everything else stays as written. W
 out the `wrist` entry (and record the twin with `--cameras front`, chapter 2). `--dataset.push_to_hub=false`
 keeps the dataset on your disk (LeRobot uploads by default), and `--dataset.no_stamp=true` keeps the repo id
 exactly `local/p8-real` (LeRobot otherwise appends the date and time), which chapter 4 relies on.
-The keys are the same as in the twin: → ends an episode and keeps it, ← records it again, Esc stops. To add the episodes still missing after a stop, run the
+The keys are the same as in the twin: → ends an episode and keeps it, ← records it again, Esc stops. To add
+the episodes still missing after a stop, run the
 command again with `--resume=true` and `--dataset.num_episodes` set to the number missing.
 
 When the command ends, normally or with Esc, LeRobot turns the follower's torque off and a raised arm drops:

@@ -128,7 +128,8 @@ them into one file, `checkpoints.zip` in the run folder, with one folder per pol
 names it: section&nbsp;9 writes it with Diffusion Policy, and section&nbsp;10 rewrites it with ACT added when
 ACT has finished. It is large: Diffusion Policy alone has 278&nbsp;million parameters
 ([memory table](../../guides/gpu-notebooks.md)), over a gigabyte in fp32. Download it from the saved
-version's *Output* tab (Kaggle) or the file browser (Colab) and unzip it into the project's `outputs/` folder; from the project
+version's *Output* tab (Kaggle) or the file browser (Colab) and unzip it into the project's `outputs/` folder;
+from the project
 folder, on any system:
 
 ```bash

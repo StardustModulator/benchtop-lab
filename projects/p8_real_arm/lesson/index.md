@@ -30,7 +30,8 @@ comparison with its twin in simulation.
 
 1. **Verify** that a leader and a follower agree to within 3° on every joint, and **explain** why an offset
    both arms share needs a different test.
-2. **Record** demonstrations on a real arm that the dataset doctor passes, spread evenly over the nine zones of
+2. **Record** demonstrations on a real arm that the dataset doctor passes, spread evenly over the nine zones
+   of
    the mat.
 3. **Deploy** a trained policy with `lerobot-rollout`, slowly first, with the power plug as your emergency stop.
 4. **Measure** a real policy on 20 planned trials and **report** its success rate with a 95% interval and a

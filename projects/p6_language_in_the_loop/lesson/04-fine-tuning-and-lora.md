@@ -171,7 +171,8 @@ LoRA targets when --peft.target_modules is unset (SmolVLA's default, a regular e
 Read the expression as two alternatives. The first matches the query and value projections (`q_proj`,
 `v_proj`) of every attention layer inside `lm_expert`, the action expert. The second matches the small
 layers that project the state, the actions and the flow-matching time step. Everything else stays frozen,
-the expert's other attention projections and its feed-forward layers included: a much smaller change than the recipe's full training of the expert.
+the expert's other attention projections and its feed-forward layers included: a much smaller change than the
+recipe's full training of the expert.
 
 With the recipe's `--policy.load_vlm_weights=false`, adding a `--peft.*` flag makes LeRobot log *"Training
 SmolVLA from scratch using PEFT. This is unlikely to yield good results."* Here that warning is misleading:

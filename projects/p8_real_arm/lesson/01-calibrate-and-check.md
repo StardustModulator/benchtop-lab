@@ -26,7 +26,8 @@ asks you to hold every joint near the middle of its range (this sets each motor'
 counts do not wrap round inside the range), then to move each joint through its full range while it records
 the lowest and highest count. For four of the five arm joints, **0° is the middle of the range you swept**:
 halfway between the two counts it recorded. `wrist_roll`, which can turn all the way round, takes its 0° from
-the pose you held, and the gripper maps its swept range to 0 (closed) to 100 (open). The result is one small JSON file per arm, named by the id you gave it, in
+the pose you held, and the gripper maps its swept range to 0 (closed) to 100 (open). The result is one small
+JSON file per arm, named by the id you gave it, in
 `~/.cache/huggingface/lerobot/calibration/`.
 
 Benchtop Lab uses LeRobot's "new calibration" convention throughout: arm joints in degrees with 0° at
@@ -56,7 +57,8 @@ read.
 ## Rehearse the check
 
 `benchtop real calib-check` walks you through seven reference poses (the calibration pose, the base turned to
-each side, two folds named `half-folded` and `folded`, and the wrist turned each way) and reads both arms fifteen times in each. Rehearse it
+each side, two folds named `half-folded` and `folded`, and the wrist turned each way) and reads both arms
+fifteen times in each. Rehearse it
 first on two simulated arms whose calibrations differ by known amounts.
 
 !!! question "Predict"

@@ -18,7 +18,14 @@ import sys
 from pathlib import Path
 from typing import Final
 
-from benchtop_real.mat.geometry import GRID_HALF_WIDTH_MM, GRID_NEAR_MM, ZONE_MM
+from benchtop_real.mat.geometry import (
+    BASE_FRONT_MM,
+    BASE_HALF_WIDTH_MM,
+    BASE_REAR_MM,
+    GRID_HALF_WIDTH_MM,
+    GRID_NEAR_MM,
+    ZONE_MM,
+)
 
 ROOT: Final = Path(__file__).resolve().parents[1]
 FIGURE: Final = ROOT / "projects" / "p8_real_arm" / "lesson" / "figures" / "bench.svg"
@@ -31,8 +38,6 @@ BOX_MM: Final = 80.0
 """The box's outer side (the simulator's 8 cm tray)."""
 BOX_GAP_MM: Final = 10.0
 """Chapter 3: the box's near edge sits 1 cm outside the grid, on the robot's right, level with row B."""
-BASE_RADIUS_MM: Final = 45.0
-"""A schematic base footprint; only its position matters."""
 
 _SCALE: Final = 0.62  # pixels per millimetre
 _ORIGIN: Final = (290.0, 500.0)  # where the base frame's origin lands in the 760 × 540 view
@@ -72,16 +77,18 @@ def bench_figure() -> str:
             x_mm, y_mm = _zone_centre(row, column)
             left, top = _px(x_mm + ZONE_MM / 2, y_mm + ZONE_MM / 2)
             side = ZONE_MM * s
-            add(f'<rect class="grid" fill="none" x="{left:.1f}" y="{top:.1f}" width="{side:.1f}" '
+            add(f'<rect class="axis" fill="none" x="{left:.1f}" y="{top:.1f}" width="{side:.1f}" '
                 f'height="{side:.1f}"/>')  # fmt: skip
             add(f'<text class="sublabel" x="{left + side - 3:.1f}" y="{top + 13:.1f}" text-anchor="end">'
                 f"{'ABC'[row]}{column + 1}</text>")  # fmt: skip
             cx, cy = _px(x_mm, y_mm)
             add(f'<path class="axis" d="M{cx - 5:.1f} {cy:.1f}h10M{cx:.1f} {cy - 5:.1f}v10"/>')
-    bx, by = _px(0.0, 0.0)
-    add(f'<circle class="obstacle" cx="{bx:.1f}" cy="{by:.1f}" r="{BASE_RADIUS_MM * s:.1f}"/>')
+    left, top = _px(BASE_FRONT_MM, BASE_HALF_WIDTH_MM)
+    add(f'<rect class="obstacle" x="{left:.1f}" y="{top:.1f}" width="{2 * BASE_HALF_WIDTH_MM * s:.1f}" '
+        f'height="{(BASE_FRONT_MM - BASE_REAR_MM) * s:.1f}" rx="3"/>')  # fmt: skip
+    bx, by = _px((BASE_FRONT_MM + BASE_REAR_MM) / 2, 0.0)
     add(f'<text class="sublabel inverse" x="{bx:.1f}" y="{by + 5:.1f}" text-anchor="middle">base</text>')
-    add(f'<text class="sublabel muted" x="{bx:.1f}" y="{by - BASE_RADIUS_MM * s - 8:.1f}" '
+    add(f'<text class="sublabel muted" x="{bx:.1f}" y="{top - 8:.1f}" '
         'text-anchor="middle">follower, clamped</text>')  # fmt: skip
     box_near = -(GRID_HALF_WIDTH_MM + BOX_GAP_MM)
     row_b = _zone_centre(1, 0)[0]
@@ -97,7 +104,7 @@ def bench_figure() -> str:
     add(f'<circle class="start" cx="{aim_x:.1f}" cy="{aim_y:.1f}" r="3"/>')
     n = _NOTES_X
     x, y, z = (f"{v:.0f}".replace("-", "−") for v in CAMERA_MM)
-    add(f'<line class="grid" x1="{cam_x + 12:.1f}" y1="{cam_y:.1f}" x2="{n - 8}" y2="{cam_y:.1f}"/>')
+    add(f'<line class="grid" x1="{cam_x + 24:.1f}" y1="{cam_y:.1f}" x2="{n - 8}" y2="{cam_y:.1f}"/>')
     add(f'<text class="label" x="{n}" y="{cam_y + 5:.1f}">front camera</text>')
     add(f'<text class="sublabel num muted" x="{n}" y="{cam_y + 25:.1f}">x = {x}, y = {y}, z = {z} mm</text>')
     add(f'<text class="sublabel muted" x="{n}" y="{cam_y + 43:.1f}">'
@@ -113,9 +120,9 @@ def bench_figure() -> str:
     _, far_y = _px(far_mm, 0.0)
     grid_right, _ = _px(far_mm, -GRID_HALF_WIDTH_MM)
     add(f'<line class="axis" x1="{cam_x + 20:.1f}" y1="{cam_y:.1f}" x2="{cam_x + 20:.1f}" y2="{far_y:.1f}"/>')
-    add(f'<line class="grid" x1="{grid_right:.1f}" y1="{far_y:.1f}" x2="{cam_x + 26:.1f}" y2="{far_y:.1f}"/>')
+    add(f'<line class="axis" x1="{grid_right:.1f}" y1="{far_y:.1f}" x2="{cam_x + 26:.1f}" y2="{far_y:.1f}"/>')
     add(f'<text class="tick" x="{cam_x + 26:.1f}" y="{(cam_y + far_y) / 2 + 5:.1f}">'
-        f"{CAMERA_MM[0] - far_mm:.0f} mm</text>")  # fmt: skip
+        f"{CAMERA_MM[0] - far_mm:.0f}\u00a0mm</text>")  # fmt: skip
     add('<text class="sublabel muted" x="20" y="30">Seen from above, to scale.</text>')
     add('<text class="sublabel muted" x="20" y="48">'
         "Forward is up; the robot\u2019s left is on the left.</text>")  # fmt: skip

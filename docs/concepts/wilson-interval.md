@@ -145,7 +145,8 @@ suites.
 ## Where it is used
 
 - Every graded project: each report card shows success rates with this interval, and Pass, Merit and
-  Distinction compare its lower bound with the rubric's bar. [P1 chapter 6](../projects/p1_kinematics/06-grade-your-expert.md)
+  Distinction compare its lower bound with the rubric's bar.
+  [P1 chapter 6](../projects/p1_kinematics/06-grade-your-expert.md)
   and [P3 chapter 3](../projects/p3_first_policy/03-grade-and-read-the-report.md) read it step by step.
 - [P8's real evaluation](../reference/real-eval.md), where 20 filmed trials make the interval wide.
 - [Comparing two policies](comparing-policies.md), the primer after this one.
