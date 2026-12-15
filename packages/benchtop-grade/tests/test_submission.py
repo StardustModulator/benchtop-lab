@@ -273,3 +273,11 @@ def test_read_submission_parses_reflections_against_the_rubric_ids(tmp_path: Pat
     assert read_submission(tmp_path, rubric).reflections == {
         "why": "Because.\n## The data\na\n## The model\nb"
     }
+
+
+def test_a_misspelt_reflection_id_is_not_merged_into_the_answer_before_it() -> None:
+    text = "## why\nBecause.\n## why_scalling\nMore demos.\n## The data\nx\n"
+    assert parse_reflections(text, ids={"why", "why_scaling"}) == {
+        "why": "Because.",
+        "why_scalling": "More demos.\n## The data\nx",
+    }

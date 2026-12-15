@@ -96,7 +96,7 @@ class EnvConfig:
         if isinstance(given, str):
             raise ValueError(
                 f"EnvConfig: `cameras` must be a tuple of camera names, such as ({given!r},), "
-                f"not the string {given!r}."
+                f"not the string {given!r}. Next: pass cameras=({given!r},), or () for state only."
             )
         object.__setattr__(self, "cameras", tuple(self.cameras))
         object.__setattr__(self, "image_size", tuple(self.image_size))
