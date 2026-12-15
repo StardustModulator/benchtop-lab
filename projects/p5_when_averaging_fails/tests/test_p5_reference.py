@@ -116,7 +116,7 @@ def test_chapter_2_quotes_the_averaged_runs() -> None:
     assert len(walls) == 5
     assert all(" average     False    none" in line for line in record.splitlines() if " average " in line)
     chapter = _text("02-regression-to-the-mean.md")
-    assert f"{min(walls)} to {max(walls)} of its control steps" in chapter
+    assert f"{min(walls)} to {max(walls)} of its 450 control steps" in chapter
 
 
 def test_chapter_2_and_the_primer_quote_the_blend_sweep() -> None:
