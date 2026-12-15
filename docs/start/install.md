@@ -16,6 +16,13 @@ needs no GPU: the steps below install the CPU build of PyTorch, which every proj
 - Linux or macOS (Windows through WSL2).
 - [uv](https://docs.astral.sh/uv/), which installs Python 3.12 for you if it is missing.
 - git.
+- On Linux, the offscreen OpenGL libraries MuJoCo renders camera images with. Ubuntu and Debian:
+
+    ```bash
+    sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6
+    ```
+
+    macOS needs nothing extra: it renders with its own OpenGL.
 
 ## Steps
 
@@ -67,6 +74,34 @@ The two builds conflict, so uv refuses to install both.
     gigabytes). `uv run` syncs before it runs, so it would undo `--extra cpu`. Set `UV_NO_SYNC=1` as above, or
     pass the same extra every time (`uv run --extra cpu …`). Making the CPU build the default is an open
     decision, tracked in [Progress](../PROGRESS.md#ideas-and-follow-ups-not-in-the-current-plan).
+
+## Your first graded result
+
+Two commands take a fresh install to a graded result with a report card. On Linux without a display (a server,
+a container, WSL without a desktop), first tell MuJoCo to render offscreen:
+
+```bash
+export MUJOCO_GL=egl   # Linux without a display only
+```
+
+Then check the machine and grade the built-in scripted expert on P1's practice exam:
+
+```bash
+uv run benchtop doctor
+uv run benchtop grade projects/p1_kinematics/practice.yaml -p expert --suites nominal --no-videos --out outputs/quickstart
+```
+
+The grade ends with `Grade: ✓ Pass (practice run, not official)` and the paths of `results.json` and
+`report.html`; open the report in a browser. Thirty episodes on validation seeds take seconds; `--no-videos`
+skips filming, which renders every frame in software on most laptops and takes minutes. In P1 you write
+this expert yourself and earn the official grade.
+
+??? info "How long this takes on a machine that has never seen Benchtop Lab"
+
+    A nightly job does exactly what this page says on a clean Ubuntu 24.04 container and on a macOS runner
+    with nothing cached, then works through P0 to P3 end to end. The budget from the end of the downloads to
+    this first graded result is 10 minutes; the [fresh-machine guide](../guides/fresh-machine.md) records the
+    measured times.
 
 ## Check your work
 

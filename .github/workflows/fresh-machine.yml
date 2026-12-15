@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Fresh-machine run (PLAN §12 and §17, S63, ADR-068): on machines that have never seen Benchtop Lab, follow
+# docs/start/install.md word for word, time the quickstart to the first graded result (budget: 10 minutes,
+# downloads excluded), then do P0 to P3 end to end without a person at the keyboard (tools/fresh_machine.py).
+# Two machines: a clean Ubuntu 24.04 Docker image, and a macOS (arm64) runner with nothing cached. Neither uses
+# the shared setup action, because installing from nothing is the point.
+name: Fresh machine
+
+on:
+  schedule:
+    - cron: "0 22 * * *" # 03:30 IST
+  workflow_dispatch:
+  # Changes to the run itself are proven on the pull request that makes them.
+  pull_request:
+    paths:
+      - .github/workflows/fresh-machine.yml
+      - docker/fresh-machine/**
+      - tools/fresh_machine.py
+      - docs/start/install.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fresh-machine-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: "1"
+  UV_NO_PROGRESS: "1"
+  # install.md tells learners to export this after `uv sync`; the run sets it for every later command too.
+  UV_NO_SYNC: "1"
+
+jobs:
+  ubuntu:
+    name: Ubuntu 24.04 · clean Docker image
+    # Scheduled runs belong to the main repository only; forks can still start one by hand.
+    if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the clean image
+        run: docker build --pull --tag benchtop-fresh docker/fresh-machine
+      # The container clones the read-only checkout into a new folder as an unprivileged user, so the record
+      # folder must be writable by that user.
+      - name: Install, time the quickstart, then P0 to P3
+        run: |
+          mkdir -p "$RUNNER_TEMP/record"
+          chmod 0777 "$RUNNER_TEMP/record"
+          status=0
+          docker run --rm --volume "$GITHUB_WORKSPACE:/src:ro" --volume "$RUNNER_TEMP/record:/record" \
+            benchtop-fresh || status=$?
+          cat "$RUNNER_TEMP/record/fresh-machine.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$status"
+      - name: Tail the logs
+        if: failure()
+        run: tail -n 60 "$RUNNER_TEMP"/record/logs/*.log
+      - name: Keep the record and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fresh-machine-ubuntu
+          path: ${{ runner.temp }}/record
+          retention-days: 30
+
+  macos:
+    name: macOS arm64 · nothing cached
+    if: github.event_name != 'schedule' || github.repository == 'StardustModulator/benchtop-lab'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      # The checkout is the learner's `git clone`.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # install.md's one prerequisite. No cache: every package downloads as it would for a learner.
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.8"
+          enable-cache: false
+      # GitHub's macOS VMs give CGL no pixel format, so nothing renders offscreen there (a learner's Mac
+      # renders). --allow-no-render goes on state-only when that is the doctor's only failure, and says so.
+      - name: Install, time the quickstart, then P0 to P3
+        run: |
+          status=0
+          uv run --no-project --python 3.12 tools/fresh_machine.py --workdir "$GITHUB_WORKSPACE" \
+            --record "$RUNNER_TEMP/record" --allow-no-render || status=$?
+          cat "$RUNNER_TEMP/record/fresh-machine.md" >> "$GITHUB_STEP_SUMMARY" || true
+          exit "$status"
+      - name: Tail the logs
+        if: failure()
+        run: tail -n 60 "$RUNNER_TEMP"/record/logs/*.log
+      - name: Keep the record and the logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fresh-machine-macos
+          path: ${{ runner.temp }}/record
+          retention-days: 30
