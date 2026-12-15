@@ -170,7 +170,7 @@ def loss_figure() -> str:
     )
     title = "Training loss of the reference MLP"
     desc = (
-        f"Mean squared error on normalized actions, logged every 100 steps of the reference run (seed "
+        f"Mean squared error on normalised actions, logged every 100 steps of the reference run (seed "
         f"{record['seed']}): {first[1]:.3f} after the first 100 steps, {last[1]:.3f} after {last[0]:,.0f}, "
         "falling steeply for the first thousand steps and slowly after that."
     )

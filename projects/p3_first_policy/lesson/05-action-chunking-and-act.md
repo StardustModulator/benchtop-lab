@@ -51,7 +51,8 @@ covers both in detail; the short version:
   into a latent "style" vector the decoder is also given. When demonstrations do the same thing in different
   ways, the latent tells them apart instead of the network averaging them. At test time the latent is zero.
 - Optionally, **temporal ensembling** predicts a new chunk every frame and averages the overlapping
-  predictions for the current frame. It is off here: on this task it removed ACT's `jitter` but left the
+  predictions for the current frame. It is off here: on this task (in a calibration run of ACT on 100 clean demonstrations) it removed
+  ACT's `jitter` but left the
   arm hesitating until time ran out, as often as re-planning every 10 frames did (see the primer's table).
 
 ACT is LeRobot's own policy (`--policy.type=act`). The configuration below is a small one,

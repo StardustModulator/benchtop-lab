@@ -84,7 +84,7 @@ time is not possible.
 one policy, as the practice runs of chapter 3 do, leaves the criterion unmeasured.
 
 **Fix.** Name both policies: `--policy mlp=… --policy act=…` (chapter 8). The same applies to
-`the comparison needs act graded in the same run`, the Merit criterion that compares them.
+``the comparison needs `act` graded in the same run (--policy NAME=PATH)``, the Merit criterion that compares them.
 
 ### `suite nominal was not run` { #suite-nominal-was-not-run }
 

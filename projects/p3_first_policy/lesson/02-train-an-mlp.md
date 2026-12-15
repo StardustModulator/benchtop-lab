@@ -32,7 +32,7 @@ exactly the regression of chapter 1.
 !!! info "The long run of this chapter"
 
     20,000 steps took 34&nbsp;minutes on the 8-core reference machine while other jobs kept it busy (load
-    average up to 16; [`baselines/training/mlp_p3.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/training/mlp_p3.json)).
+    average, the number of processes waiting for a CPU, up to 16; [`baselines/training/mlp_p3.json`](https://github.com/StardustModulator/benchtop-lab/blob/main/baselines/training/mlp_p3.json)).
     On a quiet machine expect it to be faster
     ([`baselines/training/`](https://github.com/StardustModulator/benchtop-lab/tree/main/baselines/training)
     has every timed run, with the machine's load). Start it, then read chapter 3 while it trains.
@@ -91,7 +91,7 @@ and the normalisation statistics of chapter 1, copied in.
 
 ## What the loss says, and what it does not
 
-The loss is the mean squared error on *normalised* actions: 0.015 means the predicted targets are off by
+The loss is the mean squared error on *normalised* actions: 0.015 means a root-mean-square error of
 about $\sqrt{0.015} \approx 0.12$ standard deviations: roughly 1.5–4° per arm joint and about 2 points of
 the gripper's 0–100 scale (using the joints' spreads from chapter 1), averaged over the 30 steps of a chunk.
 
@@ -107,7 +107,7 @@ episodes on its own.
 
 ??? example "Why not watch the loss on held-out demonstrations?"
 
-    A validation loss, on demonstrations left out of training, would tell you whether the MLP generalizes to
+    A validation loss, on demonstrations left out of training, would tell you whether the MLP generalises to
     new *start states* along the expert's path. It still would not tell you what happens after the policy's
     first mistake, which is off every demonstration's path. In behaviour cloning, the only reliable
     measurement of a policy is to run it.

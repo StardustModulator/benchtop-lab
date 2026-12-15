@@ -47,22 +47,21 @@ whether you think it helped or hurt the small sizes.
     cp starter/reflections.md reflections.md
     ```
 
-    Then replace each `?`:
+    The section looks like this; replace each `?` with a whole number from 0 to 30 (for example
+    `- 25 demonstrations: 12 of 30`, a format example, not a hint):
 
     ```markdown
     ## scaling_prediction
 
-    - 25 demonstrations: 3 of 30
-    - 50 demonstrations: 6 of 30
-    - 100 demonstrations: 9 of 30
+    - 25 demonstrations: ? of 30
+    - 50 demonstrations: ? of 30
+    - 100 demonstrations: ? of 30
 
     Why: …
     ```
 
-    (Those numbers are placeholders, not a hint.)
-
 The grade checks that each prediction was saved before that size's practice grade ran. That is not bureaucracy: a prediction
-written after the result is a rationalization, and the gap between what you expected and what happened is
+written after the result is a rationalisation, and the gap between what you expected and what happened is
 the most useful thing this experiment can teach you.
 
 ## Run it
@@ -89,6 +88,9 @@ $ uv run benchtop grade . --policy mlp=outputs/scaling/mlp-25/checkpoints/last/p
 …
 Dry run: nothing was run or written.
 ```
+
+This is the reference run's plan, so it reads that run's prediction for 25 demonstrations (3 of 30); yours
+prints your own number.
 
 (The `…` stands for the rest of chapter 2's training flags and for the 50 and 100 blocks.) If a size has no
 prediction yet, the script refuses to start, before anything runs:

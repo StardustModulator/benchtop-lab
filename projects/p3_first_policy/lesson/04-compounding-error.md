@@ -81,7 +81,7 @@ The same MLP recipe as your chapter 2 run (30-step chunks), trained once on each
 
     The failure categories tell the same story. With clean data, most failures are `jitter`: the arm shakes
     between two predictions in a state the data does not cover. With pushed data, `jitter` falls from 72 to
-    14 and the remaining failures move to `missed_grasp` (19), a precision problem at the end of the reach
+    14 and `missed_grasp` becomes the largest category (19 of the 46 failures), a precision problem at the end of the reach
     rather than a lost policy. Note that 1,000 clean demonstrations also cut `jitter` to a third: more data does
     help, just less per demonstration.
 
