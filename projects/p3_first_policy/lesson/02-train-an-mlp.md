@@ -19,12 +19,12 @@ numbers of one frame and predicts the next second of joint targets. You train it
 
 A **multilayer perceptron** is a stack of fully connected layers with a non-linearity between them. Benchtop
 Lab's `benchtop_mlp` policy (a LeRobot plugin) has three hidden layers of 256 units with ReLU activations,
-about 183,000 weights in all. Its input is the normalized joint state (6 numbers) and object poses (14); its
+about 183,000 weights in all. Its input is the normalised joint state (6 numbers) and object poses (14); its
 output is an **action chunk**: the next 30 actions, one second at 30&nbsp;fps, which the robot plays before
 the policy looks again. Chapter 5 explains why chunks help; for now, take 30 as the setting that measured
 best.
 
-It is trained by mean squared error between its normalized chunk and the expert's next 30 normalized actions,
+It is trained by mean squared error between its normalised chunk and the expert's next 30 normalised actions,
 exactly the regression of chapter 1.
 
 ## Train it
@@ -87,11 +87,11 @@ hardly matters.
 </figure>
 
 The checkpoint is in `outputs/train/mlp/checkpoints/last/pretrained_model/`: the weights, the configuration
-and the normalization statistics of chapter 1, copied in.
+and the normalisation statistics of chapter 1, copied in.
 
 ## What the loss says, and what it does not
 
-The loss is the mean squared error on *normalized* actions: 0.015 means the predicted targets are off by
+The loss is the mean squared error on *normalised* actions: 0.015 means the predicted targets are off by
 about $\sqrt{0.015} \approx 0.12$ standard deviations: roughly 1.5–4° per arm joint and about 2 points of
 the gripper's 0–100 scale (using the joints' spreads from chapter 1), averaged over the 30 steps of a chunk.
 

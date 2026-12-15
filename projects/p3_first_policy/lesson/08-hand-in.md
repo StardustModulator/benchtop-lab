@@ -59,7 +59,7 @@ not copy the template in chapter 7, start from it now (`cp starter/reflections.m
 
 > Compare your two policies on the exam: their successes and 95% intervals, whether the interval of their
 > difference excludes zero, and where their stage funnels and failure categories differ. Name one cause in
-> the training setup (the data, the chunking or the input normalization) that could explain the difference,
+> the training setup (the data, the chunking or the input normalisation) that could explain the difference,
 > and say how you would test it.
 
 ### `scaling_prediction` (Merit, at least 40 words)

@@ -62,7 +62,7 @@ are sure you do not need it. To continue an interrupted run instead, pass `--res
 *From LeRobot's defaults; not measured here.* ACT trains without errors, but grades far below the MLP and
 its arm would be expected to reach for the wrong place, as if the cube's position did not matter.
 
-**Likely cause.** LeRobot's ACT configuration normalizes `STATE`, `VISUAL` and `ACTION` features but not
+**Likely cause.** LeRobot's ACT configuration normalises `STATE`, `VISUAL` and `ACTION` features but not
 `ENV` features, so `observation.environment_state` (the object poses) reaches the network raw. Its inputs
 then have unrelated scales: the cube's position varies by a few centimetres (standard deviations of 0.03 to
 0.10 in metres) while a quaternion component such as `cube.qz` spans most of −1 to 1 (standard deviation

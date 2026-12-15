@@ -30,6 +30,12 @@ build works offline.
   (`30&nbsp;fps`).
 - Every number must come from a real run recorded in the repository, or be marked provisional.
 - Never describe a planned feature as available.
+- Spell in British English with `-ise` endings: behaviour, colour, centre, grey, modelling, normalise and
+  normalisation, optimiser, analyse. Code, file names, URLs and quoted names keep their own spelling
+  (LeRobot's `normalization_mapping`, the doctor's "FPS and timestamps" check).
+- Keep the project's terms the same everywhere: SO-101, LeRobot, MuJoCo, `LeRobotDataset`, dataset,
+  checkpoint, teleoperation, success rate, report card, hand-in (the noun; "hand in" is the verb), frames per
+  second as `30&nbsp;fps`. Put file paths and commands in code, also inside HTML such as the lesson boxes.
 - Link to files outside `docs/` with an absolute GitHub URL. Links between pages are relative paths to the
   `.md` file, so the strict build can verify them.
 <!-- REUSE-IgnoreStart -->
@@ -114,8 +120,13 @@ inline element to attach to, so on plain text in a table cell it would show up l
 Diagrams are written as [Mermaid](https://mermaid.js.org/) text, so they follow the light and dark themes and
 can be reviewed in a pull request.
 
+Give every diagram an accessible name and description with `accTitle` and `accDescr`, written as the
+sentence a reader of the diagram would take away; screen readers announce them.
+
 ```mermaid
 flowchart LR
+    accTitle: The learning loop
+    accDescr: Demonstrations train a policy, the policy is graded on held-out seeds, and the report card goes back to you.
     demos[Demonstrations] --> train[Train a policy]
     train --> grade[Grade on held-out seeds]
     grade -->|report card| learner([You])
@@ -132,7 +143,9 @@ $$
 ### Figures
 
 Wrap an image in `<figure>` with a `<figcaption>`; figures are numbered automatically. Every image needs alt
-text that states the finding, not the pixels. Keep committed images under 300&nbsp;kB.
+text that states the finding, not the pixels. Keep committed images under 300&nbsp;kB. An SVG chart carries
+`role="img"` and a `<title>`; a chart inlined in a scrollable region names that region after its caption
+with `aria-labelledby`. `tests/test_lessons_editorial.py` checks these rules on the edited lessons.
 
 ```html
 <figure markdown>

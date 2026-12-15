@@ -19,7 +19,7 @@ and a policy.
 <dt>Time</dt><dd>2–3&nbsp;hours, of which under 1&nbsp;hour is computing</dd>
 <dt>Compute</dt><dd>Any laptop; no GPU</dd>
 <dt>Prerequisites</dt><dd>Basic Python and a terminal; no robotics</dd>
-<dt>You hand in</dt><dd>outputs/doctor.json · outputs/reach-teleop/ · outputs/replay.log · outputs/quiz.json · reflections.md</dd>
+<dt>You hand in</dt><dd><code>outputs/doctor.json</code> · <code>outputs/reach-teleop/</code> · <code>outputs/replay.log</code> · <code>outputs/quiz.json</code> · <code>reflections.md</code></dd>
 <dt>Graded on</dt><dd>Doctor passes, a valid 5-episode dataset, tour quiz ≥ 80&nbsp;%</dd>
 </dl>
 
