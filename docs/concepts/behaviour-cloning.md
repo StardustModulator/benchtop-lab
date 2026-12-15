@@ -100,9 +100,9 @@ training run's luck; P3 measures that too.
 
     More clean demonstrations cover more *start* states, but every one of them follows the expert's own
     path, so the states just off that path stay rare. Noise-injected demonstrations put training data
-    exactly where a slightly wrong policy ends up. That is the same idea as DAgger (Ross et al., 2011),
-    which asks the expert to label the states the *policy* visits, without needing the expert online
-    during training.
+    exactly where a slightly wrong policy ends up. That is the idea behind DAgger (Ross et al., 2011),
+    which asks an expert, online, to label the states the *policy* visits; DART gets similar data without
+    needing the expert online during training.
 
 ## Where to go next
 

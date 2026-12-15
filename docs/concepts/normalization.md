@@ -9,8 +9,8 @@ description: Why a policy sees its inputs and actions rescaled by the dataset's 
 
 A policy normally never sees "−8.99 degrees" or "0.2 metres". Before every forward pass LeRobot rescales
 each input and target with statistics measured on the training dataset, and after it scales the predicted
-actions back; only feature types the policy's configuration leaves out are passed through raw (ACT leaves
-out object poses by default, see below). Those few numbers are part of the trained policy: get them wrong and a perfect network drives the arm
+actions back; only feature types the policy's configuration leaves out are passed through raw (LeRobot's ACT leaves out
+object poses, the `ENV` type, by default; P3 adds them, see below). Those few numbers are part of the trained policy: get them wrong and a perfect network drives the arm
 somewhere else.
 { .lead }
 
@@ -82,7 +82,7 @@ training frame, and the network learns to ignore it.
     $(0.016 - 0.015) / (0 + 10^{-8}) = 100{,}000$. A feature that was always zero arrives as a hundred
     thousand, and the network's output is anything at all. Constant features are harmless only while they
     stay constant; a careful recipe drops them, or normalizes with a floor on $\sigma$. In Benchtop Lab's tasks the box's height never changes, so P3's policies are safe; the
-    [debugging clinic](../projects/index.md) (P7) shows what wrong statistics do to a policy that is.
+    [debugging clinic](../projects/p7_debugging_clinic/index.md) (P7) shows what wrong statistics do to a policy that is.
 
 ## Where to go next
 

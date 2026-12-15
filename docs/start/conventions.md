@@ -24,8 +24,10 @@ The arm has six joints. Their order never changes.
 | 4 | Wrist roll | `wrist_roll.pos` | degrees |
 | 5 | Gripper | `gripper.pos` | 0 (closed) to 100 (open) |
 
-Arm joints are measured in degrees with zero at the middle of each joint's range. The gripper is a percentage of
-its opening, not an angle.
+Arm joints are measured in degrees with zero at the middle of each joint's range. `wrist_roll` is the one
+exception: its simulated range (−157.2° to +162.8°) sits about 2.8° off centre, and on a real arm calibration
+takes its zero from the pose held when calibration starts. The gripper is a percentage of its opening, not an
+angle.
 
 ## Control
 
