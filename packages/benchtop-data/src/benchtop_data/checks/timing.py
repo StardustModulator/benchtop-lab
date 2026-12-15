@@ -148,7 +148,7 @@ class TimingCheck(Check):
             self.finding(
                 Severity.ERROR,
                 f"Metadata says {number(dataset.fps)}\u00a0fps, timestamps advance at "
-                f"{number(measured, 1)}\u00a0fps",
+                f"{number(measured, _rate_digits(measured))}\u00a0fps",
                 detail="The typical step between frames is "
                 f"{number(1000 / measured, 1)}\u00a0ms instead of "
                 f"{number(1000 / dataset.fps, 1)}\u00a0ms, so a policy "
@@ -227,3 +227,8 @@ class TimingCheck(Check):
 
 def _timestamps(values: FloatArray | None) -> FloatArray:
     return np.zeros(0) if values is None else values
+
+
+def _rate_digits(rate: float) -> int:
+    """Decimals that show a rate to two significant figures (at least one), so 0.03 fps never reads 0."""
+    return max(1, 1 - math.floor(math.log10(rate))) if rate > 0 else 1
