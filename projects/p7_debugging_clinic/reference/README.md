@@ -17,7 +17,7 @@ The worked example is **seed 0**: its answer key is printed in the lesson, so a 
 | `probes-seed0.txt` | `uv run python lesson/code/probes.py outputs/cases` |
 | `fix-stats-case-6.txt` | a copy of case-6 in `outputs/fixes/case-6`, from that folder: `time uv run lerobot-edit-dataset --repo_id local/dataset --root dataset --new_repo_id local/dataset --new_root dataset --operation.type recompute_stats --operation.overwrite true` (absolute paths shortened to `./`, progress bars removed) |
 | `doctor-seed0-case-6-fixed.txt` | the doctor's command above, on the fixed copy |
-| `grade-seed0.txt` | `uv run benchtop grade .` with the worked example's sheet (`worked-sheet-seed0.yaml`) and reflections |
+| `grade-seed0.txt` | `uv run benchtop grade .` with the worked example's sheet (`worked-sheet-seed0.yaml`) and reflections (re-recorded 15 December 2026, S57, when `fixes_restored` gained its value) |
 
 `tests/test_p7_reference.py` checks the facts the lesson states against these files, and that the answer key
 the lesson prints is `benchtop_lab.clinic.assign(0)`.

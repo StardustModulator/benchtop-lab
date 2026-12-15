@@ -92,6 +92,7 @@ def test_the_cli_writes_the_record_into_the_case_folder(cases: Path, tmp_path: P
     assert result.exit_code == 0, result.output
     assert "2 of 2 episodes succeeded (100 %)" in result.output
     assert "never counts it" in result.output
+    assert "\x1b[" not in result.output  # not a terminal: plain text, no colour codes or spinner
     record = DeploymentRecord.model_validate_json((folder / DEPLOYMENT_FILE).read_bytes())
     assert record.successes == (True, True)
 

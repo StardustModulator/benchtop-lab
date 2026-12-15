@@ -101,7 +101,7 @@ diagnoses_correct        6/6   6 of 6 diagnoses in outputs/diagnoses.yaml match 
                                seed 0 (which ones is not shown)
 diagnoses_explained      6/6   6 of 6 diagnoses have at least 30 words of evidence
 fixes_described          6/6   6 of 6 cases describe a fix in at least 20 words
-fixes_restored        ▲ none   the clinic's deployment harness is not released yet; it will grade
+fixes_restored        ▲ none   no deployment records yet: deploy each fixed policy with benchtop
 ⋮
 Criteria
 Level         Criterion                   Status      Detail
@@ -109,7 +109,7 @@ Level         Criterion                   Status      Detail
 Pass          artifact diagnoses          ✓ met       found outputs/diagnoses.yaml
 Pass          check diagnoses_correct     ✓ met       6/6 ≥ 5/6
 Pass          check diagnoses_explained   ✓ met       6/6 ≥ 6/6
-Merit         check fixes_restored        ✕ not met   not measured: the clinic's deployment harness
+Merit         check fixes_restored        ✕ not met   not measured: no deployment records yet:
 ⋮
 Merit         check fixes_described       ✓ met       6/6 ≥ 4/6
 Merit         reflection method           ✓ met       178 words ≥ 150
@@ -122,8 +122,9 @@ Grade: ✓ Pass
 ```
 
 **Explain.** Pass, with every Pass criterion met. Merit has everything but `fixes_restored`, which has no
-value until the deployment harness is released (chapter&nbsp;4), so Merit cannot be reached yet; Distinction
-needs the new case. The report never says which diagnoses are right, only how many: with a wrong one you
+value because the worked example deployed no fixed policy: nobody has trained one on the clinic's cases yet
+(chapter&nbsp;4). With your deployment records in `outputs/fixes/` and your instructor's baselines in
+`outputs/clean/`, the same line lists both success rates per case. Distinction needs the new case. The report never says which diagnoses are right, only how many: with a wrong one you
 would see `5/6` and have to find it from your evidence. (You could find it by changing one answer at a time
 and grading again; that would teach you nothing, and P7, like the open solutions, runs on the honour system.)
 
