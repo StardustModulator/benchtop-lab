@@ -24,8 +24,8 @@ You need Python and basic PyTorch. You do not need a robot, a GPU or earlier rob
 
 ## What works today
 
-Milestones M0–M6 and M9 are built, M7 and M8 (the projects) are being finished, and M10 (hardening and
-the v1.0 release) is in progress. This table is the honest
+Milestones M0–M7 and M9 are built, M8 (projects P5–P7) is being finished, and M10 (hardening and the v1.0
+release) is in progress. This table is the honest
 state of each piece.
 
 | Piece | State | Arrived in |
@@ -37,7 +37,7 @@ state of each piece.
 | Dataset doctor (`benchtop data check`) | Available | M5 |
 | Reference baselines and grade thresholds | Available; the GPU projects' bars are provisional until a GPU reference run | M6 |
 | Projects P0–P7: lessons and rubrics | Available; P4–P6 train on free cloud GPUs, and no GPU reference run is recorded yet | M7–M8 |
-| Projects P0–P7: starter code, solutions, end-to-end grading | P0–P3 complete; the later projects are being finished ([Progress](../PROGRESS.md)) | M7–M8 |
+| Projects P0–P7: starter code, solutions, end-to-end grading | P0–P4 and P6 complete (P4 and P6 verified at dry-run size until a GPU run); P5 and P7 are being finished ([Progress](../PROGRESS.md)) | M7–M8 |
 | P8, the real-arm capstone (optional, needs an SO-101) | Available; its bars are provisional until a real-arm reference run | M9 |
 | Fresh-machine check, v1.0 release | In progress | M10 |
 
