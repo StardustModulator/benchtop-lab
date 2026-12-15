@@ -20,7 +20,8 @@ The deployment is the real world your policy must work in: you cannot ask the ro
 camera back or to hold the leader arm forever. So a fix may change three things:
 
 1. **the dataset** (rewrite, trim, resample or drop episodes, recompute its statistics);
-2. **the training settings** (the recipe, augmentation, which inputs the policy reads, chosen by name);
+2. **the training settings** (the recipe, how long and how hard it trains, augmentation; never which inputs it
+   reads, since the deployment sends them all);
 3. **the policy** you train on it.
 
 It may never change how the case is deployed (`case.json`'s `deployment`), and it should change only what
@@ -55,11 +56,10 @@ against the generated cases, and you will want the broken case to compare with.
 ## Write the fixes with the starter
 
 The starter, `starter/fix_case.py`, does the bookkeeping of a fix for you: it reads a case, applies one fix to
-every episode, gives
-each episode its success label back on its last frame, recomputes the statistics and writes a fixed copy
-with the case's `case.json` and `BRIEF.md`. What it leaves to you are six small numpy functions, one per
-fault that needs a change to the frames; each takes one episode's columns (feature name → an array with
-one row per frame) and returns the fixed columns.
+every episode, gives each episode its success label back on its last frame, recomputes the statistics and
+writes a fixed copy with the case's `case.json` and `BRIEF.md`. What it leaves to you are six small numpy
+functions, one per fault that needs a change to the frames; each takes one episode's columns (feature name
+→ an array with one row per frame) and returns the fixed columns.
 
 | TODO | Function | Fault |
 | --- | --- | --- |
@@ -90,6 +90,8 @@ Then run each fix with what your evidence says. The three settings come from the
 For the worked example (seed 0; your cases, numbers and lists differ), from the project folder:
 
 ```bash
+uv run python starter/fix_case.py outputs/cases/case-1 --fix leader-in-view --out outputs/fixes/case-1
+uv run python starter/fix_case.py outputs/cases/case-2 --fix wrong-fps --out outputs/fixes/case-2
 uv run python starter/fix_case.py outputs/cases/case-4 --fix calibration-offset \
   --joint elbow_flex --offset −15 --out outputs/fixes/case-4
 uv run python starter/fix_case.py outputs/cases/case-5 --fix action-lag --lag 5 --out outputs/fixes/case-5
@@ -190,7 +192,9 @@ that the same way for every case:
    fault. Your instructor trains a policy on it with the project's recipe, deploys it the way the case says
    and gives you its record, `outputs/clean/case-N-clean/deployment.json`.
 2. **Your fixed policy.** You train the same recipe on your fixed copy (with your training settings). The
-   recipe is P3's MLP (P3 chapter&nbsp;2 explains every flag), pointed at the fixed dataset:
+   recipe is P3's MLP (P3 chapter&nbsp;2 explains every flag), pointed at the fixed dataset. (A vision case,
+   made with `--vision`, gives camera pictures and joints instead of 17 numbers: train it with an image
+   policy and camera-pose augmentation as in P4, because `benchtop_mlp` refuses image inputs.)
 
     ```bash
     OMP_NUM_THREADS=2 uv run lerobot-train \
@@ -220,13 +224,12 @@ that the same way for every case:
     expert instead, which shows a case can be solved; the grade never counts it.
 3. **The bar.** Your fix restores the case if your policy's success is within 10 percentage points of the
    clean baseline's: a baseline of 60&nbsp;% needs 50&nbsp;% or more. The 10 points are PLAN's bar and
-   compare point estimates. They are not a statistical test: on 50 episodes each, two policies that are
-   equally good differ by about 10 points from chance alone (a 60&nbsp;% rate has a standard error of about
-   7 points, so a difference of two has about 10), which is why the bar is provisional until it is measured
-   with trained policies: with a standard error of about 10 points on the difference, a fix that restores
-   success completely still misses the bar about one time in six at a 60&nbsp;% rate, by chance. A baseline
-   that succeeds in 10&nbsp;% or less of its episodes cannot show anything
-   (even a policy that never succeeds is "within 10 points" of it), so the grade does not compare with it.
+   compare point estimates; they are not a statistical test. On 50 episodes, a 60&nbsp;% rate has a standard
+   error of about 7 points, so the difference between two equally good policies has one of about 10. A fix
+   that restores success completely therefore still misses the bar about one time in six, by chance, which
+   is why the bar stays provisional until it is measured with trained policies. A baseline that succeeds in
+   10&nbsp;% or less of its episodes cannot show anything (even a policy that never succeeds is "within
+   10 points" of it), so the grade does not compare with it.
 
 **Studying alone?** Make the baselines yourself, but only after you have graded your diagnoses: a clean
 variant set beside its case gives the answer away. `uv run benchtop clinic generate --seed N --clean --out

@@ -7,7 +7,7 @@ was wrong, with the evidence for each, and fixed them at their source.
 
 | Budget | |
 | --- | --- |
-| Time | 6–10&nbsp;hours of your attention (estimate, provisional); generating your six cases takes about 2&nbsp;minutes; Merit adds a CPU training of about 35&nbsp;minutes per fixed case (provisional) |
+| Time | 6–10&nbsp;hours of your attention (estimate, provisional); generating your six cases takes about 2&nbsp;minutes; Merit adds a CPU training of about 35&nbsp;minutes on each of at least 4 fixed cases (provisional) |
 | Compute | Any laptop; no GPU (an optional vision case films a camera) |
 | Prerequisites | P0 and P3 (P2, P4 and P5 help) |
 | Graded on | ≥ 5 of 6 correct diagnoses with evidence (Pass); fixes that restore success (Merit, provisional); a new case of your own (Distinction) |
@@ -41,6 +41,7 @@ ignores both. `uv run benchtop grade .` marks your sheet and writes your report 
 | --- | --- | --- |
 | `outputs/diagnoses.yaml` | `benchtop clinic sheet`, filled in by you | Pass (diagnoses and evidence); Merit (fixes) |
 | `reflections.md`, `## method` | you | Merit |
+| `outputs/fixes/case-N/deployment.json` | `benchtop clinic deploy` of your fixed policy | Merit (restored success) |
 | `outputs/new-case.patch` and `reflections.md`, `## new_case` | `git format-patch` of your new clinic case | Distinction |
 
 Restored success (Merit) is measured from deployment records: `benchtop clinic deploy` runs your fixed policy
