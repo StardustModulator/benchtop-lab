@@ -444,7 +444,8 @@ Template for each entry (newest first):
   - **Concepts, reference, projects index**: P3 rubric example re-abridged from the real rubric, D9's
     `next.success` source, stale reference-index states, DAgger/DART, ACT's `ENV` normalisation, "Where it
     is used" on three primers, training-recipe counts, calib-check's absolute-check status, `wrist_roll`'s
-    zero; the Projects banner now says all nine projects are complete and which bars stay provisional.
+    zero (the Projects banner and the reference index's states were also refreshed on main by the site
+    audit; this branch keeps main's wording and only links the clinic row to P7).
   - `curriculum-reviewer`: P5/P6/P8/concepts/reference (three scoped passes and a verification pass) and P7
     (one pass, 2 Must fixes, both fixed, plus its Should fixes except a recorded `clinic deploy` output);
     no open Must fix. `reviewer`: first pass's two Must fixes applied; final pass APPROVE, Should fixes
