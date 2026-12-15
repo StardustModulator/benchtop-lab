@@ -90,10 +90,11 @@ def calib_check(  # noqa: PLR0917  (a command's options)
     ] = False,
     seed: Annotated[int, typer.Option(help="Seed of a rehearsal's reading noise and hand error.")] = 0,
     threshold: Annotated[
-        float, typer.Option(min=0.1, help="Largest offset an arm joint may show and pass, in degrees.")
+        float, typer.Option(min=0.1, help="An arm joint passes when its offset stays below this, in degrees.")
     ] = 3.0,
     gripper_threshold: Annotated[
-        float, typer.Option(min=0.1, help="Largest gripper offset that passes, in points of opening (0–100).")
+        float,
+        typer.Option(min=0.1, help="The gripper passes when its offset stays below this, in points (0–100)."),
     ] = 5.0,
     out: Annotated[
         Path, typer.Option(help=f"Folder for {REPORT_JSON} and {REPORT_MARKDOWN}.", file_okay=False)

@@ -201,7 +201,10 @@ class RealTimeClock:
 
 
 def keeps(summary: EpisodeSummary, reason: EndReason, settings: TeleopSettings) -> bool:
-    """Whether an episode goes into the dataset: successes always, others only with `keep_failures`."""
+    """Whether an episode goes into the dataset: never when discarded, else a success always.
+
+    A failure is kept only when `settings.success_only` is off (`--keep-failures`).
+    """
     if reason == "discarded":
         return False
     return summary.success or not settings.success_only

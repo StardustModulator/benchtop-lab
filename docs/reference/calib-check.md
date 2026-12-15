@@ -20,8 +20,9 @@ Four terms carry this page:
   `<id>.json`, and the motors hold a copy.
 - An **offset** is the follower's reading minus the leader's reading, with both arms in the same physical
   pose. With perfect calibrations every offset is 0.
-- The **threshold** is the largest offset that passes: 3° for the five arm joints and 5 points of opening for
-  the gripper (0 closed, 100 open). A joint passes while its largest offset stays below it.
+- The **threshold** is the offset a joint must stay below to pass: 3° for the five arm joints and 5 points of
+  opening for the gripper (0 closed, 100 open). A joint passes while its largest offset stays below it; an
+  offset equal to the threshold fails.
 - A **reference pose** is one of the seven poses the check asks for. Together they move every joint well away
   from the middle of its range.
 
