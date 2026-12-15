@@ -388,6 +388,16 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   differs across projects (P1 `uv run pytest starter/tests`, P4/P5 `P4_CHECK=starter`, P0/P2/P3 none): an ADR
   or a Projects-index row; mypy `files` skips project scripts (`act_size.py`, `see_by_hand.py`); Hub
   checkpoints have no weights hash, so the same-checkpoint rule (ADR-067) cannot catch one Hub id used twice.
+- **S66 follow-ups (editorial pass 2).** (1) The site loads KaTeX's CSS and JS (and so its fonts) from
+  unpkg (`mkdocs.yml` `extra_css`/`extra_javascript`), against ADR-001 and the ui-excellence rule of no CDN
+  fonts: vendor KaTeX. (2) `benchtop doctor`'s `SYNC` fix lines omit the PyTorch extra, so following them on a
+  CPU machine installs the CUDA build; print `--extra cpu`/`cu` to match the install. (3) Concept-page
+  consistency: "normalisation" vs "normalization", "Behavior" vs "Behaviour", the `Concepts · Primer` eyebrow
+  on 6 of 18 primers, and the closing section's name ("Where it is used" / "Where to go next" / "Further
+  reading"). (4) `docs/concepts/lerobot-dataset.md`: "about 0.8 MB" has no recorded source, and its
+  `stats.json` field list omits quantiles. (5) `docs/reference/cli.md` (S67): note that `NO_COLOR` wins over
+  `FORCE_COLOR`. (6) The curriculum reviewer estimates P8 at 20–30 hours of attention for a first real-arm
+  set-up, above the stated 15–25.
 
 ## Session log
 
@@ -405,6 +415,43 @@ Template for each entry (newest first):
 - Notes for next session: <context that would otherwise be lost>
 - Usage: stopped early due to usage limit? yes/no
 -->
+
+### S66 · Editorial pass 2: P5–P8, concepts, reference, FAQ, troubleshooting — PARTIAL
+- Date (IST): 2026-12-15 (swarm lane s66, speculative pre-work: S57 had not landed).
+- Branch / PR: `session/S66-editorial-pass-2` → draft PR "docs: S66 editorial pass 2 (speculative, waits on
+  S57)"; not merged.
+- Done:
+  - **New pages**: `docs/start/faq.md` (cost, hardware, GPU, time, order, grading, LeRobot, privacy, safety,
+    courses) and `docs/guides/troubleshooting.md` (the `benchtop doctor` report check by check; rendering,
+    PyTorch build, OOM kills, slow CPU training, notebooks), in the nav; `tests/test_troubleshooting_guide.py`
+    keeps its GL packages, sync command and thresholds equal to `benchtop_lab.doctor.checks`.
+  - **P5, P6**: Diffusion's per-pass cost against ACT (249 M U-Net vs 52 M), chunk sizes, the fair-comparison
+    lead and sample counts, wall contact as a share of 450 steps, `plan.root`, the full LoRA regex.
+  - **P8 and real-arm guides**: a to-scale bench figure (`tools/p8_lesson_figures.py`, tested against the mat
+    geometry and the simulator's camera, box and lights) and the example zone map in chapter 6; the safety
+    guide names `lerobot-rollout` and covers policies trained on real images; the model answer's backwards
+    camera reasoning replaced; `--video` in the doctor command; leader/follower defined; Colab resume advice;
+    `sim_vs_real` prompt now asks about a shared offset (objective 1).
+  - **Concepts, reference**: P3 rubric example re-abridged from the real rubric, D9's `next.success` source,
+    stale reference-index states, DAgger/DART, ACT's `ENV` normalisation, "Where it is used" on three primers,
+    training-recipe counts, calib-check's absolute-check status, `wrist_roll`'s zero in the conventions.
+  - `curriculum-reviewer` (three scoped passes, then a verification pass): every Must fix resolved; `reviewer`:
+    both Must fixes (FAQ motion claim, figure contrast) and its Should fixes applied.
+- Tests: targeted suites green (1,283 passed across P5/P6/P8, `tests/`, schemas); `mkdocs build --strict` clean.
+  Screenshots of the bench figure at 1280 and 375 px, light and dark, inspected; no axe run (no Playwright).
+- Next: resume S66 (P7 part), then S67–S70.
+- Blockers: S57 (P7 (b) and M8 review) not merged when this ran.
+- Notes for next session (resume): `git fetch && git checkout session/S66-editorial-pass-2 && git rebase
+  origin/main` once S57 has landed; finish P7; run the gate; `gh pr ready`; then land with `land-pr.sh`.
+  P7 items left: (1) a full `curriculum-reviewer` pass over `projects/p7_debugging_clinic/` as S57 leaves it
+  (the light pass found nothing clearly wrong in the S56 lesson: clinic flags, probes, `lerobot-edit-dataset`
+  flags, anchors and rubric thresholds all checked); (2) P7's README says "6–10 hours" while its lesson index
+  says "of your attention": make them agree; (3) `docs/projects/index.md`'s banner still says starter code and
+  checkers "come next" for P7–P8 rows; (4) the FAQ's P7 time and prerequisites and the troubleshooting page's
+  "CPU training (P3, P7)" against whatever S57 ships; (5) `docs/reference/index.md`'s clinic row ("used by
+  P7"). Expect small conflicts with PR #74 in `mkdocs.yml` and `docs/guides/index.md` (adjacent rows), and
+  #74 changes `GL_PACKAGES`: `tests/test_troubleshooting_guide.py` will fail until the guide quotes the new list.
+- Usage: stopped early due to usage limit? no
 
 ### S57 · P7 Debugging clinic: starter, solution, e2e (deployment harness); M8 review — DONE
 - **Landing (lane 3, 2026-12-15 14:46–):** the first run (lane 1) was cut off by the wall-clock cap after a
