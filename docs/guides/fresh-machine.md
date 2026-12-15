@@ -50,13 +50,15 @@ the container sets `MUJOCO_GL=egl`, as the guide says for machines without a dis
 Wall-clock seconds, from the run's `fresh-machine.json`
 { .eyebrow }
 
-| Machine and run | Install (downloads) | Quickstart (budget 600) | P0 | P1 | P2 | P3 |
+| Machine | Clone and install (downloads) | Quickstart (budget 600) | P0 | P1 | P2 | P3 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ubuntu 24.04, Docker, 4 CPUs | UBUNTU_INSTALL | UBUNTU_QUICK | UBUNTU_P0 | UBUNTU_P1 | UBUNTU_P2 | UBUNTU_P3 |
-| macOS arm64, 3 CPUs, run 49466486927 (15 Dec 2026) | 12.9 | 26 | skipped (no rendering) | 24.7 | 108.5 | 168.7 |
+| Ubuntu 24.04, Docker, 4 CPUs | 6.6 | 13 | 225.7 | 11.0 | 62.6 | 69.5 |
+| macOS arm64, 3 CPUs | 9.9 | 24 | skipped (no rendering) | 16.7 | 99.6 | 151.7 |
 
-The quickstart is `benchtop --version`, `benchtop doctor` and the first graded result together; on macOS the
-grade itself took 4.4&nbsp;seconds. Downloads were fast on GitHub's network; on a home connection they take
+Both rows are run [49467538239](https://github.com/StardustModulator/benchtop-lab/actions/runs/49467538239) of
+15&nbsp;December 2026, on the pull request that added the check. The quickstart is `benchtop --version`,
+`benchtop doctor` and the first graded result together; the grade itself took 2.9&nbsp;seconds on Ubuntu and
+4.2&nbsp;seconds on macOS. uv's download of Python happens before the driver starts, so it is not in the table. Downloads were fast on GitHub's network; on a home connection they take
 longer, which is why they are kept out of the budget. The nightly run's artifact (kept for 30&nbsp;days) has the
 latest numbers.
 

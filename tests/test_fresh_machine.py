@@ -5,8 +5,10 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
+import time
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -303,6 +305,52 @@ def test_no_rendering_with_permission_runs_state_only_and_skips_p0(tmp_path: Pat
     assert "needs offscreen rendering, which this machine lacks" in fm.summary(record)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        json.dumps(DOCTOR_OK),
+        "warning: {weird} braces\n" + json.dumps(DOCTOR_OK),
+        json.dumps(DOCTOR_OK) + "\nresource_tracker: leaked {1} semaphore\n",
+        "uv: note\n" + json.dumps(DOCTOR_OK, indent=2) + "\n{trailing}",
+    ],
+)
+def test_the_doctor_report_is_found_among_other_output(text: str) -> None:
+    assert fm.doctor_report(text) == DOCTOR_OK
+
+
+@pytest.mark.parametrize("text", ["", "no json here", '{"ok": true}', "{broken"])
+def test_no_doctor_report_is_none(text: str) -> None:
+    assert fm.doctor_report(text) is None
+
+
+def test_a_doctor_that_crashes_after_a_clean_report_fails(tmp_path: Path) -> None:
+    record = run(tmp_path, FakeMachine(tmp_path, codes={"doctor": 2}))
+    doctor = next(s for s in record.steps if s.id == "doctor")
+    assert (doctor.status, doctor.note) == ("failed", "benchtop doctor exited 2")
+
+
+def test_a_doctor_that_times_out_stays_timed_out(tmp_path: Path) -> None:
+    record = run(tmp_path, FakeMachine(tmp_path, codes={"doctor": None}))
+    assert statuses(record)["doctor"] == "timed out"
+    assert not record.ok
+
+
+def test_the_record_is_written_after_every_step(tmp_path: Path) -> None:
+    class Killed(FakeMachine):
+        def __call__(
+            self, argv: Sequence[str], cwd: Path, env: Mapping[str, str], timeout_s: float, log: Path
+        ) -> tuple[int | None, float]:
+            if log.stem == "p1":
+                raise KeyboardInterrupt  # CI's time limit, as far as the record can tell
+            return super().__call__(argv, cwd, env, timeout_s, log)
+
+    with pytest.raises(KeyboardInterrupt):
+        run(tmp_path, Killed(tmp_path))
+    data = json.loads((tmp_path / "record" / "fresh-machine.json").read_text(encoding="utf-8"))
+    assert [s["id"] for s in data["steps"]] == ["install", "version", "doctor", "first-grade", "p0"]
+    assert data["within_budget"] is True
+
+
 def test_a_slow_quickstart_misses_the_budget(tmp_path: Path) -> None:
     record = run(tmp_path, FakeMachine(tmp_path, seconds=250.0))
     assert set(statuses(record).values()) == {"passed"}
@@ -332,6 +380,28 @@ def test_run_command_reports_a_missing_program_and_a_timeout(tmp_path: Path) -> 
     assert log.read_text(encoding="utf-8").startswith("no-such-program-anywhere: ")
     code, _ = fm.run_command([sys.executable, "-c", "import time; time.sleep(30)"], tmp_path, {}, 0.5, log)
     assert code is None
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="process groups are POSIX")
+def test_a_timeout_stops_everything_the_command_started(tmp_path: Path) -> None:
+    pid_file = tmp_path / "grandchild.pid"
+    script = (
+        "import subprocess, sys, time\n"
+        "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "time.sleep(60)\n"
+    )
+    code, _ = fm.run_command([sys.executable, "-c", script], tmp_path, {}, 3, tmp_path / "x.log")
+    assert code is None
+    grandchild = int(pid_file.read_text(encoding="utf-8"))
+    for _ in range(50):  # the kill is asynchronous; once reaped, the process is gone
+        try:
+            os.kill(grandchild, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.1)
+    else:
+        pytest.fail("the grandchild outlived the timeout")
 
 
 def test_main_refuses_a_folder_that_is_not_a_clone(
