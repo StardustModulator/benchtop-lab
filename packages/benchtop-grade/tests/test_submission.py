@@ -251,3 +251,24 @@ def test_html_comments_such_as_starter_instructions_are_not_part_of_an_answer() 
         "## contract\n"
     )
     assert parse_reflections(text) == {"replay": "It missed. Twice.", "contract": ""}
+
+
+def test_reflections_with_rubric_ids_keep_learner_sub_headings_in_the_answer() -> None:
+    # Regression: `## The data` and `## The model` both started an answer `The`, so the grade aborted with
+    # "answers `The` twice", and a `## Results` sub-heading moved the rest of an answer under an unread key.
+    text = "## why_scaling\nMore demos help.\n## The data\nx y\n## The model\nz\n## Results\nw\n## other\nq\n"
+    answers = parse_reflections(text, ids={"why_scaling", "other"})
+    assert answers == {
+        "why_scaling": "More demos help.\n## The data\nx y\n## The model\nz\n## Results\nw",
+        "other": "q",
+    }
+    with pytest.raises(BenchtopError, match="answers `other` twice"):
+        parse_reflections("## other\na\n## other\nb\n", ids={"other"})
+
+
+def test_read_submission_parses_reflections_against_the_rubric_ids(tmp_path: Path) -> None:
+    rubric = _rubric(reflections=[{"id": "why", "prompt": "Why?"}])
+    (tmp_path / "reflections.md").write_text("## why\nBecause.\n## The data\na\n## The model\nb\n")
+    assert read_submission(tmp_path, rubric).reflections == {
+        "why": "Because.\n## The data\na\n## The model\nb"
+    }

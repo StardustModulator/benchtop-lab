@@ -30,7 +30,7 @@ from benchtop_grade.models import ComparisonArtifact, DatasetArtifact, ImageArti
 from benchtop_grade.scoring import Submission
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
     from pathlib import Path
 
     from benchtop_grade.models import ArtifactSpec, Rubric
@@ -88,7 +88,9 @@ def _read_small_text(path: Path, what: str) -> str | None:
         ) from error
 
 
-def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str, str]:
+def parse_reflections(
+    text: str, *, source: str = REFLECTIONS_FILE, ids: Collection[str] | None = None
+) -> dict[str, str]:
     r"""Split `reflections.md` into answers: each `## <id>` heading starts the answer to that reflection.
 
     The first word of the heading is the id; anything after it (a title) is ignored. Text before the first
@@ -98,6 +100,9 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
     Args:
         text: The Markdown file's text.
         source: The file name, for error messages.
+        ids: The rubric's reflection ids. When given, only a `## <id>` heading for one of them starts an
+            answer; any other `##` heading (a learner's own sub-heading such as `## The data`) stays part
+            of the answer it is in, so it neither cuts that answer short nor counts as a second answer.
 
     Returns:
         Reflection id → answer text, trimmed.
@@ -110,6 +115,8 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
         {'why_scaling': 'More demos help.'}
         >>> parse_reflections("## why\n<!-- At least 60 words. -->\n")
         {'why': ''}
+        >>> parse_reflections("## why\nIt drifts.\n## The data\nToo few demos.\n", ids={"why"})
+        {'why': 'It drifts.\n## The data\nToo few demos.'}
     """
     text = _COMMENT.sub("", text)
     answers: dict[str, list[str]] = {}
@@ -128,6 +135,10 @@ def parse_reflections(text: str, *, source: str = REFLECTIONS_FILE) -> dict[str,
             continue
         words = heading["title"].split()
         key = words[0].rstrip(":") if words else ""
+        if ids is not None and key not in ids:
+            if current is not None:
+                current.append(line)
+            continue
         if key in answers:
             raise BenchtopError(
                 f"{source} answers `{key}` twice.",
@@ -274,7 +285,11 @@ def read_submission(folder: Path, rubric: Rubric, *, read_checks_file: bool = Tr
         BenchtopError: If `reflections.md` or `checks.json` exists but cannot be used.
     """
     reflections_text = _read_small_text(folder / REFLECTIONS_FILE, "The reflections file")
-    reflections = {} if reflections_text is None else parse_reflections(reflections_text)
+    reflections = (
+        {}
+        if reflections_text is None
+        else parse_reflections(reflections_text, ids={reflection.id for reflection in rubric.reflections})
+    )
     return Submission(
         artifacts={artifact.id: artifact_problem(folder, artifact) for artifact in rubric.artifacts},
         reflections=reflections,
