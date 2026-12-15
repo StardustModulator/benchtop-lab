@@ -60,8 +60,8 @@ report card (`report.md` and a self-contained `report.html`) into `outputs/bench
 !!! warning "Not yet run on a trained pair"
 
     The Pass and Merit bars are provisional (see [How P4 is graded](index.md#how-p4-is-graded)). So far this
-    command has been run only on dry-run checkpoints (two training steps each): the Distinction path is
-    tested end to end, but no real policy has reached it yet (ADR-067).
+    command has been run only on dry-run checkpoints (two training steps each): the grading mechanics ran
+    end to end, but none of the three bars has been tested on a trained pair (ADR-067).
 
 ## Reading the report card
 
