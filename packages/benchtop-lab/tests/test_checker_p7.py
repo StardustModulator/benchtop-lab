@@ -76,7 +76,7 @@ def test_without_a_sheet_nothing_is_measured_and_the_next_step_is_named(tmp_path
     assert measurement.values == {}
     assert "benchtop clinic sheet" in measurement.notes["diagnoses_correct"]
     assert "P7 chapter 1" in measurement.notes["diagnoses_correct"]
-    assert "deployment harness is not released yet" in measurement.notes["fixes_restored"]
+    assert "benchtop clinic sheet" in measurement.notes["fixes_restored"]
 
 
 def test_a_right_and_complete_sheet_measures_six_six_six(tmp_path: Path) -> None:
