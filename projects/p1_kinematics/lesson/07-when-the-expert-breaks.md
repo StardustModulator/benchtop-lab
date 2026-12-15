@@ -19,7 +19,7 @@ break, then explain why, in numbers. That explanation is your Distinction.
 
 The noise sweep in `evidence/noise-sweep.yaml` runs a `pick_lift` expert on the same 100 exam seeds as the
 rubric, under two perturbations, each at severities 1 to 3. It exists to reproduce the recorded run below
-with Benchtop Lab's own expert; your expert gets its own sweep on validation seeds later in this chapter.
+with Benchtop Lab's built-in expert; your expert gets its own sweep on validation seeds later in this chapter.
 
 - **`action_noise`** adds random noise to every joint target, every step: a standard deviation of
   0.25–0.5° at severity 1, 0.5–1° at 2 and 1–2° at 3. Severity 1 is about how far a hobby servo settles
@@ -72,11 +72,11 @@ Latency does nothing to it, and noise takes it from 93 to 48. Look at *where* th
 | --- | ---: | ---: | ---: | ---: | --- |
 | `noise1` | 100 | 93 | 93 | 93 | missed grasp 7 |
 | `noise2` | 100 | 85 | 85 | 84 | missed grasp 15, dropped in transport 1 |
-| `noise3` | 100 | 60 | 56 | 48 | missed grasp 40, unstable grasp 7, timeout 3, dropped in transport 2 |
+| `noise3` | 100 | 60 | 56 | 48 | missed grasp 40, unstable grasp 7, hesitation 3, dropped in transport 2 |
 
-Every episode reached the cube, and most losses happen at the pinch: all of them at severities 1 and 2,
-and 40 of the 52 at severity 3, where a further 12 cubes were grasped and then lost. A **missed grasp**
-means the jaws closed but the cube was not between them
+Every episode reached the cube, and most losses happen at the pinch: all 7 at severity 1, 15 of the 16 at
+severity 2, and 40 of the 52 at severity 3, where a further 12 cubes were grasped and then lost. A **missed grasp**
+means the gripper reached the cube but never held it: the jaws closed without the cube between them
 ([failure taxonomy](../../concepts/failure-taxonomy.md)). Now connect it to chapter&nbsp;3: one degree at a
 shoulder or elbow joint moves the TCP by 2–7&nbsp;mm. An *estimate*, not a measurement: noise of about a
 degree on four joints at once could put the jaws a few millimetres from where the plan says, a fresh error
@@ -157,7 +157,7 @@ suites from the sweep.
 | Your failure analysis | `reflections.md`, section `failure_modes` | Distinction |
 
 `outputs/` is ignored by git, so hand in the folder itself (a zip of `starter/p1/`, `checks.json`,
-`reflections.md` and `outputs/grade/`), not just a commit. An instructor can check a hand-in in three
+`reflections.md` and `outputs/grade/`), not just a commit. An instructor can check a hand-in in four
 commands: `PYTHONPATH=starter uv run benchtop grade rubric.yaml --verify outputs/grade/results.json -p p1.expert:PickLiftFSM`
 checks the task versions, the seeds and the grade and re-runs a sample of episodes with the handed-in expert;
 `uv run python tools/check_kinematics.py --out outputs/checks-again.json` measures the handed-in `fk()` and

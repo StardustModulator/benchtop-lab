@@ -156,7 +156,7 @@ def test_chapter_7_quotes_the_recorded_noise_sweep_with_its_funnels_and_categori
         )
         assert row in text, row
         for category, count in suites[suite]["failure_categories"].items():
-            assert f"{category.replace('_', ' ').replace('timeout hesitation', 'timeout')} {count}" in text
+            assert f"{category.replace('_', ' ').replace('timeout hesitation', 'hesitation')} {count}" in text
 
 
 def test_common_failures_quotes_the_missed_grasps_per_severity() -> None:

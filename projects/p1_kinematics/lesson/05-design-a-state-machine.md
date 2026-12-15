@@ -17,8 +17,8 @@ for `pick_lift`: grasp a 3&nbsp;cm cube, lift it at least 5&nbsp;cm and hold it 
 
 ## What the expert sees and sends
 
-A P1 expert gets the same observation a state-based policy gets (the rubric's `policy_inputs` are `state`
-and `environment_state`), once per control step, 30 times a second:
+A P1 expert gets the same observation a state-based policy gets (the rubric's `policy_inputs` are `state`,
+which is `obs["agent_pos"]`, and `environment_state`), once per control step, 30 times a second:
 
 - `agent_pos`: the six joint positions, degrees for the arm and 0–100 for the gripper;
 - `environment_state`: the cube's pose, its centre (*x*, *y*, *z*) in metres in the base frame and its
@@ -268,7 +268,9 @@ Start with the five states and no retry. Get it to pick up the cube for one seed
 `reset` that forgets) and plays three validation seeds.
 
 **Iterate on practice seeds, not on the exam.** `practice.yaml` in the project folder runs your expert on
-30 **validation** seeds per suite (the `val` split, kept for you to experiment with), nominal and under
+30 **validation** seeds per suite (the `val` split, kept for you to experiment with; a **seed** fixes the
+cube's start and the arm's offset for one episode, and a **suite** is a batch of episodes under one
+condition, as chapter&nbsp;6 explains), nominal and under
 action noise and latency at three severities, and films every failure:
 
 ```bash
@@ -277,7 +279,7 @@ PYTHONPATH=starter uv run benchtop grade practice.yaml -p p1.expert:PickLiftFSM 
 
 Open `outputs/practice/report.html` to watch the failures; add `--no-videos` when you only want the numbers.
 The run ends with a grade line: its one criterion is the nominal rate an exam Pass needs (a rate of at least 0.92: 28 of 30),
-so "Pass" there is a practice target, not your P1 grade. Benchtop Lab's own expert scores 30, 29, 24, 11
+so "Pass" there is a practice target, not your P1 grade. Benchtop Lab's built-in expert scores 30, 29, 24, 11
 and 30, 30, 30 of 30 on these suites (nominal, noise 1–3, latency 1–3).
 Grade on the exam seeds (chapter&nbsp;6) once you are happy, so the exam stays a test your expert has never
 been tuned on.
