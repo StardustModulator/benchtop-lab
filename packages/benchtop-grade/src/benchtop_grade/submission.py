@@ -176,7 +176,7 @@ def read_checks(path: Path) -> dict[str, float]:
         )
     values: dict[str, float] = {}
     for key, value in data.items():
-        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        if isinstance(value, bool) or not isinstance(value, int | float) or not _finite(value):
             raise BenchtopError(
                 f"Check `{key}` in {path} is {value!r}, not a finite number.",
                 cause="Every check is compared with a threshold.",
@@ -184,6 +184,13 @@ def read_checks(path: Path) -> dict[str, float]:
             )
         values[key] = float(value)
     return values
+
+
+def _finite(value: float) -> bool:
+    try:  # An integer too large for a float (`1e400` written out) overflows instead of being infinite.
+        return math.isfinite(value)
+    except OverflowError:
+        return False
 
 
 def write_checks(checks: Mapping[str, float], path: Path) -> Path:

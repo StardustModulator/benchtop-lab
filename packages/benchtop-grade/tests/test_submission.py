@@ -74,6 +74,7 @@ def test_checks_must_be_an_object_of_finite_numbers(tmp_path: Path) -> None:
     for bad, match in (
         ('{"a": true}', "not a finite number"),
         ('{"a": "1"}', "not a finite number"),
+        ('{"a": 1' + "0" * 400 + "}", "not a finite number"),  # Regression: raised a bare OverflowError.
         ('{"a": NaN}', "not valid JSON"),
         ("[1, 2]", "not an object"),
         ("{", "not valid JSON"),
