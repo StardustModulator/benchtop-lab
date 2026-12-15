@@ -373,6 +373,17 @@ def test_a_reference_of_another_robot_type_is_not_compared(resting: DoctorDatase
     assert "so100_follower" in finding.detail
 
 
+@pytest.mark.parametrize("older", ["so101_follower", "SO101", " so_follower "])
+def test_a_reference_under_another_so101_name_is_compared(resting: DoctorDataset, older: str) -> None:
+    # Regression: raw string comparison called `so101_follower` (older LeRobot) "another robot" than
+    # `so_follower` (LeRobot 0.7), so a real recalibration of the same arm went unreported.
+    reference = fingerprint(resting).model_copy(update={"robot_type": older})
+    shifted = _recalibrated(resting, range(20), [0.0, 5.0, 0.0, 0.0, 0.0])
+    titles = [finding.title for finding in _findings(replace(shifted, calibration_reference=reference))]
+    assert titles
+    assert "The reference fingerprint is from another robot" not in titles
+
+
 def test_a_missing_reading_does_not_lose_the_episode(resting: DoctorDataset) -> None:
     state = resting.episodes[3].values[STATE].copy()
     state[0, 1] = np.nan

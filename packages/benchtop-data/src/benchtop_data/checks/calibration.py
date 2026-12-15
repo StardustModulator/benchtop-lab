@@ -43,6 +43,7 @@ from benchtop_data.dataset import ACTION, STATE, DoctorDataset
 from benchtop_data.models import Finding
 from benchtop_data.registry import Check
 from benchtop_data.scoring import Severity
+from benchtop_data.so101 import is_so101
 
 __all__ = [
     "CalibrationCheck",
@@ -263,7 +264,7 @@ class CalibrationCheck(Check):
         settings: CalibrationConfig,
         robot_type: str | None,
     ) -> list[Finding]:
-        if reference.robot_type and robot_type and reference.robot_type != robot_type:
+        if reference.robot_type and robot_type and not _same_robot(reference.robot_type, robot_type):
             return [
                 self.finding(
                     Severity.INFO,
@@ -327,3 +328,10 @@ class CalibrationCheck(Check):
         """`+4.1°`, `−3°` or `0°`: rounded first, so a value that rounds to zero carries no sign."""
         text = number(value, 1)
         return f"{'' if text == '0' or text.startswith(chr(0x2212)) else '+'}{text}{unit}"
+
+
+def _same_robot(first: str, second: str) -> bool:
+    """Whether two `robot_type`s name the same arm: any two SO-101 names (`so_follower`, `so101_follower`)."""
+    if is_so101(first) and is_so101(second):
+        return True
+    return first.strip().lower() == second.strip().lower()
