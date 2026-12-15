@@ -739,3 +739,9 @@ def test_tasks_place_mocap_objects_and_environment_state_reports_them() -> None:
     task.place = {}
     obs, _ = env.reset(seed=1)
     np.testing.assert_allclose(obs["environment_state"][:3], [0.2, 0.0, 0.1], atol=1e-7)
+
+
+def test_cameras_given_as_a_string_are_refused_plainly() -> None:
+    # Regression: tuple("front") split the name into letters: "unknown camera(s) ['f', 'r', ...]".
+    with pytest.raises(ValueError, match=r"tuple of camera names, such as \('front',\)"):
+        EnvConfig(cameras="front")  # type: ignore[arg-type]

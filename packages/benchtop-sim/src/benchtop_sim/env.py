@@ -92,6 +92,12 @@ class EnvConfig:
     region: Region = "in_distribution"
 
     def __post_init__(self) -> None:
+        given: object = self.cameras  # A plain string would otherwise be split into letters.
+        if isinstance(given, str):
+            raise ValueError(
+                f"EnvConfig: `cameras` must be a tuple of camera names, such as ({given!r},), "
+                f"not the string {given!r}."
+            )
         object.__setattr__(self, "cameras", tuple(self.cameras))
         object.__setattr__(self, "image_size", tuple(self.image_size))
         if len(set(self.cameras)) != len(self.cameras):
