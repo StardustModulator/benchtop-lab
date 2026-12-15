@@ -4,7 +4,8 @@
 # Convenience targets. Each one is a thin wrapper over the commands in CLAUDE.md "The gate".
 
 .DEFAULT_GOAL := help
-.PHONY: help setup lint format type test test-slow test-render test-all benchmark hooks docs reuse envhub gate
+.PHONY: help setup lint format type test test-slow test-render test-all benchmark hooks docs reuse licenses sbom \
+	secrets audit envhub gate
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  %-10s %s\n", $$1, $$2}'
@@ -50,6 +51,21 @@ hooks: ## File hygiene and workflow lint (pre-commit hooks not covered by lint, 
 
 reuse: ## REUSE licensing check (isolated external tool, ADR-010)
 	uvx --from 'reuse[charset-normalizer]==6.3.0' reuse lint
+
+licenses: ## Check every package in uv.lock against the licence allowlist (tools/license_policy.toml)
+	uv run python tools/license_audit.py
+
+sbom: ## Write the CycloneDX SBOM with licences to dist/sbom.cdx.json
+	uv run python tools/sbom.py
+
+# CI runs the same scan with a checksum-verified gitleaks (.github/workflows/ci.yml); locally use the one pre-commit
+# installs or any gitleaks 8.x on PATH (GITLEAKS=/path/to/gitleaks).
+GITLEAKS ?= gitleaks
+secrets: ## Scan the whole git history (every ref) for secrets with gitleaks
+	@command -v $(GITLEAKS) >/dev/null || { echo "gitleaks not found. Install gitleaks 8.x or set GITLEAKS=/path/to/gitleaks (pre-commit keeps one under ~/.cache/pre-commit)."; exit 2; }
+	$(GITLEAKS) git --redact --no-banner --log-opts="--all" .
+
+audit: reuse licenses secrets sbom ## The security and licence audit (docs/project/audit.md)
 
 docs: ## Build the docs site strictly and check it for external requests and missing landmarks
 	uv run mkdocs build --strict

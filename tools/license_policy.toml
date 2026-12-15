@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Dependency licence policy, read by tools/license_audit.py (`make licenses`). ADR-010 and ADR-068.
+# Every package in uv.lock must resolve to an SPDX expression that this allowlist accepts, or be covered by an
+# exception that names the owner decision it waits on. Edit with care: a new entry needs evidence (where the
+# licence was read), and an exception needs an owner decision recorded in docs/PROGRESS.md.
+
+[first-party]
+# The six Benchtop packages: code is Apache-2.0 (ADR-003, PLAN §14).
+packages = ["benchtop-core", "benchtop-data", "benchtop-grade", "benchtop-lab", "benchtop-real", "benchtop-sim"]
+license = "Apache-2.0"
+
+[allow]
+# CLAUDE.md "Licensing": Apache-2.0, MIT, BSD, ISC, PSF, MPL-2.0 (MPL-2.0 is the one weak copyleft: file-level,
+# satisfied by installing the files unmodified). The other ids are permissive, OSI-approved relatives of that list
+# that appear in the bundled third-party notices of NumPy-stack wheels and PyTorch (ADR-068): MIT-CMU (Pillow's
+# HPND-style licence), BSL-1.0 and Zlib (C++ headers inside the torch wheel), and CNRI-Python (regex's Unicode
+# tables).
+licenses = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "CNRI-Python",
+    "ISC",
+    "MIT",
+    "MIT-CMU",
+    "MPL-2.0",
+    "PSF-2.0",
+    "Zlib",
+]
+# Licence exceptions (the part after WITH) that only widen what a permissive licence allows.
+exceptions = ["LLVM-exception"]
+
+[refuse]
+# Ids the audit recognises so that a package declaring one fails loudly with its real licence, not "unresolved".
+licenses = [
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later",
+    "GPL-2.0-only",
+    "GPL-2.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later",
+    "LGPL-2.1-only",
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "SSPL-1.0",
+    "BUSL-1.1",
+    "CC-BY-NC-4.0",
+]
+
+# Packages whose installed metadata is vague ("BSD License", a pasted licence text, nothing at all) or that are
+# not installed on the auditing machine. Keys are PEP 503 names, glob patterns allowed. `evidence` says where the
+# licence was read. The audit fails if an override contradicts a package's own SPDX metadata or matches nothing.
+[overrides]
+colorama = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 0.4.6 wheel: three-clause BSD text" }
+cuda-bindings = { license = "Apache-2.0", evidence = "PyPI JSON for 12.9.11 and 13.5.0: License-Expression Apache-2.0; only installed with CUDA torch" }
+cuda-pathfinder = { license = "Apache-2.0", evidence = "PyPI JSON for 1.9.1: License-Expression Apache-2.0; only installed with CUDA torch" }
+cuda-toolkit = { license = "LicenseRef-NVIDIA-Proprietary", evidence = "NVIDIA metapackage pulled by PyPI's Linux torch wheel; no licence metadata, its components are NVIDIA proprietary" }
+git-cliff = { license = "MIT OR Apache-2.0", evidence = "github.com/orhun/git-cliff README and LICENSE-MIT/LICENSE-APACHE; the wheel has no licence metadata" }
+jinja2 = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 3.1.6 wheel: three-clause BSD text" }
+jsonlines = { license = "BSD-3-Clause", evidence = "LICENSE.rst in the 4.0.0 wheel: 'the OSI approved 3-clause New BSD License'" }
+mpmath = { license = "BSD-3-Clause", evidence = "LICENSE in the 1.3.0 wheel: three-clause BSD text" }
+nodeenv = { license = "BSD-3-Clause", evidence = "LICENSE in the 1.12.0 wheel: three-clause BSD text" }
+numpy = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 2.2.6 wheel: three-clause BSD; its bundled parts (lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib, OpenBLAS BSD-3-Clause) are listed in the same file" }
+"nvidia-*" = { license = "LicenseRef-NVIDIA-Proprietary", evidence = "CUDA runtime wheels: the cu13 set comes with PyPI's Linux torch, the cu12 set with the `cu` extra (PyTorch cu126 index). Their own metadata says LicenseRef-NVIDIA-Proprietary (NVIDIA Software License Agreement); the override covers environments where they are not installed, such as CI's `cpu` sync" }
+pandas = { license = "BSD-3-Clause", evidence = "LICENSE in the wheel opens with 'BSD 3-Clause License'; the License field holds the whole text" }
+pyopengl = { license = "BSD-3-Clause", evidence = "github.com/mcfletch/pyopengl license.txt; the wheel only has the 'BSD License' classifier" }
+qpsolvers = { license = "LGPL-3.0-or-later", evidence = "SPDX-License-Identifier in qpsolvers/__init__.py 4.13.0; the classifier only says LGPLv3" }
+scipy = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 1.18.1 wheel: three-clause BSD; it lists the bundled OpenBLAS (BSD-3-Clause) and the GCC runtime library libgfortran (GPL-3.0-or-later WITH GCC-exception-3.1, whose runtime exception covers dynamic linking)" }
+sympy = { license = "BSD-3-Clause", evidence = "LICENSE in the 1.14.0 wheel: three-clause BSD text" }
+torchcodec = { license = "BSD-3-Clause", evidence = "LICENSE in the 0.17.0 wheel: 'BSD 3-Clause License, Copyright 2024 Meta'" }
+torchvision = { license = "BSD-3-Clause", evidence = "LICENSE in the 0.29 wheel: 'BSD 3-Clause License'" }
+triton = { license = "MIT", evidence = "PyPI JSON for 3.8.0 and 3.9.0: License MIT; only installed with PyPI's Linux CUDA torch" }
+
+# Non-allowed licences the owner has to accept or refuse. Each names the open decision in docs/PROGRESS.md.
+[[exceptions]]
+packages = ["qpsolvers"]
+licenses = ["LGPL-3.0-or-later"]
+decision = "D10 (ADR-016)"
+reason = "Only through the optional extra benchtop-sim[mink] and the dev group; the default install has no LGPL code."
+
+[[exceptions]]
+packages = ["cuda-toolkit", "nvidia-*"]
+licenses = ["LicenseRef-NVIDIA-Proprietary"]
+decision = "D12 (ADR-068)"
+reason = "CUDA runtime wheels that PyTorch's own Linux wheels (and the `cu` extra) depend on; installed unmodified from PyPI or the PyTorch index, never vendored, never imported by our code. The `cpu` extra installs none of them."
