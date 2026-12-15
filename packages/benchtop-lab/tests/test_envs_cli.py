@@ -203,7 +203,7 @@ def test_view_rejects_bad_output_paths(
 
 def test_view_unknown_mode_is_an_error() -> None:
     result = invoke(["view", "reach", "--mode", "hologram"])
-    assert result.exit_code == 1
+    assert result.exit_code == 2
     assert "Unknown --mode 'hologram'" in result.output
 
 
@@ -471,7 +471,7 @@ def test_verify_hint_names_the_task_and_folder(tmp_path: Path) -> None:
 
 def test_view_unknown_region_fails_before_anything_runs(fake_render: list[dict[str, Any]]) -> None:
     result = invoke(["view", "reach", "--mode", "video", "--region", "moon"])
-    assert result.exit_code == 1
+    assert result.exit_code == 2
     assert "Unknown --region 'moon'" in result.output
     assert "in_distribution or extrapolation" in result.output
     assert not fake_render

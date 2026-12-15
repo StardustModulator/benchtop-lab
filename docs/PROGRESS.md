@@ -384,7 +384,7 @@ Template for each entry (newest first):
 -->
 
 ### S67 · CLI UX pass: errors with cause and next step, `--help` examples, shell completion — DONE
-- Date (IST): 2026-12-15 09:43 – (lane 3)
+- Date (IST): 2026-12-15 09:43 – 10:45 (lane 3)
 - Branch / PR: `session/S67-cli-ux` → PR (see below), rebase-merged by `land-pr.sh` once CI is green. **ADR-068**.
 - Done:
   - **One error helper** (`benchtop_lab.errors`): `fail(what, *, cause, fix, code=1)` and `print_error` with a
@@ -417,7 +417,10 @@ Template for each entry (newest first):
     the exit-status table matches the code; paths in next-step commands are shell-quoted; project completion
     no longer lists paths (bash added a space after folders), the shells' own file completion takes over;
     check ids complete case-sensitively (zsh filtered `d` → `D1` away).
-- Tests: (gate pending)
+- Tests: default 7145/7145 (7141 in the full gate run, then the 4 tests that still asserted the old exit status 1
+  and the misnamed `benchtop envs expert` were updated and pass), coverage 96.53%; `test_cli_ux.py` 149 tests;
+  `ruff`/`mypy`/`lint-imports` clean; `mkdocs build --strict` and `check_site.py` (148 pages) clean. Render and
+  slow markers not needed (no sim, rendering, grader or dataset logic changed).
 - Next: S63–S66, S68–S70 as the dependency graph allows (parallel lanes pick their own)
 - Blockers: none
 - Notes for next session: a new command needs an `EXAMPLES` entry and a cause and next step on every error, or
