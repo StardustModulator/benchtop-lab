@@ -57,7 +57,7 @@ Work through them in order; the long runs are marked, so you can start one and r
 
 When something does not work, see [Common failures](common-failures.md). The concept primers behind the
 lesson are [Behaviour cloning and compounding error](../../concepts/behaviour-cloning.md),
-[Action chunking](../../concepts/action-chunking.md), [Normalization statistics](../../concepts/normalization.md),
+[Action chunking](../../concepts/action-chunking.md), [Normalisation statistics](../../concepts/normalization.md),
 the [Wilson score interval](../../concepts/wilson-interval.md) and
 [Comparing two policies](../../concepts/comparing-policies.md).
 

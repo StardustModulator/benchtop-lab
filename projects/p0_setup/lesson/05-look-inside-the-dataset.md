@@ -123,7 +123,8 @@ video files: ['videos/observation.images.front/chunk-000/file-000.mp4', 'videos/
   frame runs from 0.0 to 0.95). Same picture, different layout. Code that expects one layout and is handed the
   other often runs without an error, which is what makes the mix-up dangerous.
 - The **statistics** in `meta/stats.json` are what training uses to *normalise* inputs (rescale every
-  feature to a similar range; see [Normalization statistics](../../concepts/normalization.md)). They also show what the demonstrations covered: the wrist roll stayed between
+  feature to a similar range; see [Normalisation statistics](../../concepts/normalization.md)). They also
+  show what the demonstrations covered: the wrist roll stayed between
   0.7° and 2.5° because nobody pressed Q or E, and the gripper between 27&nbsp;% and 32&nbsp;%, because `reach` never
   needs it. A policy trained on this data has never seen the gripper close.
 - `shoulder_lift` went to −100.1°, a tenth of a degree past its −100° limit. Limits apply to **targets**; the

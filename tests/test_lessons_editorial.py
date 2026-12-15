@@ -61,8 +61,9 @@ HOUSE_TERMS: dict[str, str] = {
     r"\breport-card\b": "report card",
     r"\bdata set\b": "dataset",
     r"\bcheck-point\b": "checkpoint",
-    r"\bnormaliz(?:e|es|ed|ing|ation|ations)\b": "normalise / normalisation (British -ise)",
-    r"\boptimiz(?:e|es|ed|ing|er|ers|ation)\b": "optimise / optimiser (British -ise)",
+    # Any -ize word (normalize, optimizer, generalizes, rationalization…), except the -ize words British
+    # spelling shares: size, resize, seize, prize, capsize and their forms.
+    r"\b(?![A-Za-z]*(?:siz|seiz|priz))[A-Za-z]+iz(?:e|es|ed|ing|ation|ations|er|ers)\b": "British -ise",
     r"\bbehaviors?\b": "behaviour",
     r"\bcolors?\b": "colour",
     r"\bcent(?:er|ered|ers)\b": "centre",
@@ -171,6 +172,18 @@ def test_prose_follows_the_house_spelling_and_terms(page: Path) -> None:
     assert not problems, "\n".join(problems)
 
 
+@pytest.mark.parametrize("figure", [p for p in FIGURE_FILES if p.suffix == ".svg"], ids=_rel)
+def test_svg_titles_and_descriptions_follow_the_house_spelling_and_terms(figure: Path) -> None:
+    svg = figure.read_text(encoding="utf-8")
+    spoken = " ".join(re.findall(r"<(?:title|desc)[^>]*>(.*?)</(?:title|desc)>", svg, re.S))
+    problems = [
+        f"{_rel(figure)}: {match.group(0)!r} -> {preferred}"
+        for pattern, preferred in HOUSE_TERMS.items()
+        for match in re.finditer(pattern, spoken)
+    ]
+    assert not problems, "\n".join(problems)
+
+
 @pytest.mark.parametrize(
     ("text", "flagged"),
     [
@@ -179,6 +192,8 @@ def test_prose_follows_the_house_spelling_and_terms(page: Path) -> None:
         ("The target FPS is 30.", True),
         ("The inputs are normalized.", True),
         ("Its behavior changes.", True),
+        ("The MLP generalizes to new seeds.", True),
+        ("Resize the image to the batch size.", False),
         ("Run `lerobot-record --robot.type=so101_follower`.", False),
         ("See [the guide](https://mujoco.readthedocs.io/en/stable/modeling.html).", False),
         ("LeRobot's `normalization_mapping` normalises the state.", False),

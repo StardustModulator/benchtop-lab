@@ -25,9 +25,9 @@ camera and objects it has never seen, and measure honestly how much each one cos
 
 ## What you will be able to do
 
-1. **Explain** how a visual encoder turns a camera image into the tokens ACT (Action Chunking with Transformers, from P3)
-   attends to, and why images are
-   normalised with ImageNet's statistics.
+1. **Explain** how a visual encoder turns a camera image into the tokens ACT (Action Chunking with
+   Transformers, from P3) attends to, and why images are normalised with ImageNet's statistics (practised by
+   hand in chapter&nbsp;4's `see_by_hand.py`, not graded on its own).
 2. **Train** ACT from the `front` and `wrist` cameras and the joint state, with LeRobot's image augmentation,
    on a free GPU notebook.
 3. **Measure** a policy's robustness to lighting, camera pose and distractors on held-out seeds, and tell a real

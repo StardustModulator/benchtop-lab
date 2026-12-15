@@ -2889,3 +2889,29 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Consequences: a new command needs examples in `EXAMPLES` and a cause and next step on every error before its
   tests pass. Exit status 70 is new; scripts that treated any non-zero status as failure are unaffected. Usage
   errors stay Click's (usage line, the problem, a pointer to `--help`, status 2). No new dependencies.
+
+## ADR-069 · House spelling and terms for lessons, checked by a test
+- Status: Accepted — 2026-12-15 (S65)
+- Context: Editorial pass 1 (S65) found the P0–P4 lessons mostly in British English but split on `-ize` /
+  `-ise` (P3 wrote "normalized", P4 "normalised"; the concept page is titled "Normalization statistics"), with
+  file paths sometimes outside code in the lesson boxes and no written rule to settle it. `writing-docs.md`
+  covered alt text and figures but nothing checked them.
+- Decision:
+  1. **British spelling with `-ise` endings** in prose (behaviour, colour, centre, grey, modelling,
+     normalise, optimiser, analyse). Code, file names, URLs and quotations keep their own spelling: LeRobot's
+     `normalization_mapping`, the doctor's "FPS and timestamps" check, a rubric prompt quoted word for word
+     (changing a rubric's text changes the `rubric_sha256` that recorded results pin, so a quote follows its
+     rubric, not the other way round).
+  2. **One form per project term**: SO-101, LeRobot, MuJoCo, dataset, checkpoint, teleoperation, success
+     rate, report card, hand-in (noun) / hand in (verb), `30&nbsp;fps`; paths and commands in code, also
+     inside the lesson boxes' HTML.
+  3. **Accessible figures are tested**: Markdown images need alt text of at least 40 characters that does
+     not open by naming the medium; every `<figure>` has a caption; inline charts name their scroll region
+     after the caption; SVGs have `role="img"` and a `<title>`; Mermaid diagrams have `accTitle` and
+     `accDescr`.
+  `tests/test_lessons_editorial.py` enforces 1–3 on the prose (code, maths, URLs, link targets, HTML tags
+  and blockquotes stripped) and on SVG titles and descriptions of the lessons in its `EDITED` list: P0–P4
+  now; editorial pass 2 (S66) adds P5–P8 and renames the "Normalization statistics" concept page.
+- Consequences: a lesson that slips into American spelling or ships an image without alt text fails the
+  default test run. A rubric prompt with American spelling stays until that rubric changes for another
+  reason. No new dependencies.

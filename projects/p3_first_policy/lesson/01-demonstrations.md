@@ -99,7 +99,7 @@ Each of the 104,548 frames is one training example. Its input is two vectors, an
 ## Read the normalisation statistics
 
 Before training, LeRobot rescales the inputs and targets with the mean and standard deviation of the whole
-dataset (every one of them for the MLP; for ACT, chapter 5 adds a flag so the object poses are included), stored in `meta/stats.json` (see [Normalization statistics](../../concepts/normalization.md)). Save
+dataset (every one of them for the MLP; for ACT, chapter 5 adds a flag so the object poses are included), stored in `meta/stats.json` (see [Normalisation statistics](../../concepts/normalization.md)). Save
 this as `show_stats.py` in the project folder and run it:
 
 ```python
