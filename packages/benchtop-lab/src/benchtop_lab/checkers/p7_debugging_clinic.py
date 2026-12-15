@@ -7,7 +7,7 @@
 | `diagnoses_correct` | cases in `outputs/diagnoses.yaml` whose multiple-choice answer names their fault |
 | `diagnoses_explained` | cases with a diagnosis and at least `EVIDENCE_WORDS` words of evidence |
 | `fixes_described` | cases with at least `FIX_WORDS` words describing the fix |
-| `fixes_restored` | cases whose fixed policy succeeds within 10 points of the clean baseline (ADR-068) |
+| `fixes_restored` | cases whose fixed policy succeeds within 10 points of the clean baseline (ADR-069) |
 
 The answer key is recomputed from the sheet's seed (`benchtop_lab.clinic.assign`). When the generated case
 folders are in `outputs/cases/`, their `case.json` files must agree with the sheet's seed and `--vision`, so
@@ -17,7 +17,7 @@ answer was right; like the public code of the key, that is covered by the honour
 
 `fixes_restored` compares two records of `benchtop clinic deploy` per case: the learner's fixed policy
 (`outputs/fixes/case-N/deployment.json`) and the clean baseline
-(`outputs/clean/case-N-clean/deployment.json`), with `benchtop_lab.clinic.harness.compare` (ADR-068). The
+(`outputs/clean/case-N-clean/deployment.json`), with `benchtop_lab.clinic.harness.compare` (ADR-069). The
 records are trusted as written, like the rest of the hand-in (ADR-043); the checker refuses records it
 cannot compare and says why.
 """

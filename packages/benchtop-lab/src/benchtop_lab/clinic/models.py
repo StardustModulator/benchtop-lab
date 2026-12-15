@@ -1,19 +1,28 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The clinic's files: `case.json` (a generated case, ADR-043) and `deployment.json` (a deployment, ADR-068).
+"""The clinic's files: `case.json` (a generated case, ADR-043) and `deployment.json` (a deployment, ADR-069).
 
 `case.json` says what a case holds and how its policy is deployed; `deployment.json` how a policy did when it
 was deployed that way. Neither names the fault: the learner diagnoses it. The fault follows from `seed`,
 `vision` and `label` through `benchtop_lab.clinic.assign`, which is how a checker finds the answer key.
 """
 
-from typing import Literal, Self
+from typing import Final, Literal, Self
 
 from pydantic import Field, model_validator
 
 from benchtop_core.schema import StrictModel, VersionedModel
 
-__all__ = ["CASE_FILE", "DEPLOYMENT_FILE", "CaseFile", "DeployedPolicy", "Deployment", "DeploymentRecord"]
+__all__ = [
+    "CASE_FILE",
+    "DEPLOYMENT_FILE",
+    "EVALUATION_EPISODES",
+    "MAX_EPISODES",
+    "CaseFile",
+    "DeployedPolicy",
+    "Deployment",
+    "DeploymentRecord",
+]
 
 CASE_FILE = "case.json"
 
@@ -76,6 +85,11 @@ class CaseFile(VersionedModel):
     generator: str
 
 
+EVALUATION_EPISODES: Final = 50
+"""Episodes a deployment runs by default, and the fewest the P7 checker accepts (provisional, ADR-069)."""
+MAX_EPISODES: Final = 1_000
+"""The most episodes one deployment runs."""
+
 DEPLOYMENT_FILE = "deployment.json"
 """What `benchtop clinic deploy` writes into the case folder it deployed."""
 
@@ -98,7 +112,7 @@ class DeployedPolicy(StrictModel):
 
 
 class DeploymentRecord(VersionedModel):
-    """A policy deployed the way a clinic case says, and how often it succeeded (ADR-068).
+    """A policy deployed the way a clinic case says, and how often it succeeded (ADR-069).
 
     The hidden conditions (`benchtop_lab.clinic.deploy.conditions`) are applied but not written down, so a
     record never names a fault.

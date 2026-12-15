@@ -241,7 +241,7 @@ the scripted expert); it never names a fault.
 
     No policy has yet been trained on the clinic's cases with the project's recipe: how much each fault
     costs, how often the clean baseline succeeds and whether 50 episodes tell a fix from chance are not
-    measured (ADR-068). Until they are, the 10-point bar is PLAN's value, not a calibrated one.
+    measured (ADR-069). Until they are, the 10-point bar is PLAN's value, not a calibrated one.
 
 ## You keep
 

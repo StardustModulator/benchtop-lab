@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""`benchtop clinic deploy`: run a policy in a case's deployment and write `deployment.json` (ADR-068).
+"""`benchtop clinic deploy`: run a policy in a case's deployment and write `deployment.json` (ADR-069).
 
 The P7 checker compares the record of a learner's fixed policy (`outputs/fixes/case-N/deployment.json`) with
 the record of the clean baseline (`outputs/clean/case-N-clean/deployment.json`).
@@ -16,8 +16,7 @@ from rich.markup import escape
 from rich.status import Status
 
 from benchtop_lab.clinic.commands import _status, clinic_app
-from benchtop_lab.clinic.harness import EVALUATION_EPISODES, MAX_EPISODES
-from benchtop_lab.clinic.models import DEPLOYMENT_FILE
+from benchtop_lab.clinic.models import DEPLOYMENT_FILE, EVALUATION_EPISODES, MAX_EPISODES
 from benchtop_lab.console import STATUS_GLYPHS, make_console
 from benchtop_lab.grade.commands import fail
 
@@ -55,7 +54,6 @@ def deploy_command(
     The case's hidden conditions apply, exactly as for the clean baseline. The record goes into the case
     folder as deployment.json, which `benchtop grade .` compares with the clean baseline's.
     The policy is the pretrained_model folder lerobot-train saves in checkpoints/last/ of its output_dir.
-    Example: benchtop clinic deploy outputs/cases/case-3 --policy expert
 
     Exit status: 0 when the record was written, 2 when the case or the policy cannot be deployed.
     """

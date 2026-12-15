@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The clinic's deployment harness (ADR-068): records, PLAN's bar, and `fixes_restored` in the P7 checker."""
+"""The clinic's deployment harness (ADR-069): records, PLAN's bar, and `fixes_restored` in the P7 checker."""
 
 from __future__ import annotations
 

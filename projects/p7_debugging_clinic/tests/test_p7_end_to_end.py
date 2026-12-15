@@ -6,7 +6,7 @@ What runs for real: `benchtop clinic generate` (10 episodes a case, to keep the 
 `fix_case.py` on all six cases, the doctor and the probes on every fixed copy, and `benchtop grade` in a
 subprocess with the worked sheet and the solution's reflections and patch.
 
-What is synthetic: the deployment records. No policy has been trained on the clinic's cases yet (ADR-068),
+What is synthetic: the deployment records. No policy has been trained on the clinic's cases yet (ADR-069),
 so the records of the fixed policies and the clean baselines are written in the harness's format with made-up
 success counts, as P8's end-to-end test does for an arm it does not have. The harness itself runs in
 `packages/benchtop-lab/tests/test_clinic_harness_deploy.py`; here, records of the scripted expert written by

@@ -112,7 +112,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "A policy deployed the way a clinic case says, and how often it succeeded (ADR-068).\n\nThe hidden conditions (`benchtop_lab.clinic.deploy.conditions`) are applied but not written down, so a\nrecord never names a fault.",
+  "description": "A policy deployed the way a clinic case says, and how often it succeeded (ADR-069).\n\nThe hidden conditions (`benchtop_lab.clinic.deploy.conditions`) are applied but not written down, so a\nrecord never names a fault.",
   "properties": {
     "schema_version": {
       "const": 1,

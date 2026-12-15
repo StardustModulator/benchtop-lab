@@ -160,7 +160,7 @@ deployment records, next.
 
 `benchtop clinic deploy` runs a trained policy the way a case says, with the hidden conditions applied, on the
 `val` split's first 50 seeds (the same for every case and variant), and writes how often it succeeded into the
-case folder as `deployment.json` (ADR-068):
+case folder as `deployment.json` (ADR-069):
 
 ```bash
 uv run benchtop clinic deploy outputs/fixes/case-3 \
@@ -193,7 +193,7 @@ gives both rates for each deployed case, or why it was not compared, and never n
 !!! warning "Provisional"
 
     No policy has yet been trained on the clinic's cases with the project's recipe, so how much each fault
-    costs and whether 50 episodes and a 10-point bar tell a fix from chance are not measured (ADR-068).
+    costs and whether 50 episodes and a 10-point bar tell a fix from chance are not measured (ADR-069).
 
 ## For instructors
 

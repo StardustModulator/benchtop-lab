@@ -6,7 +6,7 @@
 case's deployment, with the conditions `case.json` does not say (`benchtop_lab.clinic.deploy.conditions`), on
 the `val` split's first seeds, and returns a `DeploymentRecord`. The same seeds are used for every case and
 variant, so a fixed policy and the clean baseline meet the same starting positions. `compare` is PLAN's bar
-(ADR-068): a fix restores a case when its policy's success is within `RESTORE_WITHIN` of the clean
+(ADR-069): a fix restores a case when its policy's success is within `RESTORE_WITHIN` of the clean
 baseline's, and the clean baseline must itself succeed more often than that, or the comparison shows nothing.
 """
 
@@ -21,7 +21,14 @@ import numpy as np
 
 from benchtop_core.errors import BenchtopError
 from benchtop_lab.clinic.deploy import Conditions, assigned_case, conditions, deployment_env, observe
-from benchtop_lab.clinic.models import CASE_FILE, CaseFile, DeployedPolicy, DeploymentRecord
+from benchtop_lab.clinic.models import (
+    CASE_FILE,
+    EVALUATION_EPISODES,
+    MAX_EPISODES,
+    CaseFile,
+    DeployedPolicy,
+    DeploymentRecord,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -40,9 +47,6 @@ __all__ = [
     "read_case",
 ]
 
-EVALUATION_EPISODES: Final = 50
-"""Episodes a deployment runs by default, and the fewest the P7 checker accepts (provisional, ADR-068)."""
-MAX_EPISODES: Final = 1_000
 RESTORE_WITHIN: Final = 0.10
 """PLAN §5.3 P7's bar: a fix restores a case within 10 percentage points of the clean baseline
 (`thresholds.json` `p7_debugging_clinic.fix_restores_within`, provisional; a test keeps them equal)."""
