@@ -96,7 +96,7 @@ def count_words(text: str) -> int:
     """Count the words in an answer: runs of letters or digits, joined by an apostrophe or a hyphen.
 
     Markdown punctuation, list markers and bare symbols do not count, so `well-known` is one word and
-    `- (see 3.2)` is two.
+    `- (see 3.2)` is three (`see`, `3`, `2`).
 
     Examples:
         >>> count_words("The policy's success fell by 12 points - see the plot.")
@@ -222,15 +222,19 @@ def _measure(criterion: MetricCriterion, suites: Sequence[SuiteResult]) -> _Meas
 
 
 def _shown(observed: float, threshold: float) -> tuple[str, str]:
-    """Format both numbers with two to four decimals, enough to tell a different value from the threshold.
+    """Format both numbers with two or more decimals, enough to tell a different value from the threshold.
 
-    So a report never reads "0.60 not ≥ 0.60".
+    So a report never reads "0.60 not ≥ 0.60" (a Wilson bound such as 17/21's 0.5999944 needs five).
+
+    Examples:
+        >>> _shown(0.5999943530979508, 0.6)
+        ('0.59999', '0.60000')
     """
-    for decimals in (2, 3):
+    for decimals in range(2, 12):
         left, right = f"{observed:.{decimals}f}", f"{threshold:.{decimals}f}"
         if left != right or observed == threshold:
             return left, right
-    return f"{observed:.4f}", f"{threshold:.4f}"
+    return repr(observed), repr(threshold)
 
 
 def _counts(suites: Sequence[tuple[str, SuiteResult]]) -> str:

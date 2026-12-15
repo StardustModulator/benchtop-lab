@@ -640,3 +640,14 @@ def test_a_rubric_cannot_ablate_a_camera_its_policies_never_see() -> None:
             policies=["a", "b"], policy_inputs=["state", "front"],
             artifacts=[artifact], grades={"pass": [{"artifact": "cmp"}]},
         )  # fmt: skip
+
+
+def test_shown_numbers_differ_whenever_the_values_do() -> None:
+    # Regression: 17/21's Wilson bound 0.5999944 against 0.6 read "0.6000 not ≥ 0.6000".
+    from benchtop_grade.scoring import _shown
+
+    assert _shown(0.5999943530979508, 0.6) == ("0.59999", "0.60000")
+    assert _shown(0.55, 0.6) == ("0.55", "0.60")
+    assert _shown(0.6, 0.6) == ("0.60", "0.60")
+    left, right = _shown(0.6 - 1e-13, 0.6)
+    assert left != right
