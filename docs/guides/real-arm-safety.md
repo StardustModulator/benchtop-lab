@@ -33,9 +33,9 @@ the arm.
 
 Ctrl-C and the **USB** cable are not emergency stops. Ctrl-C asks the program to stop; LeRobot then
 normally turns the torque off, but only if the program still responds and the bus still works. Because
-Ctrl-C and the normal end of every LeRobot command turn the torque off, a raised arm drops then too.
-Unplugging USB stops new commands, but powered Feetech motors keep holding, and pushing towards, the last target they
-were given. Only the power plug always works.
+Ctrl-C and the normal end of every LeRobot command turn the torque off, a raised arm drops then too: keep
+the area under it clear. Unplugging USB stops new commands, but powered Feetech motors keep holding, and
+pushing towards, the last target they were given. Only the power plug always works.
 
 When the power goes, a raised arm drops onto the table. Keep the area under the arm clear, and catch the arm
 if you can do so without putting your hand between its links.
@@ -88,7 +88,8 @@ be unpowered or have its torque disabled.
 1. **Simulation.** Grade it with [`benchtop grade`](grading.md) on the matching task. A policy that fails in
    simulation is not ready for the real arm. A policy trained on real images cannot be graded in simulation;
    grade the same recipe trained on a sim twin's data instead, as
-   [P8 chapter 5](../projects/p8_real_arm/05-deploy-with-lerobot-rollout.md) does.
+   [P8 chapter 4](../projects/p8_real_arm/04-train-both-policies.md) does and chapter 5 checks before the
+   first run.
 2. **Calibration.** Run [`benchtop real calib-check`](../reference/calib-check.md); it is read-only unless you
    add `--allow-motion`, and then it shows its own safety checklist and asks you to confirm every item
    before anything moves. Fix any joint it flags before recording or evaluating.
