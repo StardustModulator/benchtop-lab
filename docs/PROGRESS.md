@@ -436,7 +436,10 @@ Template for each entry (newest first):
     training-recipe counts, calib-check's absolute-check status, `wrist_roll`'s zero in the conventions.
   - `curriculum-reviewer` (three scoped passes, then a verification pass): every Must fix resolved; `reviewer`:
     both Must fixes (FAQ motion claim, figure contrast) and its Should fixes applied.
-- Tests: targeted suites green (1,283 passed across P5/P6/P8, `tests/`, schemas); `mkdocs build --strict` clean.
+- Tests: targeted suites green (1,283 passed across P5/P6/P8, `tests/`, schemas); `make lint`, `make type` and
+  `make docs` (strict build, `check_site`) green. The full `make test` was stopped twice by the shared machine
+  (a 10-minute background cap at 66 %, then the OOM killer, exit 137, at 61 %, load average 29), with no
+  failure before either stop: rerun `make gate` on resume, and CI on the PR runs the full suite.
   Screenshots of the bench figure at 1280 and 375 px, light and dark, inspected; no axe run (no Playwright).
 - Next: resume S66 (P7 part), then S67–S70.
 - Blockers: S57 (P7 (b) and M8 review) not merged when this ran.
