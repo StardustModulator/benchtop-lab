@@ -156,6 +156,15 @@ def test_scripted_episodes_are_not_counted_as_by_hand(tmp_path: Path, dataset: P
     assert by_hand.detail == "5 of 10 episodes by hand (5 keyboard, 5 script)"
 
 
+@pytest.mark.usefixtures("cached")
+def test_episodes_with_keyboard_and_gamepad_both_open_are_by_hand(tmp_path: Path, dataset: Path) -> None:
+    # Regression: `--input auto` with a gamepad logs `keyboard+gamepad`, which counted as not by hand.
+    hand_in = _hand_in(tmp_path, dataset, ["keyboard+gamepad"] * 9 + ["keyboard+script"])
+    by_hand = measure_dataset(hand_in)[1]
+    assert by_hand.value == 9.0
+    assert by_hand.detail == "9 of 10 episodes by hand (9 keyboard+gamepad, 1 keyboard+script)"
+
+
 @pytest.mark.parametrize(
     ("inputs", "message"),
     [

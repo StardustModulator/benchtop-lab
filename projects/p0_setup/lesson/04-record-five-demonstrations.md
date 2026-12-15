@@ -137,7 +137,8 @@ step the hold is complete, so a dataset never contains seconds of the arm idling
   keys are pressed.
 - The dataset carries a **recording log**, `meta/benchtop/recording.json`, with each episode's seed,
   starting pose, target position, outcome, why it ended (`success`, `time_limit`, `operator` or
-  `discarded`) and the input used (`keyboard`, `gamepad` or `script`).
+  `discarded`) and the input used (`keyboard`, `gamepad`, `keyboard+gamepad` when both are open, or
+  `script`).
 - If you stop half-way (Esc or Ctrl-C), run the same command again: it continues from the next seed.
 
 **Keep:** `outputs/reach-teleop/`. **Answer now:** quiz questions 6 and 7. Next:

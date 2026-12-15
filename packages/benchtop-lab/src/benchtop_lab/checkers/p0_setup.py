@@ -137,7 +137,8 @@ def _by_hand(log: dict[str, object] | None, why: str, episodes: int) -> Measured
             "(episodes were added, removed or merged after recording); record the hand-in in one folder"
         )
         return Measured("dataset_by_hand", 0.0, detail)
-    by_hand = sum(1 for kind in inputs if kind in BY_HAND_INPUTS)
+    # With `--input auto` and a gamepad plugged in, both sources are open: the log says `keyboard+gamepad`.
+    by_hand = sum(1 for kind in inputs if set(kind.split("+")) <= BY_HAND_INPUTS)
     kinds = ", ".join(f"{inputs.count(kind)} {kind}" for kind in sorted(set(inputs)))
     return Measured("dataset_by_hand", float(by_hand), f"{by_hand} of {episodes} episodes by hand ({kinds})")
 
