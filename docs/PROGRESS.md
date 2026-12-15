@@ -454,6 +454,13 @@ Template for each entry (newest first):
   While `land-pr.sh` waited for the merge lock, S54 landed (`8849373`, taking ADR-066), so S50 was replayed
   as one commit onto it: S54's files kept, `DECISIONS.md`/`PROGRESS.md`/`tests/test_gpu_notebooks.py`
   merged by hand (both ADRs, both log entries, P4 10 and P6 11 notebook sections), S50's ADR renumbered 067.
+  Full gate on the replay (`502b583`, `test-runner`): ruff, format, mypy, import-linter, notebooks check,
+  default 7044/7044 (coverage 96.54 %), render 6/6, `mkdocs build --strict` clean. CI on it: every check
+  green except two time bounds, no failing assertion: `p4 e2e` was cancelled at 45 min (the P4 e2e needs
+  more on a CI runner; P5's took 29 min that run against 22 before) and the P6 network dry run hit its
+  test's 2400 s bound (22-31 min on S54's runs). Fix: each slow shard sets its own `timeout` (45; `p4 e2e`
+  75), `test_ci_config.py` checks every shard has one in 1-90, and the notebook dry-run bound is 3300 s
+  inside its 60-min job.
 - Dependencies: none added.
 - Next: S54 · P6 (b), S57 (M8 review) and M10 as the dependency graph allows; contingency S50x/S52x (CPU
   baseline pairs) if they fit the box.

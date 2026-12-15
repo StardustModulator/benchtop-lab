@@ -180,7 +180,9 @@ def _dry_run(
 ) -> None:
     env = {"BENCHTOP_DRY_RUN": "1", "BENCHTOP_NOTEBOOK_ROOT": str(tmp_path / "run")}
     env |= {"BENCHTOP_MEASURE": "1"} if measure else {}
-    done = nb.run(name, cwd=tmp_path, env=env | (extra_env or {}), timeout=2400)
+    # P6's network dry run with the official grade took 22-31 min in CI and over 40 on a slow runner (S50);
+    # its job allows 60.
+    done = nb.run(name, cwd=tmp_path, env=env | (extra_env or {}), timeout=3300)
     assert done.returncode == 0, (done.stdout[-3000:], done.stderr[-3000:])
     assert "[notebook] every cell ran" in done.stderr
     record = json.loads((tmp_path / "run" / "notebook-run.json").read_text(encoding="utf-8"))
