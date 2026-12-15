@@ -98,8 +98,8 @@ Wilson page: it assumes both observed rates hold exactly, so a real comparison s
   suite ([PLAN §7.5](../PLAN.md#75-comparisons)).
 - Report cards say "`A` is better" only when the interval excludes zero, and otherwise "No detectable
   difference". They never call a winner from overlapping intervals.
-- The module behind the interval and `describe_difference`, `benchtop_core.stats`, is tested against every method-10 (hybrid
-  score) value in Newcombe's Table II.
+- The module behind the interval and `describe_difference`, `benchtop_core.stats`, is tested against every
+  method-10 (hybrid score) value in Newcombe's Table II.
 
 ## Limits to keep in mind
 

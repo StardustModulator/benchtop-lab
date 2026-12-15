@@ -118,3 +118,12 @@ def test_anchors_into_common_failures_exist() -> None:
             assert anchor in anchors, f"{page.name} links #{anchor}"
             linked.add(anchor)
     assert linked, "the chapters point into common failures"
+
+
+def test_chapter_5_names_the_notebooks_real_run_folder_and_logging_flags() -> None:
+    # ROOT is only the BENCHTOP_NOTEBOOK_ROOT override (empty by default); the run folder is plan.root.
+    # The "every 100 steps" log lines come from the notebook's --log_freq; LeRobot's default is 200.
+    page = (LESSON / "05-train-on-a-gpu.md").read_text(encoding="utf-8")
+    assert "`ROOT`" not in page
+    assert "`plan.root`" in page
+    assert "--log_freq=100" in page

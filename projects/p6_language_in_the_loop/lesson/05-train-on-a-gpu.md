@@ -21,7 +21,7 @@ that the report card can surprise you.
 and switch *Internet* on (the notebook downloads `smolvla_base`); on Colab choose the *T4 GPU* runtime; then
 *Run all*. The notebook installs Benchtop Lab with LeRobot's `smolvla` extra, picks the mixed precision your
 GPU supports (`fp16` on a T4, which has no fast `bf16`) and runs four commands in its run folder, which it
-prints and keeps in the Python variable `plan.root` (`/kaggle/working/p6_smolvla` on Kaggle,
+prints and keeps in `plan.root` (`/kaggle/working/p6_smolvla` on Kaggle,
 `/content/p6_smolvla` on Colab). Written with `outputs/` for that folder, they are:
 
 ```bash
@@ -47,8 +47,8 @@ benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/l
 
 The training command is shortened here: the notebook adds the precision flag, logs every 100 steps and saves
 only the last checkpoint (`--log_freq=100 --save_freq=<steps>`; LeRobot's own default logs every 200), and
-turns off LeRobot's periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
-exact command before it runs it. What the SmolVLA flags do:
+turns off LeRobot's periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`,
+`--trackio.enable=false`), and prints the exact command before it runs it. What the SmolVLA flags do:
 
 | Flag | Why |
 | --- | --- |

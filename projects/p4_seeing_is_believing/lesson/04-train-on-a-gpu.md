@@ -21,7 +21,7 @@ both back to grade.
 [GPU notebooks guide](../../guides/gpu-notebooks.md) walks through opening it: on Kaggle choose *GPU T4 x2*
 and switch *Internet* on; on Colab choose the *T4 GPU* runtime; then *Run all*. The notebook installs
 Benchtop Lab, picks the mixed precision your GPU supports (`fp16` on a T4, which has no fast `bf16`) and runs
-four commands in its run folder, which it prints and keeps in the Python variable `plan.root`
+four commands in its run folder, which it prints and keeps in `plan.root`
 (`/kaggle/working/p4_act_vision` on Kaggle, `/content/p4_act_vision` on Colab). Written with `outputs/` for
 that folder, they are:
 
