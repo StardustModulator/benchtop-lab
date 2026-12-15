@@ -3,7 +3,7 @@
 """Editorial checks shared by the project lessons: accessible figures and the house spelling and terms.
 
 The rules are the ones in ``docs/contributing/writing-docs.md`` ("House style", "Figures", "Diagrams") and
-ADR-068. Editorial pass 1 (S65) applies them to P0–P4; editorial pass 2 (S66) adds the remaining projects to
+ADR-069. Editorial pass 1 (S65) applies them to P0–P4; editorial pass 2 (S66) adds the remaining projects to
 ``EDITED``.
 """
 
@@ -52,7 +52,7 @@ BLOCKQUOTE = re.compile(r"^[ \t]*>.*$", re.M)
 MIN_ALT = 40
 VAGUE_ALT = re.compile(r"^(image|picture|figure|screenshot|chart|plot|diagram)\b", re.I)
 
-# Prose spellings that break the house style (ADR-068): the left-hand form, the form to use instead.
+# Prose spellings that break the house style (ADR-069): the left-hand form, the form to use instead.
 # Code, URLs, link targets, HTML attributes and quotations (blockquotes, such as a rubric prompt quoted word
 # for word) are stripped first, so identifiers such as LeRobot's ``normalization_mapping`` or MuJoCo's
 # ``modeling.html`` are untouched.
