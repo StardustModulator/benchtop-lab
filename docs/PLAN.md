@@ -502,7 +502,7 @@ Only `benchtop_core.compat` imports `lerobot`.
 | Hooks | pre-commit (ruff, a local `uv run mypy` hook, trailing whitespace, large-file guard, gitleaks secret scan) | Catch issues before CI |
 | CI | GitHub Actions (free for public repos) | See §12 |
 | Docs | MkDocs Material 9.x (feature-frozen since Nov 2025, fixes until May 2027) or its successor Zensical; decided by ADR in S04. mkdocstrings for API docs; `mike` if versioned docs are needed | Free, searchable, GitHub Pages |
-| Licenses | `reuse` lint with `REUSE.toml` + `LICENSES/` for files that cannot carry headers; `pip-licenses` allowlist check | Keep the project clean |
+| Licenses | `reuse` lint with `REUSE.toml` + `LICENSES/` for files that cannot carry headers; a lockfile licence allowlist check (`tools/license_audit.py`, ADR-071, in place of `pip-licenses`) and a CycloneDX SBOM | Keep the project clean |
 | Video | PyAV (BSD-3; its wheels bundle LGPL FFmpeg, which we do not vendor) and opencv-python-headless (Apache-2.0) for doctor vision checks | Pure-pip, CPU |
 | Releases | One shared version in the root, `tools/bump_version.py`, CHANGELOG generated with git-cliff from Conventional Commits; tags and GitHub releases created only with the owner's approval; PyPI Trusted Publishing later (needs D4) | No tokens in CI |
 | PyTorch wheels | uv extras `cpu` and `cu` declared as conflicting, each mapped to its PyTorch index via `[tool.uv.sources]`; CI uses `cpu` | Small installs on laptops and CI, CUDA where wanted |

@@ -349,6 +349,7 @@ nav:
       - Milestones: MILESTONES.md
       - Decisions: DECISIONS.md
       - Progress: PROGRESS.md
+      - Security and licence audit: project/audit.md
       - Changelog: project/changelog.md
       - QA audit of the lessons: project/qa-lessons-findings.md
       - Release notes:
