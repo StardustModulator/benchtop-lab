@@ -11,19 +11,12 @@ Nine projects, each with a written lesson, starter code, exercises and a rubric.
 report card: a success rate with a confidence interval, a robustness profile and a gallery of failures.
 { .lead }
 
-!!! info "Being written, one project at a time (milestones M7–M9)"
+!!! info "Thresholds still marked provisional"
 
-    [P0 · Setup and tour](p0_setup/index.md) has its lesson, quiz and rubric, and
-    [P1 · Kinematics and a scripted expert](p1_kinematics/index.md),
-    [P2 · Demonstrations that teach](p2_demonstrations/index.md),
-    [P3 · Your first policy](p3_first_policy/index.md),
-    [P4 · Seeing is believing](p4_seeing_is_believing/index.md),
-    [P5 · When averaging fails](p5_when_averaging_fails/index.md),
-    [P6 · Language in the loop](p6_language_in_the_loop/index.md),
-    [P7 · Debugging clinic](p7_debugging_clinic/index.md) and
-    [P8 · Real arm capstone](p8_real_arm/index.md) have their lessons and rubrics; their starter
-    code and automatic checkers come next. The other rows are the plan the lessons will follow. Thresholds that depend on a
-    trained policy are confirmed against measured reference runs, and marked provisional until then.
+    All nine projects have their lesson, starter code, rubric and automatic checker. Thresholds that depend
+    on a trained policy are confirmed against measured reference runs and stay marked provisional on the
+    project's page until then: the GPU projects (P4–P6), P7's Merit bar and the real arm (P8) have no recorded
+    reference run yet.
 
 | # | Project | You learn | Graded on | Compute |
 | --- | --- | --- | --- | --- |
