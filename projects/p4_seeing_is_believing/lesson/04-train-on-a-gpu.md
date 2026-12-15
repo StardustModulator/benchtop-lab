@@ -79,8 +79,8 @@ training set you already have and train again:
     end higher or lower than `act_vision`'s? And does a lower training loss mean a higher exam success (think
     back to P3)?
 
-**Run.** The notebook trains `act_vision` only, so you add the ablation yourself. First, on your own machine,
-see what removing the wrist stream does to the small dataset of chapter&nbsp;1:
+**Run.** First, on your own machine, see what removing the wrist stream does to the small dataset of
+chapter&nbsp;1:
 
 ```bash
 uv run lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root=outputs/train-set \
@@ -96,24 +96,27 @@ INFO ... Dataset saved to ...
 INFO ... Remaining features: ['observation.state', 'observation.images.front', 'action', 'timestamp', 'frame_index', 'episode_index', 'index', 'task_index']
 ```
 
-Then, in the notebook, once its last cell has finished, add a new cell with the two commands below. They
-do the same on the full training set and train again with the same recipe, changing only the dataset, the
-output folder and the job name. The `!` runs a shell command and `{ROOT}` is replaced by the run folder. Copy
-the precision flag from the command the notebook printed for step&nbsp;3 (on a T4 it is `fp16`, shown here):
+The notebook does the same on the full training set in its section&nbsp;10, after `act_vision` has been
+trained, graded and packed, and then trains again with the same recipe, changing only the dataset, the
+output folder and the job name. Written with `outputs/` for the run folder, its two commands are:
 
 ```bash
-!lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root={ROOT}/data/train \
-  --new_repo_id=local/p4_act_vision-front --new_root={ROOT}/data/front \
+# 5. Remove the wrist camera from the training set
+lerobot-edit-dataset --repo_id=local/p4_act_vision-train --root=outputs/data/train \
+  --new_repo_id=local/p4_act_vision-act_front_only --new_root=outputs/data/act_front_only \
   --operation.type=remove_feature "--operation.feature_names=['observation.images.wrist']"
-!lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
+# 6. Train the same recipe on it
+lerobot-train --policy.type=act --policy.chunk_size=50 --policy.n_action_steps=50 \
   --dataset.image_transforms.enable=true --policy.device=cuda --policy.push_to_hub=false \
-  --dataset.repo_id=local/p4_act_vision-front --dataset.root={ROOT}/data/front \
+  --dataset.repo_id=local/p4_act_vision-act_front_only --dataset.root=outputs/data/act_front_only \
   --accelerator.mixed_precision=fp16 --steps=40000 --batch_size=32 --num_workers=4 --log_freq=100 \
   --save_freq=40000 --env_eval_freq=0 --eval_steps=0 --trackio.enable=false --seed=1000 \
-  --output_dir={ROOT}/train-front --job_name=p4_act_front_only
+  --output_dir=outputs/train-act_front_only --job_name=p4_act_front_only
 ```
 
-If you aim for Pass or Merit only, you can skip this second run: those grades need `act_vision` alone.
+If you aim for Pass or Merit only, set `COMPARE = False` in the notebook's first code cell to skip this second
+run: those grades need `act_vision` alone. On Colab, whose free runtimes rarely last 8&nbsp;hours, that is the
+safer choice.
 
 **Explain.** Compare the last logged `loss` of the two runs. Whichever is lower, do not read it as a
 verdict: training loss measures how well each policy imitates the expert on frames it has seen, not whether
@@ -121,21 +124,80 @@ it can finish the task on a new seed. A front-only policy can fit its demonstrat
 cube by a centimetre in closed loop, where small errors compound (P3). The exam in chapter&nbsp;6 is the only
 judge.
 
+## While it trains: one frame by hand
+
+Training takes hours, and every step of it repeats five small operations on each camera frame that LeRobot
+and torchvision do out of sight. `starter/see_by_hand.py` asks you to write them yourself in numpy, one TODO
+each: turn the uint8 frame into floats from 0 to 1 with colour first; normalise each channel with ImageNet's
+numbers (chapter&nbsp;2); count the positions of ResNet-18's shrinking layers to find its feature grid
+(chapter&nbsp;2's 16 tokens); change the contrast as the augmentation does (chapter&nbsp;3); and measure how
+many pixels a change visibly moves, a measure you will meet again in chapter&nbsp;5. Fill in the TODOs in order;
+each is one to four lines, and until one is done the program stops there and prints its hint. Check your
+functions without rendering anything:
+
+```bash
+P4_CHECK=starter uv run pytest tests/test_p4_see.py -q
+```
+
+!!! question "Predict"
+
+    LeRobot's augmentation changes contrast by up to 20&nbsp;% either way. What share of the front image's
+    pixels do you think a 20&nbsp;% contrast change visibly moves (any channel by more than 32 of 255
+    levels)? And a lighting change at severity&nbsp;2, the middle of the exam's three strengths?
+
+**Run.** From the project folder (put `MUJOCO_GL=egl` in front on a machine without a display), once every
+TODO passes:
+
+```bash
+uv run python starter/see_by_hand.py
+```
+
+<!-- benchtop:output reference/see-by-hand.txt -->
+```text
+seed 0, front camera, 128 x 128 pixels
+step 1  to_unit    (128, 128, 3) uint8 -> (3, 128, 128) float32, 0.000 to 0.953
+step 2  normalise  channel means red +0.29, green +0.34, blue +0.33
+                   channel spreads red 0.72, green 0.66, blue 0.71
+step 3  ResNet-18  128 -> 64 -> 32 -> 16 -> 8 -> 4: a 4 x 4 grid = 16 tokens per camera
+                   (96 px -> 9, 224 px -> 49 tokens)
+step 4  contrast x0.8  mean change  6.7 levels, visibly changed   0.0 %
+step 4  contrast x1.2  mean change  6.3 levels, visibly changed   0.0 %
+step 5  lighting:2     mean change 41.0 levels, visibly changed  90.3 %
+```
+
+**Explain.** After ImageNet's normalisation the channels sit near zero with spreads below one: the range the
+pretrained filters were trained on. One frame is not ImageNet's average, so they are not exactly 0 and 1. The
+grid shrinks 128 pixels to 4 in five halvings, so each of the 16 tokens stands for a 32-pixel block. A
+contrast change of 20&nbsp;% moves the frame by under 7 levels with no pixel visibly changed: the blend moves
+each channel by a fifth of its distance from the mean grey, so to move more than 32 levels a channel would
+have to lie more than 160 levels from grey. That is one transform of three that augmentation draws per frame;
+with brightness, hue, sharpness and the affine shift, chapter&nbsp;3 measured the whole augmentation at 15.8
+levels and 13.6&nbsp;% of front pixels visibly changed. The lighting change at severity&nbsp;2 (the middle of
+the exam's three strengths, chapter&nbsp;5) visibly moves 90.3&nbsp;% of this one frame; chapter&nbsp;5 averages
+20 episodes (91.1&nbsp;%). Augmentation covers lighting only partly, and chapter&nbsp;5 shows why pixel distance
+alone does not predict what a perturbation costs. The reference solution is `solution/see_by_hand.py`.
+
 ## Bring the checkpoints home
 
-Each run's policy is the folder `checkpoints/last/pretrained_model/` under its `--output_dir`: a
-`config.json`, the weights in `model.safetensors`, and the normalisation statistics. Download both (on
-Kaggle, from the notebook's *Output* panel; on Colab, from the file browser), then put them into your project
-folder:
+The notebook packs both trained policies into `checkpoints.zip` in its run folder, one folder per policy,
+named as the rubric names them: each is LeRobot's `pretrained_model/` (a `config.json`, the weights in
+`model.safetensors` and the normalisation statistics). Download the zip (on Kaggle, from the notebook's
+*Output* panel; on Colab, from the file browser) and unzip it into your project folder:
+
+```bash
+unzip checkpoints.zip -d projects/p4_seeing_is_believing/outputs/
+```
 
 ```text
 projects/p4_seeing_is_believing/outputs/
-  act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/ from the notebook
-  act_front_only/    ← {ROOT}/train-front/checkpoints/last/pretrained_model/
+  act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/
+  act_front_only/    ← {ROOT}/train-act_front_only/checkpoints/last/pretrained_model/
 ```
 
 The two must be different checkpoints, and `act_front_only` must be the one trained without the wrist
-camera: the grader checks that both ran the same seeds, and your report card records each checkpoint's hash.
+camera: the grader checks that both ran the same seeds, that their weights differ (it records each
+checkpoint's hash) and that `act_front_only` declares no `observation.images.wrist` input. If any of these
+fails, the `wrist_ablation` criterion is not met and the report card says which.
 
 They stay on your machine: the grader reads them locally, and nothing is uploaded anywhere.
 

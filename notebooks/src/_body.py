@@ -120,13 +120,16 @@ print(
 # Four commands, each also runnable in a terminal: **record** demonstrations with the scripted expert,
 # **strip** the object poses (`observation.environment_state`) so the policy has to *see* the objects,
 # **train** with the stock `lerobot-train`, and **grade** on 30 practice (`val`) seeds. A recipe that compares
-# two policies (P5) adds a fifth, run after the record is saved: train the second policy on the same training
-# set. The run's folder must be new: to start again, delete it or set `ROOT` to another folder.
+# two policies trains the second one after the record is saved: P5 on the same training set, P4 on a copy
+# without the wrist camera (one more step strips it first). The run's folder must be new: to start again,
+# delete it or set `ROOT` to another folder.
 
 # %%
 recipe = get_recipe(RECIPE)
 root = Path(ROOT) if ROOT else default_root(platform, RECIPE)
-compare = recipe.comparison is not None and bool(globals().get("COMPARE", True))  # only P5's header sets it
+compare = recipe.comparison is not None and bool(
+    globals().get("COMPARE", True)
+)  # only P4's and P5's headers set it
 plan = plan_run(recipe, root, device=device, precision=precision, dry_run=DRY_RUN, compare=compare)
 if plan.root.exists() and any(plan.root.iterdir()):
     raise BenchtopError(

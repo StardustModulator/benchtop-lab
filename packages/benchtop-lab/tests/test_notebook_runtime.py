@@ -318,7 +318,7 @@ def test_bundle_refuses_a_missing_checkpoint_and_leaves_no_zip(tmp_path: Path) -
 
 
 def test_bundle_refuses_a_recipe_without_a_hand_in(tmp_path: Path) -> None:
-    plan = plan_run(get_recipe("p4_act_vision"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    plan = plan_run(get_recipe("p6_smolvla"), tmp_path, device="cuda", precision="fp16", dry_run=False)
     with pytest.raises(BenchtopError, match="no hand-in bundle"):
         bundle_checkpoints(plan)
 

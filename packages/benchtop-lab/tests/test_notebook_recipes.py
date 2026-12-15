@@ -72,8 +72,11 @@ def test_fp32_leaves_the_precision_flag_out() -> None:
 def test_full_plan_on_a_t4(name: str, tmp_path: Path) -> None:
     recipe = get_recipe(name)
     plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False)
-    compare = ["train-act"] if name == "p5_diffusion" else []
-    assert [step for step, _ in plan.steps] == ["record", "strip", "train", "grade", *compare]
+    compare = {
+        "p5_diffusion": ["train-act"],
+        "p4_act_vision": ["strip-act_front_only", "train-act_front_only"],
+    }
+    assert [step for step, _ in plan.steps] == ["record", "strip", "train", "grade", *compare.get(name, [])]
     assert plan.record[:4] == ("-m", "benchtop_lab", "demo", recipe.demo.task)
     assert plan.record[plan.record.index("--episodes") + 1] == str(recipe.demo.episodes)
     assert plan.record[plan.record.index("--height") + 1] == "128"
@@ -215,10 +218,48 @@ def test_p5_comparison_dry_run_is_tiny_and_downloads_nothing(tmp_path: Path) -> 
     assert _flag(plan.compare, "--accelerator.mixed_precision") is None
 
 
-@pytest.mark.parametrize("name", ["p4_act_vision", "p6_smolvla"])
+@pytest.mark.parametrize("name", ["p6_smolvla"])
 def test_recipes_without_a_comparison_are_unchanged(name: str, tmp_path: Path) -> None:
     recipe = get_recipe(name)
     assert recipe.comparison is None
     assert recipe.hand_in == ""
     plan = plan_run(recipe, tmp_path, device="cuda", precision="fp16", dry_run=False)
     assert (plan.compare_step, plan.compare, plan.bundle, plan.hand_in) == (None, (), None, {})
+
+
+def test_p4_trains_its_ablation_on_the_training_set_without_the_wrist_camera(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p4_act_vision"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert plan.compare_set == tmp_path / "data" / "act_front_only"
+    strip = plan.compare_strip
+    assert strip[:2] == ("-m", "lerobot.scripts.lerobot_edit_dataset")
+    assert _flag(strip, "--root") == str(plan.training_set)  # from the pose-free set, not the recording
+    assert _flag(strip, "--repo_id") == "local/p4_act_vision-train"
+    assert _flag(strip, "--new_root") == str(plan.compare_set)
+    assert _flag(strip, "--new_repo_id") == "local/p4_act_vision-act_front_only"
+    assert _flag(strip, "--operation.feature_names") == "['observation.images.wrist']"
+    train, other = plan.train, plan.compare
+    assert _flag(other, "--dataset.root") == str(plan.compare_set)
+    assert _flag(other, "--dataset.repo_id") == "local/p4_act_vision-act_front_only"
+    assert _flag(other, "--output_dir") == str(tmp_path / "train-act_front_only")
+    assert _flag(other, "--job_name") == "p4_act_front_only"
+    # Everything else is the same recipe: an ablation changes one thing.
+    changed = {"--dataset.repo_id", "--dataset.root", "--output_dir", "--job_name"}
+    assert [a for a in train if a.split("=")[0] not in changed] == [
+        a for a in other if a.split("=")[0] not in changed
+    ]
+    assert plan.hand_in == {
+        "act_vision": plan.checkpoint,
+        "act_front_only": tmp_path / "train-act_front_only" / "checkpoints" / "last" / "pretrained_model",
+    }
+
+
+def test_a_comparison_without_dropped_cameras_has_no_strip_step(tmp_path: Path) -> None:
+    plan = plan_run(get_recipe("p5_diffusion"), tmp_path, device="cuda", precision="fp16", dry_run=False)
+    assert (plan.compare_strip, plan.compare_set) == ((), None)
+    assert _flag(plan.compare, "--dataset.root") == str(plan.training_set)
+    assert [name for name, _ in plan.compare_steps] == ["train-act"]
+    off = plan_run(
+        get_recipe("p4_act_vision"), tmp_path, device="cuda", precision="fp16", dry_run=False, compare=False
+    )
+    assert off.compare_steps == []
+    assert [name for name, _ in off.steps] == ["record", "strip", "train", "grade"]

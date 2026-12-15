@@ -369,7 +369,8 @@ def bundle_checkpoints(plan: RunPlan, *, comparison: bool = True) -> Path:
     if plan.bundle is None or not checkpoints:
         raise BenchtopError(
             f"Recipe {plan.recipe.name} has no hand-in bundle.",
-            cause="only a recipe with a `hand_in` policy id (P5's) packs its checkpoints for a project.",
+            cause="only a recipe with a `hand_in` policy id (P4's, P5's) packs its checkpoints for a "
+            "project.",
             fix="Download the checkpoint folder from the run's train/checkpoints/last/ instead.",
         )
     for policy_id, checkpoint in checkpoints.items():
@@ -377,8 +378,8 @@ def bundle_checkpoints(plan: RunPlan, *, comparison: bool = True) -> Path:
             raise BenchtopError(
                 f"The {policy_id} checkpoint is missing: {checkpoint} has no config.json.",
                 cause="its training step did not finish (see its log under the run's logs/ folder).",
-                fix="Set ROOT to a new folder and run all cells again (P5: COMPARE = False trains Diffusion "
-                "Policy only, enough for Pass and Merit).",
+                fix="Set ROOT to a new folder and run all cells again (COMPARE = False trains the primary "
+                "policy only, enough for Pass and Merit).",
             )
     partial = plan.bundle.with_name(plan.bundle.name + ".partial")
     try:
