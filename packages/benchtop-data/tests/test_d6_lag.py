@@ -44,6 +44,17 @@ def test_clean_dataset_passes(clean: DoctorDataset) -> None:
     assert report.checks[0].status == "passed"
 
 
+def test_an_empty_episode_is_skipped_not_a_crash(clean: DoctorDataset) -> None:
+    # Regression: np.ptp on a zero-row action raised ValueError and aborted the whole diagnosis.
+    empty: FloatArray = np.zeros((0, 6))
+    episode = replace(
+        clean.episodes[0],
+        values=MappingProxyType({**clean.episodes[0].values, "action": empty, "observation.state": empty}),
+    )
+    dataset = replace(clean, episodes=(episode, *clean.episodes[1:]))
+    assert all(finding.check_id == "D6" for finding in _findings(dataset))
+
+
 def test_the_synthetic_controller_delay_is_measured() -> None:
     episode = synthetic_dataset(1, seed=4).episodes[0]
     estimate = estimate_lag(

@@ -130,7 +130,8 @@ class LagCheck(Check):
         unmatched: dict[int, float] = {}
         for episode in dataset.episodes:
             action, state = episode.get(ACTION), episode.get(STATE)
-            if action is None or state is None or len(action) != len(state):
+            # An empty or one-frame episode has no lag to measure (D3 reports it).
+            if action is None or state is None or len(action) != len(state) or len(action) < 2:  # noqa: PLR2004
                 continue
             commanded = action[:, columns]
             if not np.isfinite(commanded).all():
