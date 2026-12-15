@@ -55,12 +55,14 @@ description: API reference for the benchtop_lab package (command line and consol
 
 ## Project checkers
 
-A checks-only project (P0, P2, P7) has a checker that measures its `checks` from the learner's files (P0: the
-doctor report, the dataset, the quiz answers, the replay log; P2: both datasets, re-checked by the doctor,
-and the diagnosis, marked against the problems the exam's seed plants; P7: the diagnosis sheet, marked
-against the answer key of its seed) instead of reading a hand-written `checks.json`. Those
-files are still the learner's own, so this raises the cost of misreporting rather than ruling it out: like
-the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../guides/grading.md)).
+A project whose rubric has `checks` and whose files can be read safely (P0, P2, P3, P7, P8) has a checker
+that measures those checks from the learner's files (P0: the doctor report, the dataset, the quiz answers, the
+replay log; P2: both datasets, re-checked by the doctor, and the diagnosis, marked against the problems the
+exam's seed plants; P3: the scaling experiment's grades, checkpoints, datasets and predictions; P7: the
+diagnosis sheet, marked against the answer key of its seed; P8: the calibration report, the real dataset
+re-checked by the doctor, the real-evaluation log and the simulator grade) instead of reading a hand-written
+`checks.json`. Those files are still the learner's own, so this raises the cost of misreporting rather than
+ruling it out: like the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../guides/grading.md)).
 
 ::: benchtop_lab.checkers
     options:
@@ -78,7 +80,23 @@ the quiz key, it runs on the honour system (ADR-053, [Grade your work](../../gui
     options:
       heading_level: 3
 
+::: benchtop_lab.checkers.p3_first_policy
+    options:
+      heading_level: 3
+
 ::: benchtop_lab.checkers.p7_debugging_clinic
+    options:
+      heading_level: 3
+
+::: benchtop_lab.checkers.p8_real_arm
+    options:
+      heading_level: 3
+
+::: benchtop_lab.checkers.p8_dataset
+    options:
+      heading_level: 3
+
+::: benchtop_lab.checkers.p8_sim_grade
     options:
       heading_level: 3
 

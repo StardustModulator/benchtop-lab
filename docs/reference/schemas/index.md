@@ -1,6 +1,6 @@
 ---
 title: File formats
-description: The rubric.yaml, results.json, doctor report and dataset annotations formats, their JSON Schemas, and how versions and migrations work.
+description: The rubric.yaml, results.json, doctor report, annotations, calibration, clinic and real-evaluation formats, their JSON Schemas, and how versions and migrations work.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
