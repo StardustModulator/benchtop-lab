@@ -68,7 +68,7 @@ artifacts:
   - id: doctor_report
     kind: file
     path: outputs/real-dataset-doctor/doctor-report.json
-    description: "`benchtop data check --out outputs/real-dataset-doctor` on your real dataset."
+    description: "`benchtop data check --video --out outputs/real-dataset-doctor` on your real dataset."
   - id: real_eval_log
     kind: file
     path: outputs/real-eval/real-eval.json
@@ -97,7 +97,9 @@ reflections:
       Put your sim and real results side by side: each with its interval, on the same recipe. Was the gap
       what you predicted? Name the two largest differences between the twin and your bench that could explain
       it (cameras, lighting, calibration, the cube, the box, timing), the evidence for each from your
-      videos, doctor reports or calibration check, and one experiment that would tell them apart.
+      videos, doctor reports or calibration check, and one experiment that would tell them apart. Say too
+      whether the twin's folded start pose (chapter 2) showed an offset both arms share, which the two-arm
+      calibration check cannot see.
 
 grades:
   pass:

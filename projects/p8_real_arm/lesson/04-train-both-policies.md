@@ -56,6 +56,12 @@ Do the same for the twin, changing only the dataset and the output folder:
 Download each `checkpoints/last/pretrained_model/` folder into the same place in your project folder. If a
 run stops with *CUDA out of memory*, halve `--batch_size` and double `--steps` for **both** policies.
 
+A free session can end before a run does (Colab disconnects idle or long sessions). `lerobot-train` saves a
+checkpoint every 20,000 steps by default; to resume from the last one, run
+`lerobot-train --config_path=outputs/train/real-act/checkpoints/last/pretrained_model/train_config.json --resume=true`.
+A session's disk is wiped when it ends, so keep `outputs/train/` somewhere that survives: on Colab, a folder in
+your Google Drive; on Kaggle, run the notebook as a saved version, whose output folder is kept.
+
 The dataset is yours: uploading it to a private notebook session is your choice. Nothing in these commands
 publishes it (`--policy.push_to_hub=false`, and no `--dataset.push_to_hub`).
 

@@ -31,6 +31,17 @@ Do these in order, and do not change them until the evaluation in chapter 6 is f
 4. **The light.** Close the curtains, or record at the same time of day, with the desk lamp as your key light.
    A policy trained in morning light can fail in the evening for no other reason.
 
+<figure class="chart-figure">
+<div class="chart-scroll" tabindex="0" role="region" aria-labelledby="fig-p8-bench">
+--8<-- "projects/p8_real_arm/lesson/figures/bench.svg"
+</div>
+<figcaption id="fig-p8-bench">The bench from above, to scale, with the follower's base at the bottom. The
+grid's nine 60&nbsp;mm zones start 130&nbsp;mm in front of the base; the box is taped beside row&nbsp;B on the
+robot's right; the front camera stands beyond row&nbsp;C and to the right, aimed at zone A2. Measurements:
+the <a href="../../../guides/grid-mat/">grid mat</a> and <a href="../../../guides/camera-and-lighting/">cameras
+and lighting</a> guides.</figcaption>
+</figure>
+
 Find each camera's index with `uv run lerobot-find-cameras opencv`.
 
 ## Record
@@ -56,9 +67,12 @@ uv run lerobot-record \
 The ports, ids and camera indexes are yours; everything else stays as written. Without a wrist camera, leave
 out the `wrist` entry (and record the twin with `--cameras front`, chapter 2). `--dataset.push_to_hub=false`
 keeps the dataset on your disk (LeRobot uploads by default), and `--dataset.no_stamp=true` keeps the repo id
-exactly `local/p8-real` (LeRobot otherwise appends the date and time), which chapter 4 relies on. The keys are the same as in the twin: → ends an
-episode and keeps it, ← records it again, Esc stops. To add the episodes still missing after a stop, run the
+exactly `local/p8-real` (LeRobot otherwise appends the date and time), which chapter 4 relies on.
+The keys are the same as in the twin: → ends an episode and keeps it, ← records it again, Esc stops. To add the episodes still missing after a stop, run the
 command again with `--resume=true` and `--dataset.num_episodes` set to the number missing.
+
+When the command ends, normally or with Esc, LeRobot turns the follower's torque off and a raised arm drops:
+bring it down to rest on the table before the last episode ends, and keep the area under it clear.
 
 ## Where each demonstration starts
 
@@ -66,8 +80,9 @@ The evaluation in chapter 6 puts the cube on each of the nine zone crosses. A po
 seen demonstrations, so cover every zone, evenly:
 
 - **Six episodes per zone, 54 in all.** Go zone by zone (`A1` to `C3`) and keep a tally.
-- **Vary the cube a little inside the zone.** Anywhere within the zone's corner ticks (the 3&nbsp;cm cube's
-  footprint drawn around each cross), turned by up to about 15°. Centring it exactly every time teaches
+- **Vary the cube a little inside the zone.** Keep its centre within about 1&nbsp;cm of the
+  cross (the corner ticks outline the 3&nbsp;cm cube's footprint exactly, so let it overlap them a little),
+  turned by up to about 15°. Centring it exactly every time teaches
   the policy one spot, and here the doctor cannot warn you: its coverage check,
   [D11](../../reference/dataset-doctor.md#d11), needs the cube's position, which a real recording does not
   store. Your tally is the coverage check.
