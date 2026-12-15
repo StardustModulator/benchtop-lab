@@ -426,8 +426,11 @@ Template for each entry (newest first):
   grade Fail, the three reflection criteria met (232, 274 and 478 words), the success bars not met.
 - Tests: on the rebased head, targeted: P6 project tests, `test_notebook_official.py` and
   `tests/test_gpu_notebooks.py` (non-network) 127 passed; ruff, format, mypy, import-linter and
-  `tools/notebooks.py check` clean. Full gate by `test-runner` (default with coverage, render, slow for
-  P6/notebooks, mkdocs strict, the P6 network dry run) run alongside landing; CI (default, slow, render,
+  `tools/notebooks.py check` clean. Full gate by `test-runner` on `dcbaa9f` (before the review fixes, which
+  touched only section 11, the lesson, one error string and tests): ruff, format (885 files), mypy (606),
+  import-linter 4/4, notebooks check clean; default 6993 passed, coverage 96.50%; render 10 passed; slow
+  (P6, notebooks) 9 passed + 1 skipped (needs the smolvla extra, run by the next step); mkdocs strict clean;
+  P6 network dry run 1 passed (39 min locally); CI (default, slow, render,
   the *Notebooks* P6 network dry run with the official grade, docs) is green on the landed head, since
   `land-pr.sh` merges only then. Reviewer (one pass over the final diff): 1 must (the lesson's Colab zip
   command zipped an empty `ROOT`), 3 should (official step not in `notebook-run.json`, a refused hand-in
