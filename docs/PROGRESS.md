@@ -378,7 +378,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S54 · P6 Language in the loop: (b) starter, solution, notebooks — DONE
+### S54 · P6 Language in the loop: (b) starter, solution, notebooks — PARTIAL (landing only)
 - Date (IST): 2026-12-11 21:45 – 2026-12-12 01:20 (lane 5, stopped PARTIAL waiting on Q1211214742 and S52's
   notebook mechanism); resumed 2026-12-15 02:16 (lane 2): parent's answer applied, rebased onto S62 `0d4461b`,
   notebook sections wired through S52's `*_after.py` build, re-gated, landed with `land-pr.sh`
@@ -433,7 +433,13 @@ Template for each entry (newest first):
   command zipped an empty `ROOT`), 3 should (official step not in `notebook-run.json`, a refused hand-in
   raised outside the `try`, the placeholder test line), all fixed; nits fixed except the `cause=` casing and
   routing the e2e's template grade through `prepare_official_grade`.
-- Next: S50 · P4 (b) (lane 1), S57 · P7 starter, solution, e2e and M8 review, then M10 as the graph allows.
+- Landing (2026-12-15, lane 2): PR #72, `land-pr.sh` pushed head `68f456a`; every CI check passed (incl. the
+  *Notebooks* P6 network dry run with the official grade and the Colab zip, render, docs, both test matrices)
+  except **Slow tests (packages)**, cancelled at its 45-minute limit (the known budget problem, not a test
+  failure). Too little wall clock was left for a rerun, so the session stops here.
+- Next: **resume S54 at landing only**: flip this heading to DONE (the status and milestone tables already
+  count S54), then `land-pr.sh --ci-timeout 5400`; if *Slow tests (packages)* is cancelled again, `gh run
+  rerun --failed` and run `land-pr.sh` again. Then S50 · P4 (b) (lane 1), S57 · P7 and M8 review, M10.
 - Blockers: none. P6's bars stay provisional and Distinction for a real SmolVLA unverified until D2 or a
   volunteer GPU run is adopted (ADR-051, ADR-066).
 - Notes for next session: S57's M8 review should treat P6 as done under ADR-066 (grading path verified, no
