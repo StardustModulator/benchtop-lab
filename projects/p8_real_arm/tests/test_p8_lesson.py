@@ -89,7 +89,10 @@ def test_every_command_that_moves_or_reads_an_arm_is_marked() -> None:
 
 def test_every_included_output_exists_and_every_record_is_quoted() -> None:
     included = {m["path"] for page in PAGES for m in SNIPPET.finditer(page.read_text(encoding="utf-8"))}
-    for path in included:
+    figures = {path for path in included if path.startswith("projects/p8_real_arm/lesson/figures/")}
+    assert figures == {"projects/p8_real_arm/lesson/figures/bench.svg"}  # drawn by tools/p8_lesson_figures.py
+    included -= figures
+    for path in included | figures:
         assert (ROOT / path).is_file(), path
     records = {f"projects/p8_real_arm/reference/{p.name}" for p in REFERENCE.glob("*.txt")}
     unused = {"projects/p8_real_arm/reference/broken.txt"}  # the write step's own output, kept as evidence
