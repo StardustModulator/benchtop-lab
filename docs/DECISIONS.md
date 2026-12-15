@@ -2854,6 +2854,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   artifact criterion is met and the success bars are evaluated honestly as not met; the solution reaching
   Distinction waits for a trained pair (contingency S50x if a CPU run fits the box, else the owner's GPU run,
   D2). No new dependencies.
+
 ## ADR-068 · One error helper, examples beside the commands' table, shell completion from Typer
 - Status: Accepted — 2026-12-15 (S67)
 - Context: ARCHITECTURE §8 asks every user-facing error for what happened, the likely cause and the next command.
