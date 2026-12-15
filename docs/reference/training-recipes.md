@@ -157,6 +157,14 @@ uv run python tools/train_baselines.py train mlp_bc     # train, time, write bas
 uv run python tools/train_baselines.py train act_state
 ```
 
+`mlp_p3` and `act_p3` train the same way (`train mlp_p3`, `train act_p3`), on P3's 400 noise-injected
+demonstrations instead. Record them first, as P3's chapter 1 does:
+
+```bash
+cd projects/p3_first_policy && uv run benchtop demo pick_place --cameras none --episodes 400 --noise 1.0 \
+  --max-attempts 1000 --out outputs/demos-noise --repo-id local/pick_place-noise-400
+```
+
 `train` runs LeRobot's own `lerobot-train` and writes the checkpoint to
 `outputs/benchtop/baselines/<recipe>/run/checkpoints/last/pretrained_model`, which `benchtop grade` and
 `lerobot-eval` load like any LeRobot checkpoint (`lerobot-eval` needs the plugin flag below for `mlp_bc`). Its

@@ -49,7 +49,8 @@ described by [`doctor-report.schema.json`](schemas/doctor-report.schema.json).
 `benchtop data check` runs the same doctor on a dataset folder or a Hub id (`user/so101_pick`; add
 `--revision` for a branch, tag or commit). It prints a table of the checks, with the points of the 100 each
 one cost, the findings with their fixes, and a one-line verdict. Here it examines a dataset with two planted
-problems (made by `benchtop data broken`, below):
+problems (made by `benchtop data broken idle-start gripper-chatter --out bad_demo`; see
+[Practise on broken datasets](#practise-on-broken-datasets)):
 
 ```console
 $ benchtop data check bad_demo --out bad_demo-report
@@ -77,6 +78,7 @@ Findings
 ✓ Score 96/100: 0 errors, 2 warnings, 0 info. Passes --fail-on error.
 Report:   bad_demo-report/doctor-report.md
 JSON:     bad_demo-report/doctor-report.json
+Figure:   bad_demo-report/doctor-points.svg
 ```
 
 | Option | What it does |
