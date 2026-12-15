@@ -2854,3 +2854,37 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   artifact criterion is met and the success bars are evaluated honestly as not met; the solution reaching
   Distinction waits for a trained pair (contingency S50x if a CPU run fits the box, else the owner's GPU run,
   D2). No new dependencies.
+## ADR-068 · One error helper, examples beside the commands' table, shell completion from Typer
+- Status: Accepted — 2026-12-15 (S67)
+- Context: ARCHITECTURE §8 asks every user-facing error for what happened, the likely cause and the next command.
+  Before S67 three modules (`grade`, `demo`, `envs` commands) each had their own `fail` with an optional cause
+  and next step, the `envs` one labelled `Run:`; some calls had neither, two named a command that does not
+  exist (`benchtop envs expert`), a `BenchtopError` escaping a command showed a traceback, and so did every
+  unexpected exception. No command had examples on its help screen, and Typer's rich help kept the docstrings'
+  source line breaks, so prose broke mid-sentence on narrow and wide terminals alike. There was no completion.
+- Decision:
+  1. **One helper.** `benchtop_lab.errors.fail(what, *, cause, fix, code=1)` and `print_error` are the only
+     way commands print errors; `cause` and `fix` are required (mypy rejects a call without them). Errors are
+     three lines on standard error: `✕ what`, `Cause: …`, `Next: …`. The root group (`BenchtopGroup`) prints a
+     `BenchtopError` that escapes a command the same way, with exit status 1.
+     A value outside an option's choices (task, region, mode, level, paper) is refused before anything is
+     printed or recorded, with exit status 2, like Click's own usage errors.
+  2. **Unexpected errors.** `main` wraps the app in `unexpected_errors`: the exception's type and message, a
+     cause ("a bug in Benchtop Lab, or an installation that is missing a piece") and a next step (`benchtop
+     doctor`, then `BENCHTOP_DEBUG=1` and the issue tracker), exit status 70 (`EX_SOFTWARE`). Only `main` does
+     this, so `CliRunner` tests still see the real exception.
+  3. **Examples in one table.** `benchtop_lab.helptext.EXAMPLES` maps each command path to two or so examples,
+     rendered as `# summary` comments over the command line (long ones continue with a backslash), so a pasted
+     example is a valid shell command. One table, rather than examples in each docstring, lets a test check that
+     every command has examples and that each still parses against its command. `BenchtopGroup` also re-wraps
+     docstring paragraphs (indented blocks and lists keep their lines).
+  4. **Completion from Typer.** `benchtop --install-completion` / `--show-completion` for the current shell and
+     `_BENCHTOP_COMPLETE=source_<shell> benchtop` for another (bash, zsh, fish, PowerShell); value completers in `benchtop_lab.completion` for tasks, projects (paths fall back to the shell's file completion), regions,
+     cameras, view modes, doctor checks and levels, planted problems, paper sizes, devices and inputs. They never
+     raise. Task names import `benchtop_sim` (about 0.5 s per Tab); the CLI module itself must not.
+  5. **The checklist is tests.** `docs/contributing/cli-ux.md` lists each rule with the test that enforces it
+     (`packages/benchtop-lab/tests/test_cli_ux.py`), including a static audit of every `fail`, `print_error` and
+     `BenchtopError` call in `packages/*/src` and a check that every `benchtop …` named in a source string exists.
+- Consequences: a new command needs examples in `EXAMPLES` and a cause and next step on every error before its
+  tests pass. Exit status 70 is new; scripts that treated any non-zero status as failure are unaffected. Usage
+  errors stay Click's (usage line, the problem, a pointer to `--help`, status 2). No new dependencies.

@@ -247,6 +247,7 @@ def examples_epilog(examples: tuple[Example, ...]) -> str:
     """
     blocks = []
     for example in examples:
+        # Raw `dim`/`bold`: Typer renders help with its own console, which does not carry our THEME.
         lines = [f"  [dim]# {escape(example.summary)}[/dim]"]
         for line in wrap_command(example.command):
             text, continued = (line[:-2], " \\") if line.endswith(" \\") else (line, "")

@@ -146,6 +146,7 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
             f"Unknown --mode {mode!r}.",
             cause="The viewer has three modes: auto, window and video.",
             fix=f"benchtop envs view {task} --mode auto",
+            code=2,
         )
     from benchtop_sim.regions import REGIONS  # noqa: PLC0415
 
@@ -154,6 +155,7 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
             f"Unknown --region {region!r}.",
             cause=f"Episodes start in one of two regions: {' or '.join(REGIONS)}.",
             fix=f"benchtop envs view {task} --region {REGIONS[0]}",
+            code=2,
         )
     display = detect_display(os.environ, sys.platform)
     try:
@@ -247,7 +249,7 @@ def _write_video(
         fail(
             f"{out} already exists.",
             cause="A video is never replaced unless you ask for it.",
-            fix=f"benchtop envs view {task} --out {out} --overwrite",
+            fix=f"benchtop envs view {task} --out {shlex.quote(str(out))} --overwrite",
         )
     if out.suffix.lower() != ".mp4":
         fail(
@@ -373,7 +375,7 @@ def export_task(
         fail(
             str(error),
             cause="The folder holds an earlier export, and exports are replaced only on request.",
-            fix=f"benchtop envs export {task} --out {target} --overwrite",
+            fix=f"benchtop envs export {task} --out {shlex.quote(str(target))} --overwrite",
         )
     except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
         fail(
@@ -421,13 +423,13 @@ def _export_all(root: Path, *, overwrite: bool) -> None:
         fail(
             f"{error} Nothing was written.",
             cause="The folder holds exports from an earlier run.",
-            fix=f"benchtop envs export --all --out {root} --overwrite",
+            fix=f"benchtop envs export --all --out {shlex.quote(str(root))} --overwrite",
         )
     except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
         fail(
             f"{error} Nothing was written.",
             cause="The folder holds files that are not an export, and those are never replaced.",
-            fix=f"benchtop envs export --all --out {root}-2",
+            fix=f"benchtop envs export --all --out {shlex.quote(f'{root}-2')}",
         )
     except (NotADirectoryError, ValueError) as error:
         fail(
@@ -461,7 +463,7 @@ def verify(
         for problem in problems:
             console.print(f"  {escape(problem)}", soft_wrap=True)
         task = _manifest_task(folder)
-        again = f"benchtop envs export {task} --out {folder} --overwrite"
+        again = f"benchtop envs export {task} --out {shlex.quote(str(folder))} --overwrite"
         console.print(
             "  [muted]Cause:[/muted] files were changed, added or removed after the export was written.",
             soft_wrap=True,

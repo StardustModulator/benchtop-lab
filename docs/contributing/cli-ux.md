@@ -26,8 +26,8 @@ checked by a test, so a new command cannot quietly break it. Run the checks with
   *Tests:* `test_unexpected_errors_*`, `test_main_turns_a_crash_into_exit_70`.
 - **One way to print an error.** Never write a local `_fail`; import `fail` from `benchtop_lab.errors`.
   *Test:* `test_commands_print_errors_through_one_helper`.
-- **A mistyped option points at `--help`.** Click's usage errors, exit status 2.
-  *Test:* `test_usage_errors_point_at_help`.
+- **A bad value exits with status 2.** Check choices before printing or recording anything and pass `code=2`; a mistyped option gets Click's usage error (also 2), which points at `--help`.
+  *Tests:* `test_a_bad_value_exits_with_status_2_and_a_next_step`, `test_usage_errors_point_at_help`.
 
 Write the three parts for a learner who has never seen the code. *What* is one sentence about their command,
 not about a function. *Cause* is the most likely reason, in their words (“the name is misspelled”), not a
@@ -39,7 +39,7 @@ restatement of the rule. *Next* is the command to run, or the one thing to chang
   *Tests:* `test_every_command_has_examples_on_its_help_screen`, `test_example_summaries_are_short_sentences_without_full_stops`.
 - **Every example still runs.** Examples are parsed against the real command: options exist, values convert, required arguments are present.
   *Test:* `test_every_example_parses_against_its_command`.
-- **Examples paste into a shell.** Summaries render as `#` comments; long commands continue with a trailing backslash.
+- **Examples paste into a shell.** Summaries render as `#` comments; commands longer than 76 characters continue with a trailing backslash, so they paste on terminals 80 columns or wider.
   *Test:* `test_wrap_command_keeps_short_lines_and_continues_long_ones`.
 - **Prose wraps to the terminal.** Write docstrings as normal paragraphs; the root group joins their hard line breaks. Indented blocks and lists keep theirs.
   *Tests:* `test_help_prose_has_no_hard_line_breaks`, `test_help_wraps_to_a_narrow_terminal`.
@@ -48,7 +48,7 @@ restatement of the rule. *Next* is the command to run, or the one thing to chang
 
 ## Completion and output
 
-- **Completion for every shell.** `benchtop --install-completion`, or `--show-completion SHELL`.
+- **Completion for every shell.** `benchtop --install-completion` (or `--show-completion`) for the current shell; `_BENCHTOP_COMPLETE=source_<shell> benchtop` for another.
   *Test:* `test_completion_script_for_every_shell`.
 - **Values complete, not only option names.** Pass `autocompletion=` one of the functions in `benchtop_lab/completion.py` to a new task, region, camera or similar option. Completers never raise.
   *Tests:* `test_values_complete`, `test_completion_never_raises`, `test_completion_values_match_their_sources`.

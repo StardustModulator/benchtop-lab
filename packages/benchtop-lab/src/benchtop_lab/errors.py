@@ -7,9 +7,9 @@ root command prints the same way). Both require a cause and a next step, so an e
 type-check. Errors go to standard error as three lines:
 
 ```text
-✕ No task named 'pik_lift'.
-  Cause: the name is misspelled, or the task was renamed.
-  Next: benchtop envs list
+✕ Unknown --region 'middle'.
+  Cause: Episodes start in one of two regions: in_distribution or extrapolation.
+  Next: benchtop demo reach --region in_distribution
 ```
 
 An exception nobody expected (a bug, or a broken installation) is caught once, in `main`, by

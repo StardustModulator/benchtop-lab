@@ -79,6 +79,19 @@ def _same_command(argv: list[str]) -> str:
     return shlex.join(["benchtop", *argv]) if argv else "the same benchtop demo command"
 
 
+def check_region(region: str, command: str) -> None:
+    """Refuse an unknown `--region` before anything is printed or recorded (exit status 2)."""
+    from benchtop_sim.regions import REGIONS  # noqa: PLC0415
+
+    if region not in REGIONS:
+        fail(
+            f"Unknown --region {region!r}.",
+            cause=f"Episodes start in one of two regions: {' or '.join(REGIONS)}.",
+            fix=f"{command} --region {REGIONS[0]}",
+            code=2,
+        )
+
+
 def _cameras(value: str) -> tuple[str, ...]:
     names = tuple(part.strip() for part in value.split(",") if part.strip())
     if names in {(), ("none",)}:
@@ -179,6 +192,7 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
             fix="benchtop envs list",
             code=2,
         )
+    check_region(region, f"benchtop demo {task}")
     settings = DemoSettings(
         task=task,
         episodes=episodes,

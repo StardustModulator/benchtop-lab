@@ -22,7 +22,7 @@ from rich.markup import escape
 
 from benchtop_lab.completion import complete_camera_list, complete_input, complete_region, complete_task
 from benchtop_lab.console import make_console
-from benchtop_lab.demo.commands import MIN_SIDE, _cameras, _same_command
+from benchtop_lab.demo.commands import MIN_SIDE, _cameras, _same_command, check_region
 from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
@@ -141,6 +141,7 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
             fix="benchtop envs list",
             code=2,
         )
+    check_region(region, f"benchtop teleop {task}")
     if input_device not in {"auto", "keyboard", "gamepad"}:
         fail(
             f"Unknown input {input_device!r}.",

@@ -161,9 +161,8 @@ def test_fail_prints_what_cause_and_next_to_stderr(capsys: pytest.CaptureFixture
     assert exit_info.value.exit_code == 2
     out, err = capsys.readouterr()
     assert out == ""
-    assert err.splitlines() == ["✕ It broke [badly].", "  Cause: a cause.", "  Next: benchtop doctor"] or (
-        err.splitlines()[1:] == ["  Cause: a cause.", "  Next: benchtop doctor"]
-    )
+    glyph = "✕" if sys.stderr.encoding.lower().startswith("utf") else "x"
+    assert err.splitlines() == [f"{glyph} It broke [badly].", "  Cause: a cause.", "  Next: benchtop doctor"]
 
 
 def test_print_error_without_colour_has_no_ansi(
@@ -245,6 +244,27 @@ def test_main_turns_a_crash_into_exit_70(
     assert "KeyError" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize(
+    "args",
+    [
+        "envs show nope",
+        "envs view reach --mode bogus",
+        "envs view reach --region bogus",
+        "envs expert-report reach --region bogus",
+        "demo reach --region bogus",
+        "teleop reach --region bogus",
+        "teleop reach --input bogus",
+        "data check x --fail-on bogus",
+        "real mat --paper bogus",
+    ],
+)
+def test_a_bad_value_exits_with_status_2_and_a_next_step(args: str) -> None:
+    result = CliRunner().invoke(app, args.split())
+    assert result.exit_code == 2, result.output
+    assert "Cause:" in result.stderr
+    assert "Next:" in result.stderr
+
+
 def test_usage_errors_point_at_help() -> None:
     result = CliRunner().invoke(app, ["envs", "view", "reach", "--no-such-option"], env=PLAIN)
     assert result.exit_code == 2
@@ -308,11 +328,27 @@ def test_commands_print_errors_through_one_helper() -> None:
 # --- Completion ---------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("shell", ["bash", "zsh", "fish", "powershell"])
-def test_completion_script_for_every_shell(shell: str) -> None:
-    result = CliRunner().invoke(app, ["--show-completion", shell], prog_name="benchtop", env=PLAIN)
+@pytest.mark.parametrize(
+    ("shell", "marker"),
+    [
+        ("bash", "complete -o default -F"),
+        ("zsh", "#compdef benchtop"),
+        ("fish", "complete --command benchtop"),
+        ("powershell", "Register-ArgumentCompleter"),
+    ],
+)
+def test_completion_script_for_every_shell(shell: str, marker: str) -> None:
+    """The documented way to get another shell's script: `_BENCHTOP_COMPLETE=source_<shell> benchtop`."""
+    env = {**PLAIN, "_BENCHTOP_COMPLETE": f"source_{shell}"}
+    result = CliRunner().invoke(app, [], prog_name="benchtop", env=env)
     assert result.exit_code == 0, result.output
-    assert "_BENCHTOP_COMPLETE" in result.output
+    assert marker in result.output
+
+
+def test_install_and_show_completion_are_on_the_root_help() -> None:
+    result = CliRunner().invoke(app, ["--help"], env=PLAIN, terminal_width=100)
+    assert "--install-completion" in result.output
+    assert "--show-completion" in result.output
 
 
 def _complete(words: str) -> list[str]:
@@ -337,6 +373,7 @@ def _complete(words: str) -> list[str]:
         ("benchtop demo reach --cameras front,", {"front,wrist"}),
         ("benchtop data check x --fail-on w", {"warning"}),
         ("benchtop data check x --only D1", {"D1", "D10"}),
+        ("benchtop data check x --only d", set()),
         ("benchtop data broken idle", {"idle-start"}),
         ("benchtop real mat --paper a", {"a3", "a4", "all"}),
         ("benchtop grade p3 --device c", {"cpu", "cuda"}),
@@ -344,7 +381,8 @@ def _complete(words: str) -> list[str]:
     ],
 )
 def test_values_complete(words: str, expected: set[str]) -> None:
-    assert expected <= set(_complete(words))
+    found = set(_complete(words))
+    assert expected <= found if expected else not found
 
 
 def test_projects_complete_from_the_working_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -358,25 +396,9 @@ def test_projects_complete_from_the_working_folder(tmp_path: Path, monkeypatch: 
         "p3_first_policy",
         "p4",
         "p4_seeing_is_believing",
-        "projects/",
     ]
-    assert [value for value, _ in completion.complete_project("projects/p3")] == ["projects/p3_first_policy/"]
-    assert [value for value, _ in completion.complete_project("projects/p3_first_policy/")] == [
-        "projects/p3_first_policy/rubric.yaml"
-    ]
+    assert completion.complete_project("projects/p3") == []  # a path: the shell's own file completion
     assert {"p3", "p3_first_policy"} <= set(_complete("benchtop grade p3"))
-
-
-def test_path_candidates_hide_dot_files_until_a_dot_is_typed(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    (tmp_path / ".hidden").mkdir()
-    (tmp_path / "shown.txt").write_text("", encoding="utf-8")
-    monkeypatch.chdir(tmp_path)
-    assert completion.path_candidates("") == [("shown.txt", "")]
-    assert completion.path_candidates(".") == [(".hidden/", "")]
-    assert completion.path_candidates(f"{tmp_path}/sh") == [(f"{tmp_path}/shown.txt", "")]
-    assert completion.complete_project("missing/x") == []  # an unreadable folder completes nothing
 
 
 def test_ambiguous_short_project_names_are_not_offered(tmp_path: Path) -> None:
