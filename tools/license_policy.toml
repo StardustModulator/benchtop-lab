@@ -14,9 +14,8 @@ license = "Apache-2.0"
 [allow]
 # CLAUDE.md "Licensing": Apache-2.0, MIT, BSD, ISC, PSF, MPL-2.0 (MPL-2.0 is the one weak copyleft: file-level,
 # satisfied by installing the files unmodified). The other ids are permissive, OSI-approved relatives of that list
-# that appear in the bundled third-party notices of NumPy-stack wheels and PyTorch (ADR-071): MIT-CMU (Pillow's
-# HPND-style licence), BSL-1.0 and Zlib (C++ headers inside the torch wheel), and CNRI-Python (regex's Unicode
-# tables).
+# that locked packages declare (ADR-071): MIT-CMU (Pillow's HPND-style licence), BSL-1.0 and Zlib (C++ code
+# inside the torch wheel, part of torch's own expression) and CNRI-Python (regex's Unicode tables).
 licenses = [
     "Apache-2.0",
     "BSD-2-Clause",
@@ -52,28 +51,136 @@ licenses = [
 ]
 
 # Packages whose installed metadata is vague ("BSD License", a pasted licence text, nothing at all) or that are
-# not installed on the auditing machine. Keys are PEP 503 names, glob patterns allowed. `evidence` says where the
-# licence was read. The audit fails if an override contradicts a package's own SPDX metadata or matches nothing.
-[overrides]
-colorama = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 0.4.6 wheel: three-clause BSD text" }
-cuda-bindings = { license = "Apache-2.0", evidence = "PyPI JSON for 12.9.11 and 13.5.0: License-Expression Apache-2.0; only installed with CUDA torch" }
-cuda-pathfinder = { license = "Apache-2.0", evidence = "PyPI JSON for 1.9.1: License-Expression Apache-2.0; only installed with CUDA torch" }
-cuda-toolkit = { license = "LicenseRef-NVIDIA-Proprietary", evidence = "NVIDIA metapackage pulled by PyPI's Linux torch wheel; no licence metadata, its components are NVIDIA proprietary" }
-git-cliff = { license = "MIT OR Apache-2.0", evidence = "github.com/orhun/git-cliff README and LICENSE-MIT/LICENSE-APACHE; the wheel has no licence metadata" }
-jinja2 = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 3.1.6 wheel: three-clause BSD text" }
-jsonlines = { license = "BSD-3-Clause", evidence = "LICENSE.rst in the 4.0.0 wheel: 'the OSI approved 3-clause New BSD License'" }
-mpmath = { license = "BSD-3-Clause", evidence = "LICENSE in the 1.3.0 wheel: three-clause BSD text" }
-nodeenv = { license = "BSD-3-Clause", evidence = "LICENSE in the 1.12.0 wheel: three-clause BSD text" }
-numpy = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 2.2.6 wheel: three-clause BSD; its bundled parts (lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib, OpenBLAS BSD-3-Clause) are listed in the same file" }
-"nvidia-*" = { license = "LicenseRef-NVIDIA-Proprietary", evidence = "CUDA runtime wheels: the cu13 set comes with PyPI's Linux torch, the cu12 set with the `cu` extra (PyTorch cu126 index). Their own metadata says LicenseRef-NVIDIA-Proprietary (NVIDIA Software License Agreement); the override covers environments where they are not installed, such as CI's `cpu` sync" }
-pandas = { license = "BSD-3-Clause", evidence = "LICENSE in the wheel opens with 'BSD 3-Clause License'; the License field holds the whole text" }
-pyopengl = { license = "BSD-3-Clause", evidence = "github.com/mcfletch/pyopengl license.txt; the wheel only has the 'BSD License' classifier" }
-qpsolvers = { license = "LGPL-3.0-or-later", evidence = "SPDX-License-Identifier in qpsolvers/__init__.py 4.13.0; the classifier only says LGPLv3" }
-scipy = { license = "BSD-3-Clause", evidence = "LICENSE.txt in the 1.18.1 wheel: three-clause BSD; it lists the bundled OpenBLAS (BSD-3-Clause) and the GCC runtime library libgfortran (GPL-3.0-or-later WITH GCC-exception-3.1, whose runtime exception covers dynamic linking)" }
-sympy = { license = "BSD-3-Clause", evidence = "LICENSE in the 1.14.0 wheel: three-clause BSD text" }
-torchcodec = { license = "BSD-3-Clause", evidence = "LICENSE in the 0.17.0 wheel: 'BSD 3-Clause License, Copyright 2024 Meta'" }
-torchvision = { license = "BSD-3-Clause", evidence = "LICENSE in the 0.29 wheel: 'BSD 3-Clause License'" }
-triton = { license = "MIT", evidence = "PyPI JSON for 3.8.0 and 3.9.0: License MIT; only installed with PyPI's Linux CUDA torch" }
+# not installed on every auditing machine (CI syncs the `cpu` torch flavour, so no CUDA wheels). Exact PEP 503
+# names only, no globs: a new package never inherits an override. `evidence` says where the licence was read.
+# The audit fails if an override contradicts a package's own metadata, hides a copyleft mention in it, or
+# matches no locked package.
+
+[[overrides]]
+packages = ["colorama"]
+license = "BSD-3-Clause"
+evidence = "LICENSE.txt in the 0.4.6 wheel: three-clause BSD text"
+
+[[overrides]]
+packages = ["cuda-bindings"]
+license = "Apache-2.0"
+evidence = "PyPI JSON for 12.9.11 and 13.5.0: License-Expression Apache-2.0; only installed with CUDA torch"
+
+[[overrides]]
+packages = ["cuda-pathfinder"]
+license = "Apache-2.0"
+evidence = "PyPI JSON for 1.9.1: License-Expression Apache-2.0; only installed with CUDA torch"
+
+[[overrides]]
+packages = ["cuda-toolkit"]
+license = "LicenseRef-NVIDIA-Proprietary"
+evidence = "NVIDIA metapackage pulled by PyPI's Linux torch wheel; no licence metadata, its components are NVIDIA proprietary"
+
+[[overrides]]
+packages = ["git-cliff"]
+license = "MIT OR Apache-2.0"
+evidence = "github.com/orhun/git-cliff README and LICENSE-MIT/LICENSE-APACHE; the wheel has no licence metadata"
+
+[[overrides]]
+packages = ["jinja2"]
+license = "BSD-3-Clause"
+evidence = "LICENSE.txt in the 3.1.6 wheel: three-clause BSD text"
+
+[[overrides]]
+packages = ["jsonlines"]
+license = "BSD-3-Clause"
+evidence = "LICENSE.rst in the 4.0.0 wheel: 'the OSI approved 3-clause New BSD License'"
+
+[[overrides]]
+packages = ["mpmath"]
+license = "BSD-3-Clause"
+evidence = "LICENSE in the 1.3.0 wheel: three-clause BSD text"
+
+[[overrides]]
+packages = ["nodeenv"]
+license = "BSD-3-Clause"
+evidence = "LICENSE in the 1.12.0 wheel: three-clause BSD text"
+
+[[overrides]]
+packages = ["numpy"]
+license = "BSD-3-Clause"
+evidence = "LICENSE.txt in the 2.2.6 wheel: three-clause BSD; its bundled parts (lapack-lite BSD-3-Clause, dragon4 MIT, libdivide Zlib, OpenBLAS BSD-3-Clause) are listed in the same file"
+
+[[overrides]]
+packages = [
+    "nvidia-cublas",
+    "nvidia-cublas-cu12",
+    "nvidia-cuda-cccl",
+    "nvidia-cuda-cupti",
+    "nvidia-cuda-cupti-cu12",
+    "nvidia-cuda-nvrtc",
+    "nvidia-cuda-nvrtc-cu12",
+    "nvidia-cuda-runtime",
+    "nvidia-cuda-runtime-cu12",
+    "nvidia-cudnn-cu12",
+    "nvidia-cudnn-cu13",
+    "nvidia-cufft",
+    "nvidia-cufft-cu12",
+    "nvidia-cufile",
+    "nvidia-cufile-cu12",
+    "nvidia-curand-cu12",
+    "nvidia-cusolver",
+    "nvidia-cusolver-cu12",
+    "nvidia-cusparse",
+    "nvidia-cusparse-cu12",
+    "nvidia-cusparselt-cu12",
+    "nvidia-cusparselt-cu13",
+    "nvidia-nccl-cu12",
+    "nvidia-nccl-cu13",
+    "nvidia-nvjitlink",
+    "nvidia-nvjitlink-cu12",
+    "nvidia-nvshmem-cu12",
+    "nvidia-nvshmem-cu13",
+    "nvidia-nvtx",
+    "nvidia-nvtx-cu12",
+]
+license = "LicenseRef-NVIDIA-Proprietary"
+evidence = "CUDA runtime wheels: the cu13 set comes with PyPI's Linux torch, the cu12 set with the `cu` extra (PyTorch cu126 index). Their own metadata says LicenseRef-NVIDIA-Proprietary (NVIDIA Software License Agreement); the override covers environments where they are not installed, such as CI's `cpu` sync"
+
+[[overrides]]
+packages = ["pandas"]
+license = "BSD-3-Clause"
+evidence = "LICENSE in the wheel opens with 'BSD 3-Clause License'; the License field holds the whole text"
+
+[[overrides]]
+packages = ["pyopengl"]
+license = "BSD-3-Clause"
+evidence = "github.com/mcfletch/pyopengl license.txt; the wheel only has the 'BSD License' classifier"
+
+[[overrides]]
+packages = ["qpsolvers"]
+license = "LGPL-3.0-or-later"
+evidence = "SPDX-License-Identifier in qpsolvers/__init__.py 4.13.0; the classifier only says LGPLv3"
+
+[[overrides]]
+packages = ["scipy"]
+license = "BSD-3-Clause"
+evidence = "LICENSE.txt in the 1.18.1 wheel: three-clause BSD; it lists the bundled OpenBLAS (BSD-3-Clause) and the GCC runtime library libgfortran (GPL-3.0-or-later WITH GCC-exception-3.1, whose runtime exception covers dynamic linking)"
+
+[[overrides]]
+packages = ["sympy"]
+license = "BSD-3-Clause"
+evidence = "LICENSE in the 1.14.0 wheel: three-clause BSD text"
+
+[[overrides]]
+packages = ["torchcodec"]
+license = "BSD-3-Clause"
+evidence = "LICENSE in the 0.17.0 wheel: 'BSD 3-Clause License, Copyright 2024 Meta'"
+
+[[overrides]]
+packages = ["torchvision"]
+license = "BSD-3-Clause"
+evidence = "LICENSE in the 0.29 wheel: 'BSD 3-Clause License'"
+
+[[overrides]]
+packages = ["triton"]
+license = "MIT"
+evidence = "PyPI JSON for 3.8.0 and 3.9.0: License MIT; only installed with PyPI's Linux CUDA torch"
 
 # Non-allowed licences the owner has to accept or refuse. Each names the open decision in docs/PROGRESS.md.
 [[exceptions]]
@@ -83,7 +190,39 @@ decision = "D10 (ADR-016)"
 reason = "Only through the optional extra benchtop-sim[mink] and the dev group; the default install has no LGPL code."
 
 [[exceptions]]
-packages = ["cuda-toolkit", "nvidia-*"]
+packages = [
+    "cuda-toolkit",
+    "nvidia-cublas",
+    "nvidia-cublas-cu12",
+    "nvidia-cuda-cccl",
+    "nvidia-cuda-cupti",
+    "nvidia-cuda-cupti-cu12",
+    "nvidia-cuda-nvrtc",
+    "nvidia-cuda-nvrtc-cu12",
+    "nvidia-cuda-runtime",
+    "nvidia-cuda-runtime-cu12",
+    "nvidia-cudnn-cu12",
+    "nvidia-cudnn-cu13",
+    "nvidia-cufft",
+    "nvidia-cufft-cu12",
+    "nvidia-cufile",
+    "nvidia-cufile-cu12",
+    "nvidia-curand-cu12",
+    "nvidia-cusolver",
+    "nvidia-cusolver-cu12",
+    "nvidia-cusparse",
+    "nvidia-cusparse-cu12",
+    "nvidia-cusparselt-cu12",
+    "nvidia-cusparselt-cu13",
+    "nvidia-nccl-cu12",
+    "nvidia-nccl-cu13",
+    "nvidia-nvjitlink",
+    "nvidia-nvjitlink-cu12",
+    "nvidia-nvshmem-cu12",
+    "nvidia-nvshmem-cu13",
+    "nvidia-nvtx",
+    "nvidia-nvtx-cu12",
+]
 licenses = ["LicenseRef-NVIDIA-Proprietary"]
 decision = "D12 (ADR-071)"
 reason = "CUDA runtime wheels that PyTorch's own Linux wheels (and the `cu` extra) depend on; installed unmodified from PyPI or the PyTorch index, never vendored, never imported by our code. The `cpu` extra installs none of them."

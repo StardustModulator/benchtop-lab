@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 
+import license_audit
 import sbom
 
 if TYPE_CHECKING:
@@ -103,3 +104,17 @@ def test_main_writes_a_licensed_sbom_of_the_lockfile(tmp_path: Path) -> None:
     assert all(item.get("licenses") for item in document["components"])
     assert sbom.main(["--out", str(out)]) == 0
     assert out.read_bytes() == first
+
+
+def test_main_refuses_when_the_licence_audit_fails(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    monkeypatch.setattr(license_audit, "installed_metadata", dict)
+    monkeypatch.setattr(license_audit, "POLICY", tmp_path / "policy.toml")
+    (tmp_path / "policy.toml").write_text(
+        '[first-party]\npackages = []\nlicense = "Apache-2.0"\n[allow]\nlicenses = ["MIT"]\n',
+        encoding="utf-8",
+    )
+    assert sbom.main(["--out", str(tmp_path / "sbom.json")]) == 1
+    assert "make licenses" in capsys.readouterr().err
+    assert not (tmp_path / "sbom.json").exists()

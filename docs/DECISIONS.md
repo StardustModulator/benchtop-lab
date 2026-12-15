@@ -3062,20 +3062,26 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
 - Context: PLAN §11 names a `pip-licenses` allowlist check and ADR-010 says every package in `uv.lock` must pass
   the permissive/weak-copyleft allowlist, but nothing enforced it. `pip-licenses` only sees what is installed,
   and CI installs the `cpu` torch flavour, so it would never see the CUDA wheels that PyPI's Linux torch (the
-  default `uv sync`) and the `cu` extra pull in. Half of the locked packages' metadata is also vague: a bare
-  "BSD" or "BSD License" classifier, a pasted licence text, or nothing at all (`git-cliff`, `cuda-toolkit`).
+  default `uv sync`) and the `cu` extra pull in. Some locked packages' metadata is also vague: 19 of 173
+  need an override (a bare "BSD" or "BSD License", a pasted licence text, nothing at all as for `git-cliff`
+  and `cuda-toolkit`, or not installed in CI's `cpu` sync).
   The S68 audit found 31 NVIDIA CUDA runtime packages (`LicenseRef-NVIDIA-Proprietary`) in the lock, all
   dependencies of PyTorch itself, which no earlier session had recorded.
 - Decision:
   1. **`tools/license_audit.py` (`make licenses`) audits the lockfile, not the environment.** Every package
      in `uv.lock` resolves to an SPDX expression from, in order: an override in `tools/license_policy.toml`
-     (with written evidence), the installed `License-Expression`, a `License` field that is SPDX or a known
-     alias, or a single unambiguous classifier. Unresolved packages fail. An override that contradicts a
-     package's own SPDX metadata, or that matches no locked package, fails too, as does an unused exception.
-     No new dependency: it reads `importlib.metadata` and the lock with `tomllib`.
+     (exact package names, no globs, with written evidence), the installed `License-Expression`, a `License`
+     field that is SPDX or a known alias, or classifiers that all name one licence. A field that names
+     something unrecognised is never skipped for a weaker one: it fails. A copyleft word (GPL, LGPL, AGPL,
+     SSPL, ...) in any of a package's own fields fails the package unless its resolved licence is itself
+     non-free and covered by an exception. An override that contradicts the metadata, hides such a word, or
+     matches no locked package fails too, as does an unused exception. Packages that are not installed (the
+     CUDA wheels in CI) rest on their overrides alone; their evidence was read when the override was written.
+     A package locked at several versions (torch per flavour) is judged by its installed version, and the row
+     says so. No new dependency: it reads `importlib.metadata` and the lock with `tomllib`.
   2. **The allowlist** is CLAUDE.md's list (Apache-2.0, MIT, BSD-2/3-Clause, ISC, PSF-2.0, MPL-2.0) plus four
-     permissive OSI-approved ids that appear inside the NumPy and PyTorch wheels' own expressions: MIT-CMU
-     (Pillow), BSL-1.0 and Zlib (torch), CNRI-Python (regex), and the `LLVM-exception` licence exception.
+     permissive OSI-approved ids that locked packages declare: MIT-CMU (Pillow), BSL-1.0 and Zlib (inside
+     torch's expression), CNRI-Python (regex), and the `LLVM-exception` licence exception (torch).
      For `A OR B` one allowed branch suffices; for `A AND B` every part must be allowed.
   3. **Non-allowed licences need a named owner decision** in the policy's `[[exceptions]]`: qpsolvers
      (LGPL-3.0-or-later, D10) and the NVIDIA CUDA runtime wheels (D12). The recommendation for D12 is to
@@ -3083,9 +3089,10 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      index, are never vendored, imported or redistributed by Benchtop Lab, and the `cpu` extra installs none.
   4. **`tools/sbom.py` (`make sbom`) writes a CycloneDX 1.5 SBOM** from `uv export --format cyclonedx1.5`,
      adding each component's licence from the audit, naming the root `benchtop-lab` at the workspace version
-     and dropping the timestamp (the serial number derives from the lock's SHA-256), so the same lock gives the
-     same bytes. It is a build artefact in `dist/`, not committed, so it cannot go stale; CI builds it on every
-     run and the v1.0 release (S70) attaches it.
+     and dropping the timestamp (the serial number derives from the lock's SHA-256), so the same lock, uv version
+     and synced environment give the same bytes. It is a build artefact in `dist/`, not committed, so it cannot
+     go stale; CI checks that it builds on every run and the v1.0 release (S70) attaches it. It refuses to
+     build while the licence audit fails.
   5. CI's lint job runs `make licenses` and `make sbom`. `make secrets` runs gitleaks over every ref locally
      (CI's gitleaks job already scans the full history), and `make audit` runs REUSE, licences, secrets and the
      SBOM together. The results are written up in `docs/project/audit.md`.

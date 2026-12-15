@@ -12,7 +12,7 @@ Audit · S68
 
 Before v1.0, every file in the repository, every package in the lockfile and every commit in the history was
 checked: does each file say who wrote it and under which licence, may we depend on each package, has a secret
-ever been committed, and does any locked package have a known vulnerability. All four checks are clean. Two
+ever been committed, and does any locked package have a known vulnerability. Every check below is clean. Two
 groups of dependencies carry licences outside the allowlist and wait on a decision from the project owner;
 nothing in them is vendored, imported or redistributed by Benchtop Lab.
 { .lead }
@@ -35,8 +35,8 @@ Each section below gives the command that produced its result; `make audit` runs
 | File licensing (REUSE 3.3) | ✓ Compliant: 1,175 / 1,175 files with copyright and licence; 3 licences used (Apache-2.0, CC-BY-4.0, OFL-1.1), none missing or unused |
 | Dependency licences | ✓ 141 allowed, 32 under an owner exception (D10, D12), 0 violations, 0 policy problems |
 | Secrets in history | ✓ No leaks in 1,031 commits; no allowlist or baseline is used |
-| Known vulnerabilities | ✓ None after this session's fix (was: `setuptools` 81.0.0, 3 advisories) |
-| SBOM | ✓ CycloneDX 1.5, 183 components, every one with a licence; byte-for-byte reproducible |
+| Known vulnerabilities | ✓ None after this session's fix (was: `setuptools` 81.0.0, two advisories) |
+| SBOM | ✓ CycloneDX 1.5, 183 components, every one with a licence; byte-for-byte reproducible from the same lock and environment |
 | Vendored files | ✓ 23 SO-101 model files match `SHA256SUMS`; no compiled binaries tracked |
 
 ## File licensing
@@ -61,34 +61,79 @@ Congratulations! Your project is compliant with version 3.3 of the REUSE Specifi
 ## Dependency licences
 
 `tools/license_audit.py` gives every package in `uv.lock` an SPDX licence expression and checks it against the
-allowlist in `tools/license_policy.toml` (ADR-071). It reads the lockfile rather than the installed packages, so
-the CUDA wheels that CI never installs are audited too. A licence comes from a policy override with written
-evidence, else the package's `License-Expression`, else an SPDX or well-known `License` field, else a single
-unambiguous classifier; anything vaguer fails. The policy has 19 overrides (one a pattern for the NVIDIA
-wheels), most because a package's metadata says only "BSD"; each names the licence file it was read from.
+allowlist in `tools/license_policy.toml` (ADR-071). It walks the lockfile, not the installed packages, so no
+locked package can be missed. A licence comes from the first of these that applies:
+
+1. an override in the policy, for exact package names, with the evidence it was read from (19 overrides, one
+   listing the 30 NVIDIA wheels; most exist because a package's metadata says only “BSD”);
+2. the package's `License-Expression`;
+3. its `License` field, when that is SPDX or a well-known name;
+4. its classifiers, when they all name the same licence.
+
+A field that names something the policy does not recognise fails rather than falling back to a weaker one, and
+a copyleft word anywhere in a package's own licence fields fails it even when another field looks permissive.
+Two limits are worth knowing. The CUDA wheels are not installed in CI, so there their licence is the policy's
+override alone; it was checked against their own metadata on this audit's machine, which installs them. And a
+package locked at several versions (torch, once per wheel flavour) is judged by its installed version; the
+audit says so in its output.
 
 The allowlist is CLAUDE.md's (Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, PSF-2.0, MPL-2.0) plus four
-permissive ids that appear inside the NumPy and PyTorch wheels' own expressions: MIT-CMU, BSL-1.0, Zlib and
-CNRI-Python, and the LLVM exception. An expression `A OR B` passes if one side does; `A AND B` needs both.
-The table groups every locked package by its resolved licence (`uv run python tools/license_audit.py --summary`).
+permissive ids that locked packages declare: MIT-CMU (Pillow), BSL-1.0 and Zlib (inside torch's expression),
+CNRI-Python (regex), and the LLVM exception (torch). An expression `A OR B` passes if one side does; `A AND B` needs both.
+The table groups the locked packages by resolved licence (`uv run python tools/license_audit.py --summary`);
+the fold-out under it lists every name.
 
-| Licence (SPDX) | Packages | Names |
+| Licence (SPDX) | Packages | Status |
 | --- | ---: | --- |
-| `MIT` | 58 | annotated-doc, annotated-types, anyio, ast-serialize, attrs, backrefs, cfgv, charset-normalizer, daqp, draccus, einops, execnet, farama-notifications, filelock, glfw, gymnasium, h11, identify, iniconfig, jsonschema, jsonschema-specifications, librt, markdown-it-py, mdurl, mergedeep, mkdocs-get-deps, mkdocs-material, mkdocs-material-extensions, mypy, mypy-extensions, paginate, platformdirs, pluggy, pre-commit, pydantic, pydantic-core, pymdown-extensions, pytest, pytest-cov, pytest-xdist, python-discovery, pytz, pyyaml, pyyaml-env-tag, referencing, rich, rpds-py, ruff, setuptools, termcolor, toml, triton, typer, typing-inspect, typing-inspection, urllib3, virtualenv, zipp |
-| `Apache-2.0` | 34 | accelerate, benchtop-core, benchtop-data, benchtop-grade, benchtop-lab, benchtop-real, benchtop-sim, cmake, coverage, cuda-bindings, cuda-pathfinder, datasets, diffusers, ghp-import, hf-xet, huggingface-hub, importlib-metadata, lazy-importer, lerobot, mink, mujoco, mujoco-core, mujoco-studio, mujoco-studio-wasm, opencv-python-headless, pyarrow, requests, safetensors, sortedcontainers, types-jsonschema, types-psutil, types-pyyaml, tzdata, watchdog |
-| `LicenseRef-NVIDIA-Proprietary` | 31 | cuda-toolkit, nvidia-cublas, nvidia-cublas-cu12, nvidia-cuda-cccl, nvidia-cuda-cupti, nvidia-cuda-cupti-cu12, nvidia-cuda-nvrtc, nvidia-cuda-nvrtc-cu12, nvidia-cuda-runtime, nvidia-cuda-runtime-cu12, nvidia-cudnn-cu12, nvidia-cudnn-cu13, nvidia-cufft, nvidia-cufft-cu12, nvidia-cufile, nvidia-cufile-cu12, nvidia-curand-cu12, nvidia-cusolver, nvidia-cusolver-cu12, nvidia-cusparse, nvidia-cusparse-cu12, nvidia-cusparselt-cu12, nvidia-cusparselt-cu13, nvidia-nccl-cu12, nvidia-nccl-cu13, nvidia-nvjitlink, nvidia-nvjitlink-cu12, nvidia-nvshmem-cu12, nvidia-nvshmem-cu13, nvidia-nvtx, nvidia-nvtx-cu12 |
-| `BSD-3-Clause` | 28 | av, babel, click, cloudpickle, colorama, dill, fsspec, httpcore, httpx, idna, jinja2, jsonlines, markdown, markupsafe, mpmath, multiprocess, networkx, nodeenv, numpy, pandas, psutil, pyopengl, python-dateutil, scipy, sympy, torchcodec, torchvision, websockets |
-| `BSD-2-Clause` | 5 | grimp, import-linter, mkdocs, pygments, xxhash |
-| `ISC` | 5 | griffelib, mkdocs-autorefs, mkdocstrings, mkdocstrings-python, shellingham |
-| `MPL-2.0` | 3 | certifi, hypothesis, pathspec |
-| `PSF-2.0` | 2 | distlib, typing-extensions |
-| `Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib` | 1 | torch |
-| `Apache-2.0 AND CNRI-Python` | 1 | regex |
-| `Apache-2.0 OR BSD-2-Clause` | 1 | packaging |
-| `LGPL-3.0-or-later` | 1 | qpsolvers |
-| `MIT OR Apache-2.0` | 1 | git-cliff |
-| `MIT-CMU` | 1 | pillow |
-| `MPL-2.0 AND MIT` | 1 | tqdm |
+| `MIT` | 58 | ✓ Allowed |
+| `Apache-2.0` | 34 | ✓ Allowed |
+| `LicenseRef-NVIDIA-Proprietary` | 31 | ▲ Owner exception, D12 (ADR-071) |
+| `BSD-3-Clause` | 28 | ✓ Allowed |
+| `BSD-2-Clause` | 5 | ✓ Allowed |
+| `ISC` | 5 | ✓ Allowed |
+| `MPL-2.0` | 3 | ✓ Allowed |
+| `PSF-2.0` | 2 | ✓ Allowed |
+| `Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib` | 1 | ✓ Allowed |
+| `Apache-2.0 AND CNRI-Python` | 1 | ✓ Allowed |
+| `Apache-2.0 OR BSD-2-Clause` | 1 | ✓ Allowed |
+| `LGPL-3.0-or-later` | 1 | ▲ Owner exception, D10 (ADR-016) |
+| `MIT OR Apache-2.0` | 1 | ✓ Allowed |
+| `MIT-CMU` | 1 | ✓ Allowed |
+| `MPL-2.0 AND MIT` | 1 | ✓ Allowed |
+
+??? note "Every locked package, by licence"
+
+    **`MIT`** (58): annotated-doc, annotated-types, anyio, ast-serialize, attrs, backrefs, cfgv, charset-normalizer, daqp, draccus, einops, execnet, farama-notifications, filelock, glfw, gymnasium, h11, identify, iniconfig, jsonschema, jsonschema-specifications, librt, markdown-it-py, mdurl, mergedeep, mkdocs-get-deps, mkdocs-material, mkdocs-material-extensions, mypy, mypy-extensions, paginate, platformdirs, pluggy, pre-commit, pydantic, pydantic-core, pymdown-extensions, pytest, pytest-cov, pytest-xdist, python-discovery, pytz, pyyaml, pyyaml-env-tag, referencing, rich, rpds-py, ruff, setuptools, termcolor, toml, triton, typer, typing-inspect, typing-inspection, urllib3, virtualenv, zipp
+
+    **`Apache-2.0`** (34): accelerate, benchtop-core, benchtop-data, benchtop-grade, benchtop-lab, benchtop-real, benchtop-sim, cmake, coverage, cuda-bindings, cuda-pathfinder, datasets, diffusers, ghp-import, hf-xet, huggingface-hub, importlib-metadata, lazy-importer, lerobot, mink, mujoco, mujoco-core, mujoco-studio, mujoco-studio-wasm, opencv-python-headless, pyarrow, requests, safetensors, sortedcontainers, types-jsonschema, types-psutil, types-pyyaml, tzdata, watchdog
+
+    **`LicenseRef-NVIDIA-Proprietary`** (31): cuda-toolkit, nvidia-cublas, nvidia-cublas-cu12, nvidia-cuda-cccl, nvidia-cuda-cupti, nvidia-cuda-cupti-cu12, nvidia-cuda-nvrtc, nvidia-cuda-nvrtc-cu12, nvidia-cuda-runtime, nvidia-cuda-runtime-cu12, nvidia-cudnn-cu12, nvidia-cudnn-cu13, nvidia-cufft, nvidia-cufft-cu12, nvidia-cufile, nvidia-cufile-cu12, nvidia-curand-cu12, nvidia-cusolver, nvidia-cusolver-cu12, nvidia-cusparse, nvidia-cusparse-cu12, nvidia-cusparselt-cu12, nvidia-cusparselt-cu13, nvidia-nccl-cu12, nvidia-nccl-cu13, nvidia-nvjitlink, nvidia-nvjitlink-cu12, nvidia-nvshmem-cu12, nvidia-nvshmem-cu13, nvidia-nvtx, nvidia-nvtx-cu12
+
+    **`BSD-3-Clause`** (28): av, babel, click, cloudpickle, colorama, dill, fsspec, httpcore, httpx, idna, jinja2, jsonlines, markdown, markupsafe, mpmath, multiprocess, networkx, nodeenv, numpy, pandas, psutil, pyopengl, python-dateutil, scipy, sympy, torchcodec, torchvision, websockets
+
+    **`BSD-2-Clause`** (5): grimp, import-linter, mkdocs, pygments, xxhash
+
+    **`ISC`** (5): griffelib, mkdocs-autorefs, mkdocstrings, mkdocstrings-python, shellingham
+
+    **`MPL-2.0`** (3): certifi, hypothesis, pathspec
+
+    **`PSF-2.0`** (2): distlib, typing-extensions
+
+    **`Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib`** (1): torch
+
+    **`Apache-2.0 AND CNRI-Python`** (1): regex
+
+    **`Apache-2.0 OR BSD-2-Clause`** (1): packaging
+
+    **`LGPL-3.0-or-later`** (1): qpsolvers
+
+    **`MIT OR Apache-2.0`** (1): git-cliff
+
+    **`MIT-CMU`** (1): pillow
+
+    **`MPL-2.0 AND MIT`** (1): tqdm
+
+173 locked packages: 141 allowed, 32 under an owner exception, 0 violations, 0 policy problems.
 
 ### Waiting on the owner
 
@@ -128,8 +173,8 @@ INF no leaks found
 
 pip-audit 2.10.0 checked the pinned versions from `uv export` against the PyPA advisory database, once for CI's
 `cpu` flavour (133 packages) and once for the default flavour with PyPI's torch (152 packages); the `cu` extra's
-torch 2.14.1 was checked on its own. The first run found three advisories in `setuptools` 81.0.0, which
-LeRobot and torch pull in: CVE-2026-59890 (`MANIFEST.in` excludes could be bypassed with Unicode file names when
+torch 2.14.1 was checked on its own. The first run found two advisories in `setuptools` 81.0.0 (pip-audit
+printed three lines: PYSEC-2026-3447 came from two feeds), which LeRobot and torch pull in: PYSEC-2026-3447, alias CVE-2026-59890 (`MANIFEST.in` excludes could be bypassed with Unicode file names when
 building an sdist) and GHSA-xmj3-9gf7-h52w (a Windows-only path escape when installing a legacy wheel). Neither
 path is used by Benchtop Lab, but the fix was free: the lock now pins `setuptools` 84.2.1, inside LeRobot
 0.7's `<85` range, and the second run found nothing.
@@ -145,11 +190,12 @@ requests red. Re-run it before each release.
 
 ## Software bill of materials
 
-`make sbom` writes `dist/sbom.cdx.json`, a CycloneDX 1.5 document listing all 183 locked wheels with version,
-package URL, download URLs, SHA-256 hashes, the dependency graph and, added by `tools/sbom.py`, each
+`make sbom` writes `dist/sbom.cdx.json`, a CycloneDX 1.5 document with 183 components (every locked
+package version, the workspace members included) and their version, package URL, download URLs, SHA-256 hashes, the dependency graph and, added by `tools/sbom.py`, each
 component's licence. It has no timestamp and its serial number derives from the lockfile's hash, so the same
-`uv.lock` always gives the same file. It is a build artefact, not a committed file: CI builds it on every run and
-the v1.0 release attaches it.
+`uv.lock`, uv version and synced environment always give the same file. It is a build artefact, not a committed
+file: CI checks that it builds on every run, it refuses to build while the licence audit fails, and the v1.0
+release is to attach it.
 
 ## Reproducing this audit
 
