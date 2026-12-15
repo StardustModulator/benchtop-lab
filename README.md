@@ -16,10 +16,12 @@ No robot required to start. 100% open source. Nothing is paid, ever.
 
 </div>
 
-> **Status (3 Dec 2026): v0.1.0 prepared, lessons under construction.** The simulator (seven SO-101 tasks with
-> scripted experts and LeRobot EnvHub exports) and the grader (`benchtop grade`, report cards) work from a source
-> install; see the [v0.1.0 release notes](docs/project/releases/v0.1.0.md). The graded projects land milestone by
-> milestone; follow [docs/PROGRESS.md](docs/PROGRESS.md) for what is done and what is next.
+> **Status (16 Dec 2026): all nine projects have lessons, rubrics, starter code and solutions; hardening for
+> v1.0 is under way.** The simulator (seven SO-101 tasks with scripted experts and LeRobot EnvHub exports), the
+> grader (`benchtop grade`, report cards), the dataset doctor and the real-arm tools work from a source install.
+> Bars that need a GPU-trained policy (P4–P6), the P7 restore bar and the real-arm bars (P8) stay provisional
+> until measured. Nothing is released yet (the [v0.1.0 notes](docs/project/releases/v0.1.0.md) are a draft);
+> [docs/PROGRESS.md](docs/PROGRESS.md) has what is done and what is next.
 
 ---
 
