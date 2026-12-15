@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 FloatArray = Any  # numpy arrays of any float dtype; kept loose for the policy lambdas
 
-ORACLES: dict[str, tuple[type[PushTask] | type[PickLiftTask], Any]] = {
+ORACLES: dict[str, tuple[type[PushTask | PickLiftTask], Any]] = {
     "push": (PushTask, PushOracle),
     "pick_lift": (PickLiftTask, PickLiftOracle),
 }

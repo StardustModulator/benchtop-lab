@@ -12,7 +12,7 @@ import json
 import re
 import sys
 import time
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Self
 
 import numpy as np
 import pytest
@@ -297,7 +297,7 @@ def test_sources_open_the_keyboard_and_an_optional_gamepad(monkeypatch: pytest.M
     class Keys:
         name = "keyboard"
 
-        def __enter__(self) -> Keys:
+        def __enter__(self) -> Self:
             return self
 
         def __exit__(self, *exc: object) -> None:

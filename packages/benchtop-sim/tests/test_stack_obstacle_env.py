@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from benchtop_sim.regions import Region
 
-TASKS: dict[str, type[StackTask] | type[ObstaclePlaceTask]] = {
+TASKS: dict[str, type[StackTask | ObstaclePlaceTask]] = {
     "stack": StackTask,
     "obstacle_place": ObstaclePlaceTask,
 }

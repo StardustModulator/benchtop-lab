@@ -465,7 +465,7 @@ class TestInvalidResults:
             ({"task_versions": {"pick_place": 0}}, "greater than or equal to 1"),
             ({"rubric_sha256": "ABC"}, "String should match pattern"),
             ({"seed_list_sha256": "f" * 63}, "String should match pattern"),
-            ({"created_at_utc": datetime(2026, 11, 29, 16, 30)}, "timezone"),
+            ({"created_at_utc": datetime(2026, 11, 29, 16, 30)}, "timezone"),  # noqa: DTZ001 naive on purpose
             ({"benchtop_version": "dev build"}, "String should match pattern"),
             ({"project": "P3"}, "String should match pattern"),
             ({"exam_salt": ""}, "at least 1 character"),

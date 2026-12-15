@@ -86,6 +86,10 @@ extend-exclude = ["envhub"]
 select = [
     "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "PT", "PTH", "TID", "TC", "D", "ANN", "S",
     "BLE", "ERA", "PL", "NPY",
+    # Cheap bug-catchers with no false positives in this codebase: flake8-pie, pygrep-hooks (no blanket
+    # noqa/type: ignore), flynt, raise style, logging, executable bits, debugger calls, async, stub-style
+    # typing (e.g. `Self` for `__enter__`) and timezone-aware datetimes.
+    "PIE", "PGH", "FLY", "RSE", "LOG", "G", "EXE", "T10", "ASYNC", "PYI", "DTZ",
 ]
 ignore = [
     "D105", "D107",   # magic methods / __init__ documented on the class
@@ -125,7 +129,10 @@ strict = true
 # (enforced by tests/test_repo_tooling.py), otherwise mypy reports "Duplicate module named ...".
 files = ["packages/*/src", "packages/*/tests", "projects/*/tests", "tests", "tools"]
 warn_unreachable = true
-enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+enable_error_code = [
+    "ignore-without-code", "redundant-expr", "truthy-bool", "redundant-self", "truthy-iterable", "unused-awaitable",
+    "unimported-reveal", "deprecated",
+]
 pretty = true
 
 # MuJoCo and LeRobot ship no type information (no stubs, no py.typed); their objects are `Any` to mypy.

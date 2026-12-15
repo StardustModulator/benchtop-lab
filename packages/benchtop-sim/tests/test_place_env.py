@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
     from benchtop_sim.regions import Region
 
-TASKS: dict[str, type[PickPlaceTask] | type[SortTask]] = {"pick_place": PickPlaceTask, "sort": SortTask}
+TASKS: dict[str, type[PickPlaceTask | SortTask]] = {"pick_place": PickPlaceTask, "sort": SortTask}
 LOW = np.array([limit.lerobot_min for limit in JOINT_LIMITS])
 HIGH = np.array([limit.lerobot_max for limit in JOINT_LIMITS])
 

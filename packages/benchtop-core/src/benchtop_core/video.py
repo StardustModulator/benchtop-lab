@@ -23,7 +23,7 @@ import os
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Final
+from typing import TYPE_CHECKING, Final, Self
 
 import av
 import numpy as np
@@ -215,7 +215,7 @@ class Mp4Writer:
         if self._temporary is not None:
             self._temporary.unlink(missing_ok=True)
 
-    def __enter__(self) -> Mp4Writer:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, kind: type[BaseException] | None, *_: object) -> None:
