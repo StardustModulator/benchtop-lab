@@ -266,7 +266,13 @@ def test_uv_run_never_resyncs_away_the_cpu_torch_wheels(path: Path) -> None:
 @pytest.mark.parametrize("path", WORKFLOWS, ids=ids(WORKFLOWS))
 def test_every_job_has_a_timeout(path: Path) -> None:
     for job_id, job in load(path)["jobs"].items():
-        assert isinstance(job.get("timeout-minutes"), int), f"{path.name}:{job_id}: add `timeout-minutes`"
+        timeout = job.get("timeout-minutes")
+        if timeout == "${{ matrix.shard.timeout }}":  # a sharded job: each shard sets its own (S50)
+            for shard in job["strategy"]["matrix"]["shard"]:
+                assert isinstance(shard.get("timeout"), int), f"{path.name}:{job_id}: {shard} needs `timeout`"
+                assert 0 < shard["timeout"] <= 90, f"{job_id}: {shard['name']} timeout out of range"
+        else:
+            assert isinstance(timeout, int), f"{path.name}:{job_id}: add `timeout-minutes`"
 
 
 class TestCiWorkflow:

@@ -79,7 +79,7 @@ jobs:
   slow:
     name: Slow tests (${{ matrix.shard.name }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: ${{ matrix.shard.timeout }}
     # The slow suite outgrew one 45-minute job (S30), so it runs as path shards that together select every test
     # file exactly once (tests/test_ci_config.py checks this). `make test-slow` reads SLOW_ARGS. Three-shard run
     # 47173013085: benchtop-sim 30 min (half of it the expert 200-seed sweeps), tests/ 11, other packages 2.
@@ -88,27 +88,33 @@ jobs:
       matrix:
         shard:
           - name: experts
+            timeout: 45
             args: >-
               packages/benchtop-sim/tests/test_expert_rollouts.py
               packages/benchtop-sim/tests/test_expert_obstacle.py
           - name: sim
+            timeout: 45
             args: >-
               packages/benchtop-sim
               --ignore=packages/benchtop-sim/tests/test_expert_rollouts.py
               --ignore=packages/benchtop-sim/tests/test_expert_obstacle.py
-          # The P4 and P5 notebook e2e tests take 20-35 min each, so each has a shard of its own (S50:
+          # The P4 and P5 notebook e2e tests take 20-45+ min each in CI, so each has a shard of its own (S50:
           # together with the rest of `packages`/`projects` they overran 45 min on main 0d4461b and PR #73).
           - name: packages
+            timeout: 45
             args: >-
               packages projects
               --ignore=packages/benchtop-sim
               --ignore=projects/p4_seeing_is_believing/tests/test_p4_end_to_end.py
               --ignore=projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py
           - name: p4 e2e
+            timeout: 75 # CI measured > 45 min (dry run trains two vision policies, then 8 graded episodes)
             args: projects/p4_seeing_is_believing/tests/test_p4_end_to_end.py
           - name: p5 e2e
+            timeout: 45
             args: projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py
           - name: integration
+            timeout: 45
             args: tests
     # The LeRobot contract tests (S08) record camera images through `lerobot-eval` and `lerobot-record`.
     env:
