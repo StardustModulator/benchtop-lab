@@ -188,13 +188,34 @@ def test_override_contradicting_metadata_is_reported(
 
 
 @pytest.mark.parametrize(
-    "declared",
-    [D(expression="BSD-3-Clause AND GPL-3.0-only"), D(classifiers=(GPL3_CLASSIFIER,)), D(license="GPL v2")],
+    ("declared", "problem"),
+    [
+        (D(expression="BSD-3-Clause AND GPL-3.0-only"), "hides what its own metadata says"),
+        (D(classifiers=(GPL3_CLASSIFIER,)), "hides what its own metadata says"),
+        (D(license="GPL v2"), "hides what its own metadata says"),
+        (D(expression="EPL-2.0"), "replaces a licence its own metadata names"),
+        (D(license="CDDL-1.0"), "replaces a licence its own metadata names"),
+        (D(classifiers=("OSI Approved :: Eclipse Public License 2.0 (EPL-2.0)",)), "replaces a licence"),
+    ],
 )
-def test_override_may_not_hide_copyleft_in_the_metadata(policy: la.Policy, declared: la.Declared) -> None:
+def test_override_may_not_hide_what_the_metadata_names(
+    policy: la.Policy, declared: la.Declared, problem: str
+) -> None:
     result = la.audit(lock(), BASE | {"vague": declared}, policy)
-    assert any("hides what its own metadata says" in p for p in result.policy_problems)
+    assert any(problem in p for p in result.policy_problems)
     assert not result.ok
+
+
+def test_a_non_free_override_may_sit_on_a_copyleft_classifier(policy: la.Policy) -> None:
+    """qpsolvers' case: an LGPL classifier, an LGPL override, an owner exception."""
+    lgpl = D(classifiers=("OSI Approved :: GNU Lesser General Public License v3 (LGPLv3)",))
+    text = (
+        POLICY
+        + '[[overrides]]\npackages = ["lgpl-lib"]\nlicense = "LGPL-3.0-or-later"\nevidence = "header"\n'
+    )
+    result = la.audit(lock(), BASE | {"lgpl-lib": lgpl}, la.load_policy(text))
+    assert row(result, "lgpl-lib").status == "exception"
+    assert not [p for p in result.policy_problems if "lgpl-lib" in p]
 
 
 def test_override_may_refine_a_vague_bsd_classifier(policy: la.Policy) -> None:
