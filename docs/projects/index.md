@@ -14,9 +14,9 @@ report card: a success rate with a confidence interval, a robustness profile and
 !!! info "Thresholds still marked provisional"
 
     All nine projects have their lesson, starter code, rubric and automatic checker. Thresholds that depend
-    on a trained policy are confirmed against measured reference runs and stay marked provisional on the
-    project's page until then: the GPU projects (P4–P6), P7's Merit bar and the real arm (P8) have no recorded
-    reference run yet.
+    on a trained policy stay provisional on each project's page until a measured reference run confirms
+    them: the GPU projects (P4–P6), P7's Merit bar and the real arm (P8) have no recorded reference run
+    yet.
 
 | # | Project | You learn | Graded on | Compute |
 | --- | --- | --- | --- | --- |
