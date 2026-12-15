@@ -358,8 +358,25 @@ def test_projects_complete_from_the_working_folder(tmp_path: Path, monkeypatch: 
         "p3_first_policy",
         "p4",
         "p4_seeing_is_believing",
+        "projects/",
+    ]
+    assert [value for value, _ in completion.complete_project("projects/p3")] == ["projects/p3_first_policy/"]
+    assert [value for value, _ in completion.complete_project("projects/p3_first_policy/")] == [
+        "projects/p3_first_policy/rubric.yaml"
     ]
     assert {"p3", "p3_first_policy"} <= set(_complete("benchtop grade p3"))
+
+
+def test_path_candidates_hide_dot_files_until_a_dot_is_typed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / ".hidden").mkdir()
+    (tmp_path / "shown.txt").write_text("", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert completion.path_candidates("") == [("shown.txt", "")]
+    assert completion.path_candidates(".") == [(".hidden/", "")]
+    assert completion.path_candidates(f"{tmp_path}/sh") == [(f"{tmp_path}/shown.txt", "")]
+    assert completion.complete_project("missing/x") == []  # an unreadable folder completes nothing
 
 
 def test_ambiguous_short_project_names_are_not_offered(tmp_path: Path) -> None:
