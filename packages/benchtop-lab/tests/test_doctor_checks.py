@@ -10,6 +10,7 @@ import pytest
 
 from benchtop_core.compat import HubLogin, LeRobotVersion, TorchInfo
 from benchtop_lab.doctor.checks import (
+    GL_PACKAGES,
     SYNC,
     CheckResult,
     RenderOutcome,
@@ -161,6 +162,23 @@ def test_mujoco_installed_but_not_importable_fails_with_reinstall() -> None:
     assert_problem(result, Status.FAIL)
     assert "4.0.1 is installed but cannot be imported" in result.summary
     assert result.fix == f"{SYNC} --reinstall-package mujoco"
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        "ArgumentError: argument 1: AttributeError: 'NoneType' object has no attribute 'glGetError'",
+        "ImportError: Unable to load OpenGL library",
+        "OSError: libEGL.so.1: cannot open shared object file",
+    ],
+)
+def test_mujoco_failing_to_load_opengl_on_linux_points_to_the_gl_packages(error: str) -> None:
+    # Regression (S63): minimal Ubuntu with MUJOCO_GL=egl lacked libOpenGL.so.0; reinstalling won't help.
+    result = check_mujoco("4.0.1", error, "Linux")
+    assert_problem(result, Status.FAIL)
+    assert result.fix == GL_PACKAGES
+    assert "libopengl0" in GL_PACKAGES
+    assert check_mujoco("4.0.1", error, "Darwin").fix == f"{SYNC} --reinstall-package mujoco"
 
 
 def test_mujoco_other_major_warns() -> None:

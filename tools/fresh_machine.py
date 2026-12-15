@@ -28,9 +28,11 @@ skips the steps that film or record cameras (P0), saying so in the record. A lea
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import platform
+import signal
 import subprocess
 import sys
 import time
@@ -243,25 +245,33 @@ def grade_level(results_json: Path) -> str | None:
 def run_command(
     argv: Sequence[str], cwd: Path, env: Mapping[str, str], timeout_s: float, log: Path
 ) -> tuple[int | None, float]:
-    """Run one command with its output in `log`: (exit status or None on timeout, wall-clock seconds)."""
+    """Run one command with its output in `log`: (exit status or None on timeout, wall-clock seconds).
+
+    The command runs in its own process group, so a timeout stops everything it started (`uv run` cannot
+    pass a kill on to pytest, its workers or a teleop on a pseudo-terminal), not just the first process.
+    """
     start = time.monotonic()
     with log.open("w", encoding="utf-8") as out:
         try:
-            done = subprocess.run(
+            proc = subprocess.Popen(
                 list(argv),
                 cwd=cwd,
                 env=dict(env),
                 stdout=out,
                 stderr=subprocess.STDOUT,
-                timeout=timeout_s,
-                check=False,
+                start_new_session=True,
             )
-        except subprocess.TimeoutExpired:
-            return None, time.monotonic() - start
         except OSError as error:  # the program is missing: say so in the log
             out.write(f"{argv[0]}: {error}\n")
             return 127, time.monotonic() - start
-    return done.returncode, time.monotonic() - start
+        try:
+            code = proc.wait(timeout=timeout_s)
+        except subprocess.TimeoutExpired:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait()
+            return None, time.monotonic() - start
+    return code, time.monotonic() - start
 
 
 def machine() -> dict[str, str | int]:
@@ -294,7 +304,8 @@ def execute(
     logs = record_dir / "logs"
     logs.mkdir(parents=True, exist_ok=True)
     record = Record(started_at_utc=datetime.now(UTC).isoformat(timespec="seconds"), machine=machine())
-    base_env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}
+    # The steps before `uv sync` see the machine as it is; the ones after it add install.md's export.
+    base_env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_NO_SYNC")}
     stop = ""
     for step in plan(clone=source is not None):
         argv = (
@@ -324,23 +335,45 @@ def execute(
             if result.status != "passed" and step.phase != "projects":
                 stop = f"not run: step {step.id} {result.status}"
         say(_line(result))
+        write(
+            record, record_dir
+        )  # after every step: a run killed by the CI time limit still leaves its record
     write(record, record_dir)
     return record
 
 
 def _judge_doctor(result: StepResult, record: Record, log: Path, *, allow_no_render: bool) -> None:
     # The doctor exits 1 when a required check fails, so its verdict comes from the JSON, not the status.
-    try:
-        text = log.read_text(encoding="utf-8")
-        report = json.loads(text[text.index("{") :])
-    except (OSError, ValueError):
-        result.status, result.note = "failed", "no JSON report from benchtop doctor --json"
+    timed_out = result.status == "timed out"
+    report = doctor_report(log.read_text(encoding="utf-8") if log.is_file() else "")
+    if report is None:
+        result.note = "no JSON report from benchtop doctor --json"
+        result.status = "timed out" if timed_out else "failed"
         return
     passed, renders, note = doctor_verdict(report, allow_no_render=allow_no_render)
     record.render = renders
     result.note = note
-    if result.status != "timed out":
+    if timed_out:
+        return
+    if passed and renders and result.returncode != 0:  # a clean report, yet the doctor crashed
+        result.status, result.note = "failed", f"benchtop doctor exited {result.returncode}"
+    else:
         result.status = "passed" if passed else "failed"
+
+
+def doctor_report(text: str) -> dict[str, object] | None:
+    """The `benchtop doctor --json` report inside a log that may also hold other output before or after it."""
+    decoder = json.JSONDecoder()
+    start = text.find("{")
+    while start != -1:
+        try:
+            report, _ = decoder.raw_decode(text, start)
+        except ValueError:
+            report = None
+        if isinstance(report, dict) and "results" in report:
+            return report
+        start = text.find("{", start + 1)
+    return None
 
 
 def _line(result: StepResult) -> str:
@@ -360,7 +393,7 @@ def summary(record: Record) -> str:
         "",
         f"**Quickstart to first graded result: {record.quickstart_seconds:.0f} s** "
         f"(budget {record.budget_seconds:.0f} s, downloads excluded): "
-        f"{'within budget' if record.within_budget else 'NOT within budget'}.",
+        f"{_budget_verdict(record)}.",
         "",
         "| Phase | Step | Status | Seconds | Note |",
         "| --- | --- | --- | ---: | --- |",
@@ -370,6 +403,12 @@ def summary(record: Record) -> str:
         for s in record.steps
     ]
     return "\n".join(lines) + "\n"
+
+
+def _budget_verdict(record: Record) -> str:
+    if not record.quickstart_done:
+        return "not reached (a step before it did not pass)"
+    return "within budget" if record.within_budget else "NOT within budget"
 
 
 def write(record: Record, record_dir: Path) -> None:
@@ -394,7 +433,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.source is None and not (workdir / "uv.lock").is_file():
         parser.error(f"{workdir} is not a Benchtop Lab clone (no uv.lock); pass --workdir or --source")
     if args.source is not None and workdir.exists() and any(workdir.iterdir()):
-        parser.error(f"{workdir} is not empty; a fresh-machine run clones into a new folder")
+        parser.error(
+            f"{workdir} is not empty; a fresh-machine run clones into a new folder: pass --workdir NEW_FOLDER"
+        )
     record = execute(
         workdir=workdir,
         record_dir=args.record.resolve(),

@@ -13,17 +13,18 @@
 # The run clones /src into a new folder, installs, times the quickstart and does P0 to P3 end to end
 # (tools/fresh_machine.py), then writes fresh-machine.json, fresh-machine.md and the logs to /record.
 
+# The stock image by tag on purpose: the check is "a machine set up today", so it follows Ubuntu's updates.
 FROM ubuntu:24.04
 
 # git and certificates for the clone and the downloads; the offscreen OpenGL packages from install.md (the same
 # list `benchtop doctor` prints when rendering fails). Nothing else: no compilers, no ffmpeg, no Python.
 RUN apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-        ca-certificates git libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6 \
+        ca-certificates git libegl1 libegl-mesa0 libgl1-mesa-dri libopengl0 libosmesa6 \
     && rm -rf /var/lib/apt/lists/*
 
-# uv, as a learner installs it: one static binary (the version every CI job pins).
-COPY --from=ghcr.io/astral-sh/uv:0.13.8 /uv /usr/local/bin/uv
+# uv, as a learner installs it: one static binary (the version every CI job pins), pinned by digest too.
+COPY --from=ghcr.io/astral-sh/uv:0.13.8@sha256:5cc1805e2426484abca4ad46ea783bab281fdb225fd82d8ce6d66a81254bac85 /uv /usr/local/bin/uv
 
 # A learner's account, not root. /src is the read-only repository the run clones; git must accept it although
 # another user owns it.

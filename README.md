@@ -84,7 +84,9 @@ and a short write-up template. That is the artifact you show people.
 
 From a fresh clone to a graded result with a report card, on a laptop with no GPU (Linux or macOS; Windows
 through WSL2). Until packages are published (decision D4), install from source with
-[uv](https://docs.astral.sh/uv/):
+[uv](https://docs.astral.sh/uv/). On Linux, first install the offscreen OpenGL libraries
+(`sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libopengl0 libosmesa6`) and, on a machine without
+a display, `export MUJOCO_GL=egl`.
 
 ```bash
 git clone https://github.com/StardustModulator/benchtop-lab.git && cd benchtop-lab
@@ -95,10 +97,9 @@ uv run benchtop grade projects/p1_kinematics/practice.yaml -p expert --suites no
 ```
 
 The last command grades the built-in scripted expert on P1's practice exam and writes
-`outputs/quickstart/report.html`. On Linux, install the offscreen OpenGL packages first and, without a display,
-`export MUJOCO_GL=egl`; [docs/start/install.md](docs/start/install.md) has the details. A nightly job runs these
-exact steps on a clean Ubuntu image and a macOS runner and holds the quickstart under 10 minutes after the
-downloads ([fresh-machine check](docs/guides/fresh-machine.md)). Then start with P0.
+`outputs/quickstart/report.html` ([docs/start/install.md](docs/start/install.md) has the details). A nightly
+job runs these exact steps on a clean Ubuntu image and a macOS runner and checks them against a 10-minute budget
+after the downloads ([fresh-machine check](docs/guides/fresh-machine.md)). Then start with P0.
 
 ## Design principles
 

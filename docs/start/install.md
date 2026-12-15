@@ -19,7 +19,7 @@ needs no GPU: the steps below install the CPU build of PyTorch, which every proj
 - On Linux, the offscreen OpenGL libraries MuJoCo renders camera images with. Ubuntu and Debian:
 
     ```bash
-    sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6
+    sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libopengl0 libosmesa6
     ```
 
     macOS needs nothing extra: it renders with its own OpenGL.
@@ -92,7 +92,7 @@ uv run benchtop grade projects/p1_kinematics/practice.yaml -p expert --suites no
 ```
 
 The grade ends with `Grade: ✓ Pass (practice run, not official)` and the paths of `results.json` and
-`report.html`; open the report in a browser. Thirty episodes on validation seeds take seconds; `--no-videos`
+`report.html`; open the report in a browser. Thirty episodes on validation seeds took 4&nbsp;seconds on a 3-core macOS runner; `--no-videos`
 skips filming, which renders every frame in software on most laptops and takes minutes. In P1 you write
 this expert yourself and earn the official grade.
 
@@ -100,7 +100,7 @@ this expert yourself and earn the official grade.
 
     A nightly job does exactly what this page says on a clean Ubuntu 24.04 container and on a macOS runner
     with nothing cached, then works through P0 to P3 end to end. The budget from the end of the downloads to
-    this first graded result is 10 minutes; the [fresh-machine guide](../guides/fresh-machine.md) records the
+    this first graded result is 10&nbsp;minutes; the [fresh-machine guide](../guides/fresh-machine.md) records the
     measured times.
 
 ## Check your work
