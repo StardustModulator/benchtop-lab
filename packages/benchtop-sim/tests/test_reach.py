@@ -130,6 +130,17 @@ def test_task_registry() -> None:
         make_task("nope")
 
 
+def test_a_key_error_inside_a_task_constructor_is_not_reported_as_an_unknown_task(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def broken() -> ReachTask:
+        raise KeyError("missing option")
+
+    monkeypatch.setattr("benchtop_sim.tasks.TASKS", {"reach": broken})
+    with pytest.raises(KeyError, match="missing option"):
+        make_task("reach")
+
+
 def test_scene_has_a_mocap_target_that_nothing_touches() -> None:
     task = ReachTask()
     (target,) = task.scene_spec().objects

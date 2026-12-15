@@ -53,6 +53,7 @@ def make_task(name: str) -> Task:
         ValueError: If no task has that name.
     """
     try:
-        return TASKS[name]()
+        task = TASKS[name]
     except KeyError:
         raise ValueError(f"Unknown task {name!r}; available tasks: {sorted(TASKS)}.") from None
+    return task()  # outside the `try`: a KeyError inside a constructor is a bug, not an unknown name
