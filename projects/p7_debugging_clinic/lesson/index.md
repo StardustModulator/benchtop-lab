@@ -18,7 +18,7 @@ tells you which. You find each one from evidence, say how you know, and fix it.
 
 <dl class="spec">
 <dt>Time</dt><dd>6–10&nbsp;hours of your attention (estimate, provisional); generating your cases takes about 2&nbsp;minutes on a laptop CPU. Merit adds training a policy on at least 4 fixed cases, about 35&nbsp;minutes each on an 8-core CPU if P3's time carries over (provisional, not yet measured on the clinic)</dd>
-<dt>Compute</dt><dd>Any laptop; no GPU. An optional vision case films a camera (about 37&nbsp;s an episode without a GPU, so about 31&nbsp;minutes for 50, measured in S55)</dd>
+<dt>Compute</dt><dd>Any laptop; no GPU. An optional vision case films a camera (about 37&nbsp;s an episode without a GPU, so about 31&nbsp;minutes for 50, measured in S55); training a policy on a fixed vision case for Merit needs P4's GPU notebook</dd>
 <dt>Prerequisites</dt><dd>P0 (the dataset and the doctor) and P3 (training and grading a policy); P2, P4 and P5 help but are not needed</dd>
 <dt>You hand in</dt><dd>outputs/diagnoses.yaml · reflections.md · for Merit, each fixed case's outputs/fixes/case-N/deployment.json · for Distinction, a new case as a patch</dd>
 <dt>Graded on</dt><dd>Correct diagnoses with evidence; fixes that restore success; a case of your own</dd>

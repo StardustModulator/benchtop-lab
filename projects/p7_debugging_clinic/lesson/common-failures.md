@@ -86,7 +86,7 @@ the data (`fix_case.py --fix leader-in-view` parks the tracker), not the columns
 
 **Cause.** A vision case (`--vision`) gives camera pictures, and P3's MLP reads only numbers.
 
-**Fix.** Train an image policy with camera-pose augmentation, as in P4.
+**Fix.** Train an image policy with camera-pose augmentation, as in P4; that training needs P4's GPU notebook.
 
 ## Grading
 
