@@ -388,15 +388,14 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   differs across projects (P1 `uv run pytest starter/tests`, P4/P5 `P4_CHECK=starter`, P0/P2/P3 none): an ADR
   or a Projects-index row; mypy `files` skips project scripts (`act_size.py`, `see_by_hand.py`); Hub
   checkpoints have no weights hash, so the same-checkpoint rule (ADR-067) cannot catch one Hub id used twice.
-- **S66 follow-ups (editorial pass 2).** (1) The site loads KaTeX's CSS and JS (and so its fonts) from
-  unpkg (`mkdocs.yml` `extra_css`/`extra_javascript`), against ADR-001 and the ui-excellence rule of no CDN
-  fonts: vendor KaTeX. (2) `benchtop doctor`'s `SYNC` fix lines omit the PyTorch extra, so following them on a
-  CPU machine installs the CUDA build; print `--extra cpu`/`cu` to match the install. (3) Concept-page
+- **S66 follow-ups (editorial pass 2).** (1) `benchtop doctor`'s `SYNC` fix lines omit the PyTorch extra, so
+  following them on a CPU machine installs the CUDA build; print `--extra cpu`/`cu` to match the install.
+  (2) Concept-page
   consistency: "normalisation" vs "normalization", "Behavior" vs "Behaviour", the `Concepts · Primer` eyebrow
   on 6 of 18 primers, and the closing section's name ("Where it is used" / "Where to go next" / "Further
-  reading"). (4) `docs/concepts/lerobot-dataset.md`: "about 0.8 MB" has no recorded source, and its
-  `stats.json` field list omits quantiles. (5) `docs/reference/cli.md` (S67): note that `NO_COLOR` wins over
-  `FORCE_COLOR`. (6) The curriculum reviewer estimates P8 at 20–30 hours of attention for a first real-arm
+  reading"). (3) `docs/concepts/lerobot-dataset.md`: "about 0.8 MB" has no recorded source, and its
+  `stats.json` field list omits quantiles. (4) `docs/reference/cli.md` (S67): note that `NO_COLOR` wins over
+  `FORCE_COLOR`. (5) The curriculum reviewer estimates P8 at 20–30 hours of attention for a first real-arm
   set-up, above the stated 15–25.
 
 ## Session log
