@@ -2992,3 +2992,67 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   are **not measured** (a contingency session: record the cases with the reference recipe's noise-injected
   demonstrations, train case and clean policies with the CPU recipe, deploy, and calibrate the bar and the
   evaluation size). No new dependencies.
+
+## ADR-072 · Nightly matrix in shards, regression thresholds beside the PLAN budgets, a canary that only blames upstream
+- Status: Accepted — 2026-12-15 (S64)
+- Context: PLAN §12 asks for a nightly platform matrix and step/render throughput benchmarks with regression
+  thresholds; ARCHITECTURE §6 and PLAN §18 ask for a scheduled job that runs the compat contract tests against
+  LeRobot `main` and opens an issue when they break. The nightly workflow failed every night from 10 to 14
+  December 2026, for three reasons. lychee reported 33 "File not found" links to lesson pages that
+  `tools/docs_hooks.py` adds only inside the MkDocs build. Four tests failed only on GitHub's macOS VMs. And the
+  whole slow suite, run as one 60-minute job per platform, was cancelled on Linux. Rendering on a CPU-only
+  machine still misses its PLAN §6.6 budget (ADR-015), so `benchmark --check` cannot guard it.
+- Decision:
+  1. **Nightly (`nightly.yml`)**: the fast suite with the coverage gate on Linux and macOS × Python 3.12 and
+     3.13. The whole slow suite runs on Linux in ci.yml's shards, on Python 3.13, because pull requests
+     already run it on 3.12; a test keeps the two shard lists equal. Also the benchmark job and the link
+     check. A macOS slow subset (`benchtop-core`, `-data`, `-grade`, `tests/`) was tried on the pull request
+     and left out: its first run found 18 failures (tests that need OpenGL without a skip probe, torch's
+     paravirtual-GPU warning in other code paths, one figure's float digits), recorded in PROGRESS.md for
+     a follow-up; the job returns when they are fixed.
+     lychee excludes `file://…/docs/projects/pN_*/` (pages that exist only in the build); `mkdocs build
+     --strict` checks those on every pull request.
+  2. **Regression thresholds are separate from budgets.** `python -m benchtop_sim.benchmark --thresholds FILE`
+     (`make benchmark`) checks each listed measurement against a floor (rates) or ceiling (latencies) recorded
+     in `baselines/performance/nightly-ubuntu.json`. The file also holds the reference machine's baseline. Rates
+     may fall to 40% of baseline and latencies rise to 2.5×. Local runs vary by about ±8% and shared CI runners
+     by more, so these limits catch a doubled cost without flaking. They also sit inside the budgets the
+     simulator meets today, which a test checks. A threshold whose measurement is missing, skipped (no
+     OpenGL) or in another unit fails, so a job that stops measuring cannot pass silently. `--check` (the
+     PLAN budgets) is unchanged.
+  3. **The canary (`canary.yml`) is its own workflow**, so "Nightly" stays a statement about this
+     repository's code. It runs the compat and policy-plugin tests (every marker except render, network, GPU
+     and hardware) first against the locked LeRobot. Then it installs LeRobot `main` at a commit recorded
+     before the install, with torch and torchvision held at the locked CPU builds, and runs them again.
+     The install is tried twice and failing contract tests are re-run once (`--last-failed`), so a flaky
+     fetch or test does not file an issue. Resolving the commit and pinning torch is a separate step whose
+     failure makes the run `incomplete`, never upstream's. `tools/upstream_canary.py` classifies the run:
+     - `green`;
+     - `baseline-red`: ours, no issue, because the nightly and pull-request checks report it;
+     - `install-broken` or `contract-broken`: upstream's;
+     - `incomplete`.
+     The job is red unless the verdict is `green`; on a pull request (which only proves the canary) an
+     upstream verdict is reported but not red, so LeRobot `main` cannot block an unrelated merge.
+  4. **One job may write, and only issues.** The `report` job has `issues: write` and is the only job that
+     sees the workflow's ephemeral `github.token`; the repository stores no secrets. It runs only on `main`,
+     on the schedule or by hand, never on pull requests. It never installs or runs LeRobot or the workspace:
+     it checks the repository out, runs the standard-library script that writes the text, and calls `gh`.
+     It opens an issue labelled `upstream-canary`, or comments on the open one. On the first green night it
+     closes that issue. The canary job ran LeRobot `main`'s code, so its outputs are untrusted input here:
+     they reach the shell only through `env:` and `--body-file`, the commit must be 40 hex digits and the
+     version must look like a version (else "unknown"), and failure messages stay inside a code block, so
+     they cannot @-mention anyone or break the Markdown. `tests/test_ci_config.py` allows exactly this
+     write scope and this token use. The report job comments once per LeRobot commit and only on its own
+     issue (`--author app/github-actions`), so a known breakage is not repeated nightly.
+- Consequences: a red canary means LeRobot `main` has moved; the issue says which commit, which tests and how
+  to reproduce locally, and the fix belongs in `benchtop_core.compat` before the next release. When LeRobot
+  `main` bumps past `0.7.*`, the version-range test fails by design: that issue is the prompt to plan the
+  upgrade. The thresholds' baseline is the first `ubuntu-latest` run (4 CPUs: 11,257 state-only
+  steps/s, reset p95 5.34 ms, 2.3 rendered steps/s); an intended slowdown is a deliberate edit of that file
+  with its reason. The macOS fixes:
+  - `describe_accelerator` hides torch's "Skipping device … Metal 2.0" warning, which a learner would
+    see too.
+  - Two tests now use short relative paths.
+  - The P1 kinematics record compares floats to 1 nm, because FK round-off near 1e-13 mm differs between
+    platforms.
+  No new dependencies.

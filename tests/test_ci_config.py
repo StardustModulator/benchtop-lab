@@ -197,17 +197,28 @@ def test_workflow_token_is_read_only_by_default(path: Path) -> None:
         assert writes == allowed, f"{job_id}: write scopes {writes}, allowed {allowed}"
 
 
-# The only write scopes in the repository: publishing the docs site to GitHub Pages from main.
-WRITE_SCOPES = {("docs.yml", "deploy"): {"pages": "write", "id-token": "write"}}
+# The only write scopes in the repository: publishing the docs site to GitHub Pages from main, and the
+# upstream canary's issue (ADR-072; tests/test_nightly_config.py pins down that job).
+WRITE_SCOPES = {
+    ("docs.yml", "deploy"): {"pages": "write", "id-token": "write"},
+    ("canary.yml", "report"): {"issues": "write"},
+}
+# Jobs that may pass the workflow's own `github.token` to `gh` (never a stored secret): the canary's report.
+TOKEN_JOBS = {("canary.yml", "report")}
 
 
 @pytest.mark.parametrize("path", WORKFLOWS, ids=ids(WORKFLOWS))
 def test_workflow_never_runs_untrusted_code_with_secrets(path: Path) -> None:
-    events = triggers(load(path))
+    workflow = load(path)
+    events = triggers(workflow)
     assert "pull_request_target" not in events
     assert "workflow_run" not in events
-    text = path.read_text(encoding="utf-8")
-    assert not uses_secrets(text), "CI needs no secrets (PLAN §11: no tokens in CI)"
+    assert not re.search(r"\bsecrets\s*[.\[]", path.read_text(encoding="utf-8")), "CI stores no secrets"
+    for job_id, job in workflow["jobs"].items():
+        if (path.name, job_id) not in TOKEN_JOBS:
+            assert not uses_secrets(yaml.safe_dump(job)), f"{job_id}: CI needs no tokens (PLAN §11)"
+    rest = {key: value for key, value in workflow.items() if key != "jobs"}
+    assert not uses_secrets(yaml.safe_dump(rest)), "no tokens at the workflow level"
 
 
 def uses_secrets(text: str) -> bool:

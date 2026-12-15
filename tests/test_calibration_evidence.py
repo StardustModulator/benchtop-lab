@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -368,7 +369,49 @@ def test_the_committed_kinematics_record_matches_a_fresh_measurement() -> None:
         return record
 
     committed = json.loads((CALIBRATION / "p1-kinematics.json").read_text(encoding="utf-8"))
-    assert without_timings(ck.measure()) == without_timings(committed)
+    assert same_to_a_nanometre(without_timings(ck.measure()), without_timings(committed))
+
+
+def same_to_a_nanometre(fresh: Any, committed: Any, where: str = "record") -> bool:
+    """Equal structure and values, floats to 1e-6 (a nanometre in the record's millimetres).
+
+    The FK errors are floating-point round-off (~1e-13 mm), whose last digits differ between platforms: macOS
+    arm64 gives 8.47e-14 where Linux x86-64 gives 8.327e-14 (S64, nightly). What matters is far above that.
+    """
+    if isinstance(committed, dict):
+        assert isinstance(fresh, dict), f"{where}: not a mapping"
+        assert fresh.keys() == committed.keys(), f"{where}: keys differ"
+        return all(same_to_a_nanometre(fresh[k], committed[k], f"{where}.{k}") for k in committed)
+    if isinstance(committed, list):
+        assert isinstance(fresh, list), f"{where}: not a list"
+        assert len(fresh) == len(committed), f"{where}: lengths differ"
+        pairs = enumerate(zip(fresh, committed, strict=True))
+        return all(same_to_a_nanometre(f, c, f"{where}[{i}]") for i, (f, c) in pairs)
+    if isinstance(committed, float) and not isinstance(fresh, bool) and isinstance(fresh, int | float):
+        assert math.isclose(fresh, committed, rel_tol=0.0, abs_tol=1e-6), f"{where}: {fresh} != {committed}"
+        return True
+    assert fresh == committed, f"{where}: {fresh!r} != {committed!r}"
+    return True
+
+
+@pytest.mark.parametrize(
+    ("fresh", "same"),
+    [
+        ({"a": [1, 8.47e-14, "x"]}, True),  # platform round-off
+        ({"a": [1, 0.0021, "x"]}, False),  # a real change
+        ({"a": [2, 8.327e-14, "x"]}, False),  # counts compare exactly
+        ({"a": [1, 8.327e-14, "y"]}, False),
+        ({"a": [1, 8.327e-14]}, False),
+        ({"b": [1, 8.327e-14, "x"]}, False),
+    ],
+)
+def test_the_record_comparison_forgives_only_round_off(fresh: Any, same: bool) -> None:
+    committed = {"a": [1, 8.327e-14, "x"]}
+    if same:
+        assert same_to_a_nanometre(fresh, committed)
+    else:
+        with pytest.raises(AssertionError):
+            same_to_a_nanometre(fresh, committed)
 
 
 def test_the_p1_pass_note_counts_the_successes_the_wilson_bound_needs() -> None:
