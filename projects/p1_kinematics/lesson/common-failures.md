@@ -84,7 +84,8 @@ degrees per iteration).
 
 ```text
 ✕ Could not import 'p1.expert:PickLiftFSM': No module named 'p1'.
-  The module is not installed, or the name is misspelled.
+  Cause: The module is not installed, or the name is misspelled.
+  Next: Check it with: python -c "import p1.expert".
 ```
 
 **Cause.** The grader imports your expert by name, and Python only looks in its own path, which does not

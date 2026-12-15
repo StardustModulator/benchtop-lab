@@ -69,7 +69,7 @@ Benchtop Lab doctor
  ✓ pass   Operating system      Linux 6.12.113+ (x86_64)
  ✓ pass   CPU                   8 logical CPUs
  ✓ pass   Memory                15.6 GiB
- ✓ pass   Disk space            44.5 GiB free in the current folder
+ ✓ pass   Disk space            44.4 GiB free in the current folder
  ✓ pass   MuJoCo                4.0.1
  ✓ pass   Offscreen rendering   MUJOCO_GL unset (platform default); 64×64 test scene rendered
  ✓ pass   LeRobot               0.7.0 (supported: >=0.7,<0.8)
