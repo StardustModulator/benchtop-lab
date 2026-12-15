@@ -157,6 +157,9 @@ def test_timestamps_in_another_unit_are_named(
     findings = findings_of(replace(clean, episodes=episodes), "D2")
     assert findings[0].severity is Severity.ERROR
     assert f"the timestamps look like {unit}: divide them by {factor} to get seconds" in findings[0].fix
+    # Regression: the title rounded the measured rate to one decimal, "timestamps advance at 0 fps".
+    assert "advance at 0\u00a0fps" not in findings[0].title
+    assert "advance at 0.0" in findings[0].title
 
 
 def test_an_infinite_timestamp_is_left_to_d1(clean: DoctorDataset, findings_of: FindingsOf) -> None:
