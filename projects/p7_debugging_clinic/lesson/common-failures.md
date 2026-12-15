@@ -65,6 +65,29 @@ until you compare it with the other five.
 **Fix.** Put the six cases side by side: the doctor's frame counts and info findings (chapter&nbsp;2), the
 probe table (chapter&nbsp;3). Then ask, for each fault you have not ruled out, what it would change.
 
+## Fixing
+
+### `fix_case.py` stops with "TODO N (…)"
+
+**Cause.** That fix's function in `starter/fix_case.py` is not written yet; the message is its hint.
+
+**Fix.** Fill in the TODO, then check it on small made-up episodes from the project folder:
+`P7_CHECK=starter uv run pytest tests/test_p7_fix.py -q`.
+
+### "This checkpoint cannot be deployed in case-N"
+
+**Cause.** The policy was trained on fewer inputs than the deployment gives: the deployment always sends the
+joint state and every environment-state number, the tracker included.
+
+**Fix.** Train on the full columns of your fixed copy. To take a shortcut input away, change its values in
+the data (`fix_case.py --fix leader-in-view` parks the tracker), not the columns.
+
+### `benchtop_mlp` refuses image inputs
+
+**Cause.** A vision case (`--vision`) gives camera pictures, and P3's MLP reads only numbers.
+
+**Fix.** Train an image policy with camera-pose augmentation, as in P4.
+
 ## Grading
 
 ### "no `outputs/diagnoses.yaml`"

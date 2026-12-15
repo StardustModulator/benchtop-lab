@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: CC-BY-4.0
 #
 # The worked example's diagnosis sheet (seed 0), written from the evidence in chapters 2-4 and graded in
-# chapter 5 (reference/grade-seed0.txt). Only case-6's fix was run (chapter 4); the others say which
-# check must pass once they are made, and none is measured against a clean baseline yet.
+# chapter 5 (reference/grade-seed0.txt). All six fixes were run with solution/fix_case.py (chapter 4;
+# reference/probes-seed0-fixed.txt and doctor-seed0-fixed.txt); none is measured against a clean baseline yet.
 schema_version: 1
 kind: benchtop-clinic-diagnoses
 seed: 0
@@ -18,8 +18,10 @@ cases:
       tracker never moves: in case-1 the tracker followed the leader while recording, so it tells the
       policy where the gripper is being sent, and at deployment it will read the parked leader.
     fix: >-
-      Train with the tracker.x, tracker.y and tracker.z inputs left out of the policy's inputs, chosen by
-      name; the deployment still sends them. The check to run: the policy's input list has no tracker reading.
+      Parked the tracker in a copy with fix_case.py --fix leader-in-view, so tracker.x, tracker.y and
+      tracker.z read the parked leader in every frame, as at deployment; the deployment still sends all 17
+      numbers, so the policy keeps them as inputs. The probes then show 0 mm of tracker travel, like the
+      other five cases.
   case-2:
     diagnosis: wrong-fps
     evidence: >-
@@ -30,7 +32,7 @@ cases:
       normal at once, 130 / 15 = 8.7 s per episode and 172 / 2 = 86 degrees a second, like the other cases.
     fix: >-
       Resample every episode to 30 frames a second by interpolating the missing frame between each pair of
-      kept frames, then recompute the statistics; the probes should then show about 260 frames and the
+      kept frames, then recompute the statistics; the probes then show about 260 frames and the
       usual peak speed.
   case-3:
     diagnosis: mixed-strategies
@@ -53,7 +55,7 @@ cases:
       other five cases, recorded by the same expert, so the shift belongs to this recording alone.
     fix: >-
       Add 15 degrees to elbow_flex.pos in every state and action so the data match the deployment arm's
-      calibration, then recompute the statistics; D17 should then find the rest pose within its 2 degree
+      calibration, then recompute the statistics; D17 then finds the rest pose within its 2 degree
       tolerance.
   case-5:
     diagnosis: action-lag
