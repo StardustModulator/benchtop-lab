@@ -60,7 +60,8 @@ or discard it.
 One press moves the target by one step: 5 mm, 5° or 10 % of the gripper opening at the normal level, 2 mm /
 2° / 5 % on the fine level and 10 mm / 10° / 20 % on the coarse one. Hold a key and your terminal repeats it.
 The arm follows the target at up to 0.25 m/s, so a burst of presses becomes a smooth move rather than a jump,
-and the target never goes below the table (5 mm above it) or beyond the arm’s reach (45 cm). Below the header,
+and the target never goes below the table (5 mm above it) or beyond the arm’s reach (45 cm from the base, measured
+horizontally). Below the header,
 the terminal shows a live panel; this is one, captured halfway through the scripted run below:
 
 ```text
@@ -110,7 +111,7 @@ and `f` 39 times (the target is about 16 mm nearer the base, 78 mm to the right 
 gripper), and `wait 90`; then the same for seeds 1 and 2.
 
 **Predict.** Each episode ends with 90 idle steps after the last jog, and `reach` succeeds once the tip has
-stayed inside the 2 cm sphere for 0.5 s (15 steps). Will every episode use all 90 idle steps?
+stayed inside the target sphere (2 cm radius) for 0.5 s (15 steps). Will every episode use all 90 idle steps?
 
 **Run.**
 

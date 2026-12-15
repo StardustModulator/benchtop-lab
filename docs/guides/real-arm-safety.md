@@ -22,7 +22,8 @@ Three terms carry this page:
 - **Torque** is the turning force a motor applies. A motor with torque **enabled** holds its position and
   pushes back; with torque disabled the joint is limp and moves freely by hand.
 - A **policy** is the program that picks the arm's next target from what the cameras and joints report. An
-  **untested** policy is one that has not yet succeeded in simulation.
+  **untested** policy is one that has not yet succeeded in simulation, or, for a policy trained on real
+  images (which simulation cannot grade), one whose recipe has not succeeded on a sim twin's data.
 
 ## The emergency stop is the power plug
 
@@ -32,9 +33,8 @@ the arm.
 
 Ctrl-C and the **USB** cable are not emergency stops. Ctrl-C asks the program to stop; LeRobot then
 normally turns the torque off, but only if the program still responds and the bus still works. Because
-Ctrl-C and the normal end of every LeRobot command turn the torque off, a raised arm drops then too: keep
-the area under it clear. Unplugging
-USB stops new commands, but powered Feetech motors keep holding, and pushing towards, the last target they
+Ctrl-C and the normal end of every LeRobot command turn the torque off, a raised arm drops then too.
+Unplugging USB stops new commands, but powered Feetech motors keep holding, and pushing towards, the last target they
 were given. Only the power plug always works.
 
 When the power goes, a raised arm drops onto the table. Keep the area under the arm clear, and catch the arm
@@ -43,7 +43,7 @@ if you can do so without putting your hand between its links.
 ## Before you power the arm
 
 - [ ] The follower's base is **clamped** to a stable table. An unclamped arm can tip over when it reaches out.
-- [ ] Nothing you care about is **within reach**. The SO-101 reaches up to about 40 cm from its base in every
+- [ ] Nothing you care about is **within reach**. The SO-101 reaches up to about 45 cm from its base in every
       direction it can turn to, including behind it and above the table; clear everything within 50 cm except
       the mat, the task's objects and the cameras you placed for it.
 - [ ] **Cables** (power, USB, camera) are routed so the arm cannot catch them through its whole range: move
@@ -74,17 +74,21 @@ be unpowered or have its torque disabled.
   new target is clipped to within that many degrees of the joint's *measured* position (gripper: that many
   points of its 0–100 range). With `--robot.max_relative_target=3` no joint is sent more than 3° ahead of
   where it is, so it moves at most about 90° per second at 30 fps (less if the extra motor read per step
-  slows the loop). Add it to the `lerobot-record` (or other LeRobot) command that runs a
-  policy for the first time, and remove it only once the policy has behaved at that speed.
+  slows the loop). Add it to the `lerobot-rollout` command that runs a policy for
+  the first time (in LeRobot 0.7, `lerobot-record` records but does not run policies), and remove it only
+  once the policy has behaved at that speed.
 - **Never run an untested policy at full speed.** A policy that has not been graded in simulation does not
-  run on the real arm.
+  run on the real arm. For a policy trained on real images, grade the same recipe trained on a sim twin's
+  data instead ([P8 chapter 4](../projects/p8_real_arm/04-train-both-policies.md)).
 - **A stalled motor heats up.** If a joint presses against the table or an object and does not move, pull
   the power. Motors that are hot to the touch need a rest before the next session.
 
 ## The order in which to trust a policy
 
 1. **Simulation.** Grade it with [`benchtop grade`](grading.md) on the matching task. A policy that fails in
-   simulation is not ready for the real arm.
+   simulation is not ready for the real arm. A policy trained on real images cannot be graded in simulation;
+   grade the same recipe trained on a sim twin's data instead, as
+   [P8 chapter 5](../projects/p8_real_arm/05-deploy-with-lerobot-rollout.md) does.
 2. **Calibration.** Run [`benchtop real calib-check`](../reference/calib-check.md); it is read-only unless you
    add `--allow-motion`, and then it shows its own safety checklist and asks you to confirm every item
    before anything moves. Fix any joint it flags before recording or evaluating.
