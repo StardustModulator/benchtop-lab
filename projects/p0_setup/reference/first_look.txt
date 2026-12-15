@@ -1,0 +1,9 @@
+joints:      ('shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos')
+home pose:   (0.0, -60.0, 60.0, 35.0, 0.0, 30.0)
+agent_pos:   [  1.1 -61.5  60.7  34.5   1.9  31.6] float32
+env state:   [ 0.242 -0.082  0.045  1.     0.     0.     0.   ]
+front        (128, 128, 3) uint8
+wrist        (128, 128, 3) uint8
+action low:  [-110.  -100.   -96.8  -95.  -157.2    0. ]
+action high: [110.  100.   96.8  95.  162.8 100. ]
+info:        {'is_success': False, 'stage': ''}

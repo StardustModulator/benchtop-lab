@@ -1,0 +1,17 @@
+benchtop teleop · reach
+  Dataset   outputs/reach-script (local/p0-reach)
+  Episodes  5 · successful episodes only · 60 s limit each
+  Seeds     train, from 0 · region in_distribution
+  Cameras   front, wrist · 128×128 px · MP4 video
+  Input     key script outputs/reach-keys.txt (863 steps)
+  seed      0  succeeded          92 frames  saved
+  seed      1  succeeded         126 frames  saved
+  seed      2  succeeded          70 frames  saved
+  seed      3  succeeded         103 frames  saved
+  seed      4  succeeded          50 frames  saved
+✓ Saved 5 episodes (441 frames) to outputs/reach-script
+  Seeds used  5
+  Successful  5 of the saved episodes
+  Left out    none
+  Train       lerobot-train --policy.type=act --policy.device=cpu --policy.push_to_hub=false --dataset.repo_id=local/p0-reach --dataset.root=outputs/reach-script --output_dir=outputs/train/reach-script-teleop-act
+real	2m34.698s

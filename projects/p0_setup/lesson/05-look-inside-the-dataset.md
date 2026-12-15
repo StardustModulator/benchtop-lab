@@ -123,7 +123,7 @@ video files: ['videos/observation.images.front/chunk-000/file-000.mp4', 'videos/
   frame runs from 0.0 to 0.95). Same picture, different layout. Code that expects one layout and is handed the
   other often runs without an error, which is what makes the mix-up dangerous.
 - The **statistics** in `meta/stats.json` are what training uses to *normalise* inputs (rescale every
-  feature to a similar range). They also show what the demonstrations covered: the wrist roll stayed between
+  feature to a similar range; see [Normalization statistics](../../concepts/normalization.md)). They also show what the demonstrations covered: the wrist roll stayed between
   0.7° and 2.5° because nobody pressed Q or E, and the gripper between 27&nbsp;% and 32&nbsp;%, because `reach` never
   needs it. A policy trained on this data has never seen the gripper close.
 - `shoulder_lift` went to −100.1°, a tenth of a degree past its −100° limit. Limits apply to **targets**; the
@@ -183,7 +183,7 @@ Findings
 actions jitter more than the others'. A warning costs points but never fails a dataset, and 97 is above the
 Distinction bar of 90. Checks are **skipped**, not failed, when the dataset cannot answer them: five episodes
 are too few to compare strategies (D10) or calibrations (D17), the dataset has no success-label
-column (D9), and the camera checks D13–D15 only run when frames are decoded. The lines marked ⋮ are cut
+column (D9), and the camera checks D13–D15 only run when frames are decoded (`benchtop data check --video`). The lines marked ⋮ are cut
 here; the full output gives the reason for each skip and a *Fix:* line for each finding. If your
 score is below 90, the findings say which episodes to look at, and re-recording a shaky one is a good habit.
 

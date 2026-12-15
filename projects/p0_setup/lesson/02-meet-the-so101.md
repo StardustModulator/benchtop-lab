@@ -48,7 +48,9 @@ another (and lets the simulator stand in for both).
 
 ## What the arm observes and accepts
 
-At every **step**, 1/30 of a second, the simulation hands a policy an **observation** and takes back an
+The simulated arm is an **environment**: `env.reset(seed=…)` starts an **episode** (one attempt at the task,
+from the start until success or the time limit) and returns `(observation, info)`; `env.step(action)` moves
+it on by one step. At every **step**, 1/30 of a second, the simulation hands a policy an **observation** and takes back an
 **action**:
 
 - the observation holds `agent_pos`, the six current joint positions; `pixels`, one image per camera (`front`
@@ -87,6 +89,7 @@ env.close()
 MUJOCO_GL=egl uv run python outputs/first_look.py
 ```
 
+<!-- benchtop:output reference/first_look.txt -->
 ```text
 joints:      ('shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos')
 home pose:   (0.0, -60.0, 60.0, 35.0, 0.0, 30.0)
@@ -109,7 +112,8 @@ info:        {'is_success': False, 'stage': ''}
 - The action limits are the joints' ranges in degrees, centred on zero (the wrist roll's range is slightly
   off-centre), and 0–100 for the gripper.
 - For `reach`, the seven environment-state numbers are the red target's position in metres (x forward,
-  y left, z up from the arm's base) and its orientation as a four-number quaternion.
+  y left, z up from the arm's base) and its orientation as a quaternion (a standard way to store a 3D rotation in four numbers; `1, 0, 0, 0`
+  means no rotation).
 - `info["is_success"]` is reported at every step. An episode ends on the **first** step where the task's
   success condition holds; for `reach`, the gripper tip has stayed within 2&nbsp;cm of the target's centre for
   0.5&nbsp;s.

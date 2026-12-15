@@ -56,17 +56,17 @@ INFO ... le_timer.py:617 Cadence summary — whole run · target 30 Hz (33.3 ms 
 
 **Explain.** Two things happened.
 
-1. **All 92 actions were sent.** When a simulated episode succeeds, LeRobot logs "Sim episode ended at
+1. **All 92 actions were sent.** When a simulated episode ends (success or time limit), LeRobot logs "Sim episode ended at
    frame …" and stops early. That line is missing: the arm traced the recorded motion to the end but did not
    hold the target. When the sim robot connects, it starts a *new* episode without your seed, so the red
    sphere is somewhere else, and replay never adapts to the scene: it is **open loop**, sending the recorded
    actions whatever the observations say. Replaying actions replays a motion, not an outcome. A policy exists
    to close that loop, choosing each action from what it currently sees.
 2. **It ran at about 3.6&nbsp;steps per second, not 30.** Each `send` advances the physics one step and draws
-   both cameras. On this computer, which has no GPU, a step took 0.1&nbsp;ms without cameras and 272&nbsp;ms with
-   both (measured below): the drawing is nearly all of the 279&nbsp;ms. LeRobot warns at every slow step
-   because on a real arm a late action is a jerky motion. A simulation simply waits for each step, so the
-   motion is the same, only slower to watch.
+   both cameras. On this computer, which has no GPU, a step took 0.1&nbsp;ms without cameras and about
+   280&nbsp;ms with both (285&nbsp;ms in the separate run below, 279&nbsp;ms a send in this log): the drawing is
+   nearly all of it. LeRobot warns at every slow step because on a real arm a late action is a jerky motion.
+   A simulation simply waits for each step, so the motion is the same, only slower to watch.
 
 To check the first point yourself, search the log; on the reference run this prints nothing:
 
@@ -93,9 +93,10 @@ grep "Sim episode ended" outputs/replay.log
         env.close()
     ```
 
+    <!-- benchtop:output reference/step_time.txt -->
     ```text
     () 0.1 ms/step
-    ('front', 'wrist') 271.9 ms/step
+    ('front', 'wrist') 285.1 ms/step
     ```
 
 If, by chance, the new target lands where episode 0's did, your replay may end early with a success; a

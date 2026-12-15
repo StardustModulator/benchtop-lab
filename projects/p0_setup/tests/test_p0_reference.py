@@ -19,7 +19,9 @@ import pytest
 PROJECT: Final = Path(__file__).resolve().parents[1]
 REFERENCE: Final = PROJECT / "reference"
 MARKER: Final = re.compile(
-    r"^<!-- benchtop:output (?P<path>\S+) -->\n```text\n(?P<body>.*?)^```$", re.M | re.S
+    r"^(?P<indent>[ ]*)<!-- benchtop:output (?P<path>\S+) -->\n"
+    r"(?P=indent)```text\n(?P<body>.*?)^(?P=indent)```$",
+    re.M | re.S,
 )
 
 
@@ -27,7 +29,8 @@ def _blocks() -> list[tuple[str, str, str]]:
     found = []
     for page in sorted((PROJECT / "lesson").glob("*.md")):
         for match in MARKER.finditer(page.read_text(encoding="utf-8")):
-            found.append((page.name, match["path"], match["body"]))
+            body = "".join(line.removeprefix(match["indent"]) for line in match["body"].splitlines(True))
+            found.append((page.name, match["path"], body))
     return found
 
 
@@ -60,6 +63,12 @@ def test_the_marked_blocks_cover_the_recorded_outputs() -> None:
         ("05-look-inside-the-dataset.md", "reference/data-check.txt"),
         ("06-replay-an-episode.md", "reference/replay.log"),
         ("07-quiz-and-hand-in.md", "reference/grade.txt"),
+        ("01-install.md", "reference/doctor.txt"),
+        ("02-meet-the-so101.md", "reference/first_look.txt"),
+        ("03-how-lerobot-sees-a-robot.md", "reference/lerobot_sim.txt"),
+        ("03-how-lerobot-sees-a-robot.md", "reference/export-ls.txt"),
+        ("04-record-five-demonstrations.md", "reference/teleop-script.txt"),
+        ("06-replay-an-episode.md", "reference/step_time.txt"),
     } <= marked
 
 

@@ -1,0 +1,1 @@
+{'fps': 30, 'control_mode': 'position', 'semantics': 'so101-joint-degrees-v1', 'state_names': ('shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos'), 'action_names': ('shoulder_pan.pos', 'shoulder_lift.pos', 'elbow_flex.pos', 'wrist_flex.pos', 'wrist_roll.pos', 'gripper.pos'), 'robot_type': 'so_follower'}

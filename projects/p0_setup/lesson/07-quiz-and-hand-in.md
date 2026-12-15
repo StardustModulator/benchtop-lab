@@ -189,7 +189,7 @@ aside first, then record by hand:
 
 ```bash
 mv outputs/reach-teleop outputs/reach-script
-uv run benchtop teleop reach --out outputs/reach-teleop --repo-id local/p0-reach
+MUJOCO_GL=egl uv run benchtop teleop reach --out outputs/reach-teleop --repo-id local/p0-reach
 ```
 
 Then rerun `benchtop data check` (chapter 5) and the replay (chapter 6) on the new dataset, and update the
