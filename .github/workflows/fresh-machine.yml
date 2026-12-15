@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# Fresh-machine run (PLAN §12 and §17, S63, ADR-069): on machines that have never seen Benchtop Lab, follow
+# Fresh-machine run (PLAN §12 and §17, S63, ADR-070): on machines that have never seen Benchtop Lab, follow
 # docs/start/install.md word for word, time the quickstart to the first graded result (budget: 10 minutes,
 # downloads excluded), then do P0 to P3 end to end without a person at the keyboard (tools/fresh_machine.py).
 # Two machines: a clean Ubuntu 24.04 Docker image, and a macOS (arm64) runner with nothing cached. Neither uses

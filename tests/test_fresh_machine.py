@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The fresh-machine run (S63, ADR-069): its plan matches the docs, its verdicts and its record are honest."""
+"""The fresh-machine run (S63, ADR-070): its plan matches the docs, its verdicts and its record are honest."""
 
 from __future__ import annotations
 
