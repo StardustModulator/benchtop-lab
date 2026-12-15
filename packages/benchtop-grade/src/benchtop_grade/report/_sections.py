@@ -190,7 +190,7 @@ def threshold_note(results: Results, rows: Sequence[SuiteRow]) -> str:
         criterion = result.criterion
         if not (isinstance(criterion, MetricCriterion) and criterion.metric == "success_lb95"):
             continue
-        if criterion.suite is None or criterion.op not in {">=", ">"}:
+        if criterion.suite is None or criterion.group_by is not None or criterion.op not in {">=", ">"}:
             continue
         who = "this run"
         if criterion.policies is not None:
