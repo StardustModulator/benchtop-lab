@@ -19,7 +19,7 @@ find what is wrong with someone else's data before a policy learns it.
 <dt>Time</dt><dd>4–6&nbsp;hours, of which under 1&nbsp;hour is computing</dd>
 <dt>Compute</dt><dd>Any laptop; no GPU</dd>
 <dt>Prerequisites</dt><dd><a href="../p0_setup/">P0 · Setup and tour</a>; P1 helps but is not required</dd>
-<dt>You hand in</dt><dd>outputs/pick_place-expert/ · outputs/pick_place-expert-doctor/ · outputs/diagnosis.yaml · outputs/pick_place-teleop/ · reflections.md</dd>
+<dt>You hand in</dt><dd><code>outputs/pick_place-expert/</code> · <code>outputs/pick_place-expert-doctor/</code> · <code>outputs/diagnosis.yaml</code> · <code>outputs/pick_place-teleop/</code> · <code>reflections.md</code></dd>
 <dt>Graded on</dt><dd>Doctor score ≥ 90 with no errors, workspace coverage ≥ 80&nbsp;%, three planted problems found</dd>
 </dl>
 

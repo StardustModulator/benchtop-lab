@@ -19,7 +19,7 @@ training loss can still fail half the time.
 <dt>Time</dt><dd>6–9&nbsp;hours, of which about 3½&nbsp;hours is computing you can leave running, plus about 2¼&nbsp;hours if the hand-in grade films failures (measured on a shared 8-core machine; a 4-core laptop may need longer)</dd>
 <dt>Compute</dt><dd>A CPU with 4 or more cores and 8&nbsp;GB of memory; no GPU</dd>
 <dt>Prerequisites</dt><dd><a href="../p0_setup/">P0</a> (install, datasets); Python; the idea of a loss function</dd>
-<dt>You hand in</dt><dd>two checkpoints (graded by <code>benchtop grade</code>) · outputs/scaling.svg · outputs/scaling.json · reflections.md</dd>
+<dt>You hand in</dt><dd>Two checkpoints (graded by <code>benchtop grade</code>) · <code>outputs/scaling.svg</code> · <code>outputs/scaling.json</code> · <code>reflections.md</code></dd>
 <dt>Graded on</dt><dd>The better policy's success lower bound ≥ 0.30 on 100 exam seeds of <code>pick_place</code></dd>
 </dl>
 
@@ -27,7 +27,7 @@ training loss can still fail half the time.
 
 1. **Train** a behaviour-cloning MLP and an ACT policy from joint state and object poses with LeRobot's own
    `lerobot-train`, and **explain** behaviour cloning as supervised learning.
-2. **Read** a dataset's normalization statistics and **explain** what the policy sees as input.
+2. **Read** a dataset's normalisation statistics and **explain** what the policy sees as input.
 3. **Grade** a policy on held-out seeds and **interpret** its success rate, 95% interval, stage funnel and
    failure categories.
 4. **Diagnose** compounding error from a grade, and **explain** how noise-injected demonstrations, action

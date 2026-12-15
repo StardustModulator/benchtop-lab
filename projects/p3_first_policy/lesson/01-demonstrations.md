@@ -1,6 +1,6 @@
 ---
 title: "P3 · 1. Demonstrations and what the policy sees"
-description: Record 400 noise-injected pick_place demonstrations with the scripted expert, see behaviour cloning as supervised learning on them, and read the normalization statistics the policy will be trained with.
+description: Record 400 noise-injected pick_place demonstrations with the scripted expert, see behaviour cloning as supervised learning on them, and read the normalisation statistics the policy will be trained with.
 ---
 
 <!-- SPDX-License-Identifier: CC-BY-4.0 -->
@@ -92,7 +92,7 @@ Each of the 104,548 frames is one training example. Its input is two vectors, an
 | `observation.environment_state` | 14 | the cube's and the box's position (x, y, z in metres) and orientation (a quaternion w, x, y, z: four numbers that encode a 3D rotation) |
 | `action` | 6 | the six joint targets the expert sent at this frame |
 
-## Read the normalization statistics
+## Read the normalisation statistics
 
 Before training, LeRobot rescales the inputs and targets with the mean and standard deviation of the whole
 dataset (every one of them for the MLP; for ACT, chapter 5 adds a flag so the object poses are included), stored in `meta/stats.json` (see [Normalization statistics](../../concepts/normalization.md)). Save
@@ -147,10 +147,10 @@ observation.environment_state
 
     The joints swing by tens of degrees (`shoulder_pan` most, because the cube can be left or right of the
     robot), while positions move by centimetres: raw, they differ in scale by a factor of about a thousand,
-    which is why everything is normalized. `box.z` really is constant: the box always sits on the table, so
+    which is why everything is normalised. `box.z` really is constant: the box always sits on the table, so
     its standard deviation is exactly 0, and so are those of `box.qx` and `box.qy` (the box only turns about
-    the vertical axis). A constant feature carries no information and normalizes to 0 in every frame.
-    The [normalization primer](../../concepts/normalization.md#the-feature-that-never-moves) shows what
+    the vertical axis). A constant feature carries no information and normalises to 0 in every frame.
+    The [normalisation primer](../../concepts/normalization.md#the-feature-that-never-moves) shows what
     would happen if it ever changed.
 
 Keep `outputs/demos-noise/`: both policies train on it.

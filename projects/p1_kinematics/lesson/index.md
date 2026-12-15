@@ -19,7 +19,7 @@ you will break it on purpose and explain why it broke.
 <dt>Time</dt><dd>10–14&nbsp;hours: chapters 1–4 about 4–5, chapter 5 about 4–6, chapters 6–7 about 2–3</dd>
 <dt>Compute</dt><dd>Any laptop; no GPU; state-only simulation, no camera rendering until the final graded run</dd>
 <dt>Prerequisites</dt><dd>P0; Python and NumPy arrays; school trigonometry (sine, cosine, vectors)</dd>
-<dt>You hand in</dt><dd>starter/p1/ (your fk, ik and expert) · checks.json · reflections.md · a graded run</dd>
+<dt>You hand in</dt><dd><code>starter/p1/</code> (your fk, ik and expert) · <code>checks.json</code> · <code>reflections.md</code> · a graded run</dd>
 <dt>Graded on</dt><dd>FK &lt; 1&nbsp;mm, IK 95&nbsp;% within 1&nbsp;cm, expert lower bound ≥ 0.85 on 100 exam seeds</dd>
 </dl>
 

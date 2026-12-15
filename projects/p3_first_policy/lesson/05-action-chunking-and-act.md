@@ -80,11 +80,11 @@ Two flags deserve a closer look:
 
 - `--policy.optimizer_lr=0.0001`: ten times LeRobot's ACT default (1e-5), which is meant for long GPU runs.
   8,000 steps is a short run, and P3's CPU recipes were tuned with 1e-4.
-- `--policy.normalization_mapping=…ENV…`: LeRobot's ACT normalizes `STATE`, `VISUAL` and `ACTION` features
+- `--policy.normalization_mapping=…ENV…`: LeRobot's ACT normalises `STATE`, `VISUAL` and `ACTION` features
   by default, but **not** `ENV`, the type of `observation.environment_state`. Without this flag the object
-  poses reach the network raw (metres and quaternion components, next to normalized joints in units of
-  standard deviations), the scale problem of the [normalization primer](../../concepts/normalization.md).
-  The MLP plugin normalizes `ENV` by default.
+  poses reach the network raw (metres and quaternion components, next to normalised joints in units of
+  standard deviations), the scale problem of the [normalisation primer](../../concepts/normalization.md).
+  The MLP plugin normalises `ENV` by default.
 
 The reference run's log (trimmed):
 
