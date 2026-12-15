@@ -96,9 +96,9 @@ Wilson page: it assumes both observed rates hold exactly, so a real comparison s
 
 - A comparison run grades both policies on the same suites and seeds and reports the Newcombe interval for each
   suite ([PLAN §7.5](../PLAN.md#75-comparisons)).
-- Report cards say "A has the higher success rate" only when the interval excludes zero, and otherwise say the
-  episodes cannot tell the policies apart. They never call a winner from overlapping intervals.
-- The module that produces these sentences, `benchtop_core.stats`, is tested against every method-10 (hybrid
+- Report cards say "`A` is better" only when the interval excludes zero, and otherwise "No detectable
+  difference". They never call a winner from overlapping intervals.
+- The module behind the interval and `describe_difference`, `benchtop_core.stats`, is tested against every method-10 (hybrid
   score) value in Newcombe's Table II.
 
 ## Limits to keep in mind

@@ -103,10 +103,11 @@ recorded in [`baselines/calibration/p3-lesson.json`](https://github.com/Stardust
 Two success rates with overlapping intervals do not, on their own, say whether one policy is better. The
 grader computes **Newcombe's interval for the difference** of the two rates (the
 [comparison primer](../../concepts/comparing-policies.md)), and the report card's comparison section states
-the result in words: one policy "has the higher success rate" only when that interval excludes zero.
+the result in words: it says "`mlp` is better" (or the other way round) only when that interval excludes zero,
+and "No detectable difference" otherwise.
 
 On the exam the difference is **+0.28, with a 95% interval of [+0.14, +0.40]**. The interval excludes
-zero, so the report says the MLP has the higher success rate: a gap this large would be very unlikely if the
+zero, so the report says "`mlp` is better": a gap this large would be very unlikely if the
 two policies were equally good and only the seeds differed.
 
 !!! question "Predict"

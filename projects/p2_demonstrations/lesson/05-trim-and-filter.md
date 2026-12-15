@@ -77,8 +77,8 @@ Findings
   clean score on less data is not a better dataset. Filtering is the right tool when whole episodes are bad
   (a failure, a second strategy, an episode abandoned halfway), and the wrong one for a pause.
 - **The doctor lost the region.** On the original dataset, the doctor's output starts with "D11 judges
-  coverage of the pick_place task's in_distribution region (from meta/benchtop/recording.json)" (chapter 3
-  cut that line from its excerpt). On the copy that line is gone, and two *info* findings took its place.
+  coverage of the pick_place task's in_distribution region (from meta/benchtop/recording.json)". On the copy that line is gone, and two *info* findings took
+  its place.
   `lerobot-edit-dataset` writes a standard LeRobot dataset and does not copy Benchtop's recording log
   (`meta/benchtop/recording.json`), which is where the doctor read the task's region from. Without it D11
   can only describe the starts, not judge them. Keep the original folder: it is what you hand in, and the edited copy is for training.
