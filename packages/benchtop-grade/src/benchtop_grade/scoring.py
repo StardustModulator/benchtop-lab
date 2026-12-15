@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from statistics import fmean
 from typing import TYPE_CHECKING, Final
 
+from benchtop_core.compat import IMAGE_PREFIX
 from benchtop_core.stats import newcombe_interval, wilson_interval
 from benchtop_grade.confusion import OBJECTS
 from benchtop_grade.models import (
@@ -305,9 +306,64 @@ def _evaluate_comparison(
         if suite_a.seeds != suite_b.seeds:
             detail = f"`{a.id}` and `{b.id}` ran different seeds on `{suite_id}`"
             return CriterionResult(level=level, criterion=criterion, met=False, detail=detail)
+    problem = _same_checkpoint(a, b) or _ablation_problem(artifact, a, b)
+    if problem:
+        return CriterionResult(level=level, criterion=criterion, met=False, detail=problem)
     suites = ", ".join(f"`{suite_id}`" for suite_id in artifact.suites)
     detail = f"`{a.id}` and `{b.id}` compared on the same seeds of {suites}"
+    if artifact.ablated_cameras:
+        cameras = " and ".join(f"`{camera}`" for camera in artifact.ablated_cameras)
+        detail += f"; `{b.id}` reads no {cameras} camera"
     return CriterionResult(level=level, criterion=criterion, met=True, detail=detail)
+
+
+def _same_checkpoint(a: PolicyRecord, b: PolicyRecord) -> str | None:
+    """Why two checkpoint policies cannot be compared, if they are one checkpoint (ADR-067)."""
+    if a.checkpoint_sha256 is None or a.checkpoint_sha256 != b.checkpoint_sha256:
+        return None
+    return (
+        f"`{a.id}` and `{b.id}` are the same checkpoint (weights {a.checkpoint_sha256[:12]}…): "
+        "the comparison needs two separately trained policies"
+    )
+
+
+def _cameras_read(policy: PolicyRecord) -> set[str] | None:
+    """The cameras a graded checkpoint was fed, or `None` when its record cannot tell.
+
+    `cameras` (recorded since ADR-067) holds the environment's camera names after any rename map; older
+    records only hold the checkpoint card's `inputs`, whose `observation.images.<camera>` names are then used.
+    """
+    summary = policy.config_summary
+    for key, prefix in (("cameras", ""), ("inputs", IMAGE_PREFIX)):
+        names = summary.get(key)
+        if isinstance(names, list) and all(isinstance(name, str) for name in names):
+            return {str(name).removeprefix(prefix) for name in names if str(name).startswith(prefix)}
+    return None
+
+
+def _ablation_problem(artifact: ComparisonArtifact, a: PolicyRecord, b: PolicyRecord) -> str | None:
+    """Why the comparison is not the ablation the rubric asks for: `b` must lack each camera `a` reads."""
+    if not artifact.ablated_cameras:
+        return None
+    seen: dict[str, set[str]] = {}
+    for policy in (a, b):
+        cameras = _cameras_read(policy)
+        if cameras is None:
+            names = " and ".join(f"`{camera}`" for camera in artifact.ablated_cameras)
+            return (
+                f"cannot tell which cameras `{policy.id}` reads (it declares no inputs), so the {names} "
+                "ablation cannot be checked: grade a LeRobot checkpoint"
+            )
+        seen[policy.id] = cameras
+    for camera in artifact.ablated_cameras:
+        if camera in seen[b.id]:
+            return (
+                f"`{b.id}` reads the `{camera}` camera, but this comparison removes it: "
+                f"train `{b.id}` on a dataset without {IMAGE_PREFIX}{camera}"
+            )
+        if camera not in seen[a.id]:
+            return f"`{a.id}` does not read the `{camera}` camera, so there is nothing to ablate"
+    return None
 
 
 def evaluate_criterion(

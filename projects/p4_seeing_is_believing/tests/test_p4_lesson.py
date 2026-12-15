@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import re
+import shlex
 from pathlib import Path
 from typing import Final
 
@@ -96,3 +97,32 @@ def test_anchors_into_common_failures_exist() -> None:
     for page in PAGES:
         for anchor in re.findall(r"common-failures\.md#([a-z0-9-]+)", page.read_text(encoding="utf-8")):
             assert anchor in anchors, f"{page.name} links #{anchor}"
+
+
+def test_the_honest_note_says_no_trained_pair_was_graded() -> None:
+    readme = " ".join((PROJECT / "README.md").read_text(encoding="utf-8").split())
+    index = " ".join((LESSON / "index.md").read_text(encoding="utf-8").split())
+    assert "**What has been run, honestly.**" in readme
+    assert "**unverified**" in readme
+    assert "no trained P4 pair has been graded" in readme
+    assert "no trained P4 pair has been graded" in index
+
+
+def _shell_commands(markdown: str) -> list[list[str]]:
+    """Every command in the page's bash blocks, continuation lines joined and comments dropped."""
+    commands: list[list[str]] = []
+    for block in re.findall(r"```bash\n(.*?)```", markdown, re.S):
+        joined = re.sub(r"\\\n\s*", " ", block)
+        commands += [shlex.split(line) for line in joined.splitlines() if line and not line.startswith("#")]
+    return commands
+
+
+def test_chapter_4_shows_the_notebooks_exact_ablation_commands() -> None:
+    from benchtop_lab.notebooks import get_recipe, plan_run
+    from benchtop_lab.notebooks.recipes import display_command
+
+    recipe = get_recipe("p4_act_vision")
+    plan = plan_run(recipe, Path("outputs"), device="cuda", precision="fp16", dry_run=False)
+    shown = _shell_commands((LESSON / "04-train-on-a-gpu.md").read_text(encoding="utf-8"))
+    for name, argv in plan.compare_steps:
+        assert shlex.split(display_command(argv)) in shown, f"chapter 4's {name} differs from the recipe"

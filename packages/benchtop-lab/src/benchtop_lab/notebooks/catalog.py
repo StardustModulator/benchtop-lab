@@ -42,10 +42,12 @@ class DemoSpec:
 
 @dataclass(frozen=True)
 class Comparison:
-    """A second policy a recipe trains on the same training set, for a project graded on a comparison (P5).
+    """A second policy a recipe trains on the same training set, for a project graded on a comparison.
 
     It shares the recipe's demonstrations, training set, seed, device and precision; only the policy and its
-    loop differ. Its checkpoint is not practice-graded in the notebook: the project's exam grades both.
+    loop differ (P5's ACT), or, for an ablation, the cameras it may see (P4's front-only ACT: the training set
+    without the wrist camera, ADR-067). Its checkpoint is not practice-graded in the notebook: the project's
+    exam grades both.
 
     Attributes:
         policy_id: The policy's id in the project's rubric (`act`); also its folder in the hand-in bundle.
@@ -57,6 +59,7 @@ class Comparison:
         dry_run_policy: Download-free replacements of `policy` flags (see `GpuRecipe.dry_run_policy`).
         small_image_policy: Further replacements for the dry run's 64-pixel images.
         rationale: Why these numbers.
+        drop_cameras: Cameras removed from the training set before this policy trains (P4: `wrist`).
     """
 
     policy_id: str
@@ -68,6 +71,7 @@ class Comparison:
     dry_run_policy: tuple[str, ...] = ()
     small_image_policy: tuple[str, ...] = ()
     rationale: str = ""
+    drop_cameras: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -93,10 +97,12 @@ class GpuRecipe:
         num_workers: Data-loader processes (Kaggle gives 4 CPU cores, a free Colab runtime 2).
         seed: LeRobot's `--seed`.
         rationale: Why these numbers.
-        hand_in: The policy id the project's rubric grades this checkpoint as (P5's `diffusion`), or `""`.
+        hand_in: The policy id the project's rubric grades this checkpoint as (P4's `act_vision`, P5's
+            `diffusion`), or `""`.
             With it the notebook packs the trained checkpoints into a bundle laid out as the project's
             `outputs/` folder expects (`<policy id>/config.json`, ...).
-        comparison: A second policy trained on the same training set (P5's ACT), or `None`.
+        comparison: A second policy, trained on the same training set (P5's ACT) or on a copy without
+            some cameras (P4's `act_front_only`, `drop_cameras`), or `None`.
     """
 
     name: str
@@ -119,19 +125,24 @@ class GpuRecipe:
     comparison: Comparison | None = None
 
 
+# P4's ACT flags, shared by `act_vision` and its ablation so the two runs differ only in the data (ADR-067).
+_P4_ACT_POLICY: Final[tuple[str, ...]] = (
+    "--policy.type=act",
+    "--policy.chunk_size=50",
+    "--policy.n_action_steps=50",
+    "--dataset.image_transforms.enable=true",
+)
+_P4_ACT_DRY_RUN: Final[tuple[str, ...]] = ("--policy.pretrained_backbone_weights=null",)
+
+
 RECIPES: Final[dict[str, GpuRecipe]] = {
     "p4_act_vision": GpuRecipe(
         name="p4_act_vision",
         project="p4_seeing_is_believing",
         title="ACT from the front and wrist cameras and the joint state",
         demo=DemoSpec(task="pick_place", episodes=200),
-        policy=(
-            "--policy.type=act",
-            "--policy.chunk_size=50",
-            "--policy.n_action_steps=50",
-            "--dataset.image_transforms.enable=true",
-        ),
-        dry_run_policy=("--policy.pretrained_backbone_weights=null",),
+        policy=_P4_ACT_POLICY,
+        dry_run_policy=_P4_ACT_DRY_RUN,
         steps=40_000,
         batch_size=32,
         pass_bar=0.60,
@@ -140,6 +151,22 @@ RECIPES: Final[dict[str, GpuRecipe]] = {
             "LeRobot's ACT (ResNet-18 from ImageNet weights) with 50-step chunks like ACT-state, "
             "and LeRobot's colour and sharpness augmentation for P4's robustness suites; 40k steps × 32 = "
             "1.3M samples, about 25 passes over 200 demonstrations."
+        ),
+        hand_in="act_vision",
+        comparison=Comparison(
+            policy_id="act_front_only",
+            title="The same ACT recipe without the wrist camera",
+            policy=_P4_ACT_POLICY,
+            dry_run_policy=_P4_ACT_DRY_RUN,
+            steps=40_000,
+            batch_size=32,
+            job_name="p4_act_front_only",
+            drop_cameras=("wrist",),
+            rationale=(
+                "P4's wrist ablation (chapter 4): the same recipe, seed and training set with the wrist "
+                "camera removed, so the exam measures what the wrist camera adds; about 4 more hours on a T4 "
+                "(provisional)."
+            ),
         ),
     ),
     "p5_diffusion": GpuRecipe(

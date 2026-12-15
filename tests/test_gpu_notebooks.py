@@ -59,7 +59,7 @@ def test_notebook_shape(name: str) -> None:
     assert settings["RECIPE"] == name
     assert settings["EXTRAS"] == RECIPES[name].extras
     assert settings["MEASURE"] is False, "the exam measurement is opt-in (ADR-051)"
-    if RECIPES[name].comparison is not None:  # ADR-064: P5 trains ACT too unless switched off
+    if RECIPES[name].comparison is not None:  # ADR-064/067: P5 trains ACT, P4 its ablation
         assert settings["COMPARE"] is True
     else:
         assert "COMPARE" not in settings
@@ -72,8 +72,9 @@ def test_notebook_shape(name: str) -> None:
             assert cell["outputs"] == []
             assert cell["execution_count"] is None
     headings = [c["source"][0] for c in cells if c["cell_type"] == "markdown"][1:]
-    # notebooks/src/*_after.py: P5's section 10 trains ACT; P6's 10 and 11 write and grade the hand-in
-    sections = {"p5_diffusion": 10, "p6_smolvla": 11}.get(name, 9)
+    # notebooks/src/*_after.py: P5's section 10 trains ACT, P4's its front-only ablation; P6's 10 and 11
+    # write and grade the hand-in
+    sections = {"p4_act_vision": 10, "p5_diffusion": 10, "p6_smolvla": 11}.get(name, 9)
     assert [h.split(" · ")[0] for h in headings] == [f"## {n}" for n in range(1, sections + 1)]
 
 
@@ -84,8 +85,12 @@ def test_a_notebooks_own_sections_come_after_the_shared_body() -> None:
     assert after, "P5 adds its comparison training after the body"
     assert cells[-len(after) :] == after
     assert cells[-len(after) - len(body) : -len(after)] == body
-    assert not (nb.SOURCES / "p4_act_vision_after.py").exists()
-    assert nb.notebook_cells("p4_act_vision")[-len(body) :] == body
+    for name in ("p4_act_vision", "p6_smolvla"):  # P4's ablation (S50), P6's hand-in grade (S54)
+        own = nb.parse_cells((nb.SOURCES / f"{name}_after.py").read_text(encoding="utf-8"))
+        assert own, name
+        cells = nb.notebook_cells(name)
+        assert cells[-len(own) :] == own
+        assert cells[-len(own) - len(body) : -len(own)] == body
 
 
 def test_parse_cells_markdown_code_and_header() -> None:
@@ -206,15 +211,9 @@ def _dry_run(
     ).is_file()
 
 
-@pytest.mark.slow
-def test_p4_notebook_runs_top_to_bottom_in_dry_run_mode(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # P5's dry run (with its exam step, ACT training and hand-in bundle) is P5's end-to-end test:
-    # projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py.
-    monkeypatch.setenv("HF_HUB_OFFLINE", "1")  # the dry run must not need the network:
-    monkeypatch.setenv("TORCH_HOME", str(tmp_path / "torch"))  # nor torchvision's cached ImageNet weights
-    _dry_run("p4_act_vision", tmp_path)  # P4's four exam suites would add ~6 min
+# P4's and P5's dry runs (with their comparison training and hand-in bundle) are their projects' end-to-end
+# tests: projects/p4_seeing_is_believing/tests/test_p4_end_to_end.py and
+# projects/p5_when_averaging_fails/tests/test_p5_end_to_end.py.
 
 
 @pytest.mark.slow
