@@ -380,7 +380,7 @@ Template for each entry (newest first):
 -->
 
 ### S50 · P4 Seeing is believing: (b) starter, solution, notebook ablation, e2e; M7 review — DONE
-- Date (IST): 2026-12-12 03:13–06:55 (lane 3); resumed 2026-12-15 02:16– (lane 1).
+- Date (IST): 2026-12-12 03:13–06:55 (lane 3); resumed 2026-12-15 02:16–05:55 (lane 1).
 - Branch / PR: `session/S50-p4-starter` → PR, rebase-merged by `land-pr.sh` once CI is green. The first run's
   session branch (on 9b97a12) and `wip/S50-nb` (stacked on S52's wip) were replayed as one commit onto main
   `0d4461b` (S62) after S52 landed. Decision **ADR-066** (written as ADR-063; S61, S52 and S62 took 063–065).
@@ -429,7 +429,19 @@ Template for each entry (newest first):
   conceptual hints, chapter 5/6 template, time estimate 6–8 h).
 - Tests (first run, gate on 4410727): default 6826 passed, coverage 96.47 %; render 6; slow (grade, P4, P3) 18;
   P4 e2e passed (25 min, `MUJOCO_GL=egl`). Resume: targeted tests (grade, notebooks, GPU runs, P4) 241 passed;
-  RESUME_GATE_PLACEHOLDER
+  full gate on a619c00 (`test-runner`, 03:50–04:49, shared with lane 2's gate): ruff, format (883 files),
+  mypy (604 files), import contracts (4 kept), notebooks check clean; default 6979/6980, coverage 96.53 %, the
+  one failure the rubric schema still naming ADR-063 (regenerated, `test_schemas.py` 22 passed); render
+  (grade, P4) 5 passed; `mkdocs build --strict` and `check_site.py` (147 pages) clean. Slow grade/notebook tests
+  left to CI (time). P4 e2e: the first rerun's grade subprocess hit its 30-min timeout on the loaded box
+  (the first run's whole e2e took 25 min); the bound is now 60 min. The second rerun (35 min) passed the notebook dry run, the bundle and every grade
+  assertion (both reflections and the verified `wrist_ablation` met, Pass and Merit success bars not met) and
+  failed only on a new last line that read `grade["achieved"]` (the serialized key is `level`, validated to
+  equal the achieved level); fixed, not re-run locally for time: CI's slow job and the next lane re-check it.
+- Reviews (resume): `reviewer` once on the replayed diff and M7: APPROVE, no Must fix; should-fix all done
+  (chapter 4 shows the notebook's exact ablation commands, now tested; P4/P5-neutral notebook body and bundle
+  errors; one shared P4 ACT flag constant; ADR line wrap; e2e also asserts the robustness bar is not met and
+  the achieved level is `fail`; honest-note test).
 - Dependencies: none added.
 - Next: S54 · P6 (b), S57 (M8 review) and M10 as the dependency graph allows; contingency S50x/S52x (CPU
   baseline pairs) if they fit the box.

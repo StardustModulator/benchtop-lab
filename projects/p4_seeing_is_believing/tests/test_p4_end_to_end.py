@@ -98,7 +98,7 @@ def test_the_notebooks_bundle_is_a_hand_in_that_benchtop_grade_reads(
         "--policy", "act_vision=outputs/act_vision", "--policy", "act_front_only=outputs/act_front_only",
         "--device", "cpu", "--episodes", "1", "--no-videos", "--out", str(out),
     ]  # fmt: skip
-    done = subprocess.run(command, cwd=hand_in, capture_output=True, text=True, timeout=1800, check=False)
+    done = subprocess.run(command, cwd=hand_in, capture_output=True, text=True, timeout=3600, check=False)
     assert done.returncode == 0, (done.stdout[-3000:], done.stderr[-3000:])
     results = json.loads((out / "results.json").read_text(encoding="utf-8"))
     assert results["official"] is False
@@ -119,5 +119,5 @@ def test_the_notebooks_bundle_is_a_hand_in_that_benchtop_grade_reads(
     assert ablation["detail"].endswith("`act_front_only` reads no `wrist` camera")
     assert criteria[("pass", "success_lb95")]["met"] is False  # two training steps, one episode
     assert criteria[("merit", "success_lb95")]["met"] is False  # the robustness bar, honestly not met either
-    assert results["grade"]["achieved"] == "fail"  # Pass needs the success bar: no level is claimed (ADR-066)
+    assert results["grade"]["level"] == "fail"  # Pass needs the success bar: no level is claimed (ADR-066)
     assert (out / "report.html").is_file()

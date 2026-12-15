@@ -96,7 +96,7 @@
     },
     "ComparisonArtifact": {
       "additionalProperties": false,
-      "description": "A comparison of two named policies on the same suites and seeds (PLAN §7.5).\n\nThe two policies must be different checkpoints when both are checkpoints (ADR-063).",
+      "description": "A comparison of two named policies on the same suites and seeds (PLAN §7.5).\n\nThe two policies must be different checkpoints when both are checkpoints (ADR-066).",
       "properties": {
         "id": {
           "description": "Name used by criteria and in the report. Lower-case identifier: a letter, then letters, digits or `_` (at most 64 characters).",
