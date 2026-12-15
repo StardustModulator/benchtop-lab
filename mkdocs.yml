@@ -187,6 +187,7 @@ nav:
       - start/index.md
       - Install from source: start/install.md
       - SO-101 conventions: start/conventions.md
+      - Frequently asked questions: start/faq.md
   - Projects:
       - projects/index.md
       - P0 · Setup and tour:
@@ -304,6 +305,7 @@ nav:
       - Fresh-machine check: guides/fresh-machine.md
       - Free cloud GPUs: guides/gpu-notebooks.md
       - The official SO-101 Space: guides/official-space.md
+      - Troubleshooting: guides/troubleshooting.md
       - Real SO-101:
           - Print the grid mat: guides/grid-mat.md
           - Cameras and lighting: guides/camera-and-lighting.md
