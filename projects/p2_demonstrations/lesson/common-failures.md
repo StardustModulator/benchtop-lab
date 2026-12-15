@@ -21,7 +21,7 @@ options:
 
 ```text
 ✕ The settings differ from the ones outputs/pick_place-expert was recorded with (cameras: [] then, ["front", "wrist"] now).
-  every episode of a dataset is recorded the same way, so a resume keeps the settings (a different software version counts as a different setting).
+  Cause: every episode of a dataset is recorded the same way, so a resume keeps the settings (a different software version counts as a different setting).
   Next: run the same command as before (with the same Benchtop Lab version), or record into a new folder.
 ```
 
@@ -61,7 +61,7 @@ still: a long pause is a D4 warning in the saved episode.
 
 ```text
 ✕ These problems cannot be planted together.
-  lagging-actions is reported in every episode, but idle-start leaves some too short or too still to judge; plant them separately
+  Cause: lagging-actions is reported in every episode, but idle-start leaves some too short or too still to judge; plant them separately
   Next: Name each problem once, then plant clashing ones in separate datasets; see the problems with: benchtop data broken --list
 ```
 
@@ -76,7 +76,7 @@ answer key would be wrong.
 
 ```text
 ✕ The dataset folder outputs/practice already exists and is not empty.
-  a dataset (or other files) is already there; a new recording never overwrites one.
+  Cause: a dataset (or other files) is already there; a new recording never overwrites one.
   Next: resume it with the same settings, choose another folder, or delete outputs/practice first.
 ```
 
