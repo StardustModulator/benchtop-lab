@@ -15,9 +15,9 @@ solutions, and the three GPU notebooks in `notebooks/`. P7 and P8 were out of sc
 checked against `--help` or the source. Cheap programs whose output a lesson pastes were run again on the CPU
 and compared with their `reference/` record, and so were the quoted error messages. Every number was compared
 with its `reference/` or `evidence/` file, and every relative link and anchor was resolved. The P4 and P5
-notebooks ran top to bottom in their CPU dry-run mode (`BENCHTOP_DRY_RUN=1`). The notebooks equal their sources
-(`tools/notebooks.py check`), carry no outputs or execution counts, and contain no absolute home paths or
-tokens.
+notebooks ran top to bottom in their CPU dry-run mode (`BENCHTOP_DRY_RUN=1`). The notebooks equal their
+sources (`tools/notebooks.py check`), carry no outputs or execution counts, and contain no absolute home
+paths or tokens.
 
 | Finding | Severity | Fixed? |
 | --- | --- | --- |
