@@ -65,7 +65,7 @@ class ArmRecord(StrictModel):
 
 
 class Thresholds(StrictModel):
-    """The largest offset a joint may show and still pass.
+    """The offset each joint must stay below to pass (an offset equal to its threshold fails).
 
     Attributes:
         degrees: For the five arm joints, in degrees.
