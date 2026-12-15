@@ -52,9 +52,9 @@ Two of these are worth a second look:
 Make every fix in a copy (`outputs/fixes/case-N/`), never in `outputs/cases/`: the grader checks your sheet
 against the generated cases, and you will want the broken case to compare with.
 
-## Write the fixes: `starter/fix_case.py`
+## Write the fixes with the starter
 
-The starter does the bookkeeping of a fix for you: it reads a case, applies one fix to every episode, gives
+The starter, `starter/fix_case.py`, does the bookkeeping of a fix for you: it reads a case, applies one fix to every episode, gives
 each episode its success label back on its last frame, recomputes the statistics and writes a fixed copy
 with the case's `case.json` and `BRIEF.md`. What it leaves to you are six small numpy functions, one per
 fault that needs a change to the frames; each takes one episode's columns (feature name → an array with
