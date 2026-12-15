@@ -392,7 +392,7 @@ Template for each entry (newest first):
 -->
 
 ### S57 · P7 Debugging clinic: starter, solution, e2e (deployment harness); M8 review — DONE
-- Date (IST): 2026-12-15 10:55–(landing) (lane 1, in parallel with S63 and S67).
+- Date (IST): 2026-12-15 10:55–13:40, then landing (lane 1, in parallel with S63 and S67). PR #82.
 - Branch / PR: `session/S57-p7-starter` → PR, rebase-merged by `land-pr.sh` once CI is green. Decision **ADR-069 (S67 took ADR-068)**.
 - Done:
   - **Deployment harness** (`benchtop_lab.clinic.harness`): `deploy(folder, target, episodes=50)` runs a LeRobot
@@ -422,7 +422,7 @@ Template for each entry (newest first):
 - Tests: full gate via `test-runner` (first pass, before the review fixes): ruff, format (905 files), mypy (617
   files), lint-imports 4/4, default **7120 passed** (serial per directory after a host-OOM kill of the single
   run), coverage **96 %**, slow 36/36 (lab package, P7, calibration evidence), `mkdocs build --strict`,
-  `check_site.py` 147 pages, clinic schemas current. Re-gate after the fixes: see below.
+  `check_site.py` 147 pages, clinic schemas current. **Re-gate after the review fixes and the rebase onto S67** (`e00b728`, `test-runner`, serial per directory): ruff, format (910 files), mypy (621 files), lint-imports 4/4, default **7276 passed**, coverage **96.23 %**, slow **36/36**, `mkdocs build --strict`, `check_site.py` 148 pages, schemas current. The rebase onto S67 renumbered the decision to ADR-069 and moved `clinic deploy`'s examples into `helptext.EXAMPLES`.
 - Review: `reviewer` CHANGES REQUIRED (1 must: the lesson's leader-in-view fix produced an undeployable policy;
   fixed by parking the tracker and a clinic-specific refusal) and should-fixes (planter-backed tests, recorded
   numbers, self-study route, records copied into another case's folder, seed-0 examples, messages) — fixed;
