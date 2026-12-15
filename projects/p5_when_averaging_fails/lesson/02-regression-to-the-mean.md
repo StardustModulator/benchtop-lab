@@ -103,7 +103,8 @@ seed  policy      success  route  steps on wall
 ```
 
 **Explain.** The average never succeeds and never gets the cube around either end (route `none`), and it
-spends almost the whole episode against the wall: 277 to 290 of its control steps end in contact (look at
+spends most of the episode against the wall: 277 to 290 of its 450 control steps (about two thirds) end in
+contact (look at
 the full output for seeds 1 to 3). The figure below shows why, for seed&nbsp;0, from above.
 
 <figure class="chart-figure">

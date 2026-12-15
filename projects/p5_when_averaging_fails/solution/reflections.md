@@ -22,8 +22,8 @@ averaging two good answers gives one bad answer, while committing to one good an
 
 After grading: all held. `diffusion` succeeded 30 of 30 (0.89 to 1.00) with every success on the left; `act`
 succeeded 0 of 30 and touched the wall in all 30 (0.89 to 1.00). What I had not predicted was how long the
-averaged arm stays on the wall: a median of 286.5 steps, so it pushes against it until the episode times
-out rather than bouncing off.
+averaged arm stays on the wall: a median of 286.5 of the episode's 450 steps, so it keeps pushing against it
+for most of the episode rather than bouncing off.
 
 ## collisions
 
@@ -46,7 +46,7 @@ in small steps, and each step moves towards the average of only the demonstratio
 the current noisy sequence, so the sample ends inside one route (the `denoise_by_hand.py` exercise shows this
 on one number: one step lands all its samples in the wall, ten steps almost none). Chapter 2's figure of
 the cube's path from above shows where the averaged command fails: it carries the cube straight at the
-middle of the wall and holds it there, a median of 286.5 steps. To make a policy commit I would sample ACT's
+middle of the wall and holds it there (277 steps on seed 0; a median of 286.5 over the 30 practice episodes). To make a policy commit I would sample ACT's
 latent instead of fixing it at zero, at the risk of switching routes between chunks halfway round; recording
 only one route would stop the collisions too, but it would also fail Merit's mode coverage by design.
 

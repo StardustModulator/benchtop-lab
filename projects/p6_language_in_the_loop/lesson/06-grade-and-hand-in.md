@@ -42,8 +42,8 @@ number of trained weights, the memory, and what the policy could still learn.)
 (Distinction, at least 250 words. Compare the nominal and held_out confusion matrices cell by cell; give
 both success rates with their intervals and say whether the drop is real or could be noise. Quote the
 instructions of at least three failed held-out episodes (all of them if fewer failed, and then say which
-paraphrase came closest to failing) and say what the policy did instead: which cube, or nothing. Explain, from how SmolVLA turns words into tokens and how little wording variety the demonstrations
-had, why the paraphrases cost what they did, and propose one change to the data or the fine-tuning that you
+paraphrase came closest to failing) and say what the policy did instead: which cube, or nothing. Explain, from how SmolVLA turns words into
+tokens and how little wording variety the demonstrations had, why the paraphrases cost what they did, and propose one change to the data or the fine-tuning that you
 expect would shrink the gap.)
 ```
 
@@ -80,7 +80,7 @@ passes the same one. The grade writes `results.json` and the report card (`repor
 `report.html`) into `outputs/benchtop/grade/p6_language_in_the_loop/` of the project (or hand-in) folder.
 An interrupted grade resumes when you run the same command again. Running it again after it has finished,
 for example once you have written the "after grading" half of `predictions`, reuses every episode and only
-scores again: on the warm-up of chapter&nbsp;1 that took about a second.
+scores again, which is quick.
 
 !!! note "Not yet run on a T4"
 
