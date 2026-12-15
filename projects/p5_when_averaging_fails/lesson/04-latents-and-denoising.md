@@ -20,7 +20,8 @@ Policy). This chapter explains both, then reads their settings from the LeRobot 
 
 You met ACT in P3: a transformer that reads the observation and outputs a **chunk** of future actions at
 once, 100 of them by default, executed before it looks again ([action chunking](../../concepts/action-chunking.md)).
-What P3 did not need is the other half of its design, a **conditional variational autoencoder** (CVAE).
+P3 mentioned the other half of its design, a **conditional variational autoencoder** (CVAE); here it
+matters.
 
 While ACT trains, a second, small encoder looks at the *demonstrated* chunk, the actions the expert actually
 took next, and squeezes it into a short vector `z`, the **latent**. The main network then predicts the chunk
@@ -72,7 +73,7 @@ the best single answer jumps to that route. That predicts **collapse** onto one 
 Second, the KL term with `kl_weight` 10 pushes hard on the latents; if it wins, the encoder stops putting the
 route into `z` at all (*posterior collapse*), and then `z` = 0 tells the network nothing about routes. Third,
 ACT executes a whole chunk before it looks again (the command in chapter&nbsp;5 uses 50-action chunks, as in
-P3 and P4: 1.7&nbsp;seconds at 30 frames a second): once a chunk starts around one end, the arm keeps going
+P4 (P3 used 30): 1.7&nbsp;seconds at 30 frames a second): once a chunk starts around one end, the arm keeps going
 that way for a while, which helps it commit to whatever it chose.
 
 ## Diffusion Policy: sample, then clean up
@@ -123,8 +124,9 @@ Diffusion Policy
 **Explain.** About 290 steps at 32 actions per call is 10 calls (rounding up), and each call is 100 network
 passes with the default **DDPM** scheme (*denoising diffusion probabilistic models*): about 1,000 passes per
 episode, where ACT needs one per chunk: 6 with 50-action chunks. Only the
-U-Net denoiser repeats: the camera encoders run once per call, so a denoising pass is smaller than one of
-ACT's, but there are far more of them. `prediction_type: epsilon` confirms that the network
+U-Net denoiser repeats; the camera encoders run once per call. But the default U-Net (249&nbsp;million
+parameters, `reference/policy-facts.txt`) is itself several times the size of ACT's whole network
+(52&nbsp;million), so each pass costs more than one of ACT's, and there are far more of them. `prediction_type: epsilon` confirms that the network
 predicts the noise (written ε, *epsilon*), not the action. `n_obs_steps: 2` means each call sees the current
 observation and the one before it, so the policy can tell which way the arm is already moving.
 
