@@ -160,7 +160,8 @@ def replay(seed: int) -> None:
                     f"cube moved {moved:5.1f} mm"
                 )
                 previous = expert.state
-            if expert.state in {"lift", "hold"} and not dropped and _reading(obs) < HELD:
+            # Only "lift" carries the cube: "hold" is where the expert gives up, its jaws closed on air.
+            if expert.state == "lift" and not dropped and _reading(obs) < HELD:
                 dropped = True
                 height = cube_pose(obs)[0][2] * 1000
                 print(

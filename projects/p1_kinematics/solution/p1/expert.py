@@ -83,7 +83,7 @@ def min_jerk(start: Array, end: Array, steps: int) -> list[Array]:
 
 
 class PickLiftFSM:
-    """Approach, descend, close, lift and hold, with a retry when the jaws close on air."""
+    """Approach, descend, close and lift, with a retry when the jaws close on air (`hold`: gave up)."""
 
     def __init__(self) -> None:
         self.reset({}, {})
@@ -163,7 +163,8 @@ class PickLiftFSM:
                 self._retry(measured)
         elif state == "reopen":
             self.state = "plan"
-        # "lift" ends in "hold": keep the last target until the task ends the episode.
+        # "lift" and "hold" have no way out: keep the last target until the task ends the episode. ("hold" is
+        # only reached by giving up after the last attempt, so its jaws are not holding the cube.)
 
     def _retry(self, measured: Array) -> None:
         """Open, then plan again from the cube's latest pose; after the last attempt, just hold on."""
