@@ -79,13 +79,15 @@ def coverage(root: Path) -> None:
     tasks = [str(task) for listed in episodes["tasks"] for task in listed]
     counts = Counter(tasks)
     training = {template.format(colour=colour) for template in SORT_INSTRUCTIONS for colour in SORT_COLOURS}
+    trained = set(counts) & training  # a held-out wording is not one of the training instructions
     print(
-        f"Dataset {root}: {len(tasks)} episodes, {len(counts)} of the {len(training)} training instructions"
+        f"Dataset {root}: {len(tasks)} episodes, {len(trained)} of the {len(training)} training instructions"
     )
     print(f"  {'colour':<8}{'episodes':>9}{'wordings':>12}")
     for colour in SORT_COLOURS:
         mine = {task: n for task, n in counts.items() if named(task) == colour}
-        print(f"  {colour:<8}{sum(mine.values()):>9}{len(mine):>7} of {len(SORT_INSTRUCTIONS)}")
+        wordings = len(set(mine) & trained)
+        print(f"  {colour:<8}{sum(mine.values()):>9}{wordings:>7} of {len(SORT_INSTRUCTIONS)}")
     missing = sorted(training - set(counts))
     print(f"  never demonstrated: {len(missing)}")
     for task in missing:
