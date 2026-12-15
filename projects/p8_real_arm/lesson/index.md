@@ -18,7 +18,7 @@ comparison with its twin in simulation.
 { .lead }
 
 <dl class="spec">
-<dt>Time</dt><dd>15–25&nbsp;hours of your attention over several sessions (estimate, provisional: nobody has run P8 on a real arm yet), plus about 4&nbsp;hours of GPU training per policy</dd>
+<dt>Time</dt><dd>15–25&nbsp;hours of your attention over several sessions (estimate, provisional: nobody has run P8 on a real arm yet), plus about 4&nbsp;hours of GPU training per policy (provisional)</dd>
 <dt>Compute</dt><dd>A laptop for recording and running the policy; a GPU for training (a free Kaggle or Colab notebook works)</dd>
 <dt>Hardware</dt><dd>An SO-101 leader and follower (Feetech STS3215), a front USB camera, a wrist camera if you have one, a 3&nbsp;cm cube, a small open box, the printed grid mat and a desk lamp</dd>
 <dt>Prerequisites</dt><dd>P3 (training and grading a policy) and P4 (a policy that sees); P2 helps with recording. Both arms assembled with their motors set up (LeRobot's SO-101 guide), which the time above does not include</dd>
@@ -30,8 +30,8 @@ comparison with its twin in simulation.
 
 1. **Verify** that a leader and a follower agree to within 3° on every joint, and **explain** why an offset
    both arms share needs a different test.
-2. **Record** demonstrations on a real arm that the dataset doctor passes, spread so that every zone of the
-   mat is covered.
+2. **Record** demonstrations on a real arm that the dataset doctor passes, spread evenly over the nine zones of
+   the mat.
 3. **Deploy** a trained policy with `lerobot-rollout`, slowly first, with the power plug as your emergency stop.
 4. **Measure** a real policy on 20 planned trials and **report** its success rate with a 95% interval and a
    map of where it fails.
@@ -136,4 +136,4 @@ of the range the true success rate probably lies in, not on the success rate its
   Hardware](https://arxiv.org/abs/2304.13705) (2023): ACT, the policy you train here, introduced on cheap
   arms much like the SO-101.
 - Wenshuai Zhao, Jorge Peña Queralta and Tomi Westerlund, [Sim-to-Real Transfer in Deep Reinforcement Learning
-  for Robotics: a Survey](https://arxiv.org/abs/2009.13303) (2020): the gap chapter 4 asks you to measure.
+  for Robotics: a Survey](https://arxiv.org/abs/2009.13303) (2020): the gap chapter 6 asks you to measure.

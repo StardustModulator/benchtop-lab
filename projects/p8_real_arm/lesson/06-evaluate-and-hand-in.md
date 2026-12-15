@@ -17,7 +17,7 @@ success rate reported with the range it could really be.
 
 ## How many successes is enough?
 
-PLAN's Pass bar for P8 is a **lower bound of at least 40%** on the 95% Wilson interval of 20 trials. The
+P8's Pass bar is a **lower bound of at least 40%** on the 95% Wilson interval of 20 trials. The
 **Wilson interval** is a range that contains the true success rate in about 95% of evaluations like yours; its
 lower end is what the grade compares, so a lucky short run cannot pass.
 
@@ -74,6 +74,13 @@ every number from `real-eval.json` itself, which is checked against its plan whe
 
 ## Read the map
 
+<figure markdown>
+  ![An example zone map from the real-evaluation reference: 15 of 20 trials succeeded; zone C3, far right, failed both of its trials; every other zone succeeded at least once.](../../reference/assets/real-eval-zone-heatmap.svg){ width="560" }
+  <figcaption>What your <code>zone-heatmap.svg</code> looks like: an example from the
+  <a href="../../../reference/real-eval/#the-zone-heatmap">real evaluation reference</a>, not a real run.
+  Each card is a zone seen from above, robot base at the bottom, with its count and rate written on it.</figcaption>
+</figure>
+
 The map shows each zone's successes out of its trials, with the robot's base at the bottom. Two or three
 trials per zone are far too few to rank zones against each other; read the map for *patterns*. Is a whole
 row failing? One side? Compare it with the [grid mat's zone table](../../guides/grid-mat.md#where-the-zones-are-and-why-there):
@@ -89,8 +96,9 @@ measured differently (100 simulated exam seeds against 20 real trials, P4's rand
 crosses), so ask whether the intervals overlap before you call a difference real. Then go through your
 difference list: the images, the box that never moves, the light, the cube's friction, the calibration, the
 speed limit. Name the two you think cost the most, with evidence from your videos, doctor reports or
-calibration check, and one experiment that would tell them apart. This is the `sim_vs_real` reflection
-(at least 250 words).
+calibration check, and one experiment that would tell them apart. Say too whether the twin's folded start
+pose (chapter 2) showed an offset both arms share: the two-arm check of chapter 1 cannot see one. This is
+the `sim_vs_real` reflection (at least 250 words).
 
 ## Hand in
 

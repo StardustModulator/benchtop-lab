@@ -172,7 +172,7 @@ uv run benchtop real calib-check \
 If the trials did not run with that calibration, the evaluation has to be run again: move the old folder
 aside (`mv outputs/real-eval outputs/real-eval-old`, since the logger refuses a folder that already holds a
 log) and run chapter 6's command again, with `--calib-check outputs/calib-check/calib-check.json` and
-`--out outputs/real-eval`. Twenty more trials take about 1½–2 hours at the bench.
+`--out outputs/real-eval`. Twenty more trials take about 1½–2 hours at the bench (an estimate, provisional).
 
 ### The report card says the doctor report describes another dataset
 

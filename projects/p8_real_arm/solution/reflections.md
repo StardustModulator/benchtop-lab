@@ -43,14 +43,18 @@ arm on the mat's fixed crosses, two or three per zone. The honest reading is "no
 not "the real arm is as good as the twin".
 
 Two differences between the twin and my bench could still cost something, and the failures point at them.
-The first is the light. The twin's scenes are evenly lit; my bench has one lamp to the right, and the A3
+The first is the light. The twin's scenes are lit identically in every episode; my bench has one lamp to the right, and the A3
 videos show its reflection on the cube's top face exactly where the gripper misjudged the grasp, while A1,
-the mirror-image zone, has no reflection and no failure. The second is reach at the far corners, where the
-images matter most: the twin's camera sees every zone at the resolution it was trained on, while my front
-camera sees the far corners small and at an angle, so a centimetre of error there is a few pixels. My
+the mirror-image zone, has no reflection and no failure. The second is the far corners. The twin's arm goes exactly where
+it is told; my arm's gears have a little play, and play at the shoulder moves the gripper further the longer
+the reach, so it shows most in C1 and C3, which need the most shoulder rotation at the longest reach. That
+fits jaws closing a centimetre short of the cube. My
 calibration is not a good suspect. Its largest offset, 2.4° at the elbow, was there when I recorded and
 when I evaluated (I never recalibrated, and `calib_matches_eval` shows the checked file is the one the trials
-ran with), so the policy learnt and ran with it; and the leader–follower offset does not reach the twin at all, which copies the leader's numbers.
+ran with), so the policy learnt and ran with it; and the leader–follower offset does not reach the twin at
+all, which copies the leader's numbers. Nor did the twin show an offset both arms share: folded to the
+twin's start pose, my leader and the simulated arm matched by eye, which the two-arm check could not have
+told me.
 
 One experiment would separate the two, after the hand-in so the graded run stays as it is. Keep the policy,
 the calibration and the cube, put a diffuser on the lamp, and run a new 20-trial evaluation in a fresh

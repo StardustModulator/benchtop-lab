@@ -23,5 +23,6 @@ Distinction, at least 250 words. Put the twin's result (outputs/sim-grade/report
 the real one (20 trials), each as a rate with its 95% interval: do the intervals overlap? Was the gap what
 you predicted in chapter 4? Name the two differences between the twin and your bench you think cost the most
 (cameras, lighting, calibration, the cube, the box, timing), the evidence for each from your videos, doctor
-reports or calibration check, and one experiment that would tell them apart.
+reports or calibration check, and one experiment that would tell them apart. Did the twin's folded start
+pose (chapter 2) show an offset both arms share, which the two-arm calibration check cannot see?
 -->

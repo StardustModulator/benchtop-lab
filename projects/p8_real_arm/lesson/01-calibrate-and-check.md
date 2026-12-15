@@ -10,7 +10,9 @@ P8 · Chapter 1
 
 # Calibrate and check
 
-A policy learns joint angles from the leader and sends them to the follower. If the two arms disagree about
+The SO-101 comes as a pair. The **follower** is the arm with the gripper that does the task; the **leader**
+is the arm you move by hand, and the follower copies its joint angles. A policy learns joint angles recorded
+from the leader and sends them to the follower. If the two arms disagree about
 what "30°" means, every demonstration teaches the follower a pose that is a little wrong, and no amount of
 training fixes it. This chapter makes sure they agree before anything else happens.
 { .lead }
@@ -22,9 +24,9 @@ from 0 to 4095 per turn; it knows nothing about degrees, or about where "straigh
 **Calibration** (`lerobot-calibrate`) is the mapping from those counts to the numbers a policy sees. LeRobot
 asks you to hold every joint near the middle of its range (this sets each motor's *homing offset*, so the
 counts do not wrap round inside the range), then to move each joint through its full range while it records
-the lowest and highest count. For five of the six joints, **0° is the middle of the range you swept**: halfway
-between the two counts it recorded. Only `wrist_roll`, which can turn all the way round, takes its 0° from
-the pose you held. The result is one small JSON file per arm, named by the id you gave it, in
+the lowest and highest count. For four of the five arm joints, **0° is the middle of the range you swept**:
+halfway between the two counts it recorded. `wrist_roll`, which can turn all the way round, takes its 0° from
+the pose you held, and the gripper maps its swept range to 0 (closed) to 100 (open). The result is one small JSON file per arm, named by the id you gave it, in
 `~/.cache/huggingface/lerobot/calibration/`.
 
 Benchtop Lab uses LeRobot's "new calibration" convention throughout: arm joints in degrees with 0° at
@@ -54,7 +56,7 @@ read.
 ## Rehearse the check
 
 `benchtop real calib-check` walks you through seven reference poses (the calibration pose, the base turned to
-each side, two folds, and the wrist turned each way) and reads both arms fifteen times in each. Rehearse it
+each side, two folds named `half-folded` and `folded`, and the wrist turned each way) and reads both arms fifteen times in each. Rehearse it
 first on two simulated arms whose calibrations differ by known amounts.
 
 !!! question "Predict"
