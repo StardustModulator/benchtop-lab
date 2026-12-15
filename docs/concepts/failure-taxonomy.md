@@ -95,8 +95,10 @@ The object was grasped and then fell once, in the air, away from the goal.
 
 - **Typical causes**: a fast or jerky carry; gripper targets that drift open during transport; a heavier or more
   slippery object (`object_mass`, `friction` perturbations).
-- **Fixes**: demonstrations with a firm, steady grip; smoother action targets (action chunking; temporal ensembling smooths further but can trade
-  jitter for hesitation, see [action chunking](action-chunking.md)); train with mass and friction perturbations.
+- **Fixes**: demonstrations with a firm, steady grip; smoother action targets (action chunking; temporal
+  ensembling smooths further but can trade
+  jitter for hesitation, see [action chunking](action-chunking.md)); train with mass and friction
+  perturbations.
 
 ### Misplaced { #misplaced }
 

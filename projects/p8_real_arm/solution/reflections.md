@@ -43,9 +43,11 @@ arm on the mat's fixed crosses, two or three per zone. The honest reading is "no
 not "the real arm is as good as the twin".
 
 Two differences between the twin and my bench could still cost something, and the failures point at them.
-The first is the light. The twin's scenes are lit identically in every episode; my bench has one lamp to the right, and the A3
+The first is the light. The twin's scenes are lit identically in every episode; my bench has one lamp to the
+right, and the A3
 videos show its reflection on the cube's top face exactly where the gripper misjudged the grasp, while A1,
-the mirror-image zone, has no reflection and no failure. The second is the far corners. The twin's arm goes exactly where
+the mirror-image zone, has no reflection and no failure. The second is the far corners. The twin's arm goes
+exactly where
 it is told; my arm's gears have a little play, and play at the shoulder moves the gripper further the longer
 the reach, so it shows most in C1 and C3, which need the most shoulder rotation at the longest reach. That
 fits jaws closing a centimetre short of the cube. My

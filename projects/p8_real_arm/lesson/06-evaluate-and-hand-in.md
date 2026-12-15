@@ -78,7 +78,8 @@ every number from `real-eval.json` itself, which is checked against its plan whe
   ![An example zone map from the real-evaluation reference: 15 of 20 trials succeeded; zone C3, far right, failed both of its trials; every other zone succeeded at least once.](../../reference/assets/real-eval-zone-heatmap.svg){ width="560" }
   <figcaption>What your <code>zone-heatmap.svg</code> looks like: an example from the
   <a href="../../../reference/real-eval/#the-zone-heatmap">real evaluation reference</a>, not a real run.
-  Each card is a zone seen from above, robot base at the bottom, with its count and rate written on it.</figcaption>
+  Each card is a zone seen from above, robot base at the bottom, with its count and rate written on
+  it.</figcaption>
 </figure>
 
 The map shows each zone's successes out of its trials, with the robot's base at the bottom. Two or three

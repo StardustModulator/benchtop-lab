@@ -46,7 +46,8 @@ in small steps, and each step moves towards the average of only the demonstratio
 the current noisy sequence, so the sample ends inside one route (the `denoise_by_hand.py` exercise shows this
 on one number: one step lands all its samples in the wall, ten steps almost none). Chapter 2's figure of
 the cube's path from above shows where the averaged command fails: it carries the cube straight at the
-middle of the wall and holds it there (277 steps on seed 0; a median of 286.5 over the 30 practice episodes). To make a policy commit I would sample ACT's
+middle of the wall and holds it there (277 steps on seed 0; a median of 286.5 over the 30 practice episodes).
+To make a policy commit I would sample ACT's
 latent instead of fixing it at zero, at the risk of switching routes between chunks halfway round; recording
 only one route would stop the collisions too, but it would also fail Merit's mode coverage by design.
 

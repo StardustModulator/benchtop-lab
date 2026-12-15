@@ -9,8 +9,9 @@ from typing import TYPE_CHECKING
 
 import pytest  # noqa: TC002  (fixtures' types at runtime, as in test_p5_lesson_figures.py)
 
-from benchtop_sim.scene import _default_cameras
-from p8_lesson_figures import CAMERA_AIM_MM, CAMERA_MM, FIGURE, ROOT, bench_figure, main, stale
+from benchtop_sim.scene import SceneSpec
+from benchtop_sim.tasks._box import BOX_HALF_EXTENTS
+from p8_lesson_figures import BOX_MM, CAMERA_AIM_MM, CAMERA_MM, FIGURE, ROOT, bench_figure, main, stale
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -29,10 +30,15 @@ def test_check_reports_a_stale_figure(
     assert "bench.svg is out of date" in capsys.readouterr().out
 
 
-def test_the_camera_is_where_the_simulator_puts_it() -> None:
-    front = _default_cameras()["front"]
+def test_the_camera_box_and_lights_are_where_the_simulator_puts_them() -> None:
+    scene = SceneSpec()
+    front = scene.cameras["front"]
     assert tuple(round(v * 1000) for v in front.pos) == CAMERA_MM
     assert tuple(round(v * 1000) for v in front.lookat) == CAMERA_AIM_MM
+    assert round(2 * BOX_HALF_EXTENTS[0] * 1000) == BOX_MM
+    lights = {light.name: light.pos for light in scene.lights}
+    assert lights["key"][1] < 0 < lights["fill"][1]  # key on the robot's right, fill on its left
+    assert abs(lights["key"][2] - 1.5) < 0.2  # "about 1.5 m up"
 
 
 def test_the_figure_has_a_text_alternative_and_every_zone() -> None:

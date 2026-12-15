@@ -30,7 +30,8 @@ Five terms carry this page:
 
 ## The data
 
-`mlp_bc` and `act_state` train on the same 100 demonstrations of [`pick_place`](tasks/pick_place.md), recorded by the
+`mlp_bc` and `act_state` train on the same 100 demonstrations of [`pick_place`](tasks/pick_place.md), recorded
+by the
 scripted expert without cameras: each frame holds the six joint positions (`observation.state`), the cube and
 box poses (`observation.environment_state`, 14 numbers) and the expert's action. P3 is state-based by design
 (PLAN §5), so no image is decoded during training. P3's references, `mlp_p3` and `act_p3`, train on
@@ -180,7 +181,8 @@ lerobot-eval --policy.path=CHECKPOINT \
 ```
 
 `benchtop grade` needs no flag: it registers the plugin itself. Every hyperparameter is a flag, such as
-`--policy.hidden_dims=[512,512]`, `--policy.chunk_size=10` (predict ten actions at once, as ACT does with its chunks) or
+`--policy.hidden_dims=[512,512]`, `--policy.chunk_size=10` (predict ten actions at once, as ACT does with its
+chunks) or
 `--policy.loss=l1`. The plugin reads state only: given a dataset with cameras it stops and says so, rather than
 silently ignoring the images.
 

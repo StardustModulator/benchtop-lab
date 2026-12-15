@@ -40,18 +40,28 @@ This is the report on the machine this page was written on (Linux, no GPU):
 ✓ Ready: 10 passed, 1 skipped.
 ```
 
+That machine has the CUDA build of PyTorch (`+cu132`) but no GPU, which works but wastes several gigabytes;
+`--extra cpu` would have installed the smaller CPU build.
+
 Each row has one of four statuses. The symbol and the word always appear together, so the meaning never
 depends on colour alone:
 
 | Status | Meaning | Changes the exit status? |
 | --- | --- | --- |
 | `✓ pass` | The check succeeded. | No |
-| `▲ warn` | It works, but something is untested or tight (an old Python, little memory, no `ffmpeg`). | No |
+| `▲ warn` | It works, but something is untested or tight (an untested Python version, little memory, no `ffmpeg`). | No |
 | `✕ fail` | A *required* check failed: Python, disk space, MuJoCo, offscreen rendering, LeRobot or PyTorch. | Yes: exit status 1 |
 | `• skip` | An optional check that does not apply to you (for example, no Hugging Face login). | No |
 
-A row that is not a pass is followed by a fix line: a command you can copy. Run the fix, then run
-`uv run benchtop doctor` again until it says *Ready*.
+Every warn or fail row gets a fix, a command you can copy, in the *How to fix* list under the table. Run
+the fix, then run `uv run benchtop doctor` again until it says *Ready*.
+
+!!! warning "Add your PyTorch extra to every `uv sync`"
+
+    The doctor's fix lines, and the table below, write `uv sync --all-packages --all-groups` without an
+    extra. Add the one you installed with, `--extra cpu` or `--extra cu`, every time: without it, uv
+    installs the default PyTorch, which on Linux is the multi-gigabyte CUDA build. See
+    [The wrong PyTorch build](#the-wrong-pytorch-build).
 
 !!! tip "Asking for help"
 
@@ -64,15 +74,15 @@ A row that is not a pass is followed by a fix line: a command you can copy. Run 
 
 | Check | Required | When it is not a pass | Fix |
 | --- | --- | --- | --- |
-| Python | Yes | Older than 3.12 fails; versions other than 3.12 and 3.13 warn (untested) | `uv python install 3.12`, then `uv sync --all-packages --all-groups` |
+| Python | Yes | Older than 3.12 fails; versions other than 3.12 and 3.13 warn (untested) | `uv python install 3.12`, then `uv sync --all-packages --all-groups --extra cpu` |
 | Operating system | No | Native Windows or another untested platform warns | Use [WSL 2](https://learn.microsoft.com/windows/wsl/install) (`wsl --install`) and install inside it |
-| CPU | No | Fewer than 4 logical CPUs warns | Training steps will be slow; use the [free cloud notebooks](gpu-notebooks.md) for them |
+| CPU | No | Fewer than 4 logical CPUs warns | CPU training (P3, P7) will be slow; close other programs while it runs |
 | Memory | No | Less than 7 GiB warns (a machine sold as "8 GB" reports about 7.6 GiB) | Close other programs while training, or train in a notebook |
 | Disk space | Yes | Less than 2 GiB free fails; less than 10 GiB warns | Free space: delete old runs in `outputs/`, or run `uv cache clean` |
-| MuJoCo | Yes | Missing or cannot be imported fails; a version other than 4.x warns | `uv sync --all-packages --all-groups` (add `--reinstall-package mujoco` if it is installed but broken) |
+| MuJoCo | Yes | Missing or cannot be imported fails; a version other than 4.x warns | `uv sync --all-packages --all-groups --extra cpu` (add `--reinstall-package mujoco` if it is installed but broken) |
 | Offscreen rendering | Yes | The 64×64 test scene does not render | See [Offscreen rendering fails](#offscreen-rendering-fails) |
-| LeRobot | Yes | Missing, outside the supported range (0.7.x) or cannot be imported | `uv sync --all-packages --all-groups` (add `--reinstall-package lerobot` if it is broken) |
-| PyTorch | Yes | Cannot be imported | `uv sync --all-packages --all-groups --reinstall-package torch`; see [The wrong PyTorch build](#the-wrong-pytorch-build) |
+| LeRobot | Yes | Missing, outside the supported range (0.7.x) or cannot be imported | `uv sync --all-packages --all-groups --extra cpu` (add `--reinstall-package lerobot` if it is broken) |
+| PyTorch | Yes | Cannot be imported | `uv sync --all-packages --all-groups --extra cpu --reinstall-package torch` (`--extra cu` on a CUDA machine); see [The wrong PyTorch build](#the-wrong-pytorch-build) |
 | ffmpeg | No | The `ffmpeg` command is missing | `sudo apt-get install -y ffmpeg` or `brew install ffmpeg`. Datasets still work without it: LeRobot encodes video with its bundled PyAV |
 | Hugging Face login | No | Not logged in (skipped) | Only for private or gated repositories: `hf auth login` |
 
@@ -114,7 +124,8 @@ Project pages: [P0](../projects/p0_setup/common-failures.md#the-doctor-says-offs
 `uv sync` downloads several gigabytes on a machine without a GPU. Or a CPU install turns into the CUDA build
 the next time you use `uv run`.
 
-**Cause.** Without an extra, uv installs the default PyTorch from PyPI, which on Linux is the CUDA build. Also,
+**Cause.** Without an extra, uv installs the default PyTorch from PyPI, which on Linux is the CUDA build.
+Also,
 `uv run` syncs the environment before it runs, so it undoes `--extra cpu`.
 
 **Fix.** Install with the extra that matches your machine, and stop `uv run` from re-syncing:
@@ -142,14 +153,18 @@ A script that imports LeRobot fails before its first line runs, with a "partiall
 A recording or `lerobot-train` stops without a Python traceback. The shell reports exit status 137
 (`echo $?`), or a tool reports `exit -9`.
 
-**Cause.** Both numbers mean the process was killed with `SIGKILL`. That is almost always the operating system's
+**Cause.** Both numbers mean the process was killed with `SIGKILL`. That is almost always the operating
+system's
 out-of-memory killer: the machine ran out of memory, often because of other programs, a second training run
 or a browser.
 
 **Fix.** Run one heavy job at a time and close other programs. For `lerobot-train`, pass `--num_workers=2`
-(or 1): each data-loader worker is a separate process with its own copy of the dataset index. For recordings,
-skip cameras when the project does not need them (`--cameras none`). Then rerun the same command; recordings
-resume from their last checkpoint. Details: [P2](../projects/p2_demonstrations/common-failures.md#exit-status-137),
+(or 1): each data-loader worker is a separate process with its own copy of the dataset index. For
+`benchtop demo`
+and `benchtop teleop` recordings, skip cameras when the project does not need them (`--cameras none`) and
+add `--checkpoint-every 1`; rerunning the same command then resumes from the last saved episode. A killed
+`lerobot-train` run cannot be rerun into the same output folder: delete that folder and start again, or
+pass `--resume=true` with the run's `train_config.json` if it had already saved a checkpoint. Details: [P2](../projects/p2_demonstrations/common-failures.md#exit-status-137),
 [P3](../projects/p3_first_policy/common-failures.md#lerobot-train-stops-with-exit-code-9).
 
 ## Training on a CPU is much slower than the lesson says { #slow-cpu-training }
@@ -175,7 +190,9 @@ The [free cloud GPUs guide](gpu-notebooks.md) covers fp16 on a T4, the 16 GB che
 
 ## Still stuck?
 
-1. Look at the **Common failures** page of the project you are working on. Each project has one, listed
+1. Read the [frequently asked questions](../start/faq.md).
+2. Look at the **Common failures** page of the project you are working on. Each project has one, listed
    last in its chapter list.
-2. Search the [issue tracker](https://github.com/StardustModulator/benchtop-lab/issues), including closed issues.
-3. Open a new issue with the command you ran, its full output, and `uv run benchtop doctor --json`.
+3. Search the [issue tracker](https://github.com/StardustModulator/benchtop-lab/issues), including closed
+   issues.
+4. Open a new issue with the command you ran, its full output, and `uv run benchtop doctor --json`.
