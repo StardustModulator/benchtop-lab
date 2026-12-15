@@ -34,7 +34,6 @@ __all__ = [
     "complete_region",
     "complete_task",
     "complete_view_mode",
-    "path_candidates",
     "project_names",
 ]
 
@@ -91,32 +90,13 @@ def project_names(root: Path) -> list[tuple[str, str]]:
     return names + [(folder, "") for folder in folders]
 
 
-def path_candidates(incomplete: str) -> list[tuple[str, str]]:
-    """Files and folders that start with `incomplete`, folders with a trailing slash.
-
-    A custom completer replaces the shell's own file completion, so arguments that take a name *or* a path
-    offer both. Hidden entries appear only once a dot is typed.
-
-    Args:
-        incomplete: What has been typed, e.g. `projects/p3` or `~/work/`.
-
-    Returns:
-        `(path, "")` pairs, as typed (a leading `~` is kept).
-    """
-    folder, _, prefix = incomplete.rpartition("/")
-    folder = f"{folder}/" if folder or incomplete.startswith("/") else ""
-    base = Path(folder or ".").expanduser()
-    found = []
-    for child in sorted(base.iterdir()):
-        if child.name.startswith(prefix) and (prefix.startswith(".") or not child.name.startswith(".")):
-            found.append((f"{folder}{child.name}{'/' if child.is_dir() else ''}", ""))
-    return found
-
-
 def complete_project(incomplete: str) -> Candidates:
-    """Project names under `./projects` (`p3`, `p3_first_policy`), then matching files and folders."""
-    names = [] if "/" in incomplete else _match(incomplete, _quiet(lambda: project_names(Path.cwd())))
-    return names + _quiet(lambda: path_candidates(incomplete))
+    """Project names under `./projects` (`p3`, `p3_first_policy`).
+
+    When none matches (a path is being typed), this returns nothing, so bash and zsh fall back to their own
+    file completion, which handles folders, `~` and spaces properly; fish completes names only.
+    """
+    return _match(incomplete, _quiet(lambda: project_names(Path.cwd())))
 
 
 def complete_region(incomplete: str) -> Candidates:
@@ -185,7 +165,7 @@ def _checks() -> Iterable[tuple[str, str]]:
 
 def complete_check(incomplete: str) -> Candidates:
     """Dataset-doctor check ids, e.g. `D1`."""
-    return _match(incomplete.upper(), _quiet(_checks))
+    return _match(incomplete, _quiet(_checks))
 
 
 def _papers() -> Iterable[tuple[str, str]]:

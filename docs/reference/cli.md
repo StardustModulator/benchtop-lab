@@ -29,23 +29,31 @@ terminal:
 benchtop --install-completion
 ```
 
-To see the script instead of installing it, for example to add it to your own dotfiles, run
-`benchtop --show-completion bash` (or `zsh`, `fish`, `powershell`). Completing a task name loads the simulator,
-so the first Tab after `benchtop demo` takes about a second.
+`benchtop --show-completion` prints that script instead of installing it, for example to add it to your own
+dotfiles. Both detect the shell you run them from. To get the script for another shell, name it in an
+environment variable:
+
+```bash
+_BENCHTOP_COMPLETE=source_zsh benchtop   # or source_bash, source_fish, source_powershell
+```
+
+Completing a task name loads the simulator, so it takes about half a second. Where a project name or a path
+is accepted (`benchtop grade`), bash and zsh complete paths with their own file completion once no project
+name matches.
 
 ## When something goes wrong
 
 Every error says what happened, the likely cause and the next step to take, on standard error:
 
 ```text
-✕ Unknown task 'pik_lift'.
-  Cause: The name is misspelled or not a task in this version. Did you mean 'pick_lift'? Available tasks:
-  obstacle_place, pick_lift, pick_place, push, reach, sort, stack.
-  Next: benchtop envs show pick_lift
+✕ Unknown --region 'middle'.
+  Cause: Episodes start in one of two regions: in_distribution or extrapolation.
+  Next: benchtop demo reach --region in_distribution
 ```
 
 A mistyped option or a missing argument prints the command's usage line and points at its `--help`. Each
-command's `--help` ends with worked examples you can paste into a terminal: the `#` lines are comments.
+command's `--help` ends with worked examples you can paste into a terminal (80 columns or wider): the `#`
+lines are comments.
 
 If `benchtop` stops on something it did not expect, it says so and asks you to run `benchtop doctor`. When the
 doctor passes, run the same command again with `BENCHTOP_DEBUG=1` in front to see the full traceback, and
@@ -55,11 +63,13 @@ include it in a [bug report](https://github.com/StardustModulator/benchtop-lab/i
 | ---: | --- |
 | 0 | Done: the command did what it was asked (a grade was written, a dataset passed). |
 | 1 | It ran and the answer is “no” (a dataset failed the doctor, a results file did not verify), or it stopped on an error you can fix. |
-| 2 | It could not run as asked: an unknown option, a bad value, or a file it cannot read or write. |
+| 2 | It could not run as asked: an unknown option or task name, a value outside the choices, or a file it cannot read or write. |
 | 70 | An unexpected error, probably a bug in Benchtop Lab: see above. |
-| 130 | Interrupted with Ctrl-C (`benchtop grade` resumes when run again). |
+| 130 | Interrupted with Ctrl-C while grading or recording (`grade`, `demo`, `teleop`); run the same command again to resume. |
 
-Each command's `--help` lists the statuses it uses.
+Ctrl-C stops other commands with status 1; `benchtop real calib-check` and `benchtop real eval` (which saves its
+log first) exit with 2. Each command's
+`--help` lists the statuses it uses.
 
 ## Commands
 
