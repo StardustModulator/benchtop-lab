@@ -168,7 +168,7 @@ data is repaid in every policy trained on it.
     Your dataset scores 96, above Distinction's score bar of 90, with the warning still in it: the score
     leaves room for a demonstrator who hesitates now and then, and chapter 6 shows how little a pause in
     every episode costs. So Distinction also asks that no episode of the teleoperated dataset you hand in
-    starts with more than 1&nbsp;s of stillness: the doctor's D4 must name none. Record again without the
+    is idle (more than 1&nbsp;s still at the start or the end, or never moving): the doctor's D4 must name none. Record again without the
     pauses, or trim them with `outputs/trim.py`; either way, hand in a dataset that still has Benchtop's
     recording log, which the trim script keeps and a copy made by `lerobot-edit-dataset` does not.
 
