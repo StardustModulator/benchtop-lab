@@ -22,7 +22,7 @@ from benchtop_real.calib import (
     ramp,
     render_markdown,
 )
-from benchtop_real.calib.report import magnitude, signed, summary_line, threshold_text
+from benchtop_real.calib.report import magnitude, signed, summary_line, target_text, threshold_text
 from benchtop_sim.so101 import JOINTS
 
 REST = (0.0, -95.0, 90.0, 60.0, 0.0, 0.0)
@@ -263,6 +263,16 @@ def test_number_formats_use_true_minus_and_units() -> None:
     assert magnitude(-3.25, "deg") == "3.2°" or magnitude(-3.25, "deg") == "3.3°"
     assert threshold_text(3.0, "deg") == "3°"
     assert threshold_text(2.5, "percent") == "2.5\N{NO-BREAK SPACE}%"
+
+
+def test_pose_targets_sign_joint_angles_but_not_the_gripper_opening() -> None:
+    assert target_text(45.0, "deg") == "+45°"
+    assert target_text(-30.0, "deg") == "\N{MINUS SIGN}30°"
+    assert target_text(0.0, "deg") == "0°"
+    assert target_text(-0.0, "deg") == "0°"  # no "−0°" from a negative zero
+    assert target_text(12.5, "deg") == "+12.5°"
+    assert target_text(50.0, "percent") == "50\N{NO-BREAK SPACE}%"
+    assert target_text(0.0, "percent") == "0\N{NO-BREAK SPACE}%"
 
 
 def test_markdown_for_a_failing_check_names_the_joint_and_the_commands() -> None:
