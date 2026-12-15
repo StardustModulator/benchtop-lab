@@ -116,7 +116,7 @@ coverage: 9 of 9 cells = 1.00
   of the region, not that a policy learns it. P3 measures the second.
 - **This script is the measurement P2 grades.** The doctor's D11 judges the same grid, but it prints a
   finding only when something is wrong, not the fraction. P2's checker computes the fraction the same
-  way and shows it on your report card; this script is how you know your number before you grade.
+  way and shows it on your report card (the page `benchtop grade` writes, chapter 7); this script is how you know your number before you grade.
 
 !!! tip "Your teleoperated dataset too"
 

@@ -28,6 +28,8 @@ You used `benchtop teleop` in P0 to touch a sphere. `pick_place` needs every key
 | O / C | open / close the gripper |
 | Enter | start an episode (it ends by itself on success) |
 | Backspace | discard the running episode |
+| H | send the tip back to where the episode started |
+| Esc | quit (saved episodes stay) |
 | - / = | finer / coarser steps |
 
 The full table, the gamepad mapping and every option are in the [teleoperation guide](../../guides/teleop.md).

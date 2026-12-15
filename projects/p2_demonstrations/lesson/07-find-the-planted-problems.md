@@ -295,6 +295,7 @@ projects/p2_demonstrations/
 | Pass | Episodes in the expert dataset | ≥ 100 | `outputs/pick_place-expert/` |
 | | Error-level findings of `benchtop data check` on it | 0 | `outputs/pick_place-expert/` (doctor re-run) |
 | | Its dataset doctor score | ≥ 90 / 100 | `outputs/pick_place-expert/` (doctor re-run) |
+| | Doctor report on the expert dataset | present | `outputs/pick_place-expert-doctor/doctor-report.json` |
 | | Workspace coverage: share of D11's 9 cells where the cube starts | ≥ 0.8 | `outputs/pick_place-expert/` |
 | | Planted problems named | 3 of 3 | `outputs/diagnosis.yaml` |
 | | Problems named that were not planted | 0 | `outputs/diagnosis.yaml` |
@@ -302,7 +303,7 @@ projects/p2_demonstrations/
 | | Error-level findings on the teleoperated dataset | 0 | `outputs/pick_place-teleop/` |
 | | Reflection `consistency` | ≥ 100&nbsp;words | `reflections.md` |
 | Distinction | Merit, plus the teleoperated dataset's doctor score | ≥ 90 / 100 | `outputs/pick_place-teleop/` |
-| | Teleoperated episodes with more than 1&nbsp;s of stillness at the start (D4) | 0 | `outputs/pick_place-teleop/` |
+| | Teleoperated episodes D4 names as idle (still for more than 1&nbsp;s at the start or end, or never moving) | 0 | `outputs/pick_place-teleop/` |
 | | Reflection `costs` | ≥ 150&nbsp;words | `reflections.md` |
 
 The rubric behind this table is
