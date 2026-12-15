@@ -86,7 +86,7 @@ again: five episodes take a few minutes.
 *Seen while writing this lesson.* Ninety-one lines of `Control loop is running slower (3.8&nbsp;Hz) than the
 target FPS (30&nbsp;Hz)`.
 
-**Cause.** Drawing two camera images per step without a GPU takes about a quarter of a second (chapter 6).
+**Cause.** Drawing two camera images per step without a GPU takes about 0.3&nbsp;s (chapter 6).
 
 **Not a failure.** The simulation waits for every step, so the replayed motion is unchanged. To make it
 faster, try smaller images, for example `--robot.env.make_env_kwargs='{"image_size": [64, 64]}'` (not

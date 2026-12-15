@@ -76,7 +76,7 @@ Latency does nothing to it, and noise takes it from 93 to 48. Look at *where* th
 
 Every episode reached the cube, and most losses happen at the pinch: all 7 at severity 1, 15 of the 16 at
 severity 2, and 40 of the 52 at severity 3, where a further 12 cubes were grasped and then lost. A **missed grasp**
-means the gripper reached the cube but never held it: the jaws closed without the cube between them
+means the gripper reached the cube but never held it: the jaws closed on nothing, or never closed at all
 ([failure taxonomy](../../concepts/failure-taxonomy.md)). Now connect it to chapter&nbsp;3: one degree at a
 shoulder or elbow joint moves the TCP by 2–7&nbsp;mm. An *estimate*, not a measurement: noise of about a
 degree on four joints at once could put the jaws a few millimetres from where the plan says, a fresh error

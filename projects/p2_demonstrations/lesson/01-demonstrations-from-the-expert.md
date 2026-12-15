@@ -99,12 +99,11 @@ It took roughly a minute (not timed precisely) on the 8-core CPU machine this le
     strength (the data never contradicts itself) and a weakness (it never shows the arm recovering from a
     mistake, because the expert makes none). P3 comes back to the second half.
 - **No cameras.** `--cameras none` records a **state-only** dataset: joint angles, actions and the
-  objects' poses, but no images. Rendering two cameras is what makes recording slow (without a GPU, likely
-  well over an hour for this dataset, an estimate, instead of one minute), and P3 trains its first policies from state. All of P2
-  is state-only; you record cameras in P4, where a policy first has to see.
-- The last line is a hint for later: the `lerobot-train` command that would train ACT (a policy you meet in P3) on this
-  dataset. Do
-  not run it yet.
+  objects' poses, but no images. Rendering two cameras is what makes recording slow (without a GPU, an
+  estimated two hours for this dataset at P0's measured 0.3&nbsp;s a step, against one minute), and P3
+  trains its first policies from state. All of P2 is state-only; you record cameras in P4, where a policy first has to see.
+- The last line is a hint for later: the `lerobot-train` command that would train ACT (a policy you meet in P3) on
+  this dataset. Do not run it yet.
 
 ## A first look from the doctor
 
