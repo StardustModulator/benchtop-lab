@@ -290,13 +290,14 @@ def _sampling_box(workspace: Workspace) -> tuple[npt.NDArray[np.float64], npt.ND
     """Joint ranges to sample targets from.
 
     The full arm range, with the pan limited to the workspace's directions (plus a margin) and the wrist
-    roll and gripper held at `HOME`.
+    roll and gripper held at `HOME`. A positive pan turns the tip towards -y (a negative yaw), so the pan
+    range is the yaw range mirrored.
     """
     low = np.array([limit.lerobot_min for limit in JOINT_LIMITS])
     high = np.array([limit.lerobot_max for limit in JOINT_LIMITS])
     yaw_lo, yaw_hi = workspace.outer.yaw_deg
-    low[0] = max(low[0], yaw_lo - _PAN_MARGIN_DEG)
-    high[0] = min(high[0], yaw_hi + _PAN_MARGIN_DEG)
+    low[0] = max(low[0], -yaw_hi - _PAN_MARGIN_DEG)
+    high[0] = min(high[0], -yaw_lo + _PAN_MARGIN_DEG)
     low[4:] = high[4:] = HOME[4:]
     return low, high
 

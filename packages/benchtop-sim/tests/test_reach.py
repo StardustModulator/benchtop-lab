@@ -201,6 +201,23 @@ def test_an_unreachable_workspace_explains_itself(monkeypatch: pytest.MonkeyPatc
         ReachTask(workspace=far).sample_init(np.random.default_rng(0), "in_distribution")
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+def test_a_one_sided_workspace_samples_targets_on_its_own_side(sign: int) -> None:
+    # Regression: the pan range was the yaw range unmirrored (a positive pan turns the tip to -y), so a
+    # workspace on one side sampled the other and gave up with "no reachable target".
+    def sector(radius: tuple[float, float], yaw: tuple[float, float], height: tuple[float, float]) -> Sector:
+        low, high = sorted((sign * yaw[0], sign * yaw[1]))
+        return Sector(radius=radius, yaw_deg=(low, high), height=height)
+
+    side = Workspace(
+        in_distribution=sector((0.16, 0.28), (25, 45), (0.04, 0.14)),
+        outer=sector((0.12, 0.33), (20, 50), (0.03, 0.18)),
+    )
+    init = ReachTask(workspace=side).sample_init(np.random.default_rng(0), "in_distribution")
+    x, y, _ = init.objects["target"].pos
+    assert 25 <= sign * math.degrees(math.atan2(y, x)) <= 45
+
+
 def test_the_task_pickles_without_its_kinematics_cache() -> None:
     task = ReachTask()
     first = task.sample_init(np.random.default_rng(3), "in_distribution")
