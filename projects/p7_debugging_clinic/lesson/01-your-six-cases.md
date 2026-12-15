@@ -105,8 +105,8 @@ numbers: the cube's pose (`cube.*`, 7), the box's pose (`box.*`, 7) and three `t
 position sensor that follows the leader arm (the arm a person moves to teleoperate, P2). `case.json` says
 how the policy is deployed: `pick_place` at 30 frames a second, with the same 17 inputs.
 
-The brief's second request, the success rate after your fix, is measured by the clinic's deployment
-harness, which is not released yet (chapter&nbsp;4); for now your sheet describes the fix.
+The brief's second request, the success rate after your fix, is measured by deploying the policy you train
+on your fixed copy with `benchtop clinic deploy` (chapter&nbsp;4); your sheet describes the fix as well.
 
 Two words you will use all through this project:
 

@@ -153,9 +153,47 @@ list of options; a case left out, or with an empty diagnosis, counts as not answ
 sheet's `seed` and `vision`, counts the right diagnoses, the diagnoses with enough evidence and the fixes
 described, and never says *which* diagnoses are wrong. If the generated cases are in `outputs/cases/`, every
 `case.json` there must have the sheet's seed and `vision` and be an assigned case (not a clean variant), or
-the sheet is not marked. Whether a fix restores success (`fixes_restored`, P7's Merit) needs a harness that
-grades a policy in its case's deployment, built from `deploy` above; until it is released, that check has no
-value.
+the sheet is not marked. Whether a fix restores success (`fixes_restored`, P7's Merit) is measured from
+deployment records, next.
+
+## Deploying a policy in its case
+
+`benchtop clinic deploy` runs a trained policy the way a case says, with the hidden conditions applied, on the
+`val` split's first 50 seeds (the same for every case and variant), and writes how often it succeeded into the
+case folder as `deployment.json` (ADR-070):
+
+```bash
+uv run benchtop clinic deploy outputs/fixes/case-3 \
+  --policy outputs/train/case-3/checkpoints/last/pretrained_model   # a learner's fixed policy
+uv run benchtop clinic deploy outputs/clean/case-3-clean \
+  --policy outputs/train/case-3-clean/checkpoints/last/pretrained_model   # the clean baseline
+uv run benchtop clinic deploy outputs/cases/case-3 --policy expert   # can this case be solved at all?
+```
+
+A checkpoint is loaded with the inputs the deployment gives (joint state and the environment-state numbers in
+the state cases, joint state and the front camera in the vision case) and selects among them by name, as in
+training. Checkpoints holding pickled files or processor steps named by Python class are refused, since they
+run code when loaded. `--policy expert` runs the scripted expert, which reads the simulator's own object
+poses: it shows that a case's deployment can be solved, and is never counted by the grade.
+
+The record ([`DeploymentRecord`](api/benchtop_lab.md#benchtop_lab.clinic.models.DeploymentRecord), schema
+[`clinic-deployment.schema.json`](schemas/clinic-deployment.schema.json)) holds the case's label, seed,
+`vision`, variant and deployment, the policy (`checkpoint` or `expert`, its path and a SHA-256 over its
+files), the evaluation seeds and each episode's outcome. It never names the hidden conditions.
+
+P7's checker compares, for each case, the learner's record in `outputs/fixes/case-N/deployment.json` with the
+clean baseline's in `outputs/clean/case-N-clean/deployment.json`
+(`benchtop_lab.clinic.harness.compare`). A fix restores its case when its success rate is at least the clean
+baseline's minus 10 percentage points (PLAN §5.3, `fix_restores_within`, provisional). The two records are
+compared only when they are of the same case, deployed the same way on the same seeds (at least 50), by two
+different trained checkpoints; and only when the clean baseline succeeds in more than 10&nbsp;% of its
+episodes, since otherwise even a policy that never succeeds would be "within 10 points" of it. The report
+gives both rates for each deployed case, or why it was not compared, and never names a fault.
+
+!!! warning "Provisional"
+
+    No policy has yet been trained on the clinic's cases with the project's recipe, so how much each fault
+    costs and whether 50 episodes and a 10-point bar tell a fix from chance are not measured (ADR-070).
 
 ## For instructors
 
@@ -174,4 +212,8 @@ the last digits, so compare digests on one machine.
 **Clean baselines.** `benchtop clinic generate --seed N --out baselines --clean` (left out of `--help`, since
 a learner comparing a case with its clean variant would see the fault) writes each case's clean variant into
 `case-N-clean`: the same seeds, without the fault. Train on each exactly as on its case to measure the baseline
-a fix must come back to. Clean variants of the vision case film again (about 37 s an episode without a GPU).
+a fix must come back to, then record it with `benchtop clinic deploy` (above) and give each learner the
+`case-N-clean/deployment.json` files for their seed, to put in `outputs/clean/`. That is six trained
+policies per seed in use (about 35&nbsp;minutes each on an 8-core CPU if P3's MLP time carries over;
+provisional, not yet measured on the clinic). Clean variants of the
+vision case film again (about 37 s an episode without a GPU).

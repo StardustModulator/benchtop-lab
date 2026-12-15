@@ -28,7 +28,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | M5 Dataset doctor | S31–S35 | 5/5 | done |
 | M6 Reference baselines | S36–S40 | 5/5 | done (GPU bars provisional: D2) |
 | M7 Projects P0–P4 | S41–S50 | 10/10 | done (P0–P3 complete with Distinction; P4 complete with the D11 note: graded at dry-run size, Distinction unverified until a trained pair, ADR-067) |
-| M8 Projects P5–P7 | S51–S57 | 6/7 | in progress (S51–S52 done: P5 lesson, starter, notebook; P5's CPU baseline is S52x; S53–S54 done: P6 complete, no SmolVLA graded (ADR-066); S55 done early; S56 done: P7 lesson and checker) |
+| M8 Projects P5–P7 | S51–S57 | 6/7 | in progress: S57 (P7 (b) and the M8 review) is built, gated and reviewed on `wip/S57-r2`, landing only (PARTIAL); M8 then closes with ADR-recorded exceptions: P5's Distinction waits for S52x (ADR-064), P6 grades no SmolVLA (ADR-066), P7's restore bar is unmeasured and its e2e uses synthetic deployment records (ADR-070) |
 | M9 Hardware path | S58–S62 | 5/5 | done (P8 bars provisional until a real SO-101: D5) |
 | M10 Hardening and v1.0 | S63–S70 | 2/8 | in progress (S65 done: editorial pass 1, P0–P4, ADR-069; S67 done: CLI UX pass, ADR-068) |
 
@@ -173,6 +173,14 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   `benchtop real camera-check` that finds the four ArUco markers in a camera frame and reports the view (the
   guide shows a five-line OpenCV script instead; a command would need OpenCV declared in `benchtop-real`, a
   dependency decision). (3) Optional: a mat texture in the simulator, so sim cameras see the same grid.
+- **P7 restore measurement (S57, ADR-070).** A contingency session: record the clinic's cases with the CPU
+  reference recipe's noise-injected demonstrations (and more episodes if 50 cannot train a baseline above 10 %),
+  train a case and a clean policy per fault, deploy both with `benchtop clinic deploy`, and calibrate
+  `fix_restores_within` and the 50-episode minimum; resize any fault that does not hurt (S55 follow-up 1).
+  Then a recorded deployment in chapter 4 and the worked example graded with real records. Also: the sheet
+  schema's option pattern `^[1-9]$` breaks at a tenth fault (the model patch fixes it; adopt it when a
+  contributed fault is released), and `benchtop clinic deploy --workers` if 50 episodes of a vision policy
+  are slow.
 - **P7 lesson follow-ups (S56, ADR-059).** (1) Recorded figures for chapter 3 (case-2 against a normal case in
   seconds; the grasp roll per episode as a strip plot per case; the tracker against the commanded gripper
   position), Okabe–Ito and dark-mode-safe, from `reference/` data (curriculum review). (2) A starter TODO
@@ -395,6 +403,72 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
+### S57 · P7 Debugging clinic: starter, solution, e2e (deployment harness); M8 review — PARTIAL (landing only)
+- **Resume (landing only):** every Task and Acceptance item is built, reviewed and gated. At 14:17 `land-pr.sh`
+  hit a rebase conflict (S65 had landed and taken ADR-069), too late for a full gate plus CI before the
+  wall-clock cap. The branch was replayed as one commit onto main `9778738` (S65) on **`wip/S57-r2`**:
+  decision renumbered **ADR-070**, PROGRESS/DECISIONS merged (status table = main's, S57 counted only when
+  merged). Targeted gate on the replay passed: ruff, format, clinic schemas current; default pytest on
+  `projects/p7_debugging_clinic`, `packages/benchtop-lab`, `tests/test_lessons_editorial.py`,
+  `tests/test_calibration_evidence.py` **1491 passed**; slow P7 + harness **11/11**. To land:
+  `git checkout -B session/S57-p7-starter origin/wip/S57-r2`, flip this heading to DONE and recount the
+  status/milestone tables (S57 done: 64/70 if nothing else lands; M8 7/7 done with ADR-recorded exceptions),
+  run the full gate (serial per directory; the box OOM-kills a single run), then
+  `land-pr.sh --ci-timeout 5100` (PR #82; it force-with-lease pushes the session branch). If main moved
+  again, replay as one commit and renumber the ADR to the next free number.
+- Date (IST): 2026-12-15 10:55–13:40, then landing (lane 1, in parallel with S63 and S67). PR #82.
+- Branch / PR: `session/S57-p7-starter` → PR, rebase-merged by `land-pr.sh` once CI is green. Decision **ADR-070** (S67 and S65 took ADR-068 and ADR-069).
+- Done:
+  - **Deployment harness** (`benchtop_lab.clinic.harness`): `deploy(folder, target, episodes=50)` runs a LeRobot
+    checkpoint (or `expert`) in a case's deployment with its hidden conditions on the `val` split's first
+    seeds; checkpoints get the parked tracker through an observation wrapper that widens the space, and one
+    that reads fewer inputs than the case gives is refused in the clinic's words; pickles and processor code
+    refused. `DeploymentRecord` v1 (`deployment.json`, schema `clinic-deployment`). `compare()` = PLAN's
+    10-point bar, only against a baseline that succeeds in more than 10 %; refuses expert records, the same
+    checkpoint, other cases/seeds/deployments, fewer than 50 episodes. CLI `benchtop clinic deploy CASE
+    --policy …` (own module `clinic/deploy_cli.py`, registered at the end of `commands.py`).
+  - **P7 checker**: `fixes_restored` measured from `outputs/fixes/case-N/deployment.json` against
+    `outputs/clean/case-N-clean/deployment.json`; per-case rates or why not compared, never a fault.
+  - **Starter/solution**: `fix_case.py` (six numpy TODOs: calibration offset, action lag, idle start, 15→30
+    fps, flipped gripper, parked tracker; stale stats and mixed strategies need none; camera-moved refused),
+    reflections template and worked reflections, a model contributed case `solution/new-case.patch`
+    (`swapped-wrist`, `assigned=False`, applied and tested in a worktree; also fixes the sheet schema's
+    `^[1-9]$` option pattern that breaks at a tenth fault). `*.patch` excluded from the whitespace fixers.
+  - **Lesson**: chapter 4 (writing the fixes with evidence-derived settings, P3's training command, deploy,
+    self-study baselines, the bar's chance miss rate), recorded `probes-seed0-fixed.txt` and
+    `doctor-seed0-fixed.txt` (all six seed-0 fixes: symptoms gone, D6/D16/D17 100/100), re-recorded
+    `grade-seed0.txt`, chapters 1/5, index (Merit time, provisional), common failures, README,
+    `docs/reference/clinic.md`.
+  - **E2E** (slow, ~2 min): seed 0 generated at 10 episodes, fixed with the solution, symptoms checked, graded
+    in a subprocess to **Distinction** with *synthetic* deployment records (no clinic policy trained yet,
+    as P8's e2e does for its arm); real harness records of the expert earn Pass only; the starter's
+    reflections earn Pass only.
+- Tests: full gate via `test-runner` (first pass, before the review fixes): ruff, format (905 files), mypy (617
+  files), lint-imports 4/4, default **7120 passed** (serial per directory after a host-OOM kill of the single
+  run), coverage **96 %**, slow 36/36 (lab package, P7, calibration evidence), `mkdocs build --strict`,
+  `check_site.py` 147 pages, clinic schemas current. **Re-gate after the review fixes and the rebase onto S67** (`e00b728`, `test-runner`, serial per directory): ruff, format (910 files), mypy (621 files), lint-imports 4/4, default **7276 passed**, coverage **96.23 %**, slow **36/36**, `mkdocs build --strict`, `check_site.py` 148 pages, schemas current. The rebase onto S67 renumbered the decision to ADR-069 and moved `clinic deploy`'s examples into `helptext.EXAMPLES`.
+- Review: `reviewer` CHANGES REQUIRED (1 must: the lesson's leader-in-view fix produced an undeployable policy;
+  fixed by parking the tracker and a clinic-specific refusal) and should-fixes (planter-backed tests, recorded
+  numbers, self-study route, records copied into another case's folder, seed-0 examples, messages) — fixed;
+  the long `fixes_restored` detail was shortened, `_status` stays private (S67 is editing `commands.py`).
+  `curriculum-reviewer` (4 must: training step, Merit time, self-study, unrecorded/wrong results and the
+  e2e drop list) — fixed; should-fix: D17's minus sign accepted, `--lag` explained, hints no longer quote the
+  solution, more TODO tests, stronger `new_case` answer, the bar's chance miss rate. A 20-step smoke training
+  of the recipe on a clinic copy was not permitted in this run, so the training command is P3's recorded one
+  and marked provisional for the clinic.
+- **M8 review** (reviewer): done with ADR-recorded exceptions — P5's Distinction waits for S52x (ADR-064),
+  P6 grades no SmolVLA (ADR-066), P7's restore bar is unmeasured and its e2e uses synthetic records (ADR-070).
+- Dependencies: none added.
+- Next: M10 (S63–S70) and the contingencies (S52x, S50x, a P7 restore measurement) as lanes allow.
+- Blockers: none.
+- Notes for next session:
+  - The P7 restore measurement is in Ideas (record cases with noise-injected demos, train case/clean
+    policies, deploy, calibrate `fix_restores_within` and the 50-episode minimum).
+  - `projects/p7_debugging_clinic/tests/test_p7_starter.py` checks that `solution/new-case.patch` still
+    applies (`git apply --check`); a change near the lines it touches in `clinic/faults.py`, `build.py`,
+    `diagnosis.py` or their tests needs the patch regenerated (the failure message says how).
+  - S67's CLI UX pass: `benchtop clinic deploy` is new; adapt it if `fail()` or help conventions change.
+- Usage: stopped early due to usage limit? no.
 ### S65 · Editorial pass 1: P0–P4 lessons (clarity, accuracy, consistent terms, alt text) — DONE
 - Date (IST): 2026-12-15 10:55–11:40 (lane 4), then landing (rebased onto S67 at 12:05; ADR renumbered 068 → 069).
 - Branch / PR: `session/S65-editorial-p0-p4` → PR, rebase-merged by `land-pr.sh` once CI is green. Decision

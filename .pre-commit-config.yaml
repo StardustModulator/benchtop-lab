@@ -13,13 +13,14 @@ repos:
     rev: v6.0.0
     hooks:
       - id: end-of-file-fixer
-        exclude: &vendored ^packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/(?!UPSTREAM\.md$)
+        # patches (`git format-patch`) keep their exact bytes: a blank context line is a single space
+        exclude: &vendored_or_patch ^(packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/(?!UPSTREAM\.md$)|.*\.patch$)
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
-        exclude: *vendored
+        exclude: *vendored_or_patch
       - id: check-added-large-files
         args: [--maxkb=1024]
-        exclude: *vendored
+        exclude: &vendored ^packages/benchtop-sim/src/benchtop_sim/assets/robotstudio_so101/(?!UPSTREAM\.md$)
       - id: check-merge-conflict
       - id: check-toml
       - id: check-yaml

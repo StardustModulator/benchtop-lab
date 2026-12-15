@@ -33,6 +33,10 @@ those models, so the schema and the code cannot disagree.
   `benchtop clinic sheet` (see [The diagnosis sheet](../clinic.md#the-diagnosis-sheet)). Schema:
   [`clinic-diagnoses.schema.json`](clinic-diagnoses.schema.json); model:
   [`DiagnosisSheet`](../api/benchtop_lab.md#benchtop_lab.clinic.diagnosis.DiagnosisSheet); current version: 1.
+- **Clinic deployment records**, written by `benchtop clinic deploy` as `deployment.json` in the deployed case
+  folder (see [Deploying a policy in its case](../clinic.md#deploying-a-policy-in-its-case)). Schema:
+  [`clinic-deployment.schema.json`](clinic-deployment.schema.json); model:
+  [`DeploymentRecord`](../api/benchtop_lab.md#benchtop_lab.clinic.models.DeploymentRecord); current version: 1.
 - **Calibration check reports**, written by `benchtop real calib-check` as `calib-check.json` (see
   [Calibration check](../calib-check.md)). Schema: [`calib-check.schema.json`](calib-check.schema.json); model:
   [`CalibCheckReport`](../api/benchtop_real.md#benchtop_real.calib.models.CalibCheckReport); current version: 1.

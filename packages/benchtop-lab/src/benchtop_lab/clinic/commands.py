@@ -240,3 +240,9 @@ def _print_written(written: list[WrittenCase], console: Console, *, clean: bool)
         )
     else:
         console.print(f"[muted]Next:[/muted] read {escape(str(first / 'BRIEF.md'))}", soft_wrap=True)
+
+
+# `deploy` lives in its own module (it imports the grader); importing it registers it on `clinic_app`.
+from benchtop_lab.clinic import deploy_cli as _deploy_cli  # noqa: E402
+
+del _deploy_cli

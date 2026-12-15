@@ -43,8 +43,9 @@ ignores both. `uv run benchtop grade .` marks your sheet and writes your report 
 | `reflections.md`, `## method` | you | Merit |
 | `outputs/new-case.patch` and `reflections.md`, `## new_case` | `git format-patch` of your new clinic case | Distinction |
 
-Restored success (Merit) is measured by the clinic's deployment harness, which is not released yet; until it
-is, Merit cannot be reached (see the lesson's index).
+Restored success (Merit) is measured from deployment records: `benchtop clinic deploy` runs your fixed policy
+the way its case says, and the grade compares it with the clean baseline your instructor deploys the same way
+(`outputs/clean/`). The 10-point bar is provisional (see the lesson's index).
 
 ## What is here
 
@@ -53,4 +54,6 @@ is, Merit cannot be reached (see the lesson's index).
 | `rubric.yaml` | what `benchtop grade` checks, with PLAN §5.3's bars (ADR-059) |
 | `lesson/` | the chapters; `lesson/code/probes.py` is chapter 3's probe table |
 | `reference/` | every command output the lesson quotes, recorded on the worked example (seed 0), and its graded sheet |
-| `tests/` | the rubric, the probes, the lesson's shape and its recorded outputs |
+| `starter/` | `fix_case.py` with six numpy TODOs (chapter 4) and the `reflections.md` template |
+| `solution/` | the reference `fix_case.py`, worked reflections and a model contributed case, `new-case.patch` |
+| `tests/` | the rubric, the probes, the fixes (`P7_CHECK=starter` checks yours), the lesson and an end-to-end grade |

@@ -331,7 +331,7 @@
         "value": 0.1,
         "description": "For at least 4 of the 6 cases, the clean baseline's success point estimate minus the fixed policy's.",
         "status": "provisional",
-        "blocked_by": "Needs the clinic's cases recorded and trained with P3's CPU reference (noise-injected demonstrations, 54/100 on the exam; ADR-048), to measure that each fault hurts it and that its fix restores it (S57, or a GPU policy once one is adopted, ADR-051). The parent kept it provisional until then (Q1204145835)."
+        "blocked_by": "Needs the clinic's cases recorded and trained with P3's CPU reference (noise-injected demonstrations, 54/100 on the exam; ADR-048), to measure that each fault hurts it and that its fix restores it (or a GPU policy once one is adopted, ADR-051). The deployment harness that applies it shipped in S57 (ADR-070); no clinic policy has been trained yet. The parent kept it provisional until then (Q1204145835)."
       }
     ]
   }

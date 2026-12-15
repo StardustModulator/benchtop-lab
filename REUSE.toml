@@ -102,3 +102,10 @@ path = "projects/*/reference/**"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
 SPDX-License-Identifier = "CC-BY-4.0"
+
+# P7's model contribution, a `git format-patch` of code (S57): no room for a header without breaking `git am`.
+[[annotations]]
+path = "projects/p7_debugging_clinic/solution/new-case.patch"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Benchtop Lab contributors"
+SPDX-License-Identifier = "Apache-2.0"

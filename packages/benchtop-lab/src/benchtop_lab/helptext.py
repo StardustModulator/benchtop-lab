@@ -178,6 +178,17 @@ EXAMPLES: Final[Mapping[str, tuple[Example, ...]]] = MappingProxyType(
                 "benchtop clinic sheet --seed 7 --out outputs/diagnoses.yaml",
             ),
         ),
+        "clinic deploy": (
+            _ex(
+                "Deploy the policy you trained on your fixed copy of case 3",
+                "benchtop clinic deploy outputs/fixes/case-3 "
+                "--policy outputs/train/case-3/checkpoints/last/pretrained_model",
+            ),
+            _ex(
+                "Check that a case can be solved at all",
+                "benchtop clinic deploy outputs/cases/case-3 --policy expert",
+            ),
+        ),
         "real": (
             _ex("Rehearse the calibration check without an arm", "benchtop real calib-check --rehearse"),
             _ex("Print the grid mat on A4", "benchtop real mat --paper a4"),

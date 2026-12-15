@@ -1,13 +1,14 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""The JSON Schemas of the clinic's files: a case's `case.json` and a learner's diagnosis sheet.
+"""The JSON Schemas of the clinic's files: `case.json`, a learner's diagnosis sheet and `deployment.json`.
 
-They are published as `docs/reference/schemas/clinic-case.schema.json` and `clinic-diagnoses.schema.json`.
-Regenerate after changing `CaseFile` or `DiagnosisSheet` (a test fails while a committed file is stale):
+They are published as `docs/reference/schemas/clinic-case.schema.json`, `clinic-diagnoses.schema.json` and
+`clinic-deployment.schema.json`. Regenerate after changing `CaseFile`, `DiagnosisSheet` or `DeploymentRecord`
+(a test fails while a committed file is stale):
 
 ```bash
-uv run python -m benchtop_lab.clinic.schema            # write both into docs/reference/schemas/
-uv run python -m benchtop_lab.clinic.schema --check    # exit 1 if either is out of date
+uv run python -m benchtop_lab.clinic.schema            # write them into docs/reference/schemas/
+uv run python -m benchtop_lab.clinic.schema --check    # exit 1 if one is out of date
 ```
 """
 
@@ -21,14 +22,18 @@ from typing import Any, Final
 from benchtop_core.schema import VersionedModel, schema_version_of
 from benchtop_data.schemas import SCHEMA_BASE_URL
 from benchtop_lab.clinic.diagnosis import SCHEMA_NAME, DiagnosisSheet
-from benchtop_lab.clinic.models import CaseFile
+from benchtop_lab.clinic.models import CaseFile, DeploymentRecord
 
 __all__ = ["NAME", "SCHEMAS", "json_schema", "main", "render_schema"]
 
 NAME: Final = "clinic-case"
 """The name of `case.json`'s schema."""
 
-SCHEMAS: Final[dict[str, type[VersionedModel]]] = {NAME: CaseFile, SCHEMA_NAME: DiagnosisSheet}
+SCHEMAS: Final[dict[str, type[VersionedModel]]] = {
+    NAME: CaseFile,
+    SCHEMA_NAME: DiagnosisSheet,
+    "clinic-deployment": DeploymentRecord,
+}
 """Every published clinic schema: name → the model it is generated from."""
 _DEFAULT_DIR: Final = Path("docs/reference/schemas")
 
