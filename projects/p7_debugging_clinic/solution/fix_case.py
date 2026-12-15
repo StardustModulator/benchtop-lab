@@ -148,7 +148,8 @@ def _episode_fix(args: argparse.Namespace, dataset: DoctorDataset) -> Callable[[
             raise SystemExit("action-lag needs --lag: how many frames late the action was logged.")
         return lambda columns: realign_actions(columns, args.lag)
     if args.fix == "leader-in-view":
-        names = list(dataset.features[ENVIRONMENT].names or ())
+        spec = dataset.features.get(ENVIRONMENT)
+        names = list(spec.names or ()) if spec is not None else []
         if "tracker.x" not in names:
             raise SystemExit("leader-in-view: this dataset has no tracker.* columns to park.")
         start = names.index("tracker.x")

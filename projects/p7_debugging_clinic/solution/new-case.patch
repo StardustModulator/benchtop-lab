@@ -1,0 +1,180 @@
+From aeae7d8fe89fecc914da528b75268c64ae5ecd2d Mon Sep 17 00:00:00 2001
+From: Benchtop Lab worked example <worked-example@benchtop-lab.invalid>
+Date: Tue, 15 Dec 2026 11:23:42 +0530
+Subject: [PATCH] feat(clinic): add the swapped-wrist case (not assigned)
+
+The wrist_flex and wrist_roll motors answer to each other's IDs, so every
+state and action has the two columns swapped. The doctor's calibration
+fingerprint (D17) shows both wrist joints shifted by opposite amounts.
+assigned=False keeps every seed's six cases and answer key unchanged.
+Also lets the diagnosis sheet's schema accept option numbers past 9.
+---
+ docs/reference/schemas/clinic-diagnoses.schema.json    |  7 ++++---
+ packages/benchtop-lab/src/benchtop_lab/clinic/build.py |  8 +++++++-
+ .../benchtop-lab/src/benchtop_lab/clinic/diagnosis.py  |  6 +++++-
+ .../benchtop-lab/src/benchtop_lab/clinic/faults.py     | 10 ++++++++++
+ packages/benchtop-lab/tests/test_clinic_assign.py      |  6 ++++--
+ packages/benchtop-lab/tests/test_clinic_build.py       | 10 ++++++++++
+ packages/benchtop-lab/tests/test_clinic_diagnosis.py   |  5 +++--
+ 7 files changed, 43 insertions(+), 9 deletions(-)
+
+diff --git a/docs/reference/schemas/clinic-diagnoses.schema.json b/docs/reference/schemas/clinic-diagnoses.schema.json
+index 8ed25ef..5d97187 100644
+--- a/docs/reference/schemas/clinic-diagnoses.schema.json
++++ b/docs/reference/schemas/clinic-diagnoses.schema.json
+@@ -19,16 +19,17 @@
+                 "stale-stats",
+                 "action-lag",
+                 "idle-start",
+-                "flipped-gripper"
++                "flipped-gripper",
++                "swapped-wrist"
+               ]
+             },
+             {
+-              "maximum": 9,
++              "maximum": 10,
+               "minimum": 1,
+               "type": "integer"
+             },
+             {
+-              "pattern": "^[1-9]$",
++              "pattern": "^(1|2|3|4|5|6|7|8|9|10)$",
+               "type": "string"
+             },
+             {
+diff --git a/packages/benchtop-lab/src/benchtop_lab/clinic/build.py b/packages/benchtop-lab/src/benchtop_lab/clinic/build.py
+index 8620e5d..3362f8d 100644
+--- a/packages/benchtop-lab/src/benchtop_lab/clinic/build.py
++++ b/packages/benchtop-lab/src/benchtop_lab/clinic/build.py
+@@ -163,7 +163,7 @@ def _odd(seed: int) -> bool:
+     return seed % 2 == 1
+ 
+ 
+-def _plant(
++def _plant(  # noqa: PLR0912  (one branch per fault)
+     fault: str, dataset: DoctorDataset, rng: np.random.Generator
+ ) -> tuple[DoctorDataset, dict[str, str | float]]:
+     """Plant a dataset fault; returns the broken dataset and what was planted."""
+@@ -202,6 +202,12 @@ def _plant(
+     elif fault == "flipped-gripper":
+         PROBLEMS["flipped-gripper"].plant(draft, every)
+         planted = {"gripper": "100 - value"}
++    elif fault == "swapped-wrist":
++        swap = [0, 1, 2, 4, 3, 5]  # wrist_flex and wrist_roll trade columns
++        for position in every:
++            values = draft.episode(position).values
++            draft.columns(position, **{STATE: values[STATE][:, swap], ACTION: values[ACTION][:, swap]})
++        planted = {"swapped": "wrist_flex, wrist_roll"}
+     elif fault == "mixed-strategies":  # planted while recording
+         planted = {"other_faces": "odd episodes"}
+     elif fault == "leader-in-view":  # planted while recording
+diff --git a/packages/benchtop-lab/src/benchtop_lab/clinic/diagnosis.py b/packages/benchtop-lab/src/benchtop_lab/clinic/diagnosis.py
+index 0dbf078..abd654d 100644
+--- a/packages/benchtop-lab/src/benchtop_lab/clinic/diagnosis.py
++++ b/packages/benchtop-lab/src/benchtop_lab/clinic/diagnosis.py
+@@ -71,6 +71,10 @@ _BY_NUMBER: Final = {fault.number: fault for fault in FAULTS.values()}
+ _OPTIONS: Final = ", ".join(f"{fault.number} {fault.id}" for fault in FAULTS.values())
+ 
+ 
++_NUMBERS: Final = f"^({'|'.join(str(fault.number) for fault in FAULTS.values())})$"
++"""An option number written as a string ("7"): any fault's number, also past 9."""
++
++
+ class CaseAnswer(StrictModel):
+     """The answer for one case.
+ 
+@@ -93,7 +97,7 @@ class CaseAnswer(StrictModel):
+                 "anyOf": [
+                     {"enum": list(FAULTS)},
+                     {"type": "integer", "minimum": 1, "maximum": len(FAULTS)},
+-                    {"type": "string", "pattern": f"^[1-{len(FAULTS)}]$"},
++                    {"type": "string", "pattern": _NUMBERS},
+                     {"type": "null"},
+                 ],
+             }
+diff --git a/packages/benchtop-lab/src/benchtop_lab/clinic/faults.py b/packages/benchtop-lab/src/benchtop_lab/clinic/faults.py
+index ccd8f7d..ccd4388 100644
+--- a/packages/benchtop-lab/src/benchtop_lab/clinic/faults.py
++++ b/packages/benchtop-lab/src/benchtop_lab/clinic/faults.py
+@@ -127,6 +127,16 @@ FAULTS: Final = MappingProxyType(
+                 "dataset",
+                 doctor_check="D5",
+             ),
++            Fault(
++                "swapped-wrist",
++                10,
++                "Two joints' motors answer to each other's names.",
++                "The wrist_flex and wrist_roll motors were given each other's IDs when the arm was set up, "
++                "so every state and action has the two columns swapped.",
++                "dataset",
++                doctor_check="D17",
++                assigned=False,
++            ),
+         )
+     }
+ )
+diff --git a/packages/benchtop-lab/tests/test_clinic_assign.py b/packages/benchtop-lab/tests/test_clinic_assign.py
+index 1dadf84..689a74d 100644
+--- a/packages/benchtop-lab/tests/test_clinic_assign.py
++++ b/packages/benchtop-lab/tests/test_clinic_assign.py
+@@ -23,8 +23,10 @@ PLAN_ORDER = (
+ 
+ 
+ def test_the_nine_faults_follow_plan_in_order_with_one_vision_case() -> None:
+-    assert tuple(FAULTS) == PLAN_ORDER
+-    assert [fault.number for fault in FAULTS.values()] == list(range(1, 10))
++    assigned = tuple(fault.id for fault in FAULTS.values() if fault.assigned)
++    assert assigned == PLAN_ORDER
++    assert tuple(FAULTS)[: len(PLAN_ORDER)] == PLAN_ORDER  # contributed faults come after PLAN's nine
++    assert [fault.number for fault in FAULTS.values()] == list(range(1, len(FAULTS) + 1))
+     assert [fault.id for fault in FAULTS.values() if fault.vision] == ["camera-moved"]
+     assert all(fault.option.endswith(".") and fault.explanation.endswith(".") for fault in FAULTS.values())
+     assert {fault.where for fault in FAULTS.values()} == {"dataset", "deployment"}
+diff --git a/packages/benchtop-lab/tests/test_clinic_build.py b/packages/benchtop-lab/tests/test_clinic_build.py
+index 78a6cbe..962fadf 100644
+--- a/packages/benchtop-lab/tests/test_clinic_build.py
++++ b/packages/benchtop-lab/tests/test_clinic_build.py
+@@ -231,6 +231,16 @@ def test_every_state_fault_changes_the_data_it_says_it_does(built: dict[str, Bui
+         assert changed == (fault != "stale-stats"), fault  # stale statistics leave every frame alone
+ 
+ 
++def test_swapped_wrist_trades_the_wrist_flex_and_wrist_roll_columns(built: dict[str, BuiltCase]) -> None:
++    case, clean = built["swapped-wrist"], build_case(_case("swapped-wrist"), EPISODES, clean=True)
++    assert case.dataset is not None
++    assert clean.dataset is not None
++    assert case.planted == {"swapped": "wrist_flex, wrist_roll"}
++    for broken, good in zip(case.dataset.episodes, clean.dataset.episodes, strict=True):
++        for name in ("observation.state", "action"):
++            np.testing.assert_array_equal(broken.values[name][:, [0, 1, 2, 4, 3, 5]], good.values[name])
++
++
+ def test_building_twice_gives_identical_data(built: dict[str, BuiltCase]) -> None:
+     again = build_case(_case("idle-start"), EPISODES)
+     assert again.dataset is not None
+diff --git a/packages/benchtop-lab/tests/test_clinic_diagnosis.py b/packages/benchtop-lab/tests/test_clinic_diagnosis.py
+index e50142d..3511dc6 100644
+--- a/packages/benchtop-lab/tests/test_clinic_diagnosis.py
++++ b/packages/benchtop-lab/tests/test_clinic_diagnosis.py
+@@ -79,7 +79,7 @@ def test_a_diagnosis_is_a_fault_id_or_its_option_number(given: object, expected:
+     assert CaseAnswer.model_validate({"diagnosis": given}).diagnosis == expected
+ 
+ 
+-@pytest.mark.parametrize("given", [0, 10, -1, "lag", "action lag", True, 7.0, ["action-lag"]])
++@pytest.mark.parametrize("given", [0, len(FAULTS) + 1, -1, "lag", "action lag", True, 7.0, ["action-lag"]])
+ def test_anything_else_is_refused_with_the_options(given: object) -> None:
+     with pytest.raises(ValidationError) as error:
+         CaseAnswer.model_validate({"diagnosis": given})
+@@ -205,7 +205,8 @@ def test_the_published_sheet_schema_is_current_and_describes_every_field(tmp_pat
+     validator.validate(filled)
+     for given in (7, "7"):
+         validator.validate({"schema_version": 1, "seed": 1, "cases": {"case-1": {"diagnosis": given}}})
+-    for bad in ({"diagnosis": "lag"}, {"diagnosis": 10}, {"diagnosis": "10"}, {"diagnosys": "action-lag"}):
++    past = len(FAULTS) + 1
++    for bad in ({"diagnosis": "lag"}, {"diagnosis": past}, {"diagnosis": str(past)}, {"diagnosys": "lag"}):
+         assert not validator.is_valid({"schema_version": 1, "seed": 1, "cases": {"case-1": bad}})
+ 
+ 
+-- 
+2.47.3
+
