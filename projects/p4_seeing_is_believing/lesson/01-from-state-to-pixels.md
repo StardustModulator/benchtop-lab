@@ -32,7 +32,7 @@ and the rubric's `policy_inputs: [state, front, wrist]` enforces it: a checkpoin
 `observation.environment_state` is refused before a single exam episode runs.
 
 <figure markdown>
-  ![Four camera images in a two-by-two grid. Top row, the front camera: the yellow arm folded at its start pose beside a small orange cube and a dark box; then the arm reaching over the cube. Bottom row, the wrist camera: at the start it sees only a corner of the table and the edge of the box; over the cube, the cube fills a quarter of the image between the gripper's jaw and the table.](figures/cameras.png){ width="520" }
+  ![Four camera images in a two-by-two grid. Top row, the front camera: the yellow arm folded at its start pose beside a small orange cube and a dark box; then the arm reaching over the cube. Bottom row, the wrist camera: at the start it sees only a corner of the table and the edge of the box; over the cube, the cube spans about a quarter of the image's width between the gripper's jaw and the table.](figures/cameras.png){ width="520" }
   <figcaption>The two cameras of one <code>pick_place</code> episode (seed&nbsp;7), at its first frame (left) and
   1.8&nbsp;s later, when the scripted expert has reached the cube (right). Top: <code>front</code>; bottom:
   <code>wrist</code>. Each image is the policy's own 128&nbsp;×&nbsp;128&nbsp;pixels, enlarged twice by
@@ -87,7 +87,7 @@ benchtop demo · pick_place
 **Explain.** Eleven seeds for ten keepers: the noisy expert failed one (seed&nbsp;9 ran out its 450&nbsp;steps,
 15&nbsp;s), and the dataset leaves it out so the policy never imitates a failure. Each kept episode is about
 260&nbsp;frames, 8.7&nbsp;s at 30&nbsp;fps. P0 measured a step at 0.1&nbsp;ms without cameras and
-272&nbsp;ms with both on a machine without a GPU, so rendering, not physics, is almost all of the cost: these
+285&nbsp;ms with both on a machine without a GPU, so rendering, not physics, is almost all of the cost: these
 3,062 steps need about 14&nbsp;minutes of rendering, and the 200 episodes of chapter&nbsp;4 several hours.
 That is why chapter&nbsp;4 records in the notebook, unattended.
 

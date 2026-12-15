@@ -50,10 +50,11 @@ under every family and severity, and compares each pair of images pixel by pixel
 *visibly changed* when any colour channel moves by more than 32 of 255 levels:
 
 ```bash
-MUJOCO_GL=egl uv run python tools/p4_lesson_figures.py
+MUJOCO_GL=egl uv run python ../../tools/p4_lesson_figures.py --out outputs/pixel-change
 ```
 
-Run it from the repository root; it takes about 3&nbsp;minutes.
+It takes about 3&nbsp;minutes; `--out` keeps its figures and measurements in your `outputs/` instead of
+over the lesson's own copies. The table below is the recorded run.
 
 | Change | Severity | Front, mean | Front, visible | Wrist, mean | Wrist, visible |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -105,7 +106,7 @@ uv run benchtop grade practice.yaml --policy act_vision=outputs/act_vision \
 ```
 
 Grading renders both cameras on every step. On a machine without a GPU that dominates the cost: at P0's
-measured 272&nbsp;ms a step, one 450-step episode can spend two minutes rendering, and this practice run has
+measured 285&nbsp;ms a step, one 450-step episode can spend two minutes rendering, and this practice run has
 300 episodes (two policies, five suites, 30 each), shared among your CPU cores. On a notebook GPU with
 `MUJOCO_GL=egl`, MuJoCo renders on the GPU and should be much faster, but we have not measured that yet.
 Either way, practise first with fewer episodes, e.g. `--episodes 10`, to see the shape of the profile before

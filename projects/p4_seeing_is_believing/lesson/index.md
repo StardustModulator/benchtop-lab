@@ -11,7 +11,7 @@ Project P4 · GPU path
 # Seeing is believing
 
 In P3 your policy was told where the cube was. Here it has to see it. You will train a policy that works
-from two small camera images and the arm's joint angles, then try to break it with new lighting, a nudged
+from two small camera images and the SO-101 arm's joint angles, then try to break it with new lighting, a nudged
 camera and objects it has never seen, and measure honestly how much each one costs.
 { .lead }
 
@@ -25,7 +25,8 @@ camera and objects it has never seen, and measure honestly how much each one cos
 
 ## What you will be able to do
 
-1. **Explain** how a visual encoder turns a camera image into the tokens ACT attends to, and why images are
+1. **Explain** how a visual encoder turns a camera image into the tokens ACT (Action Chunking with Transformers, from P3)
+   attends to, and why images are
    normalised with ImageNet's statistics.
 2. **Train** ACT from the `front` and `wrist` cameras and the joint state, with LeRobot's image augmentation,
    on a free GPU notebook.
