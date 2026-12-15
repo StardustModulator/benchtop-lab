@@ -80,8 +80,8 @@ If you open a pull request with it on the project's repository, link it there: t
 !!! question "Predict"
 
     The worked example's sheet names all six faults correctly, with evidence and fixes, and its reflections
-    (`reference/worked-reflections-seed0.md`) have a 178-word `method` section and no `new_case`. Which criteria will it meet, and what grade will it
-    get?
+    (`reference/worked-reflections-seed0.md`) have a 178-word `method` section and no `new_case`. Which
+    criteria will it meet, and what grade will it get?
 
 **Run.** From the project folder:
 
