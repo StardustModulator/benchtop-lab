@@ -140,7 +140,7 @@ packages = [
     "nvidia-nvtx-cu12",
 ]
 license = "LicenseRef-NVIDIA-Proprietary"
-evidence = "CUDA runtime wheels: the cu13 set comes with PyPI's Linux torch, the cu12 set with the `cu` extra (PyTorch cu126 index). Their own metadata says LicenseRef-NVIDIA-Proprietary (NVIDIA Software License Agreement); the override covers environments where they are not installed, such as CI's `cpu` sync"
+evidence = "CUDA runtime wheels: the cu13 set comes with PyPI's Linux torch, the cu12 set with the `cu` extra (PyTorch cu126 index). The cu13 set's own metadata says LicenseRef-NVIDIA-Proprietary (checked in S68 on a default sync); the cu12 set was not installed and is assumed the same (same vendor, NVIDIA Software License Agreement). The override covers environments where they are not installed, such as CI's `cpu` sync"
 
 [[overrides]]
 packages = ["pandas"]

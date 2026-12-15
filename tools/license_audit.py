@@ -326,6 +326,20 @@ def audit(locked: Mapping[str, tuple[str, ...]], installed: Mapping[str, Declare
                     f"{name}: the policy says {override.license!r} but its {metadata.source} says "
                     f"{metadata.expression!r}; fix or remove the override in tools/license_policy.toml"
                 )
+            names_something = metadata is not None and (
+                metadata.source in {"License-Expression", "License"}
+                or metadata.problem.startswith("unrecognised licence classifier")
+            )
+            if (
+                metadata is not None
+                and metadata.expression is None
+                and names_something
+                and not (signals and _non_free(override.license, policy))
+            ):
+                result.policy_problems.append(
+                    f"{name}: the override {override.license!r} replaces a licence its own metadata names "
+                    f"({metadata.problem}); read the package's licence and fix tools/license_policy.toml"
+                )
             if signals and not _non_free(override.license, policy):
                 result.policy_problems.append(
                     f"{name}: the override {override.license!r} hides what its own metadata says "

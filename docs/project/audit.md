@@ -73,7 +73,9 @@ locked package can be missed. A licence comes from the first of these that appli
 A field that names something the policy does not recognise fails rather than falling back to a weaker one, and
 a copyleft word anywhere in a package's own licence fields fails it even when another field looks permissive.
 Two limits are worth knowing. The CUDA wheels are not installed in CI, so there their licence is the policy's
-override alone; it was checked against their own metadata on this audit's machine, which installs them. And a
+override alone. The CUDA 13 set was checked against its own metadata on this audit's machine (the default sync
+installs it); the CUDA 12 set of the `cu` extra was not installed anywhere, so its licence rests on the
+override's evidence, the same vendor and licence as the CUDA 13 set. And a
 package locked at several versions (torch, once per wheel flavour) is judged by its installed version; the
 audit says so in its output.
 
