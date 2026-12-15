@@ -10,6 +10,8 @@ shell, and values (tasks, projects, regions, ...) complete.
 import ast
 import re
 import shlex
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -140,6 +142,14 @@ def test_help_wraps_to_a_narrow_terminal() -> None:
     )
     assert result.exit_code == 0
     assert max(len(line) for line in result.output.splitlines()) <= 60
+
+
+def test_help_does_not_import_the_simulator_or_torch() -> None:
+    """`benchtop --help` and tab completion start a fresh Python each time, so the CLI imports stay light."""
+    code = "import sys, benchtop_lab.cli; print(sorted(set(sys.argv[1:]) & set(sys.modules)))"
+    heavy = ["mujoco", "torch", "lerobot", "benchtop_sim", "benchtop_data", "benchtop_grade", "pandas"]
+    result = subprocess.run([sys.executable, "-c", code, *heavy], capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == "[]"
 
 
 # --- Errors: what, cause, next step -------------------------------------------------------------------------

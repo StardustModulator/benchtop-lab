@@ -337,6 +337,7 @@ nav:
   - Contributing:
       - contributing/index.md
       - Writing docs: contributing/writing-docs.md
+      - Command-line UX: contributing/cli-ux.md
       - Releasing: contributing/releasing.md
   - Project:
       - project/index.md
