@@ -393,7 +393,17 @@ class TestCiWorkflow:
             for _, step in steps_of(ci)
             for match in re.findall(r"^make ([\w-]+)$", str(step.get("run", "")), flags=re.MULTILINE)
         }
-        assert called == {"lint", "hooks", "type", "test", "test-slow", "test-render", "reuse"}
+        assert called == {
+            "lint",
+            "hooks",
+            "type",
+            "test",
+            "test-slow",
+            "test-render",
+            "reuse",
+            "licenses",
+            "sbom",
+        }
         for target in called:
             assert re.search(rf"^{re.escape(target)}:", makefile, flags=re.MULTILINE), f"no `{target}` target"
 

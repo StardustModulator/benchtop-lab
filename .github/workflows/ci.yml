@@ -38,6 +38,11 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Ruff lint, ruff format check and import contracts
         run: make lint
+      # S68 (ADR-068): every package in uv.lock against the licence allowlist, then the CycloneDX SBOM it feeds.
+      - name: Dependency licence allowlist and SBOM
+        run: |
+          make licenses
+          make sbom
       - name: Cache pre-commit hook environments
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
