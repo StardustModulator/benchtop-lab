@@ -20,7 +20,7 @@ list fills in as the milestones land.
 | [Fresh-machine check](fresh-machine.md) | The nightly run that installs on a clean Ubuntu image and a macOS runner, times the quickstart to the first graded result and works through P0–P3 | M10 (available) |
 | [LeRobot commands](lerobot-commands.md) | Exporting a task as an EnvHub folder, `lerobot-eval`, and the task as a sim robot with `lerobot-record` | M1 (available) |
 | [The official SO-101 Space](official-space.md) | What Benchtop shares with LeRobot's `so101-tabletop-mujoco` Space, what differs, and the options that match it | M2 (available) |
-| Troubleshooting | Reading `benchtop doctor` output and fixing rendering, ffmpeg and PyTorch problems | M0 |
+| Troubleshooting | Reading `benchtop doctor` output and fixing rendering, ffmpeg and PyTorch problems | M10 (planned; until then, `benchtop doctor` and the common-failures notes in each project's lesson) |
 | [Free cloud GPUs](gpu-notebooks.md) | The P4–P6 notebooks on a free Kaggle or Colab T4: fp16 on a T4, the 16 GB check, the CPU dry run and the run's record | M6 (available) |
 | [Print the grid mat](grid-mat.md) | `benchtop real mat`: printing the mat on A3, Tabloid, A4 or Letter, checking its scale and placing the arm on it | M9 (available) |
 | [Cameras and lighting](camera-and-lighting.md) | Placing the front and wrist cameras where the simulator's are, checking the view with the mat's markers, steady light | M9 (available) |
