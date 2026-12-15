@@ -44,11 +44,12 @@ Here is one of its entries:
 
 ## Write your reflection
 
-`reflections.md`, in the project folder, holds your written answers under `##` headings:
+`reflections.md`, in the project folder, holds your written answers under `##` headings. Start from the
+template: `cp starter/reflections.md reflections.md`.
 
 - **`## method`** (Merit, at least 150 words). Pick the case that took you longest. Say what you suspected
-  first, which evidence ruled it out, what finally pinned the fault, and which check (the doctor, a plot, a
-  probe or a trained policy) you would run first next time, and why.
+  first, which evidence ruled it out, what finally pinned the fault, and which check (the dataset doctor, a plot,
+  a replay or a probe, or a trained policy) you would run first next time, and why.
 - **`## new_case`** (Distinction, at least 200 words), below.
 
 ## Distinction: contribute a case
@@ -79,7 +80,7 @@ If you open a pull request with it on the project's repository, link it there: t
 !!! question "Predict"
 
     The worked example's sheet names all six faults correctly, with evidence and fixes, and its reflections
-    have a 178-word `method` section and no `new_case`. Which criteria will it meet, and what grade will it
+    (`reference/worked-reflections-seed0.md`) have a 178-word `method` section and no `new_case`. Which criteria will it meet, and what grade will it
     get?
 
 **Run.** From the project folder:
@@ -135,7 +136,9 @@ what your cases were generated with, it refuses to mark the sheet and says what 
 ## Hand in
 
 Hand in the project folder's `outputs/diagnoses.yaml`, `reflections.md`, the report card
-(`outputs/benchtop/grade/p7_debugging_clinic/report.html`) and, for Distinction, `outputs/new-case.patch`.
+(`outputs/benchtop/grade/p7_debugging_clinic/report.html`), for Merit each case's
+`outputs/fixes/case-N/deployment.json` (your instructor supplies `outputs/clean/`) and, for Distinction,
+`outputs/new-case.patch`.
 Your instructor re-grades the same files with `benchtop grade`; the answer key comes from your seed, so it is
 the same on their machine.
 
