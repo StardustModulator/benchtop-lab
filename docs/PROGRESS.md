@@ -50,6 +50,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 
 ## Ideas and follow-ups (not in the current plan)
 
+- **QA audit of the lessons and notebooks (qa-lessons, 2026-12-15).** Ten lesson defects fixed; findings in
+  `docs/project/qa-lessons-findings.md`. Open: the report card's verdict ("`A` is better") and
+  `describe_difference`'s headline ("A has the higher success rate") phrase one result two ways.
 - **Editorial pass 1 follow-ups (S65, 2026-12-15).** (1) S66: add P5–P8 to `EDITED` in
   `tests/test_lessons_editorial.py` and retitle the concept page "Normalization statistics" (ADR-069; P0/P3
   link text already says "Normalisation statistics"). (2) The P1 and P2 SVG figures switch to dark mode

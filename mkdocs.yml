@@ -348,5 +348,6 @@ nav:
       - Decisions: DECISIONS.md
       - Progress: PROGRESS.md
       - Changelog: project/changelog.md
+      - QA audit of the lessons: project/qa-lessons-findings.md
       - Release notes:
           - v0.1.0: project/releases/v0.1.0.md
