@@ -109,6 +109,13 @@ interval wider than it needs to be, so it errs towards "cannot tell apart" rathe
 Like the Wilson interval, it covers evaluation sampling only: two training runs of the same recipe can differ by
 more than the interval suggests, which only training more than once can measure.
 
+## Where it is used
+
+- [P3 chapter 6](../projects/p3_first_policy/06-compare-on-the-exam.md): the MLP and ACT on the same exam.
+- [P4 chapter 6](../projects/p4_seeing_is_believing/06-grade-and-hand-in.md): the wrist-camera ablation.
+- [P5 chapter 3](../projects/p5_when_averaging_fails/03-measure-mode-coverage.md) and
+  [chapter 6](../projects/p5_when_averaging_fails/06-grade-and-hand-in.md): Diffusion Policy against ACT.
+
 ## Reference
 
 Newcombe, R. G. (1998). Interval estimation for the difference between independent proportions: comparison of

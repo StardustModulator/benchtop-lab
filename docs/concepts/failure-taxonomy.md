@@ -95,8 +95,8 @@ The object was grasped and then fell once, in the air, away from the goal.
 
 - **Typical causes**: a fast or jerky carry; gripper targets that drift open during transport; a heavier or more
   slippery object (`object_mass`, `friction` perturbations).
-- **Fixes**: demonstrations with a firm, steady grip; smoother action targets (action chunking with temporal
-  ensembling); train with mass and friction perturbations.
+- **Fixes**: demonstrations with a firm, steady grip; smoother action targets (action chunking; temporal ensembling smooths further but can trade
+  jitter for hesitation, see [action chunking](action-chunking.md)); train with mass and friction perturbations.
 
 ### Misplaced { #misplaced }
 
@@ -187,3 +187,12 @@ run = runner.run(suite, adapter, videos=videos)  # episode.video == "artifacts/v
 
 Filming renders one image per control step, so set `MUJOCO_GL=egl` (or `osmesa` without a GPU) and expect a
 suite to take noticeably longer on a machine without a graphics card.
+
+## Where it is used
+
+- [P1 chapter 7](../projects/p1_kinematics/07-when-the-expert-breaks.md): why a scripted expert fails under
+  perturbations.
+- [P3 chapter 3](../projects/p3_first_policy/03-grade-and-read-the-report.md): reading the failure gallery of
+  your first policy's report card.
+- The [grading guide](../guides/grading.md#read-the-report-card) and
+  [real evaluation](../reference/real-eval.md), which reuse the same categories.

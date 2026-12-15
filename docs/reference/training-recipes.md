@@ -21,7 +21,7 @@ Five terms carry this page:
   observed, predict the action the expert took.
 - An **MLP** (multilayer perceptron) is the simplest neural network: a few fully connected layers.
 - **ACT** (Action Chunking with Transformers) is LeRobot's transformer policy that predicts a **chunk**, the
-  next 50 actions, from one observation.
+  next *k* actions, from one observation (50 in `act_state`, 30 in `act_p3`; LeRobot's default is 100).
 - A training **step** updates the weights once from a **batch** of samples drawn from the demonstrations.
 - **Wall time** is how long training takes by the clock, start-up included; **CPU time** adds up every core's
   work, so it is larger than wall time when several cores help. The records measure wall time on the
@@ -30,10 +30,11 @@ Five terms carry this page:
 
 ## The data
 
-Both recipes train on the same 100 demonstrations of [`pick_place`](tasks/pick_place.md), recorded by the
+`mlp_bc` and `act_state` train on the same 100 demonstrations of [`pick_place`](tasks/pick_place.md), recorded by the
 scripted expert without cameras: each frame holds the six joint positions (`observation.state`), the cube and
 box poses (`observation.environment_state`, 14 numbers) and the expert's action. P3 is state-based by design
-(PLAN §5), so no image is decoded during training.
+(PLAN §5), so no image is decoded during training. P3's references, `mlp_p3` and `act_p3`, train on
+400 demonstrations of the same task recorded with `benchtop demo --noise 1.0` (see below).
 
 ```bash
 uv run python tools/train_baselines.py data    # benchtop demo pick_place --episodes 100 --cameras none
@@ -179,7 +180,7 @@ lerobot-eval --policy.path=CHECKPOINT \
 ```
 
 `benchtop grade` needs no flag: it registers the plugin itself. Every hyperparameter is a flag, such as
-`--policy.hidden_dims=[512,512]`, `--policy.chunk_size=10` (predict ten actions at once, as ACT does) or
+`--policy.hidden_dims=[512,512]`, `--policy.chunk_size=10` (predict ten actions at once, as ACT does with its chunks) or
 `--policy.loss=l1`. The plugin reads state only: given a dataset with cameras it stops and says so, rather than
 silently ignoring the images.
 
@@ -198,8 +199,8 @@ these numbers are in `baselines/training/thread-check/`.
 - One machine: an 8-core Intel Xeon shared with other build jobs, Linux, PyTorch 2.15 (a CUDA build, run on
   the CPU), LeRobot 0.7.0.
   A laptop may be twice as fast or twice as slow; the record keeps the load so you can compare.
-- The loss is not success. Success rates on held-out seeds, and the thresholds P3 grades against, are
-  measured by grading these checkpoints in the next session (S38).
+- The loss is not success. Success rates on held-out seeds were measured by grading these checkpoints in S38
+  (`p3-exam.json`); P3's Pass bar is a lower bound of 0.30.
 - Training is seeded (`--seed=1000`: weights, data order, the VAE's noise), but PyTorch does not promise
   bit-identical results across thread counts, machines or versions; expect the same loss curve to within a few
   percent, not to the last digit.

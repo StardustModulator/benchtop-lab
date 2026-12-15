@@ -364,8 +364,9 @@ Imitation learning copies whatever the demonstrations do, failures included, so 
 hold only episodes that achieved the task. D9 reads success labels from two places:
 
 - **Simulation.** The per-frame column `success.feature` = `next.success`, which LeRobot's simulation datasets
-  and Benchtop's recorder fill from the environment's `is_success`. An episode succeeded if it is true on at
-  least one frame.
+  and the debugging clinic's cases fill from the environment's `is_success`. An episode succeeded if it is
+  true on at least one frame. `benchtop demo` keeps only successful episodes and writes no such column, so
+  D9 is skipped on its recordings unless you pass an annotations file.
 - **Real robots.** A recording cannot tell by itself whether an episode succeeded, so the person who recorded it
   writes an *annotations file* ([`dataset-annotations.schema.json`](schemas/dataset-annotations.schema.json))
   and passes it to the doctor. Where both exist, the annotations win.
