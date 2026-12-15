@@ -60,20 +60,29 @@ def test_another_task_is_refused() -> None:
         env.close()
 
 
-def test_one_step_mixes_the_two_experts_commands() -> None:
+def test_each_step_mixes_the_two_experts_commands_where_they_disagree() -> None:
+    # Regression: the old test compared one step after reset, where both routes give the same command, so
+    # it passed whatever the weight was. Step until the routes split, then check the mix there.
     env = BenchtopEnv(ObstaclePlaceTask(), EnvConfig(cameras=(), environment_state=True))
     try:
-        commands = {}
-        for name, policy in {
-            "left": blends.LeftOnly(),
-            "right": blends.Blend(0.0),
-            "mix": blends.Blend(0.25),
-        }.items():
+        policies = {"left": blends.LeftOnly(), "right": blends.Blend(0.0), "mix": blends.Blend(0.25)}
+        obs, info = env.reset(seed=3)
+        for policy in policies.values():
             policy.bind(env)
-            obs, info = env.reset(seed=3)
             policy.reset(obs, info)
-            commands[name] = np.asarray(policy.act(obs, info), dtype=np.float64)
+        for _ in range(env.config.episode_length or 300):
+            commands = {name: policy.act(obs, info) for name, policy in policies.items()}
+            gap = float(np.max(np.abs(commands["left"].astype(np.float64) - commands["right"])))
+            if gap > 1.0:
+                break
+            obs, _, terminated, truncated, info = env.step(commands["mix"])
+            assert not terminated
+            assert not truncated
+        else:
+            pytest.fail("the two route experts never disagreed by more than 1°")
     finally:
         env.close()
-    assert commands["mix"].dtype == np.float64
-    np.testing.assert_allclose(commands["mix"], 0.25 * commands["left"] + 0.75 * commands["right"], atol=1e-4)
+    assert commands["mix"].dtype == np.float32
+    left, right = commands["left"].astype(np.float64), commands["right"].astype(np.float64)
+    np.testing.assert_allclose(commands["mix"], 0.25 * left + 0.75 * right, atol=1e-4)
+    assert float(np.max(np.abs(commands["mix"] - right))) > 0.2  # the weight visibly moved it off one route
