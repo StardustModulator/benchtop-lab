@@ -137,9 +137,10 @@ reads whatever `checks.json` holds, and a stale file grades old code.
 **Explain.**
 
 - `fk_max_error_mm` is rounding, 10⁻¹³&nbsp;mm: the same product of transforms MuJoCo computes.
-- The IK median, 0.045&nbsp;mm (chapter&nbsp;4's `dls` row is the library solver, not this solution), is well below the 0.1&nbsp;mm tolerance. A solve stops at the first step
+- The IK median, 0.045&nbsp;mm, is well below the 0.1&nbsp;mm tolerance. A solve stops at the first step
   inside the tolerance, and a damped step usually lands well inside it, so most errors are far smaller than
-  the stopping rule. All 200 targets are within 1&nbsp;cm.
+  the stopping rule. All 200 targets are within 1&nbsp;cm. (Chapter&nbsp;4's smaller `dls` figure is the library
+  solver, not this solution.)
 - An `ik()` answer that raises, is not five finite angles or leaves the joint limits counts as a miss, and
   the table says how many of each and quotes the first error. When `fk()` fails, its row names the
   configuration, in degrees, so you can reproduce it.
