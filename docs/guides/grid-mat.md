@@ -122,7 +122,8 @@ checks it against the simulator's own definition). Five of them, `A1`, `A3`, `B1
 narrower **in-distribution** region where demonstrations start (170 to 260 mm, within 35°), though `A1` and
 `A3` only just: 171 mm against the 170 mm limit, inside the 1 mm print tolerance. The other four
 are in the simulator's harder outer band: `A2` is 160 mm out, closer than any training start, and row `C` is
-280–286 mm out, near the end of the arm's comfortable reach. These numbers are `pick_lift`'s. P8's task, `pick_place`, starts
+280–286 mm out, near the end of the arm's comfortable reach. These numbers are `pick_lift`'s. P8's task,
+`pick_place`, starts
 the cube in a slightly wider band (170 to 270 mm within 45°, outer band within 60°), which sorts the nine
 zones the same way.
 

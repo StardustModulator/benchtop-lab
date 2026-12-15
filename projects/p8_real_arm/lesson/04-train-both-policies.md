@@ -59,7 +59,8 @@ run stops with *CUDA out of memory*, halve `--batch_size` and double `--steps` f
 A free session can end before a run does (Colab disconnects idle or long sessions). `lerobot-train` saves a
 checkpoint every 20,000 steps by default; to resume from the last one, run
 `lerobot-train --config_path=outputs/train/real-act/checkpoints/last/pretrained_model/train_config.json --resume=true`.
-A session's disk is wiped when it ends, so keep `outputs/train/` somewhere that survives: on Colab, a folder in
+A session's disk is wiped when it ends, so keep `outputs/train/` somewhere that survives: on Colab, a folder
+in
 your Google Drive; on Kaggle, run the notebook as a saved version, whose output folder is kept.
 
 The dataset is yours: uploading it to a private notebook session is your choice. Nothing in these commands

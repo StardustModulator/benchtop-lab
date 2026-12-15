@@ -19,7 +19,7 @@ message, go to [Troubleshooting](../guides/troubleshooting.md) instead.
 ### Is it really free?
 
 Yes, and it will stay free. There is no paid tier, no licence key and no account to create
-([ADR-001](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/DECISIONS.md)). The code is
+([ADR-001](../DECISIONS.md#adr-001-fully-open-source-no-paid-tier)). The code is
 Apache-2.0 and the lessons are CC BY 4.0, so you can also copy and adapt them.
 
 ### Do I need a robot?
@@ -31,13 +31,16 @@ arm and its leader arm.
 ### Do I need a GPU?
 
 No for P0–P3 and P7: they are sized for an ordinary laptop CPU. P4–P6 train vision and language policies,
-which need a GPU for a few hours. The [free cloud GPUs guide](../guides/gpu-notebooks.md) shows how to do that
-on a free Kaggle or Colab T4 and come back to your laptop to grade. P8 also needs about 4 GPU hours per policy.
+which need a GPU for a few hours (P5 also has a CPU path from object poses, graded the same way; P4 runs on a
+CPU, very slowly). The [free cloud GPUs guide](../guides/gpu-notebooks.md) shows how to do that
+on a free Kaggle or Colab T4 and come back to your laptop to grade. P8 also needs about 4 GPU hours per policy
+(an estimate, provisional).
 `uv run benchtop doctor` reports `device: CPU` on a machine without a GPU, and that is a pass.
 
 ### What machine do I need?
 
-Linux or macOS with Python 3.12 or 3.13 (Windows works through WSL 2), about 10 GiB of free disk space, and
+Linux or macOS with Python 3.12 or 3.13 (uv installs it for you if it is missing; Windows works through
+WSL 2), about 10 GiB of free disk space, and
 preferably 8 GB of memory and 4 CPU cores. [Install from source](install.md) has the steps, and
 `uv run benchtop doctor` checks all of this for you.
 
@@ -57,8 +60,9 @@ P7 6–10 hours, and P8 15–25 hours over several sessions. The estimates for P
 
 ### Do I have to do the projects in order?
 
-Each project's first page lists its prerequisites. P0 comes first and P1–P3 build on one another. P4 and P5
-need P3, P6 needs P4, P7 needs P0 and P3, and P8 needs P3 and P4. If you only want one topic, read its
+Each project's first page lists its prerequisites. P0 comes first. P1, P2 and P3 each need only P0 (P1 helps
+with P2). P4 and P5 need P3, P6 needs P4, P7 needs P0 and P3, and P8 needs P3 and P4. If you only want one
+topic, read its
 prerequisites' lessons without doing their hand-ins.
 
 ## Grading
@@ -79,7 +83,8 @@ not prove a policy works, and the lower bound says so.
 
 ### Why did a practice run and the exam disagree?
 
-A practice run uses fewer episodes, so its interval is wider: around 70% success, 30 episodes leave about
+A practice run uses fewer episodes, so its interval is wider: around 70% success, a practice run of, say, 30
+episodes leaves about
 ±16 points of uncertainty and the exam's 100 about ±9. Seeing 55% on the exam after 70% in practice is
 usually that, not a bug. See [Practice runs](../guides/grading.md#practice-runs).
 
@@ -101,13 +106,15 @@ P1's scripted expert is graded this way. The observations and actions must follo
 ### Which LeRobot version?
 
 LeRobot 0.7.x. `uv run benchtop doctor` fails if the installed version is outside that range. Benchtop Lab is
-built on LeRobot, not a fork of it: datasets are standard LeRobotDataset v3, training uses `lerobot-train`, and
+built on LeRobot, not a fork of it: datasets are standard LeRobotDataset v3, training uses `lerobot-train`,
+and
 your checkpoints work with the rest of the LeRobot ecosystem.
 
 ### Is the simulator the same as LeRobot's official SO-101 Space?
 
 It shares the SO-101 model, the joint names, units and the 30 fps control rate, so datasets and policies move
-between them. Tasks, cameras and success checks differ. [The official SO-101 Space](../guides/official-space.md)
+between them. Tasks, cameras and success checks differ.
+[The official SO-101 Space](../guides/official-space.md)
 lists what is shared, what differs, and the options that match it.
 
 ### Will a policy trained in simulation work on my real arm?
@@ -121,7 +128,8 @@ methods; a real arm needs real data.
 ### Does Benchtop Lab collect any data?
 
 No. There is no telemetry, analytics, tracking or cookies, in the tools or on this site. Nothing is uploaded
-unless you run a command that uploads, such as pushing a dataset to the Hugging Face Hub yourself.
+unless you run a command that uploads. One to know: LeRobot's `lerobot-record` pushes the dataset to the
+Hugging Face Hub by default, so every Benchtop lesson passes `--dataset.push_to_hub=false`.
 
 ### Do I need a Hugging Face account?
 
@@ -130,9 +138,10 @@ gated repositories, or to upload your own.
 
 ### Can the tools move my real arm by accident?
 
-Commands that can move a real arm are read-only by default and refuse to send motion until you pass
-`--allow-motion`. Before running a policy on real hardware, read [Safety with a real
-arm](../guides/real-arm-safety.md).
+Benchtop's own commands never move an arm unless you pass `--allow-motion`, and `benchtop real
+calib-check` is the only one that can. LeRobot's `lerobot-teleoperate`, `lerobot-record` and
+`lerobot-rollout`, which P8 uses, move the follower as soon as they start. Read [Safety with a real
+arm](../guides/real-arm-safety.md) first, and keep the follower's power plug within reach.
 
 ## Teaching and contributing
 
@@ -144,6 +153,7 @@ writes a `grades.csv` for your spreadsheet.
 
 ### How do I report a mistake or contribute?
 
-Open an [issue](https://github.com/StardustModulator/benchtop-lab/issues) with the page or the command and what
+Open an [issue](https://github.com/StardustModulator/benchtop-lab/issues) with the page or the command and
+what
 you saw. Every page has an edit link that takes you to its source on GitHub.
 [Contributing](../contributing/index.md) explains how to set up and check a change.

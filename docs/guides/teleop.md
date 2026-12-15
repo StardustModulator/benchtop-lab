@@ -60,7 +60,8 @@ or discard it.
 One press moves the target by one step: 5 mm, 5° or 10 % of the gripper opening at the normal level, 2 mm /
 2° / 5 % on the fine level and 10 mm / 10° / 20 % on the coarse one. Hold a key and your terminal repeats it.
 The arm follows the target at up to 0.25 m/s, so a burst of presses becomes a smooth move rather than a jump,
-and the target never goes below the table (5 mm above it) or beyond the arm’s reach (45 cm from the base, measured
+and the target never goes below the table (5 mm above it) or beyond the arm’s reach (45 cm from the base,
+measured
 horizontally). Below the header,
 the terminal shows a live panel; this is one, captured halfway through the scripted run below:
 

@@ -73,7 +73,8 @@ the best single answer jumps to that route. That predicts **collapse** onto one 
 Second, the KL term with `kl_weight` 10 pushes hard on the latents; if it wins, the encoder stops putting the
 route into `z` at all (*posterior collapse*), and then `z` = 0 tells the network nothing about routes. Third,
 ACT executes a whole chunk before it looks again (the command in chapter&nbsp;5 uses 50-action chunks, as in
-P4 (P3 used 30): 1.7&nbsp;seconds at 30 frames a second): once a chunk starts around one end, the arm keeps going
+P4; P3 used 30: 1.7&nbsp;seconds at 30 frames a second): once a chunk starts around one end, the arm keeps
+going
 that way for a while, which helps it commit to whatever it chose.
 
 ## Diffusion Policy: sample, then clean up
@@ -126,7 +127,8 @@ passes with the default **DDPM** scheme (*denoising diffusion probabilistic mode
 episode, where ACT needs one per chunk: 6 with 50-action chunks. Only the
 U-Net denoiser repeats; the camera encoders run once per call. But the default U-Net (249&nbsp;million
 parameters, `reference/policy-facts.txt`) is itself several times the size of ACT's whole network
-(52&nbsp;million), so each pass costs more than one of ACT's, and there are far more of them. `prediction_type: epsilon` confirms that the network
+(52&nbsp;million), so each pass costs more than one of ACT's, and there are far more of them.
+`prediction_type: epsilon` confirms that the network
 predicts the noise (written ε, *epsilon*), not the action. `n_obs_steps: 2` means each call sees the current
 observation and the one before it, so the policy can tell which way the arm is already moving.
 
