@@ -27,11 +27,14 @@ broken while recording; but a policy trained on such data commands the wrong mot
 correctly set-up arm.
 
 A learner can find it with the dataset doctor. Its calibration fingerprint check (D17) compares the pose the
-arm rests in before it moves with the deployment arm's, and the two wrist joints rest at different angles, so
-both show up as shifted at once: on seed 0, wrist_flex.pos by −35.7° and wrist_roll.pos by +35.7°. On seeds
-0, 11 and 12 the doctor warned on D17 alone, score 93. Two joints shifted by exactly opposite amounts is the
-clue that separates a swap from a recalibration of one joint (option 1), which shifts a single joint. A plot of the two columns against the
-clean variant would show the same thing.
+arm rests in before it moves with the deployment arm's. With the columns swapped, wrist_flex reads where
+wrist_roll rests and the other way round, so both joints show up as shifted at once, by equal and opposite
+amounts; the clinic's doctor test holds the case to a D17 warning and nothing else. That pattern is the clue
+that separates a swap from `calibration-offset` (option 1 on the sheet), which shifts a single joint. The
+doctor has limits here: D17 needs a calibration reference from the deployment arm, and it sees nothing if the
+two joints happen to rest at the same angle. On a real arm, calibrating after the IDs were crossed would also
+swap the two joints' ranges, so D5 (joint limits) might fire as well. Without a reference, plot the two
+columns against a known-good recording: each wrist joint traces the other's curve.
 
 The fix is to swap the two columns back, in `observation.state` and in `action`, and recompute the
 statistics; on the arm itself, set the IDs again. The test

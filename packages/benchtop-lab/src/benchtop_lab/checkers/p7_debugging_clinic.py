@@ -173,6 +173,8 @@ def _verdict(sheet: DiagnosisSheet, hand_in: Path, label: str) -> Verdict | None
     if baseline is None:
         why = problem or f"no clean baseline in {CLEAN}/{label}-clean/{DEPLOYMENT_FILE}"
         return Verdict(None, f"not compared: {why}")
+    if fixed.label != label or baseline.label != label:
+        return Verdict(None, f"not compared: a record in {label}'s folder is of another case; deploy again")
     if (fixed.seed, fixed.vision) != (sheet.seed, sheet.vision):
         return Verdict(None, "not compared: the fixed policy was deployed in another seed's case")
     generated = hand_in / CASES / label / CASE_FILE

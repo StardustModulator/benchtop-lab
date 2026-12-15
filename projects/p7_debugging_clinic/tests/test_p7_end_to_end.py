@@ -37,7 +37,7 @@ EPISODES: Final = 10
 FIXES: Final = {
     "case-1": ["--fix", "leader-in-view"],
     "case-2": ["--fix", "wrong-fps"],
-    "case-3": ["--fix", "mixed-strategies", "--drop", "1, 3, 5, 7, 9"],
+    "case-3": ["--fix", "mixed-strategies", "--drop", "1, 3, 7, 9"],  # probes.py --episodes, 10 episodes
     "case-4": ["--fix", "calibration-offset", "--joint", "elbow_flex", "--offset", "-15"],
     "case-5": ["--fix", "action-lag", "--lag", "6"],
     "case-6": ["--fix", "stale-stats"],
@@ -145,7 +145,7 @@ def test_every_fix_removes_the_symptom_that_found_its_fault(built: Path) -> None
     assert max(float(np.ptp(env[:, 14:17], axis=0).max()) for env in environment(fixes, "case-1")) == 0.0
     frames = {r: [len(e) for e in environment(r, "case-2")] for r in (cases, fixes)}
     assert all(after == 2 * before - 1 for before, after in zip(frames[cases], frames[fixes], strict=True))
-    assert len(environment(fixes, "case-3")) == EPISODES // 2
+    assert len(environment(fixes, "case-3")) == EPISODES - 4
 
 
 def test_the_solution_hand_in_earns_distinction_with_every_criterion_met(built: Path, tmp_path: Path) -> None:

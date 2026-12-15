@@ -2925,7 +2925,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      statistics and mixed strategies need none, `camera-moved` is a training setting and is refused) and
      its solution; `solution/reflections.md` and a model contribution, `solution/new-case.patch`: a
      `swapped-wrist` fault (wrist_flex and wrist_roll IDs crossed at motor setup; the doctor's D17 shows the
-     two joints shifted by opposite amounts, −35.7° and +35.7° on seed 0), `assigned=False`, with a test, and
+     two joints shifted by equal and opposite amounts), `assigned=False`, with a test, and
      the fix of a latent bug it exposed (the sheet schema's option pattern `^[1-9]$` cannot take 10). A test
      keeps the patch applying to the tree.
 - Consequences: Merit is reachable as soon as trained policies exist. The end-to-end test grades the solution

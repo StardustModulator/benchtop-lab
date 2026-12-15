@@ -32,8 +32,8 @@ the fault broke: a fix that also throws away half the good data costs success of
 | --- | --- | --- |
 | `calibration-offset` | undo the offset on that joint in `observation.state` and `action` (seed 0: D17 reports `elbow_flex.pos` shifted by −15°, so add 15°), or restore the old calibration and re-record | D17: rest pose within 2° of the reference |
 | `camera-moved` | train so the policy does not depend on the exact camera pose: camera-pose and crop augmentation (P4), more weight on the wrist view if there is one | success under a moved camera; graded with a camera-pose perturbation |
-| `leader-in-view` | leave the `tracker.*` inputs out of what the policy reads (or, in training, replace them with the parked reading they will have at deployment) | the policy's input list has no `tracker.*` |
-| `mixed-strategies` | keep one strategy (drop the other's episodes with `lerobot-edit-dataset --operation.type delete_episodes --operation.episode_indices "[1, 3, …]"`, the list `probes.py --episodes` prints), or train a policy that keeps both modes (Diffusion Policy, P5) | wide grasps at the level of the other cases |
+| `leader-in-view` | make the tracker read the parked leader in every frame, as it will at deployment (`fix_case.py --fix leader-in-view`); the policy keeps all its inputs | tracker travel 0, like the other cases |
+| `mixed-strategies` | keep one strategy: drop the other's episodes, the list `probes.py --episodes` prints, with `fix_case.py --drop` (or `lerobot-edit-dataset --operation.type delete_episodes --operation.episode_indices "[1, 3, …]"`); or train a policy that keeps both modes (Diffusion Policy, P5) | wide grasps at the level of the other cases |
 | `wrong-fps` | resample to 30 frames a second, interpolating the dropped frames | frames and peak speed like the other cases' |
 | `stale-stats` | recompute `meta/stats.json` from the data | D16 passes |
 | `action-lag` | shift the action column earlier by the lag, dropping the frames at the end that have no action | D6 passes |
@@ -45,16 +45,17 @@ Two of these are worth a second look:
 - **Why not set the metadata to 15 fps for `wrong-fps`?** Because the deployment runs at 30. A policy trained
   at 15 would be asked for an action twice as often as it learned; the honest fix makes the data match the
   deployment, not the other way round.
-- **Why leave `tracker.*` out instead of deleting it?** The deployment still sends all 17 numbers (the case's
-  `environment_state`). Choosing a policy's inputs by name is a training setting; deleting columns from the
-  deployment is not yours to do.
+- **Why park the tracker instead of deleting its columns?** The deployment still sends all 17 numbers (the
+  case's `environment_state`), and a policy must read what its deployment gives: `benchtop clinic deploy`
+  refuses one trained on 14. Parking the readings keeps the columns and takes the shortcut away.
 
 Make every fix in a copy (`outputs/fixes/case-N/`), never in `outputs/cases/`: the grader checks your sheet
 against the generated cases, and you will want the broken case to compare with.
 
 ## Write the fixes with the starter
 
-The starter, `starter/fix_case.py`, does the bookkeeping of a fix for you: it reads a case, applies one fix to every episode, gives
+The starter, `starter/fix_case.py`, does the bookkeeping of a fix for you: it reads a case, applies one fix to
+every episode, gives
 each episode its success label back on its last frame, recomputes the statistics and writes a fixed copy
 with the case's `case.json` and `BRIEF.md`. What it leaves to you are six small numpy functions, one per
 fault that needs a change to the frames; each takes one episode's columns (feature name → an array with
@@ -76,16 +77,66 @@ episodes before you run them on a case:
 
 ```bash
 P7_CHECK=starter uv run pytest tests/test_p7_fix.py -q
-uv run python starter/fix_case.py outputs/cases/case-4 --fix calibration-offset \
-  --joint elbow_flex --offset -15 --out outputs/fixes/case-4
 ```
 
-`--offset` is the shift D17 printed, sign included; the function subtracts it. Then check that the symptom
-in the table's last column is gone, exactly as the worked fix below does for stale statistics. The
-reference solution, in `solution/fix_case.py`, fixed all six seed-0 cases this way: D17, D6 and D16 pass on
-the fixed copies, case-1's tracker no longer moves, case-2 has 259 frames and a peak speed like the other
-cases', and case-3 keeps its five episodes of one strategy (recorded on 10-episode cases in the project's
-end-to-end test).
+Then run each fix with what your evidence says. The three settings come from the doctor and the probes:
+
+- `--joint` and `--offset` (calibration-offset): the joint and the shift D17 printed, sign included; the
+  function subtracts it. D17 prints a proper minus sign (−), which the script accepts as typed or copied.
+- `--lag` (action-lag): D6's lead in frames, rounded. In seed 0, D6 measures 5.3, so `--lag 5`.
+- `--drop` (mixed-strategies): the episodes `lesson/code/probes.py --episodes` lists for the strategy you
+  drop. Dropping more than that throws away good data.
+
+For the worked example (seed 0; your cases, numbers and lists differ), from the project folder:
+
+```bash
+uv run python starter/fix_case.py outputs/cases/case-4 --fix calibration-offset \
+  --joint elbow_flex --offset −15 --out outputs/fixes/case-4
+uv run python starter/fix_case.py outputs/cases/case-5 --fix action-lag --lag 5 --out outputs/fixes/case-5
+uv run python starter/fix_case.py outputs/cases/case-3 --fix mixed-strategies \
+  --drop "1, 3, 7, 9, 11, 13, 15, 17, 19, 21, 25, 27, 29, 31, 35, 37, 39, 41, 47, 49" --out outputs/fixes/case-3
+```
+
+**Check the symptom is gone.** The reference solution (`solution/fix_case.py`) fixed all six seed-0 cases
+this way; the probes on the fixed copies (`uv run python lesson/code/probes.py outputs/fixes`) now show no
+case standing out:
+
+<!-- benchtop:output reference/probes-seed0-fixed.txt -->
+```text
+case     episodes  frames  seconds  peak speed  wide grasps  tracker travel
+                   median   median         °/s            %              mm
+case-1         50     260      8.7          88            2               0
+case-2         50     259      8.6          86            2               0
+case-3         30     260      8.7          87            0               0
+case-4         50     260      8.7          88            2               0
+case-5         50     255      8.5          85            2               0
+case-6         50     260      8.7          91            6               0
+```
+
+Compare chapter 3's table: case-1's tracker no longer travels (218&nbsp;mm before), case-2 has 259 frames
+and peaks at 86&nbsp;°/s like the others (130 frames and 172&nbsp;°/s before), and case-3 keeps 30 episodes
+of one strategy with no wide grasps (40&nbsp;% before). The doctor (run in each fixed copy, as in
+chapter&nbsp;2) passes D17, D6 and D16 on the fixed case-4, case-5 and case-6, 100/100 each; the worked fix
+below goes through case-6 step by step:
+
+<!-- benchtop:output reference/doctor-seed0-fixed.txt -->
+```text
+== case-4
+ D6      Action–state lag          ✓ passed        15           0.0
+ D16     Statistics sanity         ✓ passed        10           0.0
+ D17     Calibration fingerprint   ✓ passed        10           0.0
+✓ Score 100/100: 0 errors, 0 warnings, 2 info. Passes --fail-on error.
+== case-5
+ D6      Action–state lag          ✓ passed        15           0.0
+ D16     Statistics sanity         ✓ passed        10           0.0
+ D17     Calibration fingerprint   ✓ passed        10           0.0
+✓ Score 100/100: 0 errors, 0 warnings, 2 info. Passes --fail-on error.
+== case-6
+ D6      Action–state lag          ✓ passed        15           0.0
+ D16     Statistics sanity         ✓ passed        10           0.0
+ D17     Calibration fingerprint   ✓ passed        10           0.0
+✓ Score 100/100: 0 errors, 0 warnings, 2 info. Passes --fail-on error.
+```
 
 ## A worked fix: stale statistics
 
@@ -138,8 +189,24 @@ that the same way for every case:
 1. **The clean baseline.** Every case has a *clean variant*, the same demonstrations recorded without the
    fault. Your instructor trains a policy on it with the project's recipe, deploys it the way the case says
    and gives you its record, `outputs/clean/case-N-clean/deployment.json`.
-2. **Your fixed policy.** You train the same recipe on your fixed copy (with your training settings) and
-   deploy it the same way, on the same evaluation seeds:
+2. **Your fixed policy.** You train the same recipe on your fixed copy (with your training settings). The
+   recipe is P3's MLP (P3 chapter&nbsp;2 explains every flag), pointed at the fixed dataset:
+
+    ```bash
+    OMP_NUM_THREADS=2 uv run lerobot-train \
+      --policy.type=benchtop_mlp --policy.discover_packages_path=benchtop_core.policies.mlp \
+      --policy.hidden_dims='[256,256,256]' --policy.chunk_size=30 --policy.n_action_steps=30 \
+      --policy.optimizer_lr=0.001 --policy.device=cpu --policy.push_to_hub=false \
+      --dataset.repo_id=local/dataset --dataset.root=outputs/fixes/case-4/dataset \
+      --steps=20000 --batch_size=256 --num_workers=2 --save_freq=20000 --log_freq=1000 \
+      --trackio.enable=false --output_dir=outputs/train/case-4 --job_name=case-4
+    ```
+
+    In P3 this took 34&nbsp;minutes on the 8-core reference machine under load; it has not yet been run on a
+    clinic case, so that time is *provisional* here. The policy reads every input the case gives (the
+    joint state and all 17 environment-state numbers): the deployment always sends them, and
+    `benchtop clinic deploy` refuses a policy that reads fewer. Then deploy it the same way as the
+    baseline, on the same evaluation seeds:
 
     ```bash
     uv run benchtop clinic deploy outputs/fixes/case-4 \
@@ -147,7 +214,8 @@ that the same way for every case:
     ```
 
     `benchtop clinic deploy` applies the case's hidden conditions (the knocked camera, the parked leader's
-    tracker), runs the `val` split's first 50 seeds and writes `outputs/fixes/case-4/deployment.json`: which
+    tracker), runs the first 50 seeds of the `val` split (starting positions kept for evaluation, never used
+    to record any case) and writes `outputs/fixes/case-4/deployment.json`: which
     seeds succeeded, and which policy ran (a SHA-256 of its files). `--policy expert` runs the scripted
     expert instead, which shows a case can be solved; the grade never counts it.
 3. **The bar.** Your fix restores the case if your policy's success is within 10 percentage points of the
@@ -155,8 +223,15 @@ that the same way for every case:
    compare point estimates. They are not a statistical test: on 50 episodes each, two policies that are
    equally good differ by about 10 points from chance alone (a 60&nbsp;% rate has a standard error of about
    7 points, so a difference of two has about 10), which is why the bar is provisional until it is measured
-   with trained policies. A baseline that succeeds in 10&nbsp;% or less of its episodes cannot show anything
+   with trained policies: with a standard error of about 10 points on the difference, a fix that restores
+   success completely still misses the bar about one time in six at a 60&nbsp;% rate, by chance. A baseline
+   that succeeds in 10&nbsp;% or less of its episodes cannot show anything
    (even a policy that never succeeds is "within 10 points" of it), so the grade does not compare with it.
+
+**Studying alone?** Make the baselines yourself, but only after you have graded your diagnoses: a clean
+variant set beside its case gives the answer away. `uv run benchtop clinic generate --seed N --clean --out
+outputs/clean` writes `outputs/clean/case-N-clean` (hidden from `--help` for that reason); train on each
+exactly as above and deploy it with `benchtop clinic deploy outputs/clean/case-N-clean --policy …`.
 
 The report card then gives, for each case you deployed, both success rates or why they were not compared
 (another seed's case, different evaluation seeds, fewer than 50 episodes, the baseline's own checkpoint,
@@ -172,4 +247,5 @@ the scripted expert); it never names a fault.
 
 - A fixed copy of each case in `outputs/fixes/`, and in your sheet a `fix` for each: what you changed and the
   observation that shows the symptom is gone.
-- Once you have trained on them, a deployment record of each fixed policy (`outputs/fixes/case-N/deployment.json`).
+- Once you have trained on them, a deployment record of each fixed policy
+  (`outputs/fixes/case-N/deployment.json`).

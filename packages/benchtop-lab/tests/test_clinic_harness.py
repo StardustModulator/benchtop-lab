@@ -153,7 +153,7 @@ def test_a_baseline_that_rarely_succeeds_cannot_show_a_fix_restores_anything(cle
 @pytest.mark.parametrize(
     ("fixed", "baseline", "reason"),
     [
-        (_record(30, variant="clean", sha="c"), _clean(30), "of a clean variant"),
+        (_record(30, variant="clean", sha="c"), _clean(30), "not of the assigned case"),
         (_record(30), _record(30, sha="b"), "not of a clean variant"),
         (_record(30, label="case-2"), _clean(30), "different cases"),
         (_record(30, seed=8), _clean(30), "different cases"),
@@ -220,7 +220,7 @@ def test_fixes_restored_counts_the_cases_within_the_bar(tmp_path: Path) -> None:
     assert measurement.values["fixes_restored"] == 4
     note = measurement.notes["fixes_restored"]
     assert "4 of 6 fixed policies" in note
-    assert "case-1: restored, 60 % against the clean baseline's 60 % on 50 episodes" in note
+    assert "case-1: restored, 60 % vs clean 60 % (50 episodes)" in note
     assert "case-5: not restored, 20 %" in note
     assert "1 not deployed" in note
     for case in assign(SEED):
@@ -269,3 +269,13 @@ def test_a_record_deployed_unlike_the_generated_case_is_refused(tmp_path: Path) 
     measured = measure_restored(load_sheet(tmp_path / SHEET), tmp_path)
     assert measured.value == 0
     assert "the deployment differs from the generated case's" in measured.detail
+
+
+def test_records_copied_into_another_cases_folder_are_not_counted_twice(tmp_path: Path) -> None:
+    _sheet(tmp_path)
+    _deployed(tmp_path, "case-1", 30, 30)
+    _put(tmp_path / FIXES / "case-3" / DEPLOYMENT_FILE, _record(30, label="case-1"))
+    _put(tmp_path / CLEAN / "case-3-clean" / DEPLOYMENT_FILE, _clean(30, label="case-1"))
+    measured = measure_restored(load_sheet(tmp_path / SHEET), tmp_path)
+    assert measured.value == 1
+    assert "case-3: not compared: a record in case-3's folder is of another case" in measured.detail

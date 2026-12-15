@@ -213,5 +213,7 @@ the last digits, so compare digests on one machine.
 a learner comparing a case with its clean variant would see the fault) writes each case's clean variant into
 `case-N-clean`: the same seeds, without the fault. Train on each exactly as on its case to measure the baseline
 a fix must come back to, then record it with `benchtop clinic deploy` (above) and give each learner the
-`case-N-clean/deployment.json` files for their seed, to put in `outputs/clean/`. Clean variants of the
+`case-N-clean/deployment.json` files for their seed, to put in `outputs/clean/`. That is six trained
+policies per seed in use (about 35&nbsp;minutes each on an 8-core CPU if P3's MLP time carries over;
+provisional, not yet measured on the clinic). Clean variants of the
 vision case film again (about 37 s an episode without a GPU).

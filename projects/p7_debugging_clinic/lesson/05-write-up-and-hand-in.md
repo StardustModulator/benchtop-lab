@@ -124,7 +124,8 @@ Grade: ✓ Pass
 **Explain.** Pass, with every Pass criterion met. Merit has everything but `fixes_restored`, which has no
 value because the worked example deployed no fixed policy: nobody has trained one on the clinic's cases yet
 (chapter&nbsp;4). With your deployment records in `outputs/fixes/` and your instructor's baselines in
-`outputs/clean/`, the same line lists both success rates per case. Distinction needs the new case. The report never says which diagnoses are right, only how many: with a wrong one you
+`outputs/clean/`, the same line lists both success rates per case. Distinction needs the new case. The report
+never says which diagnoses are right, only how many: with a wrong one you
 would see `5/6` and have to find it from your evidence. (You could find it by changing one answer at a time
 and grading again; that would teach you nothing, and P7, like the open solutions, runs on the honour system.)
 

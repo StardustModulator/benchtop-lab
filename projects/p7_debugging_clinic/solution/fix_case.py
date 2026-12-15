@@ -5,11 +5,15 @@ r"""P7 chapter 4: fix a clinic case at its source, in a copy, and leave the depl
 The program reads a case folder, applies one fix to every episode of its dataset, and writes a fixed copy
 (the dataset, with its statistics recomputed from the new data, plus the case's `case.json` and `BRIEF.md`):
 
-    uv run python starter/fix_case.py outputs/cases/case-6 --fix stale-stats --out outputs/fixes/case-6
-    uv run python starter/fix_case.py outputs/cases/case-4 --fix calibration-offset \
-        --joint elbow_flex --offset -15 --out outputs/fixes/case-4
-    uv run python starter/fix_case.py outputs/cases/case-3 --fix mixed-strategies \
-        --drop "1, 3, 5" --out outputs/fixes/case-3
+    uv run python starter/fix_case.py outputs/cases/case-N --fix stale-stats --out outputs/fixes/case-N
+    uv run python starter/fix_case.py outputs/cases/case-N --fix calibration-offset \
+        --joint JOINT --offset SHIFT --out outputs/fixes/case-N
+    uv run python starter/fix_case.py outputs/cases/case-N --fix mixed-strategies \
+        --drop "1, 3, 7" --out outputs/fixes/case-N
+
+`--fix` is the fault you diagnosed; `--joint` and `--offset` (calibration-offset) are the joint and the shift
+D17 printed, sign included; `--lag` (action-lag) is D6's lead in frames, rounded; `--drop` (mixed-strategies)
+is the episode list `lesson/code/probes.py --episodes` prints for the strategy you drop.
 
 Each fix is a function from one episode's columns (feature name → array with one row per frame) to the fixed
 columns; the program does the rest (reading, renumbering frames, the success label, writing). Fill in the six
@@ -122,6 +126,12 @@ def park_tracker(columns: Columns, tracker: slice, parked: Sequence[float]) -> C
 # ----------------------------------------------------------------------------------------------------------
 # Everything below is done for you: reading the case, applying a fix to every episode, writing the copy.
 
+
+def _degrees(text: str) -> float:
+    """A number of degrees as typed or as copied from the doctor (which prints a proper minus sign, −)."""
+    return float(text.replace("\N{MINUS SIGN}", "-").removesuffix("°"))
+
+
 FIXES: Final = (
     "calibration-offset",
     "action-lag",
@@ -213,8 +223,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--fix", required=True, choices=[*FIXES, "camera-moved"], help="the fault to fix")
     parser.add_argument("--out", type=Path, required=True, help="the fixed copy, e.g. outputs/fixes/case-6")
     parser.add_argument("--joint", help="calibration-offset: the joint, e.g. elbow_flex")
-    parser.add_argument("--offset", type=float, help="calibration-offset: the shift D17 reports, e.g. -15")
-    parser.add_argument("--lag", type=int, help="action-lag: frames the action was logged late, e.g. 6")
+    parser.add_argument("--offset", type=_degrees, help="calibration-offset: the shift D17 reports, e.g. -15")
+    parser.add_argument("--lag", type=int, help="action-lag: D6's lead in frames, rounded, e.g. 5")
     parser.add_argument("--drop", default="", help='mixed-strategies: episodes to drop, e.g. "1, 3, 5"')
     args = parser.parse_args(argv)
     if args.fix == "camera-moved":

@@ -54,7 +54,8 @@ def deploy_command(
 
     The case's hidden conditions apply, exactly as for the clean baseline. The record goes into the case
     folder as deployment.json, which `benchtop grade .` compares with the clean baseline's.
-    Example: benchtop clinic deploy outputs/fixes/case-3 --policy outputs/train/case-3/pretrained_model
+    The policy is the pretrained_model folder lerobot-train saves in checkpoints/last/ of its output_dir.
+    Example: benchtop clinic deploy outputs/cases/case-3 --policy expert
 
     Exit status: 0 when the record was written, 2 when the case or the policy cannot be deployed.
     """
@@ -78,8 +79,8 @@ def deploy_command(
     except OSError as error:
         fail(
             f"Could not write {out}: {error.strerror or error}.",
-            cause="The case folder is read-only.",
-            fix="copy the case folder somewhere writable (cp -r) and deploy the copy.",
+            cause="The case folder may be read-only, or the disk full.",
+            fix="Copy the case folder somewhere writable (cp -r) and deploy the copy.",
             code=2,
         )
     glyph = STATUS_GLYPHS["success"] if console.encoding.lower().startswith("utf") else "+"

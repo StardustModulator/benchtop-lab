@@ -5,11 +5,15 @@ r"""P7 chapter 4: fix a clinic case at its source, in a copy, and leave the depl
 The program reads a case folder, applies one fix to every episode of its dataset, and writes a fixed copy
 (the dataset, with its statistics recomputed from the new data, plus the case's `case.json` and `BRIEF.md`):
 
-    uv run python starter/fix_case.py outputs/cases/case-6 --fix stale-stats --out outputs/fixes/case-6
-    uv run python starter/fix_case.py outputs/cases/case-4 --fix calibration-offset \
-        --joint elbow_flex --offset -15 --out outputs/fixes/case-4
-    uv run python starter/fix_case.py outputs/cases/case-3 --fix mixed-strategies \
-        --drop "1, 3, 5" --out outputs/fixes/case-3
+    uv run python starter/fix_case.py outputs/cases/case-N --fix stale-stats --out outputs/fixes/case-N
+    uv run python starter/fix_case.py outputs/cases/case-N --fix calibration-offset \
+        --joint JOINT --offset SHIFT --out outputs/fixes/case-N
+    uv run python starter/fix_case.py outputs/cases/case-N --fix mixed-strategies \
+        --drop "1, 3, 7" --out outputs/fixes/case-N
+
+`--fix` is the fault you diagnosed; `--joint` and `--offset` (calibration-offset) are the joint and the shift
+D17 printed, sign included; `--lag` (action-lag) is D6's lead in frames, rounded; `--drop` (mixed-strategies)
+is the episode list `lesson/code/probes.py --episodes` prints for the strategy you drop.
 
 Each fix is a function from one episode's columns (feature name → array with one row per frame) to the fixed
 columns; the program does the rest (reading, renumbering frames, the success label, writing). Fill in the six
@@ -60,9 +64,10 @@ STILL: Final = 1e-6
 def undo_calibration_offset(columns: Columns, joint: str, offset: float) -> Columns:
     """Subtract the shift `offset` (degrees, as D17 reports it) from one joint, in state and action."""
     raise NotImplementedError(
-        "TODO 1 (undo_calibration_offset): copy `columns` into a new dict; for STATE and ACTION, copy the "
-        "array and subtract `offset` from the column `JOINTS.index(joint)` (`values[:, column] -= "
-        "offset`). D17 printed the shift: the data read that much off the reference arm."
+        "TODO 1 (undo_calibration_offset): the joint's column is its position in JOINTS. Return new "
+        "columns in which STATE and ACTION have `offset` taken off that column (work on copies: leave the "
+        "input arrays alone). D17's shift is how far the data read off the reference arm, so removing it "
+        "puts the joint back."
     )
 
 
@@ -70,9 +75,9 @@ def undo_calibration_offset(columns: Columns, joint: str, offset: float) -> Colu
 def realign_actions(columns: Columns, lag: int) -> Columns:
     """Pair each state with the action logged `lag` frames later; drop the last `lag` frames (no action)."""
     raise NotImplementedError(
-        "TODO 2 (realign_actions): the action logged at frame t + lag belongs to frame t. Cut every "
-        "column to its first `frames - lag` rows (`values[: frames - lag]`), then replace ACTION by "
-        "`columns[ACTION][lag:]`."
+        "TODO 2 (realign_actions): the action that belongs to frame t was logged at frame t + lag. Pair "
+        "them up: the action column starts `lag` rows later, so every column becomes `lag` rows shorter "
+        "(the last frames have no action left)."
     )
 
 
@@ -80,10 +85,9 @@ def realign_actions(columns: Columns, lag: int) -> Columns:
 def trim_idle_start(columns: Columns) -> Columns:
     """Drop the frames at the start that repeat the first frame, keeping the last of them."""
     raise NotImplementedError(
-        "TODO 3 (trim_idle_start): stack STATE and ACTION side by side (`np.hstack`), mark the frames "
-        "within STILL of frame 0 in every number (`np.all(np.abs(moves - moves[0]) < STILL, axis=1)`), "
-        "find the first frame that is not (`np.argmin`) and keep the columns from one frame before it. If "
-        "every frame is still, return the columns unchanged."
+        "TODO 3 (trim_idle_start): a still frame repeats frame 0 in every state and action number (within "
+        "STILL). Find the first frame that differs from frame 0 and keep the columns from the frame just "
+        "before it. If no frame ever differs, return the columns unchanged."
     )
 
 
@@ -91,9 +95,10 @@ def trim_idle_start(columns: Columns) -> Columns:
 def resample_to_30fps(columns: Columns) -> Columns:
     """The frames were kept at 15 fps: put a frame halfway between each pair, interpolated linearly."""
     raise NotImplementedError(
-        "TODO 4 (resample_to_30fps): with n frames, the old frame times are `np.arange(n)` and the new "
-        "ones `np.arange(2 * n - 1) / 2`. For each column k of each array, `np.interp(new, old, values[:, "
-        "k])`; stack the columns back with `np.stack(..., axis=1)`."
+        "TODO 4 (resample_to_30fps): n frames kept at 15 fps cover the same time as 2n - 1 frames at 30 "
+        "fps: the kept frames sit at times 0, 1, ..., n - 1 and the new ones at 0, 0.5, 1, .... "
+        "Interpolate each column of each array linearly at the new times (`np.interp` works one column at "
+        "a time)."
     )
 
 
@@ -101,8 +106,9 @@ def resample_to_30fps(columns: Columns) -> Columns:
 def unflip_gripper(columns: Columns) -> Columns:
     """Put the gripper back on the SO-101 convention (0 closed, 100 open), in the state and the action."""
     raise NotImplementedError(
-        "TODO 5 (unflip_gripper): copy `columns`; for STATE and ACTION, copy the array and set the "
-        "GRIPPER column to 100 minus itself."
+        "TODO 5 (unflip_gripper): on the SO-101, 0 is closed and 100 open; this data says the opposite. "
+        "Return new columns in which the GRIPPER column of STATE and ACTION is reflected about 50 (work "
+        "on copies)."
     )
 
 
@@ -110,13 +116,20 @@ def unflip_gripper(columns: Columns) -> Columns:
 def park_tracker(columns: Columns, tracker: slice, parked: Sequence[float]) -> Columns:
     """Make the tracker read the parked leader in every frame, as it will at deployment."""
     raise NotImplementedError(
-        "TODO 6 (park_tracker): copy the ENVIRONMENT array, set its `tracker` columns to `parked` in "
-        "every row (`values[:, tracker] = np.asarray(parked)`), and return the columns with it."
+        "TODO 6 (park_tracker): `tracker` selects the tracker's columns of ENVIRONMENT. Return new "
+        "columns in which, in every row, those columns hold `parked`, and nothing else changes (work on a "
+        "copy)."
     )
 
 
 # ----------------------------------------------------------------------------------------------------------
 # Everything below is done for you: reading the case, applying a fix to every episode, writing the copy.
+
+
+def _degrees(text: str) -> float:
+    """A number of degrees as typed or as copied from the doctor (which prints a proper minus sign, −)."""
+    return float(text.replace("\N{MINUS SIGN}", "-").removesuffix("°"))
+
 
 FIXES: Final = (
     "calibration-offset",
@@ -209,8 +222,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--fix", required=True, choices=[*FIXES, "camera-moved"], help="the fault to fix")
     parser.add_argument("--out", type=Path, required=True, help="the fixed copy, e.g. outputs/fixes/case-6")
     parser.add_argument("--joint", help="calibration-offset: the joint, e.g. elbow_flex")
-    parser.add_argument("--offset", type=float, help="calibration-offset: the shift D17 reports, e.g. -15")
-    parser.add_argument("--lag", type=int, help="action-lag: frames the action was logged late, e.g. 6")
+    parser.add_argument("--offset", type=_degrees, help="calibration-offset: the shift D17 reports, e.g. -15")
+    parser.add_argument("--lag", type=int, help="action-lag: D6's lead in frames, rounded, e.g. 5")
     parser.add_argument("--drop", default="", help='mixed-strategies: episodes to drop, e.g. "1, 3, 5"')
     args = parser.parse_args(argv)
     if args.fix == "camera-moved":

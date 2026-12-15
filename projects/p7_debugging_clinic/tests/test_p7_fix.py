@@ -134,3 +134,61 @@ def test_todo_6_parks_the_tracker_and_touches_nothing_else() -> None:
     for name in (STATE, ACTION, SUCCESS):
         np.testing.assert_allclose(fixed[name], clean[name])
     assert np.ptp(clean[ENV][:, 14]) > 0  # the input still follows the leader
+
+
+@pytest.mark.parametrize("lag", [1, 6, FRAMES - 1])
+def test_todo_2_works_for_any_lag_and_leaves_its_input_alone(lag: int) -> None:
+    clean = _clean()
+    late = np.concatenate([np.repeat(clean[ACTION][:1], lag, axis=0), clean[ACTION][:-lag]])
+    broken = {**clean, ACTION: late}
+    before = {name: values.copy() for name, values in broken.items()}
+    fixed = fix.realign_actions(broken, lag)
+    np.testing.assert_allclose(fixed[ACTION], clean[ACTION][: FRAMES - lag])
+    np.testing.assert_allclose(fixed[STATE], clean[STATE][: FRAMES - lag])
+    _same(broken, before)
+
+
+def test_todos_5_and_6_leave_their_input_alone() -> None:
+    clean = _clean()
+    before = {name: values.copy() for name, values in clean.items()}
+    fix.unflip_gripper(clean)
+    fix.park_tracker(clean, slice(14, 17), (0.0, 0.0, 0.0))
+    _same(clean, before)
+
+
+def test_todo_4_keeps_a_single_frame() -> None:
+    one = {name: values[:1] for name, values in _clean().items()}
+    _same(fix.resample_to_30fps(one), one)
+
+
+@pytest.mark.parametrize("fault", ["calibration-offset", "action-lag", "idle-start", "flipped-gripper"])
+def test_each_fix_undoes_the_clinic_generators_own_planting(fault: str) -> None:
+    """Faults planted by `benchtop clinic generate`'s own (private) planter, on a synthetic dataset."""
+    from benchtop_data.synthetic import synthetic_dataset
+    from benchtop_lab.clinic.build import _plant
+
+    clean = synthetic_dataset(3, seed=5, success_labels=True)
+    broken, planted = _plant(fault, clean, np.random.default_rng(7))
+    fixes = {
+        "calibration-offset": lambda c: fix.undo_calibration_offset(
+            c, planted["joint"], planted["offset_deg"]
+        ),
+        "action-lag": lambda c: fix.realign_actions(c, int(planted["late_frames"])),
+        "idle-start": fix.trim_idle_start,
+        "flipped-gripper": fix.unflip_gripper,
+    }
+    for before, after in zip(clean.episodes, broken.episodes, strict=True):
+        good = {name: np.asarray(v, np.float64) for name, v in before.values.items() if name != SUCCESS}
+        bad = {name: np.asarray(v, np.float64) for name, v in after.values.items() if name != SUCCESS}
+        fixed = fixes[fault](bad)
+        if fault == "action-lag":
+            lag = int(planted["late_frames"])
+            good = {name: values[: len(values) - lag] for name, values in good.items()}
+        if fault == "idle-start":
+            good = fix.trim_idle_start(good)  # a demonstration may itself open with a still frame or two
+        _same(fixed, good)
+
+
+@pytest.mark.parametrize(("typed", "degrees"), [("-15", -15.0), ("\N{MINUS SIGN}15", -15.0), ("15°", 15.0)])
+def test_the_offset_can_be_copied_from_the_doctor(typed: str, degrees: float) -> None:
+    assert fix._degrees(typed) == degrees

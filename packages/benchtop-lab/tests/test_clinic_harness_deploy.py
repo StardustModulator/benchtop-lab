@@ -68,8 +68,11 @@ def test_a_checkpoint_trained_without_the_tracker_cannot_be_deployed(cases: Path
     from benchtop_tiny_policies import save_tiny_mlp
 
     checkpoint = save_tiny_mlp(tmp_path / "policy", environment_state=14)
-    with pytest.raises(BenchtopError, match="17 values; the checkpoint reads 14"):
+    with pytest.raises(BenchtopError, match="17 values; the checkpoint reads 14") as refused:
         deploy(cases / "case-1", str(checkpoint), episodes=1)
+    assert "cannot be deployed in case-1" in refused.value.what
+    assert "the tracker included" in (refused.value.cause or "")
+    assert "fix_case.py --fix leader-in-view" in (refused.value.fix or "")
 
 
 def test_a_checkpoint_with_a_pickle_is_refused(cases: Path, tmp_path: Path) -> None:

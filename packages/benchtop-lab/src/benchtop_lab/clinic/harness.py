@@ -144,8 +144,8 @@ def _tree_sha256(folder: Path) -> str:
 def _ref(path: Path, base: Path) -> str:
     try:
         return path.resolve().relative_to(base.resolve()).as_posix()
-    except ValueError:
-        return path.name
+    except ValueError:  # outside the folder: its last parts say which run it was, without a home directory
+        return "/".join(path.resolve().parts[-4:])
 
 
 def _policy(target: str, case_file: CaseFile, base: Path) -> tuple[PolicyAdapter, DeployedPolicy]:
@@ -217,6 +217,7 @@ def deploy(
     stages = tuple(make_task(case_file.deployment.task).stages)
     successes: list[bool] = []
     try:
+        _check_inputs(adapter, observed, case_file)
         adapter.bind(observed)
         for number, seed in enumerate(seeds, start=1):
             success = run_episode(observed, adapter, seed, stages).success
@@ -239,6 +240,25 @@ def deploy(
     )
 
 
+def _check_inputs(adapter: PolicyAdapter, env: BenchtopEnv, case_file: CaseFile) -> None:
+    """Refuse a checkpoint that cannot read what the case's deployment gives, in the clinic's words."""
+    from benchtop_grade.adapters import LeRobotCheckpointAdapter  # noqa: PLC0415
+
+    if not isinstance(adapter, LeRobotCheckpointAdapter):
+        return
+    problems = adapter.inputs.check_space(env.observation_space)
+    if problems:
+        width = len(case_file.deployment.environment_state)
+        raise BenchtopError(
+            f"This checkpoint cannot be deployed in {case_file.label}: {'; '.join(problems)}.",
+            cause=f"the deployment always gives the policy the joint state and the {width} numbers that "
+            "case.json's environment_state names (the tracker included), and a policy trained without some "
+            "of them cannot run on it.",
+            fix="Train on the full columns of your fixed copy. To take a shortcut input away, change its "
+            "values in the data (fix_case.py --fix leader-in-view parks the tracker), not the columns.",
+        )
+
+
 @dataclass(frozen=True, slots=True)
 class Verdict:
     """Whether a fixed policy restores its case.
@@ -259,7 +279,7 @@ def _percent(rate: float) -> str:
 
 def _incomparable(fixed: DeploymentRecord, baseline: DeploymentRecord, minimum: int) -> str | None:
     problems = {
-        "the fixed policy's record is of a clean variant": fixed.variant != "case",
+        "the fixed policy's record is not of the assigned case": fixed.variant != "case",
         "the baseline's record is not of a clean variant": baseline.variant != "clean",
         "the two records are of different cases": (fixed.label, fixed.seed, fixed.vision)
         != (baseline.label, baseline.seed, baseline.vision),
@@ -298,7 +318,7 @@ def compare(
     if problem:
         return Verdict(None, f"not compared: {problem}")
     mine, clean = fixed.success_rate, baseline.success_rate
-    rates = f"{_percent(mine)} against the clean baseline's {_percent(clean)} on {len(fixed.seeds)} episodes"
+    rates = f"{_percent(mine)} vs clean {_percent(clean)} ({len(fixed.seeds)} episodes)"
     if clean <= within + _TOLERANCE:
         return Verdict(
             None,
