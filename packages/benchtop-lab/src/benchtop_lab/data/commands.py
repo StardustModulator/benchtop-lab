@@ -20,8 +20,9 @@ from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
+from benchtop_lab.completion import complete_check, complete_fail_on, complete_problem
 from benchtop_lab.console import STATUS_GLYPHS, make_console
-from benchtop_lab.grade.commands import fail
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -129,6 +130,7 @@ def check(  # noqa: PLR0917  (Typer: one parameter per option)
     fail_on: Annotated[
         str,
         typer.Option(
+            autocompletion=complete_fail_on,
             help="Exit with status 1 when there are findings this serious: error, warning or never.",
             metavar="LEVEL",
         ),
@@ -139,12 +141,18 @@ def check(  # noqa: PLR0917  (Typer: one parameter per option)
     ] = None,
     only: Annotated[
         list[str] | None,
-        typer.Option(help="Run only these checks, e.g. --only D1,D2 (repeatable).", show_default=False),
+        typer.Option(
+            autocompletion=complete_check,
+            help="Run only these checks, e.g. --only D1,D2 (repeatable).",
+            show_default=False,
+        ),
     ] = None,
     skip: Annotated[
         list[str] | None,
         typer.Option(
-            help="Leave these checks out, e.g. --skip D13,D14,D15 (repeatable).", show_default=False
+            autocompletion=complete_check,
+            help="Leave these checks out, e.g. --skip D13,D14,D15 (repeatable).",
+            show_default=False,
         ),
     ] = None,
     annotations: Annotated[
@@ -287,6 +295,7 @@ def broken(
     problems: Annotated[
         list[str] | None,
         typer.Argument(
+            autocompletion=complete_problem,
             help="Problems to plant (see --list); none gives a clean dataset.",
             show_default=False,
             metavar="[PROBLEM]...",
@@ -304,8 +313,7 @@ def broken(
 ) -> None:
     """Write a synthetic SO-101 dataset with known problems planted in it, to practise the doctor on.
 
-    Each problem is found by exactly one check. Example: benchtop data broken idle-start stale-stats
-    --out bad_demo, then benchtop data check bad_demo.
+    Each problem is found by exactly one check: plant some, then find them with benchtop data check.
 
     Exit status: 0 when written, 2 otherwise.
     """

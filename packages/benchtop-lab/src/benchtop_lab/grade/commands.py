@@ -12,12 +12,14 @@ import json
 import os
 import shlex
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, NoReturn
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.markup import escape
 
+from benchtop_lab.completion import complete_device, complete_project
 from benchtop_lab.console import STATUS_GLYPHS, make_console
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -48,7 +50,10 @@ def _check_combination(*, verify: Path | None, batch: Path | None, used: dict[st
     """Refuse options the chosen mode would silently ignore."""
     if verify is not None and batch is not None:
         fail(
-            "--verify and --batch cannot be combined.", cause="Each is its own mode.", fix="Pick one.", code=2
+            "--verify and --batch cannot be combined.",
+            cause="Each is its own mode: --verify checks a results.json, --batch grades many submissions.",
+            fix="Run them as two commands: benchtop grade --help shows both.",
+            code=2,
         )
     mode = "verify" if verify is not None else "batch" if batch is not None else "grade"
     ignored = [flag for flag in _ONLY_WITH[mode] if used[flag]]
@@ -60,18 +65,6 @@ def _check_combination(*, verify: Path | None, batch: Path | None, used: dict[st
             fix=f"Drop {', '.join(ignored)}, or see benchtop grade --help.",
             code=2,
         )
-
-
-def fail(what: str, *, cause: str = "", fix: str = "", code: int = 1) -> NoReturn:
-    """Print an error (what happened, the likely cause, the next step) to stderr and exit."""
-    console = make_console(stderr=True)
-    glyph = STATUS_GLYPHS["error"] if console.encoding.lower().startswith("utf") else "x"
-    console.print(f"[error]{glyph} {escape(what)}[/error]", soft_wrap=True)
-    if cause:
-        console.print(f"  {escape(cause)}", soft_wrap=True)
-    if fix:
-        console.print(f"  [muted]Next:[/muted] {escape(fix)}", soft_wrap=True)
-    raise typer.Exit(code)
 
 
 def _split(values: list[str] | None) -> tuple[str, ...]:
@@ -163,6 +156,7 @@ def grade(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameter
     project: Annotated[
         str | None,
         typer.Argument(
+            autocompletion=complete_project,
             help="Project to grade: a name such as p3 or p3_first_policy, its folder, or its rubric.yaml.",
             show_default=False,
         ),
@@ -208,7 +202,11 @@ def grade(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameter
         ),
     ] = None,
     device: Annotated[
-        str, typer.Option(help="Torch device for checkpoints: cpu, cuda, cuda:N, mps or auto.")
+        str,
+        typer.Option(
+            autocompletion=complete_device,
+            help="Torch device for checkpoints: cpu, cuda, cuda:N, mps or auto.",
+        ),
     ] = "cpu",
     rename_map: Annotated[
         str | None,

@@ -16,6 +16,9 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 import typer
 
+from benchtop_lab.completion import complete_region, complete_task
+from benchtop_lab.errors import ISSUES_URL, fail
+
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator, Sequence
 
@@ -31,11 +34,19 @@ _CAMERAS = ("front", "wrist")
 
 
 def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters)
-    task: Annotated[str, typer.Argument(help="Task name, e.g. obstacle_place (see: benchtop envs list).")],
+    task: Annotated[
+        str,
+        typer.Argument(
+            autocompletion=complete_task, help="Task name, e.g. obstacle_place (see: benchtop envs list)."
+        ),
+    ],
     episodes: Annotated[int, typer.Option(min=1, max=100_000, help="How many episodes to run.")] = 200,
     seed: Annotated[int, typer.Option(min=0, help="First episode seed; the run uses seed, seed+1, ...")] = 0,
     region: Annotated[
-        str, typer.Option(help="Where episodes start: in_distribution or extrapolation.")
+        str,
+        typer.Option(
+            autocompletion=complete_region, help="Where episodes start: in_distribution or extrapolation."
+        ),
     ] = "in_distribution",
     videos: Annotated[
         Path | None,
@@ -57,7 +68,7 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
     the route the expert drew. With --videos it replays chosen seeds with cameras on and writes MP4 files.
     """
     from benchtop_lab.console import make_console  # noqa: PLC0415
-    from benchtop_lab.envs.commands import _check_task, _fail  # noqa: PLC0415 (commands registers this)
+    from benchtop_lab.envs.commands import _check_task  # noqa: PLC0415 (commands registers this)
     from benchtop_lab.envs.expert_present import print_expert_report  # noqa: PLC0415
     from benchtop_lab.envs.expert_run import record_videos, run_expert_report, video_seeds  # noqa: PLC0415
     from benchtop_sim.experts import EXPERT_TASKS, ExpertError  # noqa: PLC0415
@@ -67,27 +78,27 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
 
     _check_task(task)
     if task not in EXPERT_TASKS:
-        _fail(
+        fail(
             f"There is no scripted expert for {task!r}.",
-            cause=f"Experts exist for {', '.join(EXPERT_TASKS)}.",
-            run="benchtop envs expert-report reach",
+            cause=f"Only some tasks have a scripted expert so far: {', '.join(EXPERT_TASKS)}.",
+            fix="benchtop envs expert-report reach",
             code=2,
         )
     if region not in REGIONS:
-        _fail(
+        fail(
             f"Unknown --region {region!r}.",
-            cause=f"Use {' or '.join(REGIONS)}.",
-            run=f"benchtop envs expert-report {task} --region {REGIONS[0]}",
+            cause=f"Episodes start in one of two regions: {' or '.join(REGIONS)}.",
+            fix=f"benchtop envs expert-report {task} --region {REGIONS[0]}",
             code=2,
         )
     if seed + episodes - 1 > MAX_SEED:
-        _fail(
+        fail(
             f"Seeds {seed}\N{EN DASH}{seed + episodes - 1} run past the largest episode seed, {MAX_SEED}.",
             cause="Episode seeds are 0 to 2**63 - 1, and the run uses --seed, --seed + 1, ...",
-            run=f"benchtop envs expert-report {task} --seed 0 --episodes {episodes}",
+            fix=f"benchtop envs expert-report {task} --seed 0 --episodes {episodes}",
             code=2,
         )
-    _check_video_folder(videos, task, _fail)
+    _check_video_folder(videos, task)
     console = make_console()
     command = _command(task, episodes=episodes, seed=seed, region=region, videos=videos)
     try:
@@ -96,7 +107,11 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
                 task, episodes=episodes, seed=seed, region=region, on_episode=lambda _: advance()
             )
     except ExpertError as error:
-        _fail(str(error), run=f"benchtop envs expert-report {task} --episodes 1")
+        fail(
+            f"The scripted expert for {task} stopped: {error}",
+            cause="The expert could not plan an episode: a bug in Benchtop Lab, not in your setup.",
+            fix=f"report it at {ISSUES_URL} with this command: {command}",
+        )
     written: list[EpisodeVideo] = []
     if videos is not None:
         chosen = video_seeds(report, max_failures=max_videos)
@@ -109,16 +124,16 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
             data = _json(report, written)
             (videos / "report.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         except RenderingUnavailableError as error:
-            _fail(
+            fail(
                 "Offscreen rendering is not available here, so no video was written.",
                 cause=f"{error} On a machine without a display, MuJoCo needs MUJOCO_GL=egl (or osmesa).",
-                run=f"MUJOCO_GL=egl {command}",
+                fix=f"MUJOCO_GL=egl {command}",
             )
         except OSError as error:
-            _fail(
+            fail(
                 f"Could not write the videos or report.json to {videos}.",
                 cause=f"{error.strerror or error}: the folder may be read-only, or the disk full.",
-                run=_command(
+                fix=_command(
                     task, episodes=episodes, seed=seed, region=region, videos=Path(f"{task}-expert")
                 ),
             )
@@ -128,7 +143,7 @@ def expert_report(  # noqa: PLR0917 (Typer passes CLI arguments and options as p
     print_expert_report(report, console, videos=written, command=command)
 
 
-def _check_video_folder(videos: Path | None, task: str, fail: Callable[..., Any]) -> None:
+def _check_video_folder(videos: Path | None, task: str) -> None:
     """Refuse a `--videos` path that is a file or whose parent is missing, before any episode runs.
 
     The folder itself is created only once the episodes are done, so a failed run leaves nothing behind.
@@ -139,10 +154,14 @@ def _check_video_folder(videos: Path | None, task: str, fail: Callable[..., Any]
         fail(
             f"{videos} is a file.",
             cause="--videos takes a folder.",
-            run=f"benchtop envs expert-report {task} --videos {task}-expert",
+            fix=f"benchtop envs expert-report {task} --videos {task}-expert",
         )
     if not videos.parent.is_dir():
-        fail(f"The folder {videos.parent} does not exist.", run=f"mkdir -p {shlex.quote(str(videos.parent))}")
+        fail(
+            f"The folder {videos.parent} does not exist.",
+            cause="--videos creates its own folder, but not the folders above it.",
+            fix=f"mkdir -p {shlex.quote(str(videos.parent))}",
+        )
 
 
 def _command(task: str, *, episodes: int, seed: int, region: str, videos: Path | None) -> str:

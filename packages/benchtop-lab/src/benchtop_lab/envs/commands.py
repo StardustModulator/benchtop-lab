@@ -11,15 +11,18 @@ from __future__ import annotations
 import difflib
 import json
 import os
+import shlex
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, NoReturn
+from typing import TYPE_CHECKING, Annotated
 
 import typer
 from rich.markup import escape
 
+from benchtop_lab.completion import complete_camera, complete_region, complete_task, complete_view_mode
 from benchtop_lab.console import STATUS_GLYPHS, make_console
 from benchtop_lab.envs.expert_cli import expert_report
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -42,18 +45,6 @@ _VIDEO_SIZE = (240, 320)
 """Default `(height, width)` of each camera in `envs view` videos: small, because software GL is slow."""
 
 
-def _fail(what: str, *, cause: str = "", run: str = "", code: int = 1) -> NoReturn:
-    """Print an error (what happened, the likely cause, the next command) to stderr and exit."""
-    console = make_console(stderr=True)
-    glyph = STATUS_GLYPHS["error"] if console.encoding.lower().startswith("utf") else "x"
-    console.print(f"[error]{glyph} {escape(what)}[/error]", soft_wrap=True)
-    if cause:
-        console.print(f"  {escape(cause)}", soft_wrap=True)
-    if run:
-        console.print(f"  [muted]Run:[/muted] {escape(run)}", soft_wrap=True)
-    raise typer.Exit(code)
-
-
 def _check_task(name: str) -> None:
     from benchtop_sim import TASKS  # noqa: PLC0415
 
@@ -61,10 +52,11 @@ def _check_task(name: str) -> None:
         return
     close = difflib.get_close_matches(name, list(TASKS), n=1)
     hint = f"Did you mean {close[0]!r}? " if close else ""
-    _fail(
+    fail(
         f"Unknown task {name!r}.",
-        cause=f"{hint}Available tasks: {', '.join(sorted(TASKS))}.",
-        run=f"benchtop envs show {close[0]}" if close else "benchtop envs list",
+        cause=f"The name is misspelled or not a task in this version. {hint}Available tasks: "
+        f"{', '.join(sorted(TASKS))}.",
+        fix=f"benchtop envs show {close[0]}" if close else "benchtop envs list",
         code=2,
     )
 
@@ -89,7 +81,7 @@ def list_tasks(
 
 @envs_app.command()
 def show(
-    task: Annotated[str, typer.Argument(help=_TASK_HELP, show_default=False)],
+    task: Annotated[str, typer.Argument(autocompletion=complete_task, help=_TASK_HELP, show_default=False)],
     json_output: Annotated[bool, typer.Option("--json", help="Print the description as JSON.")] = False,
 ) -> None:
     """Describe a task: observation and action spaces, stages, metrics and workspace regions."""
@@ -106,10 +98,11 @@ def show(
 
 @envs_app.command()
 def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters)
-    task: Annotated[str, typer.Argument(help=_TASK_HELP, show_default=False)],
+    task: Annotated[str, typer.Argument(autocompletion=complete_task, help=_TASK_HELP, show_default=False)],
     mode: Annotated[
         str,
         typer.Option(
+            autocompletion=complete_view_mode,
             help="auto: a window when a display exists, else a video. window: MuJoCo's interactive viewer. "
             "video: an MP4 of the sweep.",
         ),
@@ -121,7 +114,10 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
     ] = None,
     camera: Annotated[
         list[str] | None,
-        typer.Option(help="Camera for the video; repeat to tile several. Default: front and wrist."),
+        typer.Option(
+            autocompletion=complete_camera,
+            help="Camera for the video; repeat to tile several. Default: front and wrist.",
+        ),
     ] = None,
     height: Annotated[
         int, typer.Option(min=16, max=1080, help="Video height of each camera, pixels.")
@@ -130,7 +126,10 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         int, typer.Option(min=16, max=1920, help="Video width of each camera, pixels.")
     ] = _VIDEO_SIZE[1],
     region: Annotated[
-        str, typer.Option(help="Where the episode starts: in_distribution or extrapolation.")
+        str,
+        typer.Option(
+            autocompletion=complete_region, help="Where the episode starts: in_distribution or extrapolation."
+        ),
     ] = ("in_distribution"),
     overwrite: Annotated[bool, typer.Option(help="Replace the video file if it exists.")] = False,
 ) -> None:
@@ -143,25 +142,27 @@ def view(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
     from benchtop_lab.envs.view import detect_display, resolve_mode  # noqa: PLC0415
 
     if mode not in {"auto", "window", "video"}:
-        _fail(
-            f"Unknown --mode {mode!r}.", cause="Use auto, window or video.", run=f"benchtop envs view {task}"
+        fail(
+            f"Unknown --mode {mode!r}.",
+            cause="The viewer has three modes: auto, window and video.",
+            fix=f"benchtop envs view {task} --mode auto",
         )
     from benchtop_sim.regions import REGIONS  # noqa: PLC0415
 
     if region not in REGIONS:
-        _fail(
+        fail(
             f"Unknown --region {region!r}.",
-            cause=f"Use {' or '.join(REGIONS)}.",
-            run=f"benchtop envs view {task} --region {REGIONS[0]}",
+            cause=f"Episodes start in one of two regions: {' or '.join(REGIONS)}.",
+            fix=f"benchtop envs view {task} --region {REGIONS[0]}",
         )
     display = detect_display(os.environ, sys.platform)
     try:
         chosen = resolve_mode(mode, display)  # type: ignore[arg-type]  # checked above
     except ValueError as error:
-        _fail(
+        fail(
             str(error),
             cause="A window needs a desktop session.",
-            run=f"benchtop envs view {task} --mode video",
+            fix=f"benchtop envs view {task} --mode video",
         )
     console = make_console()
     if chosen == "window":
@@ -193,7 +194,11 @@ def _open_window(task: str, seed: int, region: str, console: Console) -> bool:
     try:
         env = make_view_env(task, region=region, render=False)
     except ValueError as error:
-        _fail(str(error), run=f"benchtop envs show {task}")
+        fail(
+            str(error),
+            cause="The task or --region is not one this version knows.",
+            fix=f"benchtop envs show {task}",
+        )
     try:
         import mujoco.viewer  # noqa: PLC0415
 
@@ -233,29 +238,45 @@ def _write_video(
     from benchtop_sim.render import RenderingUnavailableError  # noqa: PLC0415
 
     if out.is_dir():
-        _fail(
+        fail(
             f"{out} is a folder.",
             cause="--out takes a file name.",
-            run=f"benchtop envs view {task} --out {task}.mp4",
+            fix=f"benchtop envs view {task} --out {task}.mp4",
         )
     if out.exists() and not overwrite:
-        _fail(f"{out} already exists.", run=f"benchtop envs view {task} --out {out} --overwrite")
+        fail(
+            f"{out} already exists.",
+            cause="A video is never replaced unless you ask for it.",
+            fix=f"benchtop envs view {task} --out {out} --overwrite",
+        )
     if out.suffix.lower() != ".mp4":
-        _fail(f"{out} is not an .mp4 file name.", run=f"benchtop envs view {task} --out {task}.mp4")
+        fail(
+            f"{out} is not an .mp4 file name.",
+            cause="The sweep is written as an MP4 video.",
+            fix=f"benchtop envs view {task} --out {task}.mp4",
+        )
     if not out.parent.is_dir():
-        _fail(f"The folder {out.parent} does not exist.", run=f"mkdir -p {out.parent}")
+        fail(
+            f"The folder {out.parent} does not exist.",
+            cause="--out names a file; the folder it goes in must exist already.",
+            fix=f"mkdir -p {shlex.quote(str(out.parent))}",
+        )
     try:
         info, record = _render_with_progress(
             task, out=out, seed=seed, cameras=cameras, size=size, region=region, console=console
         )
     except RenderingUnavailableError as error:
-        _fail(
+        fail(
             "Offscreen rendering is not available here.",
             cause=f"{error} On a machine without a display, MuJoCo needs MUJOCO_GL=egl (or osmesa).",
-            run=f"MUJOCO_GL=egl benchtop envs view {task}   (then: benchtop doctor)",
+            fix=f"MUJOCO_GL=egl benchtop envs view {task}   (then: benchtop doctor)",
         )
     except ValueError as error:
-        _fail(str(error), run="benchtop envs view --help")
+        fail(
+            str(error),
+            cause="One of the options is outside what the viewer accepts.",
+            fix=f"benchtop envs view {task} --help",
+        )
     glyph = STATUS_GLYPHS["success"] if console.encoding.lower().startswith("utf") else "+"
     megabytes = info.size_bytes / 1e6
     console.print(
@@ -307,7 +328,9 @@ def _render_with_progress(
 
 @envs_app.command("export")
 def export_task(
-    task: Annotated[str | None, typer.Argument(help=_TASK_HELP, show_default=False)] = None,
+    task: Annotated[
+        str | None, typer.Argument(autocompletion=complete_task, help=_TASK_HELP, show_default=False)
+    ] = None,
     out: Annotated[
         Path | None,
         typer.Option(
@@ -325,19 +348,19 @@ def export_task(
     """Export a task as a self-contained LeRobot EnvHub folder (no Benchtop Lab install needed to use it)."""
     if all_tasks:
         if task is not None:
-            _fail(
+            fail(
                 f"Both a task ({task!r}) and --all were given.",
                 cause="--all exports every task; a task name exports only that one.",
-                run=f"benchtop envs export {task}  or  benchtop envs export --all",
+                fix=f"benchtop envs export {task}  or  benchtop envs export --all",
                 code=2,
             )
         _export_all(out or Path("envhub"), overwrite=overwrite)
         return
     if task is None:
-        _fail(
+        fail(
             "No task to export.",
             cause="Name a task, or pass --all to export every task.",
-            run="benchtop envs export reach  or  benchtop envs export --all",
+            fix="benchtop envs export reach  or  benchtop envs export --all",
             code=2,
         )
     _check_task(task)
@@ -347,15 +370,23 @@ def export_task(
     try:
         result = envhub.export(task, target, overwrite=overwrite)
     except envhub.ExportExistsError as error:  # an earlier, unmodified export: --overwrite replaces it
-        _fail(str(error), run=f"benchtop envs export {task} --out {target} --overwrite")
-    except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
-        _fail(
+        fail(
             str(error),
-            cause="Choose another folder.",
-            run=f"benchtop envs export {task} --out envhub/{task}-2",
+            cause="The folder holds an earlier export, and exports are replaced only on request.",
+            fix=f"benchtop envs export {task} --out {target} --overwrite",
+        )
+    except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
+        fail(
+            str(error),
+            cause="The folder holds files that are not an export, and those are never replaced.",
+            fix=f"benchtop envs export {task} --out envhub/{task}-2",
         )
     except (NotADirectoryError, ValueError) as error:
-        _fail(str(error), run=f"benchtop envs export {task} --out envhub/{task}")
+        fail(
+            str(error),
+            cause="--out must be a folder that can be created (not a file, nor inside one).",
+            fix=f"benchtop envs export {task} --out envhub/{task}",
+        )
     console = make_console()
     glyph = STATUS_GLYPHS["success"] if console.encoding.lower().startswith("utf") else "+"
     console.print(
@@ -387,19 +418,23 @@ def _export_all(root: Path, *, overwrite: bool) -> None:
     try:
         results = envhub.export_all(root, overwrite=overwrite)
     except envhub.ExportExistsError as error:  # earlier, unmodified exports: --overwrite replaces them
-        _fail(
+        fail(
             f"{error} Nothing was written.",
             cause="The folder holds exports from an earlier run.",
-            run=f"benchtop envs export --all --out {root} --overwrite",
+            fix=f"benchtop envs export --all --out {root} --overwrite",
         )
     except FileExistsError as error:  # anything else is never replaced, with or without --overwrite
-        _fail(
+        fail(
             f"{error} Nothing was written.",
-            cause="Choose another folder.",
-            run=f"benchtop envs export --all --out {root}-2",
+            cause="The folder holds files that are not an export, and those are never replaced.",
+            fix=f"benchtop envs export --all --out {root}-2",
         )
     except (NotADirectoryError, ValueError) as error:
-        _fail(str(error), run="benchtop envs export --all --out envhub")
+        fail(
+            str(error),
+            cause="--out must be a folder that can be created (not a file, nor inside one).",
+            fix="benchtop envs export --all --out envhub",
+        )
     print_exports(results, _hub_path(root), make_console())
 
 
@@ -413,10 +448,10 @@ def verify(
     try:
         problems = envhub.verify(folder)
     except (OSError, ValueError) as error:  # missing, unreadable or malformed manifest
-        _fail(
+        fail(
             f"{folder} is not an EnvHub export.",
             cause=f"No readable manifest: {error}",
-            run="benchtop envs export reach --out envhub/reach",
+            fix="benchtop envs export reach --out envhub/reach",
         )
     console = make_console()
     unicode = console.encoding.lower().startswith("utf")
@@ -427,15 +462,19 @@ def verify(
             console.print(f"  {escape(problem)}", soft_wrap=True)
         task = _manifest_task(folder)
         again = f"benchtop envs export {task} --out {folder} --overwrite"
+        console.print(
+            "  [muted]Cause:[/muted] files were changed, added or removed after the export was written.",
+            soft_wrap=True,
+        )
         if any(problem.startswith("not in the manifest") for problem in problems):
             # `export --overwrite` refuses to delete files it did not write, so those must go first.
             console.print(
-                "  [muted]Move the files that are not in the manifest out of the folder, then export it "
-                f"again:[/muted] {escape(again)}",
+                "  [muted]Next:[/muted] move the files that are not in the manifest out of the folder, then "
+                f"export it again: {escape(again)}",
                 soft_wrap=True,
             )
         else:
-            console.print(f"  [muted]Export it again:[/muted] {escape(again)}", soft_wrap=True)
+            console.print(f"  [muted]Next:[/muted] export it again: {escape(again)}", soft_wrap=True)
         raise typer.Exit(1)
     glyph = STATUS_GLYPHS["success"] if unicode else "+"
     console.print(f"[success]{glyph}[/success] {escape(str(folder))} matches its manifest.")

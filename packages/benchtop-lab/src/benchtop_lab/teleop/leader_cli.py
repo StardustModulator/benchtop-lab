@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 import typer
 from rich.markup import escape
 
-from benchtop_lab.demo.commands import _fail
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -29,7 +29,7 @@ def refuse_for_leader(task: str, given: dict[str, bool]) -> None:
     """Options that only `benchtop teleop`'s own recorder uses are an error with --leader-port."""
     used = [name for name, on in given.items() if on]
     if used:
-        _fail(
+        fail(
             f"{', '.join(used)} {'does' if len(used) == 1 else 'do'} not apply with --leader-port.",
             cause="with a leader arm, LeRobot's lerobot-record does the recording, so these options would be "
             "silently ignored.",
@@ -79,7 +79,7 @@ def print_leader(
     )
 
     if not leader_id:
-        _fail(
+        fail(
             "--leader-port needs --leader-id: the id the leader arm was calibrated with.",
             cause="LeRobot loads the leader's calibration file by that id.",
             fix=f"benchtop teleop {settings.task} --leader-port {port} --leader-id <id>   "
@@ -92,7 +92,7 @@ def print_leader(
     try:
         instruction = instruction_of(settings)
     except BenchtopError as error:
-        _fail(error.what, cause=error.cause, fix=error.fix)
+        fail(error.what, cause=error.cause, fix=error.fix)
     route = LeaderRoute(
         task=settings.task,
         port=port,

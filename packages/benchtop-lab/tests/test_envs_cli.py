@@ -143,7 +143,7 @@ def test_unknown_task_without_a_close_match_lists_the_tasks() -> None:
     assert result.exit_code == 2
     names = "obstacle_place, pick_lift, pick_place, push, reach, sort, stack"
     assert f"Available tasks: {names}." in result.output
-    assert "Run: benchtop envs list" in result.output
+    assert "Next: benchtop envs list" in result.output
 
 
 # --- view
@@ -330,7 +330,7 @@ def test_export_never_overwrites_a_foreign_folder(tmp_path: Path) -> None:
     (folder / "notes.txt").write_text("precious\n")
     result = invoke(["export", "reach", "--out", str(folder), "--overwrite"])
     assert result.exit_code == 1
-    assert "Choose another folder." in result.output
+    assert "those are never replaced" in result.output
     assert (folder / "notes.txt").read_text() == "precious\n"
 
 
@@ -368,7 +368,7 @@ def test_export_all_never_overwrites_a_foreign_folder(tmp_path: Path) -> None:
     (root / "sort" / "notes.txt").write_text("precious\n")
     result = invoke(["export", "--all", "--out", str(root), "--overwrite"])
     assert result.exit_code == 1
-    assert "Choose another folder." in result.output
+    assert "those are never replaced" in result.output
     assert sorted(path.name for path in root.iterdir()) == ["sort"]
 
 
@@ -381,7 +381,7 @@ def test_a_foreign_folder_never_suggests_overwrite(tmp_path: Path, args: list[st
     (folder / "notes.txt").write_text("precious\n")
     result = invoke([*args, "--out", str(root)])
     assert result.exit_code == 1
-    assert "Choose another folder." in result.output
+    assert "those are never replaced" in result.output
     assert "--overwrite" not in result.output
     assert (folder / "notes.txt").read_text() == "precious\n"
 
@@ -459,10 +459,10 @@ def test_verify_hint_names_the_task_and_folder(tmp_path: Path) -> None:
     assert invoke(["export", "reach", "--out", str(folder)]).exit_code == 0
     (folder / "env.py").write_text("# changed\n")
     changed = " ".join(invoke(["verify", str(folder)]).output.split())
-    assert f"Export it again: benchtop envs export reach --out {folder} --overwrite" in changed
+    assert f"export it again: benchtop envs export reach --out {folder} --overwrite" in changed
     (folder / "extra.txt").write_text("added\n")
     added = " ".join(invoke(["verify", str(folder)]).output.split())
-    assert "Move the files that are not in the manifest out of the folder" in added
+    assert "move the files that are not in the manifest out of the folder" in added
     # and the suggested command then works
     (folder / "extra.txt").unlink()
     assert invoke(["export", "reach", "--out", str(folder), "--overwrite"]).exit_code == 0

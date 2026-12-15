@@ -332,7 +332,7 @@ def test_a_task_without_an_expert_is_refused(monkeypatch: pytest.MonkeyPatch) ->
     result = invoke(["reach"], columns=200)
     assert result.exit_code == 2
     assert "There is no scripted expert for 'reach'." in result.output
-    assert "Run: benchtop envs expert-report reach" in result.output
+    assert "Next: benchtop envs expert-report reach" in result.output
 
 
 def test_an_expert_error_while_building_stops_with_a_next_step(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -398,7 +398,7 @@ def test_a_folder_that_cannot_be_written_stops_with_a_next_step(
     assert f"Could not write the videos or report.json to {tmp_path / 'v'}." in result.output
     assert "No space left on device" in result.output
     assert (
-        "Run: benchtop envs expert-report reach --episodes 1 --seed 0 --videos reach-expert" in result.output
+        "Next: benchtop envs expert-report reach --episodes 1 --seed 0 --videos reach-expert" in result.output
     )
 
 

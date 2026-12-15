@@ -174,7 +174,7 @@ def _film(
         raise BenchtopError(
             f"The scripted expert saved only {saved} of {episodes} episodes for {built.case.label}.",
             cause="the expert failed on too many seeds, so the case cannot be generated as designed.",
-            fix="run `benchtop envs expert pick_place --episodes 20` to see why the expert fails.",
+            fix="run `benchtop envs expert-report pick_place --episodes 20` to see why the expert fails.",
         )
     return dataset_digest(load_dataset(data)), saved
 

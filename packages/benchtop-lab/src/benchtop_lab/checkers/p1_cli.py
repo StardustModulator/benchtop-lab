@@ -23,8 +23,8 @@ from benchtop_grade.models import CheckCriterion
 from benchtop_grade.scoring import Submission, evaluate_criterion
 from benchtop_grade.submission import write_checks
 from benchtop_lab.checkers.p1_kinematics import CHECKER, FK_CONFIGURATIONS, IK_TARGETS, load_learner, measure
-from benchtop_lab.console import STATUS_GLYPHS, make_console
-from benchtop_lab.doctor.report import is_unicode
+from benchtop_lab.console import make_console
+from benchtop_lab.errors import print_error
 from benchtop_lab.grade.present import print_criteria, print_measurement
 
 if TYPE_CHECKING:
@@ -98,11 +98,7 @@ def main(project: Path, argv: Sequence[str] | None = None, *, console: Console |
         learner = load_learner(package_dir, rerun=shlex.join(rerun))
     except BenchtopError as error:
         write_checks({}, checks_file)  # an old value must never be graded as this code's
-        glyph = STATUS_GLYPHS["error"] if is_unicode(out) else "x"
-        out.print(f"[error]{glyph} {escape(error.what)}[/error]")
-        out.print(f"[muted]Likely cause:[/muted] {escape(error.cause)}")
-        out.print("[muted]Next step:[/muted]")
-        out.print(escape(error.fix), soft_wrap=True)
+        print_error(error.what, cause=error.cause, fix=error.fix, console=out)
         out.print(f"[muted]Wrote:[/muted] {escape(_shown(checks_file))} (no checks)")
         return 1
     out.print(f"[accent]P1 kinematics checker[/accent] · {escape(_shown(package_dir))}/p1 against MuJoCo")

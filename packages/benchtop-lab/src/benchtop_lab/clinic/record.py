@@ -139,7 +139,7 @@ def record(
         raise BenchtopError(
             f"The scripted expert succeeded in only {len(kept)} of {tried} pick_place episodes.",
             cause="the simulator or the expert changed, so the case cannot be generated as designed.",
-            fix="run `benchtop envs expert pick_place --episodes 20` to see why the expert fails.",
+            fix="run `benchtop envs expert-report pick_place --episodes 20` to see why the expert fails.",
         )
     states = tuple(np.array([f["observation.state"] for f in fr], np.float64) for _, fr in kept)
     actions = tuple(np.array([f["action"] for f in fr], np.float64) for _, fr in kept)
