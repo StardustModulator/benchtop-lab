@@ -53,6 +53,17 @@ halves. An
 interrupted grade resumes when you run the same command again. It writes `results.json` and the report card
 (`report.md` and a self-contained `report.html`) into `outputs/benchtop/grade/p4_seeing_is_believing/`.
 
+!!! warning "Not yet run on a trained pair"
+
+    The Pass and Merit bars are provisional (see [How P4 is graded](index.md#how-p4-is-graded)). So far this
+    command has been run only on dry-run checkpoints (two training steps each): the Distinction path is
+    tested end to end, but no real policy has reached it yet (ADR-067).
+
+!!! question "Predict"
+
+    Before the grade runs, reread the `predictions` section of your `reflections.md`: which suite do you
+    expect to cost `act_vision` the most, and will `act_front_only` lose more or less under it?
+
 ## Reading the report card
 
 Three parts of the report card answer this project's questions.
@@ -62,8 +73,8 @@ and whether it was met. The Merit bar is a mean of three lower bounds, so one we
 strong ones, but not far: a suite at 10&nbsp;% needs the other two to average 55&nbsp;%.
 
 **Robustness** shows each suite's success for each policy beside the nominal one, with intervals: your
-*robustness profile*. A drop counts only if the intervals say so. Two suites of 100 episodes at 80&nbsp;% and
-70&nbsp;% overlap (lower bounds 71&nbsp;% and 60&nbsp;%), so a 10-point drop on 100 seeds may be noise; the
+*robustness profile*. A drop counts only if the intervals say so. For example, two suites of 100 episodes at
+80&nbsp;% and 70&nbsp;% overlap (lower bounds 71&nbsp;% and 60&nbsp;%), so a 10-point drop on 100 seeds may be noise; the
 comparison below is the sharper test.
 
 **Comparisons** sets `act_vision` against `act_front_only` on the same seeds of each suite. For each suite

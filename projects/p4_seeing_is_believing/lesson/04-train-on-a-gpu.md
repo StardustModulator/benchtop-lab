@@ -45,8 +45,9 @@ benchtop grade outputs/practice-rubric.yaml --policy outputs/train/checkpoints/l
 ```
 
 The training command is shortened here: the notebook adds the precision flag and turns off LeRobot's
-periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), and prints the
-exact command before it runs it.
+periodic evaluation and upload (`--env_eval_freq=0 --eval_steps=0`, `--trackio.enable=false`), sets the
+logging and saving intervals (`--log_freq=100 --save_freq=40000`), and prints the exact command before it
+runs it.
 
 40,000 steps of 32 samples is 1.3&nbsp;million frames, about 25 passes over the 52,000 frames of 200
 demonstrations. Our memory estimate for this run on a T4 is 3.9&nbsp;GiB of its 16, measured on a CPU and
@@ -56,12 +57,14 @@ scaled (`baselines/gpu/memory.json`), so there is room for a larger batch if you
 
     The recipe is sized for a 4-hour budget on one T4, but no reference run has been timed on a T4 yet
     (ADR-051). If yours takes much longer, see [Common failures](common-failures.md#training-is-much-slower-than-4-hours).
-    Kaggle gives about 30&nbsp;GPU hours a week, enough for both policies and a retry.
+    Kaggle gives about 30&nbsp;GPU hours a week, enough for both policies and a retry. So far the recipe
+    has run only at dry-run size (two training steps per policy); the loss, time and memory of a full run
+    are unmeasured (ADR-067).
 
 ## Is the GPU busy?
 
-Every 100 steps LeRobot logs a line with, among others, `updt_s` (the longest update on the GPU in those 100 steps, in seconds)
-and `data_s` (the longest wait for a batch). If `data_s` is a large part of `updt_s + data_s`, the
+Every 100 steps LeRobot logs a line with, among others, `updt_s` (the mean time of one update on the GPU over those 100 steps, in
+seconds) and `data_s` (the mean wait for a batch). If `data_s` is a large part of `updt_s + data_s`, the
 GPU is waiting for the CPU to decode video and augment frames. Add
 `--dataset.image_transforms.backend=gpu` to move the augmentation onto the GPU (chapter&nbsp;3), and, on
 Colab's 2 cores, try `--num_workers=2`.
@@ -121,7 +124,7 @@ safer choice.
 **Explain.** Compare the last logged `loss` of the two runs. Whichever is lower, do not read it as a
 verdict: training loss measures how well each policy imitates the expert on frames it has seen, not whether
 it can finish the task on a new seed. A front-only policy can fit its demonstrations well and still miss the
-cube by a centimetre in closed loop, where small errors compound (P3). The exam in chapter&nbsp;6 is the only
+cube by a centimetre in closed loop (each action changes the next image the policy sees), where small errors compound (P3). The exam in chapter&nbsp;6 is the only
 judge.
 
 ## While it trains: one frame by hand
@@ -185,11 +188,11 @@ named as the rubric names them: each is LeRobot's `pretrained_model/` (a `config
 *Output* panel; on Colab, from the file browser) and unzip it into your project folder:
 
 ```bash
-unzip checkpoints.zip -d projects/p4_seeing_is_believing/outputs/
+unzip checkpoints.zip -d outputs/
 ```
 
 ```text
-projects/p4_seeing_is_believing/outputs/
+outputs/
   act_vision/        ← {ROOT}/train/checkpoints/last/pretrained_model/
   act_front_only/    ← {ROOT}/train-act_front_only/checkpoints/last/pretrained_model/
 ```

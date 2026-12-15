@@ -109,7 +109,7 @@ random numbers and 200 demonstrations are rarely enough to make up for it.
 
 ## Practice and exam disagree { #practice-and-exam-disagree }
 
-Your practice profile said 70&nbsp;% on `distractors`; the exam says 55&nbsp;%.
+Suppose your practice profile said 70&nbsp;% on `distractors` and the exam says 55&nbsp;%.
 
 **Cause.** Mostly sample size. Practice uses 30 validation seeds per suite, whose interval reaches about
 ±16&nbsp;points either side of 70&nbsp;%; the exam's 100 seeds narrow that to about ±9. Different seeds also mean different cube
