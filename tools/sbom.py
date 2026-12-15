@@ -12,7 +12,7 @@ Usage:
     uv run python tools/sbom.py                    # writes dist/sbom.cdx.json
     uv run python tools/sbom.py --out my-sbom.json
 
-The file is a build artefact (ADR-068): CI builds it on every run and the release (S70) attaches it; it is not
+The file is a build artefact (ADR-071): CI builds it on every run and the release (S70) attaches it; it is not
 committed, so it can never go stale. Run `uv sync --all-packages --all-groups` first (licences come from the
 installed metadata and the policy's overrides).
 """

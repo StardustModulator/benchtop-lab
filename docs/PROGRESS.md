@@ -40,6 +40,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | D7 | Allow branch protection on `main` (no force-push, require the **CI passed** check) and drop the unused `delete_repo` scope from the build machine's GitHub login. **Still pending after S02**: not applied without approval; the exact command is in the S02 log entry | now |
 | D9 | Enable GitHub Pages for the docs site (publishes it at https://stardustmodulator.github.io/benchtop-lab/): Settings → Pages → Source "GitHub Actions", then `gh variable set PAGES_ENABLED --body true --repo StardustModulator/benchtop-lab`. Until then `docs.yml` builds and checks the site on every PR and push but skips the deploy job. Not done by S04: publishing needs the owner's approval | when the owner wants the site public |
 | D10 | Accept LGPL-3.0-or-later `qpsolvers` in `uv.lock`? mink (PLAN's IK library) cannot run without it. S17 made mink an optional extra `benchtop-sim[mink]` (only the P1 comparison solver `MinkIK` uses it; the default install and EnvHub exports contain no LGPL code) and installs it in the dev group for tests; uv locks every extra, so declaring it at all puts `qpsolvers` in `uv.lock` (SECURITY.md notes this until decided). Yes: ADR-016 becomes Accepted and SECURITY.md, CONTRIBUTING.md and the PR template list LGPL for unmodified installed libraries. No: delete `ik_mink.py`, its tests and the extra (see ADR-016) | before publishing (S70) |
+| D12 | Accept the NVIDIA CUDA runtime wheels (`cuda-toolkit` + 30 `nvidia-*`, `LicenseRef-NVIDIA-Proprietary`) in `uv.lock`? They come only through PyTorch's own Linux CUDA wheels (default sync) and the `cu` extra; installed unmodified, never vendored, imported or redistributed; the `cpu` extra installs none. Found by S68's licence audit; recorded as an exception in `tools/license_policy.toml` (ADR-071). Yes (recommended): ADR-071 becomes Accepted. No: the default install moves to CPU torch wheels (a packaging session) | before publishing (S70) |
 | D8 | Enable GitHub Discussions (PLAN §16 uses it for Q&A, show-and-tell and RFCs); until then proposals use the Task proposal issue form. S41 did not need it: the P0 lesson points to issues and the guides only | before publishing |
 | D2 | Free Kaggle account for GPU reference runs (optional). Not approved by S40, so P3's ACT-state and P4–P6 bars ship **provisional** (ADR-051). Any time later: open `notebooks/p4_act_vision.ipynb`, `p5_diffusion` or `p6_smolvla` in Kaggle (*GPU T4 x2*, *Internet on*; phone-verified account, ~30 GPU h a week), set `MEASURE = True`, run all, and hand the `notebook-run.json` to a session (`tools/calibration_evidence.py adopt`). Also: approve opening the four help-wanted issues drafted in `docs/launch/drafts/help-wanted-gpu-*.md` (commands inside) | before M7/M8's P4–P6 rubrics (S49–S54), else they ship provisional |
 | D11 | P4–P6 acceptance without a GPU (S40, ADR-051): MILESTONES says each project's solution earns Distinction in `benchtop grade`, which for P4–P6 needs a GPU-trained policy. Choose: approve D2, wait for a volunteer's adopted run, or allow an ADR that relaxes that item for the GPU projects only. **Decided for P5** (2026-12-11, via the parent, Q1209130148; ADR-064 §6): P5 is done with a CPU-trained baseline pair recorded in `reference/`, the GPU recipe documented and tested at dry-run size, and an honest note that the GPU run was not done; Distinction is judged on the CPU baseline as measured. The CPU run is follow-up S52x. **Decided for P4** (2026-12-12, Q1212031417, ADR-066): the same, except P4 may be marked complete without a CPU pair, with an honest note; S50x only if a CPU run fits the box. P6 still open | before S50 |
@@ -64,6 +65,9 @@ Times are IST (Asia/Kolkata, UTC+5:30).
   segfaults while importing triton (also on main; separate processes pass). (5) Optional nits left: P2 says
   the swing is 58° in places and 60° in others; P0's two Mermaid diagrams have accessible names but no
   visible caption; P2 does not gloss `so_follower` (P0 does).
+- **Scheduled vulnerability scan (S68).** `uvx pip-audit` over `uv export` (both torch flavours) was run by hand
+  for `docs/project/audit.md`; a weekly job could open an issue on new advisories instead of gating PRs. Also
+  attach `dist/sbom.cdx.json` (`make sbom`) to the v1.0 GitHub release (S70).
 
 - **Nightly link check is red on `main` (seen by S54, 2026-12-15).** Lychee reports "File not found" for
   relative links in the generated `docs/projects/p1`–`p6` lesson pages (P1–P6 chapters and indexes), and the
@@ -667,6 +671,27 @@ Template for each entry (newest first):
   editing a rubric changes the `rubric_sha256` that recorded results pin. Follow-ups are in Ideas (SVG dark
   mode follows the OS, not the site toggle; a pre-existing triton segfault when two P4 test files share a
   process).
+### S68 · Security and license audit: reuse lint, dependency license allowlist, gitleaks over history, SBOM — PARTIAL
+- Date (IST): 2026-12-15 11:40–
+- Branch / PR: `session/S68-security-license-audit` → draft PR (speculative: S68 depends on S63–S67, still open)
+- Done:
+  - `tools/license_audit.py` + `tools/license_policy.toml` (`make licenses`): every package in `uv.lock` gets an
+    SPDX licence (override with evidence → `License-Expression` → `License` → one classifier) and is checked
+    against the allowlist; stale/contradicting policy entries fail. 173 packages: 141 allowed, 32 under owner
+    exceptions (qpsolvers D10; NVIDIA CUDA wheels, new D12), 0 violations. ADR-071 (Proposed until D12).
+  - `tools/sbom.py` (`make sbom`): reproducible CycloneDX 1.5 SBOM with licences in `dist/` (not committed).
+  - `make secrets` (gitleaks over every ref) and `make audit`; CI lint job runs `make licenses` and `make sbom`
+    (one separate `ci:` commit).
+  - Audit found and fixed `setuptools` 81.0.0 (CVE-2026-59890, GHSA-xmj3-9gf7-h52w): lock now 84.2.1.
+  - Report: `docs/project/audit.md` (REUSE 1175/1175, gitleaks 1031 commits clean, pip-audit clean, SBOM 183
+    components); SECURITY.md, CONTRIBUTING.md and PLAN §11 point at the new check. No new dependencies.
+- Next: resume S68 once S63–S67 have landed.
+- Blockers: S63–S67 not merged yet (S68 depends on them); D12 for the owner (question in the swarm log).
+- Notes for next session: on resume, rebase onto `main` after S63–S67 land; renumber ADR-071 if taken (grep
+  `ADR-071` in tools/, docs/, .github/); re-run the audit (`uv sync --all-packages --all-groups`, `make audit`,
+  the two `uvx pip-audit` runs in audit.md) and refresh `docs/project/audit.md` (commit SHA, counts, the summary
+  table from `uv run python tools/license_audit.py --summary`); run the gate; `gh pr ready`; land with
+  `land-pr.sh`; then mark S68 DONE in the status table (62/70).
 - Usage: stopped early due to usage limit? no
 
 ### S67 · CLI UX pass: errors with cause and next step, `--help` examples, shell completion — DONE

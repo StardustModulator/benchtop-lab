@@ -56,7 +56,7 @@ run `uv run pre-commit run actionlint --all-files`. `tests/test_ci_config.py` ch
 - [ ] Docs updated (lessons, CLI reference, or docstrings) and `uv run mkdocs build --strict` passes if you touched docs.
 - [ ] New files carry an SPDX header (`Apache-2.0` for code, `CC-BY-4.0` for lesson text).
 - [ ] No secrets, tokens or large binaries (> 1 MB) committed. Datasets and checkpoints go to the Hugging Face Hub, not git.
-- [ ] New dependencies have a permissive or weak-copyleft license (Apache-2.0, MIT, BSD, ISC, PSF, MPL-2.0; never GPL/AGPL) and a reason in the PR description.
+- [ ] New dependencies have a permissive or weak-copyleft license (Apache-2.0, MIT, BSD, ISC, PSF, MPL-2.0; never GPL/AGPL), pass `make licenses`, and have a reason in the PR description.
 
 ## Design rules worth knowing
 

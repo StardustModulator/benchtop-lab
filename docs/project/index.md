@@ -18,6 +18,7 @@ same files the build sessions read and update.
 | [Milestones](../MILESTONES.md) | The 70 build sessions, in order, with acceptance criteria |
 | [Decisions](../DECISIONS.md) | Architecture decision records: what was decided and why |
 | [Progress](../PROGRESS.md) | What is done, what is next, and what is blocked |
+| [Security and licence audit](audit.md) | Whether every file, dependency and commit is clean to ship |
 | [Changelog](changelog.md) | Changes grouped by release |
 | [Release notes: v0.1.0](releases/v0.1.0.md) | What the first release contains, and what it does not |
 

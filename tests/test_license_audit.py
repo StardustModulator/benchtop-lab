@@ -276,3 +276,14 @@ def test_policy_file_overrides_carry_evidence() -> None:
     assert all(len(item.evidence) > 15 for item in policy.overrides)
     assert all(entry.decision and entry.reason for entry in policy.exceptions)
     assert not policy.allowed & policy.refused
+
+
+def test_audit_report_covers_every_check_and_open_decision() -> None:
+    """docs/project/audit.md stays in step with the policy: every exception's decision is written up."""
+    report = (ROOT / "docs" / "project" / "audit.md").read_text(encoding="utf-8")
+    for section in ("## File licensing", "## Dependency licences", "## Secrets", "## Known vulnerabilities"):
+        assert section in report
+    assert "## Software bill of materials" in report
+    policy = la.load_policy((ROOT / "tools" / "license_policy.toml").read_text(encoding="utf-8"))
+    for entry in policy.exceptions:
+        assert entry.decision.split()[0] in report, f"{entry.decision} is not in the audit report"
