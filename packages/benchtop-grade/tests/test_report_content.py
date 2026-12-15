@@ -423,3 +423,17 @@ def test_threshold_note_is_silent_for_a_mean_over_policies_or_a_missing_policy()
             results.model_copy(update={"grade": results.grade.model_copy(update={"criteria": [result]})})
         )
         assert view.threshold_note == ""
+
+
+def test_threshold_note_skips_a_per_group_lower_bound() -> None:
+    # Regression: a per-group bar was explained with the suite's overall counts (the chart skips it too).
+    results = example_results()
+    per_group = results.grade.criteria[0].model_copy(
+        update={
+            "criterion": MetricCriterion(
+                suite="nominal", metric="success_lb95", op=">=", value=0.5, group_by="route", aggregate="min"
+            )
+        }
+    )
+    grade = results.grade.model_copy(update={"criteria": [per_group]})
+    assert build_view(results.model_copy(update={"grade": grade})).threshold_note == ""
