@@ -122,3 +122,5 @@ uv run benchtop doctor
 fix anything that fails. It exits with status 1 when a required check fails; warnings and optional checks never
 change the exit status. Add `--json` for the full report, including an environment fingerprint to paste into a
 bug report.
+
+If a check fails and its fix line does not help, see [Troubleshooting](../guides/troubleshooting.md).
