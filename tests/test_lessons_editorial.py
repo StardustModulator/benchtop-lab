@@ -41,13 +41,15 @@ URL = re.compile(r"https?://\S+")
 HTML_TAG = re.compile(r"<[^>]+>")
 HTML_CODE = re.compile(r"<code>.*?</code>", re.S)
 MATHS = re.compile(r"\$\$.*?\$\$|\$[^$\n]+\$", re.S)
+BLOCKQUOTE = re.compile(r"^[ \t]*>.*$", re.M)
 
 MIN_ALT = 40
 VAGUE_ALT = re.compile(r"^(image|picture|figure|screenshot|chart|plot|diagram)\b", re.I)
 
 # Prose spellings that break the house style (ADR-068): the left-hand form, the form to use instead.
-# Code, URLs, link targets and HTML attributes are stripped first, so identifiers such as LeRobot's
-# ``normalization_mapping`` or MuJoCo's ``modeling.html`` are untouched.
+# Code, URLs, link targets, HTML attributes and quotations (blockquotes, such as a rubric prompt quoted word
+# for word) are stripped first, so identifiers such as LeRobot's ``normalization_mapping`` or MuJoCo's
+# ``modeling.html`` are untouched.
 HOUSE_TERMS: dict[str, str] = {
     r"\bSO[ _]?101\b": "SO-101",
     r"\bSO-ARM101\b": "SO-101",
@@ -71,12 +73,22 @@ HOUSE_TERMS: dict[str, str] = {
 
 
 def _prose(text: str) -> str:
-    """Markdown with code, maths, URLs, link targets and HTML tags blanked out, one line per source line."""
+    """Markdown with code, maths, quotations, URLs, link targets and HTML tags blanked out, line for line."""
 
     def blank(match: re.Match[str]) -> str:
         return re.sub(r"[^\n]", " ", match.group(0))
 
-    for pattern in (FRONT_MATTER, FENCE, INLINE_CODE, HTML_CODE, MATHS, LINK_TARGET, URL, HTML_TAG):
+    for pattern in (
+        FRONT_MATTER,
+        FENCE,
+        BLOCKQUOTE,
+        INLINE_CODE,
+        HTML_CODE,
+        MATHS,
+        LINK_TARGET,
+        URL,
+        HTML_TAG,
+    ):
         text = pattern.sub(blank, text)
     return text
 
@@ -175,6 +187,7 @@ def test_prose_follows_the_house_spelling_and_terms(page: Path) -> None:
         ('<span class="center">The SO-101 at 30&nbsp;fps.</span>', False),
         ("<dd><code>outputs/reach-teleop/</code></dd>", False),
         ("The doctor's D2 FPS and timestamps check.", False),
+        ("> Name one cause (the data or the input normalization).", False),
     ],
 )
 def test_the_house_terms_check_flags_prose_and_spares_code(text: str, flagged: bool) -> None:

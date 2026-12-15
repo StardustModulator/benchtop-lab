@@ -32,7 +32,7 @@ skips filming: the grade is exactly the same, and the reference run took 1½&nbs
 every frame of every episode (the grader cannot know in advance which ones will fail), which on a machine
 without a GPU is slow: the same command with videos managed about two episodes a minute on the reference
 machine. Chapter 8's hand-in grade films them for the report card. `MUJOCO_GL=egl` only matters when
-filming; on a Mac or Windows, leave it out. The output, trimmed:
+filming; on macOS, leave it out; on Windows, run every command inside WSL. The output, trimmed:
 
 ```text
 Grading p3_first_policy · Your first policy

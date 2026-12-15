@@ -80,7 +80,8 @@ with both policies. That is expected; see [Common failures](common-failures.md#s
 
 ??? example "Explain"
 
-    The 95% Wilson interval answers the second question: [0.30, 0.64]. Thirty episodes cannot pin the
+    A 95% interval is the range of true success rates that could plausibly have produced this count; the
+    95% Wilson interval answers the second question: [0.30, 0.64]. Thirty episodes cannot pin the
     success rate down more precisely than that; a policy whose true rate is 35% and one whose true rate is
     60% could both plausibly have produced 14 of 30. On the exam's 100 seeds (chapter 6) this same
     checkpoint succeeded 54 times, interval [0.44, 0.63]: inside the practice interval, and narrower, because
