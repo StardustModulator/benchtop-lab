@@ -39,6 +39,11 @@ shortcut either policy might have learned and a test that would expose it.)
 
 ## The official grade
 
+!!! question "Predict"
+
+    Before the grade runs, reread the `predictions` section of your `reflections.md`: which suite do you
+    expect to cost `act_vision` the most, and will `act_front_only` lose more or less under it?
+
 With both checkpoints in `outputs/` (chapter&nbsp;4) and your predictions written:
 
 ```bash
@@ -49,20 +54,14 @@ uv run benchtop grade . --policy act_vision=outputs/act_vision \
 This runs 100 exam episodes of each of the four suites for each policy: 800 episodes, each rendering both
 cameras on every step (chapter&nbsp;5), so start it on the notebook machine or let it run overnight. Aiming
 for Pass or Merit only? Leave out the second `--policy`: those grades need `act_vision` alone, and the run
-halves. An
-interrupted grade resumes when you run the same command again. It writes `results.json` and the report card
-(`report.md` and a self-contained `report.html`) into `outputs/benchtop/grade/p4_seeing_is_believing/`.
+halves. An interrupted grade resumes when you run the same command again. It writes `results.json` and the
+report card (`report.md` and a self-contained `report.html`) into `outputs/benchtop/grade/p4_seeing_is_believing/`.
 
 !!! warning "Not yet run on a trained pair"
 
     The Pass and Merit bars are provisional (see [How P4 is graded](index.md#how-p4-is-graded)). So far this
     command has been run only on dry-run checkpoints (two training steps each): the Distinction path is
     tested end to end, but no real policy has reached it yet (ADR-067).
-
-!!! question "Predict"
-
-    Before the grade runs, reread the `predictions` section of your `reflections.md`: which suite do you
-    expect to cost `act_vision` the most, and will `act_front_only` lose more or less under it?
 
 ## Reading the report card
 

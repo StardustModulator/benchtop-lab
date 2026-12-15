@@ -22,7 +22,8 @@ start, and a **frame** is one control step of it, 1/30 of a second.
 ## The task and the expert
 
 In `pick_place` the SO-101 (the six-joint, open-source robot arm of P0) must pick up a red cube and put it
-in a box; both start at random positions on the table. An episode succeeds on the first frame where the cube rests inside the box, released, and fails after
+in a box; both start at random positions on the table. An episode succeeds on the first frame where the
+cube rests inside the box, released, and fails after
 450 frames (15&nbsp;seconds at 30&nbsp;fps) otherwise.
 
 The **scripted expert** (P1 builds one like it) plans the grasp from the true cube and box poses and
@@ -150,7 +151,7 @@ observation.environment_state
 ??? example "Explain"
 
     The joints swing by tens of degrees (`shoulder_pan` most, because the cube can be left or right of the
-    robot), while positions move by centimetres: raw, they differ in scale by a factor of several hundred to a thousand,
+    robot), while positions move by centimetres: raw, they differ in scale by a factor of a hundred to over a thousand,
     which is why everything is normalised. `box.z` really is constant: the box always sits on the table, so
     its standard deviation is exactly 0, and so are those of `box.qx` and `box.qy` (the box only turns about
     the vertical axis). A constant feature carries no information and normalises to 0 in every frame.
