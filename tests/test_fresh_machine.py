@@ -65,7 +65,7 @@ def test_the_image_is_stock_ubuntu_with_no_python_and_the_pinned_uv() -> None:
     assert re.search(r"^FROM ubuntu:\d+\.\d+$", DOCKERFILE, re.MULTILINE)
     setup = yaml.safe_load(SETUP_ACTION.read_text(encoding="utf-8"))
     version = next(s for s in setup["runs"]["steps"] if "setup-uv" in str(s.get("uses")))["with"]["version"]
-    assert f"ghcr.io/astral-sh/uv:{version} " in DOCKERFILE
+    assert re.search(rf"ghcr\.io/astral-sh/uv:{re.escape(version)}@sha256:[0-9a-f]{{64}} ", DOCKERFILE)
     assert "USER learner" in DOCKERFILE
     assert "ENV MUJOCO_GL=egl" in DOCKERFILE
 
@@ -199,7 +199,8 @@ def test_a_clean_run_passes_and_writes_its_record(tmp_path: Path) -> None:
     assert fake.ran[0][1] == ("git", "clone", "--depth", "1", "file:///src", str(tmp_path / "clone"))
     assert fake.ran[1][1] == fm.INSTALL
     env = {step: e for step, _, e in fake.ran}
-    assert "UV_NO_SYNC" not in env["install"] or env["install"]["UV_NO_SYNC"] == "1"
+    assert "UV_NO_SYNC" not in env["clone"]
+    assert "UV_NO_SYNC" not in env["install"]
     assert all(env[s]["UV_NO_SYNC"] == "1" for s in ("version", "doctor", "first-grade", "p0", "p3"))
     assert all("VIRTUAL_ENV" not in e for e in env.values())
     data = json.loads((tmp_path / "record" / "fresh-machine.json").read_text(encoding="utf-8"))
@@ -234,7 +235,7 @@ def test_a_failed_quickstart_step_stops_the_run(tmp_path: Path) -> None:
     assert not record.ok
     assert not record.within_budget
     assert record.steps[-1].note == "not run: step version failed"
-    assert "NOT within budget" in fm.summary(record)
+    assert "not reached (a step before it did not pass)" in fm.summary(record)
     assert "FAILED" in fm.summary(record)
 
 
@@ -402,6 +403,8 @@ def test_macos_installs_uv_without_a_cache_and_may_lack_only_rendering(workflow:
     script = "\n".join(str(s.get("run", "")) for s in job["steps"])
     assert "uv run --no-project --python 3.12 tools/fresh_machine.py" in script
     assert "--allow-no-render" in script
+    run_step = next(s for s in job["steps"] if "fresh_machine.py" in str(s.get("run")))
+    assert run_step["env"]["UV_PYTHON_PREFERENCE"] == "only-managed"
 
 
 @pytest.mark.parametrize("job", ["ubuntu", "macos"])

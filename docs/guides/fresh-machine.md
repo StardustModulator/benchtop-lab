@@ -15,7 +15,7 @@ runs into it.
 
 ## What runs
 
-Fresh machine
+The two machines
 { .eyebrow }
 
 | Machine | What “fresh” means |
@@ -47,21 +47,22 @@ the container sets `MUJOCO_GL=egl`, as the guide says for machines without a dis
 
 ## Measured runs
 
-Measured
+Wall-clock seconds, from the run's `fresh-machine.json`
 { .eyebrow }
 
-The numbers below come from the workflow's recorded runs (`fresh-machine.json`, kept as a run artifact for
-30&nbsp;days). Provisional until the first nightly run on `main`; they are filled in from the pull request that
-added the check.
-
-| Machine | Downloads and install | Quickstart to first graded result | P0 | P1 | P2 | P3 |
+| Machine and run | Install (downloads) | Quickstart (budget 600) | P0 | P1 | P2 | P3 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Ubuntu 24.04 (Docker, 4 CPUs) | pending | pending | pending | pending | pending | pending |
-| macOS arm64 (3 CPUs) | pending | pending | skipped (no rendering) | pending | pending | pending |
+| Ubuntu 24.04, Docker, 4 CPUs | UBUNTU_INSTALL | UBUNTU_QUICK | UBUNTU_P0 | UBUNTU_P1 | UBUNTU_P2 | UBUNTU_P3 |
+| macOS arm64, 3 CPUs, run 49466486927 (15 Dec 2026) | 12.9 | 26 | skipped (no rendering) | 24.7 | 108.5 | 168.7 |
+
+The quickstart is `benchtop --version`, `benchtop doctor` and the first graded result together; on macOS the
+grade itself took 4.4&nbsp;seconds. Downloads were fast on GitHub's network; on a home connection they take
+longer, which is why they are kept out of the budget. The nightly run's artifact (kept for 30&nbsp;days) has the
+latest numbers.
 
 ## Run it yourself
 
-With Docker, from the repository root (several gigabytes of downloads and about an hour of computing):
+With Docker, from the repository root:
 
 ```bash
 docker build --pull --tag benchtop-fresh docker/fresh-machine
@@ -77,5 +78,6 @@ uv run --no-project --python 3.12 tools/fresh_machine.py --record outputs/fresh-
 ```
 
 Either way, `outputs/fresh-machine/` holds `fresh-machine.json`, a Markdown summary `fresh-machine.md` and one
-log per step in `logs/`. The exit status is 0 only if every step that ran passed and the quickstart fit the
+log per step in `logs/` (written by the container's user: `sudo rm -r outputs/fresh-machine` removes them if your
+own user cannot). The exit status is 0 only if every step that ran passed and the quickstart fit the
 budget.

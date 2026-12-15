@@ -6,6 +6,7 @@ Each `check_*` function is pure: it turns a measured fact into a `CheckResult` w
 when something is wrong, the command that fixes it. Measuring the facts is `benchtop_lab.doctor.runner`'s job.
 """
 
+import re
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final, Literal
@@ -46,7 +47,10 @@ GOOD_DISK_GIB: Final = 10.0
 MIN_DISK_GIB: Final = 2.0
 MUJOCO_MAJOR: Final = 4
 MAX_ERROR_CHARS: Final = 100
-GL_PACKAGES: Final = "sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libosmesa6"
+GL_PACKAGES: Final = "sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libopengl0 libosmesa6"
+"""Offscreen OpenGL on Debian and Ubuntu. `libopengl0` is the GL library PyOpenGL loads for EGL; minimal
+images (containers, servers) lack it, and MuJoCo then fails to import under `MUJOCO_GL=egl` (S63)."""
+GL_LOAD_ERROR: Final = re.compile(r"glGetError|OpenGL|libGL|libEGL|libOSMesa", re.IGNORECASE)
 
 
 class Status(StrEnum):
@@ -272,12 +276,13 @@ def check_disk(free_gib: float | None) -> CheckResult:
     return _pass("disk", "Disk space", f"{free_gib:.1f} GiB {where}", required=True)
 
 
-def check_mujoco(version: str | None, error: str | None = None) -> CheckResult:
+def check_mujoco(version: str | None, error: str | None = None, system: str = "") -> CheckResult:
     """MuJoCo must be installed, import, and be a 4.x release.
 
     Args:
         version: The installed version from the package metadata, or `None` when MuJoCo is not installed.
         error: Why MuJoCo could not be imported, if it could not.
+        system: `platform.system()`; on Linux an import that fails loading OpenGL points to the GL packages.
     """
     if version is None:
         return _problem(
@@ -295,7 +300,9 @@ def check_mujoco(version: str | None, error: str | None = None) -> CheckResult:
             "MuJoCo",
             Status.FAIL,
             f"{version} is installed but cannot be imported ({clip(error)})",
-            f"{SYNC} --reinstall-package mujoco",
+            GL_PACKAGES
+            if system == "Linux" and GL_LOAD_ERROR.search(error)
+            else f"{SYNC} --reinstall-package mujoco",
             required=True,
             detail=_detail(error),
         )

@@ -207,7 +207,7 @@ def _mujoco_and_render(probes: Probes, system: str) -> tuple[CheckResult, CheckR
     backend = probes.env.get("MUJOCO_GL") or None
     outcome = probes.render(backend, False)
     if _is_mujoco_import_failure(outcome):
-        mujoco = check_mujoco(version, outcome.detail)
+        mujoco = check_mujoco(version, outcome.detail, system)
         return mujoco, _not_rendered("MuJoCo cannot be imported", mujoco.fix or SYNC)
     fallback: str | None = None
     if not outcome.ok and system == "Linux":
