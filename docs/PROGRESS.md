@@ -395,7 +395,15 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S63 · Fresh-machine end-to-end on clean Ubuntu and macOS — DONE
+### S63 · Fresh-machine end-to-end on clean Ubuntu and macOS — PARTIAL (landing only)
+- **Resume = landing only.** All tasks and acceptance items are met; CI on PR #74 head edcf35f was green for the
+  fresh-machine jobs, and the full local gate passed on the rebase onto cb1813a (7109 passed, 96.54%). The run
+  hit the wall-clock cap while queued for the merge lock (11:10–13:33 IST), and main then moved again (QA
+  audit, dd3bd1f), conflicting in docs/PROGRESS.md and docs/DECISIONS.md. To resume:
+  `git fetch && git checkout session/S63-fresh-machine && git reset --hard origin/wip/S63-rebased-cb1813a`,
+  `git rebase origin/main` (PROGRESS: keep every entry, S63 newest on top; status table from main plus S63;
+  DECISIONS: keep both sides, ADR-068 after main's last ADR, or the next free number), full gate, then
+  `land-pr.sh --ci-timeout 5400`. If the S63 status rows conflict, recompute them from main plus S63.
 - Date (IST): 2026-12-15 09:43–12:00 (lane 2)
 - Branch / PR: `session/S63-fresh-machine` → PR #74, rebase-merged by `land-pr.sh` once CI is green.
   **ADR-068** (S50 holds ADR-067).
