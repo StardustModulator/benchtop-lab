@@ -395,27 +395,44 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S63 · Fresh-machine end-to-end on clean Ubuntu and macOS — IN PROGRESS
-- Date (IST): 2026-12-15 09:43– (lane 2)
-- Branch / PR: `session/S63-fresh-machine` → PR #74. **ADR-068** (S50 holds ADR-067).
+### S63 · Fresh-machine end-to-end on clean Ubuntu and macOS — DONE
+- Date (IST): 2026-12-15 09:43–12:00 (lane 2)
+- Branch / PR: `session/S63-fresh-machine` → PR #74, rebase-merged by `land-pr.sh` once CI is green.
+  **ADR-068** (S50 holds ADR-067).
 - Done:
   - `tools/fresh_machine.py` (standard library only): clone, install.md's `uv sync`, then a timed quickstart
-    (`benchtop --version`, `benchtop doctor --json`, the built-in expert graded on P1's practice exam,
-    `--suites nominal --no-videos`, must be Pass) against a 10-minute budget, then P0–P3's end-to-end tests;
-    `fresh-machine.json`, a Markdown job summary and one log per step. `--allow-no-render` for runners with no
-    offscreen OpenGL (state-only, P0 skipped, recorded).
-  - `docker/fresh-machine/Dockerfile` (stock `ubuntu:24.04`, git, uv 0.13.8 and the doctor's four GL packages,
-    no Python, unprivileged user, clones the read-only checkout) and `.github/workflows/fresh-machine.yml`
-    (nightly 03:30 IST, by hand, and on PRs changing the run or install.md; Ubuntu Docker job and a macOS job
-    with uv's cache off; record kept as an artifact).
+    (`benchtop --version`, `benchtop doctor --json`, the built-in expert graded on P1's practice exam with
+    `--suites nominal --no-videos`, which must be Pass) against a 10-minute budget, then P0–P3's end-to-end
+    tests. Writes `fresh-machine.json`, a Markdown job summary and one log per step after every step; a
+    timeout kills the step's whole process group. `--allow-no-render` for runners with no offscreen OpenGL
+    (state-only, P0 skipped, recorded; any other doctor failure still fails).
+  - `docker/fresh-machine/Dockerfile` (stock `ubuntu:24.04`, git, uv 0.13.8 pinned by digest and the doctor's
+    GL packages; no Python, unprivileged user, clones the read-only checkout) and
+    `.github/workflows/fresh-machine.yml` (nightly 03:30 IST, by hand, and on PRs that change the run or
+    install.md; Ubuntu Docker job and a macOS job with uv's cache off and uv-managed Python; record kept as an
+    artifact for 30 days).
+  - **Bug the fresh machine found**: on a minimal Ubuntu, MuJoCo could not be imported under `MUJOCO_GL=egl`
+    (PyOpenGL needs `libOpenGL.so.0`) and the doctor advised reinstalling MuJoCo. `GL_PACKAGES` now includes
+    `libopengl0`, and an OpenGL load failure on Linux points to the GL packages (regression tests).
   - install.md: Linux GL packages, `export MUJOCO_GL=egl` without a display, "Your first graded result";
     README's placeholder quickstart replaced by the real one; Start here's stale "What works today" table
-    refreshed; new guide `docs/guides/fresh-machine.md`.
+    refreshed; new guide `docs/guides/fresh-machine.md` with the measured run.
+- Acceptance: run 49467538239 on PR #74: quickstart to the first graded result **13 s** on Ubuntu 24.04
+  (Docker, 4 CPUs) and **24 s** on macOS arm64 (3 CPUs), budget 600 s, downloads excluded; P0–P3 all passed
+  on Ubuntu (P0 226 s, P1 11 s, P2 63 s, P3 70 s); P1–P3 passed on macOS, P0 skipped there because GitHub's
+  macOS VMs cannot render.
+- Tests: `tests/test_fresh_machine.py` (51) plus doctor regression tests; full gate in the PR description.
+  No new dependencies.
+- Next: S64 · nightly matrix, performance thresholds, upstream canary.
+- Blockers: none.
 - Notes for next session:
-  - S64 (nightly matrix): the nightly macOS job fails 4 fast tests on main (accelerator warning, expert video
-    listing, P8 calib rehearsal text, kinematics record), and the Ubuntu nightly jobs hit 60 minutes.
+  - S64: the nightly macOS job fails 4 fast tests on main (accelerator warning, expert video listing, P8 calib
+    rehearsal text, kinematics record), and the Ubuntu nightly jobs hit their 60-minute limit. The
+    fresh-machine workflow is separate and green.
+  - P0 is proven on Linux only until a macOS runner can render.
   - At 10:14 IST a pattern `pkill -f spawn_main` in lane 2 may have killed other lanes' multiprocessing
     workers; a run that failed then with killed workers should simply be rerun.
+- Usage: stopped early due to usage limit? no
 
 ### S65 · Editorial pass 1: P0–P4 lessons (clarity, accuracy, consistent terms, alt text) — DONE
 - Date (IST): 2026-12-15 10:55–11:40 (lane 4), then landing (rebased onto S67 at 12:05; ADR renumbered 068 → 069).

@@ -92,7 +92,7 @@ uv run benchtop grade projects/p1_kinematics/practice.yaml -p expert --suites no
 ```
 
 The grade ends with `Grade: ✓ Pass (practice run, not official)` and the paths of `results.json` and
-`report.html`; open the report in a browser. Thirty episodes on validation seeds took 4&nbsp;seconds on a 3-core macOS runner; `--no-videos`
+`report.html`; open the report in a browser. Thirty episodes on validation seeds took 3–4&nbsp;seconds on 3- and 4-core CI machines; `--no-videos`
 skips filming, which renders every frame in software on most laptops and takes minutes. In P1 you write
 this expert yourself and earn the official grade.
 
