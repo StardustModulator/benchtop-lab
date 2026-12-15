@@ -20,6 +20,6 @@ where possible, so it cannot drift from what is installed.
 | [Dataset doctor checks](dataset-doctor.md) | What each check finds, its severity, and the score | D1–D17 |
 | [Reference datasets](reference-datasets.md) | Scripted-expert demonstrations of every task, their cards and doctor reports | Seven tasks, built locally |
 | [Debugging clinic cases](clinic.md) | `benchtop clinic`: the nine faults, case folders and their deployment | Nine faults; P7's lesson follows |
-| [Training recipes](training-recipes.md) | The CPU recipes for P3's MLP-BC and ACT-state policies, with measured training times | Two recipes, measured |
+| [Training recipes](training-recipes.md) | The CPU recipes for P3's MLP-BC and ACT-state policies, with measured training times | Four recipes (two baselines, two P3 references), measured |
 | [Calibration check](calib-check.md) | `benchtop real calib-check`: leader and follower offsets, joint by joint | Relative check; an absolute check against the mat's touch points T1, T2 is a follow-up (ADR-049) |
 | [Real evaluation](real-eval.md) | `benchtop real eval`: the grid-mat protocol, the trial log, the zone heatmap and the report-card checks | Available; print the mat with [`benchtop real mat`](../guides/grid-mat.md) |
