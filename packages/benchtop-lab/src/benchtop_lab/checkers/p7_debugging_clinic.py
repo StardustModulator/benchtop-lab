@@ -7,13 +7,19 @@
 | `diagnoses_correct` | cases in `outputs/diagnoses.yaml` whose multiple-choice answer names their fault |
 | `diagnoses_explained` | cases with a diagnosis and at least `EVIDENCE_WORDS` words of evidence |
 | `fixes_described` | cases with at least `FIX_WORDS` words describing the fix |
-| `fixes_restored` | no value yet: needs the clinic's deployment harness (S57, ADR-059) |
+| `fixes_restored` | cases whose fixed policy succeeds within 10 points of the clean baseline (ADR-071) |
 
 The answer key is recomputed from the sheet's seed (`benchtop_lab.clinic.assign`). When the generated case
 folders are in `outputs/cases/`, their `case.json` files must agree with the sheet's seed and `--vision`, so
 a typo in the seed cannot silently mark the sheet against someone else's cases. The details never say which
 diagnoses are wrong, only how many. (Editing one answer at a time and re-grading still reveals whether that
 answer was right; like the public code of the key, that is covered by the honour system, ADR-059.)
+
+`fixes_restored` compares two records of `benchtop clinic deploy` per case: the learner's fixed policy
+(`outputs/fixes/case-N/deployment.json`) and the clean baseline
+(`outputs/clean/case-N-clean/deployment.json`), with `benchtop_lab.clinic.harness.compare` (ADR-071). The
+records are trusted as written, like the rest of the hand-in (ADR-043); the checker refuses records it
+cannot compare and says why.
 """
 
 from __future__ import annotations
@@ -23,13 +29,16 @@ from typing import TYPE_CHECKING, Final
 from benchtop_core.errors import BenchtopError
 from benchtop_lab.checkers import Measured, Measurement
 from benchtop_lab.clinic.diagnosis import EVIDENCE_WORDS, FIX_WORDS, LABELS, load_sheet, mark
+from benchtop_lab.clinic.models import DEPLOYMENT_FILE
 
 if TYPE_CHECKING:
     from pathlib import Path
 
     from benchtop_lab.clinic.diagnosis import DiagnosisSheet
+    from benchtop_lab.clinic.harness import Verdict
+    from benchtop_lab.clinic.models import DeploymentRecord
 
-__all__ = ["CASES", "CHECKS", "SHEET", "disagreement", "measure"]
+__all__ = ["CASES", "CHECKS", "CLEAN", "FIXES", "SHEET", "disagreement", "measure", "measure_restored"]
 
 SHEET: Final = "outputs/diagnoses.yaml"
 """The diagnosis sheet, relative to the hand-in folder."""
@@ -37,13 +46,18 @@ SHEET: Final = "outputs/diagnoses.yaml"
 CASES: Final = "outputs/cases"
 """Where chapter 1 generates the six case folders, relative to the hand-in folder."""
 
+FIXES: Final = "outputs/fixes"
+"""Where chapter 4 makes each fixed copy (`case-N`) and deploys its policy, relative to the hand-in folder."""
+
+CLEAN: Final = "outputs/clean"
+"""Where the clean variants (`case-N-clean`) and their baseline deployments are, relative to the hand-in."""
+
 CHECKS: Final = ("diagnoses_correct", "diagnoses_explained", "fixes_described", "fixes_restored")
 """The rubric's checks, in its order."""
 
-_NOT_MEASURED: Final = (
-    "the clinic's deployment harness is not released yet; it will grade your fixed policy in each case's own "
-    "deployment against its clean baseline. Until then this check has no value and Merit cannot be reached; "
-    "describe each fix in your sheet meanwhile"
+_NOT_DEPLOYED: Final = (
+    f"no deployment records yet: deploy each fixed policy with `benchtop clinic deploy {FIXES}/case-N "
+    f"--policy …` and put the clean baselines your instructor gives you in {CLEAN}/ (P7 chapter 4)"
 )
 
 
@@ -53,7 +67,7 @@ def _say(error: BenchtopError) -> str:
 
 def _unmeasured(why: str) -> Measurement:
     checks = [Measured(check, None, why) for check in CHECKS[:-1]]
-    return Measurement((*checks, Measured("fixes_restored", None, _NOT_MEASURED)))
+    return Measurement((*checks, Measured("fixes_restored", None, why)))
 
 
 def disagreement(sheet: DiagnosisSheet, hand_in: Path) -> str | None:
@@ -131,6 +145,71 @@ def measure(project: Path, hand_in: Path) -> Measurement:
                 float(described),
                 f"{described} of {total} cases describe a fix in at least {FIX_WORDS} words",
             ),
-            Measured("fixes_restored", None, _NOT_MEASURED),
+            measure_restored(sheet, hand_in),
         )
+    )
+
+
+def _record(path: Path) -> tuple[DeploymentRecord | None, str | None]:
+    from benchtop_lab.clinic.models import DeploymentRecord  # noqa: PLC0415
+
+    if not path.is_file():
+        return None, None
+    try:
+        return DeploymentRecord.model_validate_json(path.read_bytes()), None
+    except (OSError, ValueError) as error:
+        return None, f"{path.name} is not a readable deployment record ({type(error).__name__})"
+
+
+def _verdict(sheet: DiagnosisSheet, hand_in: Path, label: str) -> Verdict | None:
+    """One case's verdict, or `None` when its fixed policy has not been deployed."""
+    from benchtop_lab.clinic.harness import Verdict, compare  # noqa: PLC0415
+    from benchtop_lab.clinic.models import CASE_FILE, CaseFile  # noqa: PLC0415
+
+    fixed, problem = _record(hand_in / FIXES / label / DEPLOYMENT_FILE)
+    if fixed is None:
+        return Verdict(None, f"not compared: {problem}") if problem else None
+    baseline, problem = _record(hand_in / CLEAN / f"{label}-clean" / DEPLOYMENT_FILE)
+    if baseline is None:
+        why = problem or f"no clean baseline in {CLEAN}/{label}-clean/{DEPLOYMENT_FILE}"
+        return Verdict(None, f"not compared: {why}")
+    if fixed.label != label or baseline.label != label:
+        return Verdict(None, f"not compared: a record in {label}'s folder is of another case; deploy again")
+    if (fixed.seed, fixed.vision) != (sheet.seed, sheet.vision):
+        return Verdict(None, "not compared: the fixed policy was deployed in another seed's case")
+    generated = hand_in / CASES / label / CASE_FILE
+    if generated.is_file():
+        try:
+            if CaseFile.model_validate_json(generated.read_bytes()).deployment != fixed.deployment:
+                return Verdict(None, "not compared: the deployment differs from the generated case's")
+        except (OSError, ValueError):
+            pass  # `disagreement` has already refused an unreadable case file
+    return compare(fixed, baseline)
+
+
+def measure_restored(sheet: DiagnosisSheet, hand_in: Path) -> Measured:
+    """`fixes_restored`: the cases whose fixed policy is within the bar of the clean baseline.
+
+    Args:
+        sheet: The learner's sheet (its seed and `vision` say which cases the records must be of).
+        hand_in: The hand-in folder, with `outputs/fixes/case-N/deployment.json` and
+            `outputs/clean/case-N-clean/deployment.json`.
+
+    Returns:
+        The count out of 6, with each deployed case's two success rates (or why it was not compared); no
+        value when no fixed policy has been deployed. The details never name a fault.
+    """
+    verdicts = {label: _verdict(sheet, hand_in, label) for label in LABELS}
+    deployed = {label: verdict for label, verdict in verdicts.items() if verdict is not None}
+    if not deployed:
+        return Measured("fixes_restored", None, _NOT_DEPLOYED)
+    restored = sum(verdict.restored is True for verdict in deployed.values())
+    status = {True: "restored, ", False: "not restored, ", None: ""}
+    lines = "; ".join(f"{label}: {status[v.restored]}{v.why}" for label, v in deployed.items())
+    missing = len(LABELS) - len(deployed)
+    rest = f"; {missing} not deployed" if missing else ""
+    return Measured(
+        "fixes_restored",
+        float(restored),
+        f"{restored} of {len(LABELS)} fixed policies within the bar of their clean baselines ({lines}{rest})",
     )
