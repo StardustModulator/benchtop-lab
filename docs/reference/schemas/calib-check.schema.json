@@ -217,7 +217,7 @@
     },
     "Thresholds": {
       "additionalProperties": false,
-      "description": "The largest offset a joint may show and still pass.",
+      "description": "The offset each joint must stay below to pass (an offset equal to its threshold fails).",
       "properties": {
         "degrees": {
           "default": 3.0,
