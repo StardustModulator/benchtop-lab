@@ -378,7 +378,7 @@ Template for each entry (newest first):
 - Usage: stopped early due to usage limit? yes/no
 -->
 
-### S54 · P6 Language in the loop: (b) starter, solution, notebooks — PARTIAL (landing only)
+### S54 · P6 Language in the loop: (b) starter, solution, notebooks — DONE
 - Date (IST): 2026-12-11 21:45 – 2026-12-12 01:20 (lane 5, stopped PARTIAL waiting on Q1211214742 and S52's
   notebook mechanism); resumed 2026-12-15 02:16 (lane 2): parent's answer applied, rebased onto S62 `0d4461b`,
   notebook sections wired through S52's `*_after.py` build, re-gated, landed with `land-pr.sh`
@@ -439,10 +439,11 @@ Template for each entry (newest first):
 - Landing (2026-12-15, lane 2): PR #72, `land-pr.sh` pushed head `68f456a`; every CI check passed (incl. the
   *Notebooks* P6 network dry run with the official grade and the Colab zip, render, docs, both test matrices)
   except **Slow tests (packages)**, cancelled at its 45-minute limit (the known budget problem, not a test
-  failure). Too little wall clock was left for a rerun, so the session stops here.
-- Next: **resume S54 at landing only**: flip this heading to DONE (the status and milestone tables already
-  count S54), then `land-pr.sh --ci-timeout 5400`; if *Slow tests (packages)* is cancelled again, `gh run
-  rerun --failed` and run `land-pr.sh` again. Then S50 · P4 (b) (lane 1), S57 · P7 and M8 review, M10.
+  failure). Too little wall clock was left for a rerun, so that run stopped PARTIAL. A later CI run on head
+  `6451128` (the PARTIAL notes only) was green on every check, *Slow tests (packages)* in 37 min.
+- Landing resume (2026-12-15 07:34, lane 2): `main` had not moved (`0d4461b`), so no re-gate; this heading
+  flipped to DONE and the branch landed with `land-pr.sh --ci-timeout 5400`.
+- Next: S50 · P4 (b) (lane 1), S57 · P7 and M8 review, M10.
 - Blockers: none. P6's bars stay provisional and Distinction for a real SmolVLA unverified until D2 or a
   volunteer GPU run is adopted (ADR-051, ADR-066).
 - Notes for next session: S57's M8 review should treat P6 as done under ADR-066 (grading path verified, no
