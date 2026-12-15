@@ -2947,3 +2947,48 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
      quickstart; tests keep the driver, the image and install.md word for word in step.
 - Consequences: a missing or wrong install step fails a nightly job before a learner meets it. P0 is proven on
   Linux only until macOS runners can render. The real-laptop time of P3's full recipe is not part of the budget.
+
+## ADR-071 · P7's deployment harness: records per deployment, a bar that needs a baseline that succeeds
+- Status: Accepted — 2026-12-15 (S57)
+- Context: ADR-059 left `fixes_restored` without a value until S57 built a harness that trains on a case and
+  its clean variant, deploys both with `benchtop_lab.clinic.deploy` and compares point estimates (PLAN §5.3:
+  within 10 points of the clean baseline for ≥ 4 cases). Training is a learner's and an instructor's job (the
+  project's CPU recipe, P3): the reference recipe took about an hour per policy on the shared build box under
+  load (S38), and a CPU policy on 50 clean demonstrations succeeds rarely (S38: 19/100 even on 400 clean
+  ones). A comparison with a baseline that almost never succeeds says nothing: a policy that never succeeds
+  is "within 10 points" of a 5 % baseline.
+- Decision:
+  1. **`benchtop clinic deploy CASE --policy CHECKPOINT|expert [--episodes 50]`**
+     (`benchtop_lab.clinic.harness.deploy`) runs a policy in the case folder's deployment with its hidden
+     conditions on the `val` split's first seeds (the same for every case and variant, disjoint from all
+     case data) and writes `deployment.json` into that folder: a `DeploymentRecord` v1 (schema
+     `clinic-deployment`) with label, seed, `vision`, variant, deployment, the policy (`checkpoint` or
+     `expert`, its path and a SHA-256 over its files), the seeds and each outcome. It never records the
+     hidden conditions. Checkpoints are loaded with the deployment's inputs (state + environment state, or
+     state + front camera) through the grader's checkpoint adapter; pickles and processor steps named by
+     class are refused. The parked tracker is appended to what a checkpoint sees (an observation wrapper
+     that also widens the space); the scripted expert reads the simulator's own poses and is never counted.
+  2. **The checker** reads `outputs/fixes/case-N/deployment.json` (the learner's fixed policy) and
+     `outputs/clean/case-N-clean/deployment.json` (the clean baseline the instructor deploys and hands out)
+     and counts the cases where `harness.compare` finds the fixed rate ≥ the baseline's − 0.10. Two records
+     are compared only when they are of the same case (and the sheet's seed), deployed alike on the same ≥ 50
+     seeds (and like the generated case), by two different checkpoints, neither the expert; and only when
+     the baseline succeeds in **more than 10 %** of its episodes (an addition to PLAN's rule, for the reason
+     above). The detail gives both rates per deployed case or why it was not compared, never a fault. No
+     record at all leaves the check without a value and says how to deploy. Records are trusted as written,
+     like the rest of the hand-in (honour system, ADR-043).
+  3. **`RESTORE_WITHIN = 0.10`** and the 50-episode minimum stay provisional (`thresholds.json`
+     `fix_restores_within`; a test keeps the constant equal to it).
+  4. **The (b) part:** `starter/fix_case.py` (six numpy TODOs, one per fault that changes frames; stale
+     statistics and mixed strategies need none, `camera-moved` is a training setting and is refused) and
+     its solution; `solution/reflections.md` and a model contribution, `solution/new-case.patch`: a
+     `swapped-wrist` fault (wrist_flex and wrist_roll IDs crossed at motor setup; the doctor's D17 shows the
+     two joints shifted by equal and opposite amounts), `assigned=False`, with a test, and
+     the fix of a latent bug it exposed (the sheet schema's option pattern `^[1-9]$` cannot take 10). A test
+     keeps the patch applying to the tree.
+- Consequences: Merit is reachable as soon as trained policies exist. The end-to-end test grades the solution
+  to Distinction with synthetic deployment records (as P8's does for its arm), and shows real harness records
+  of the expert earn no Merit; that each fault costs a trained policy success and that the fixes restore it
+  are **not measured** (a contingency session: record the cases with the reference recipe's noise-injected
+  demonstrations, train case and clean policies with the CPU recipe, deploy, and calibrate the bar and the
+  evaluation size). No new dependencies.

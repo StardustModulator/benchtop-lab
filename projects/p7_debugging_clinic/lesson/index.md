@@ -17,7 +17,7 @@ tells you which. You find each one from evidence, say how you know, and fix it.
 { .lead }
 
 <dl class="spec">
-<dt>Time</dt><dd>6–10&nbsp;hours of your attention (estimate, provisional); generating your cases takes about 2&nbsp;minutes on a laptop CPU</dd>
+<dt>Time</dt><dd>6–10&nbsp;hours of your attention (estimate, provisional); generating your cases takes about 2&nbsp;minutes on a laptop CPU. Merit adds training a policy on at least 4 fixed cases, about 35&nbsp;minutes each on an 8-core CPU if P3's time carries over (provisional, not yet measured on the clinic)</dd>
 <dt>Compute</dt><dd>Any laptop; no GPU. An optional vision case films a camera (about 37&nbsp;s an episode without a GPU, so about 31&nbsp;minutes for 50, measured in S55)</dd>
 <dt>Prerequisites</dt><dd>P0 (the dataset and the doctor) and P3 (training and grading a policy); P2, P4 and P5 help but are not needed</dd>
 <dt>You hand in</dt><dd>outputs/diagnoses.yaml · reflections.md · for Distinction, a new case as a patch</dd>
@@ -75,19 +75,18 @@ you find a wrong one from your evidence, not from the grader. Grades are cumulat
 | --- | --- | --- |
 | Pass | At least 5 of your 6 diagnoses right (multiple choice) | `benchtop grade`, from `outputs/diagnoses.yaml` |
 | | Evidence of at least 30&nbsp;words for each of the 6 | the same sheet |
-| Merit | Pass, plus fixes that bring success back to within 10 percentage points of the clean baseline for at least 4 cases (provisional, see below) | the clinic's deployment harness |
+| Merit | Pass, plus fixes that bring success back to within 10 percentage points of the clean baseline for at least 4 cases (provisional, see below) | your deployment records and the clean baselines' (`benchtop clinic deploy`) |
 | | At least 4 fixes described in 20&nbsp;words or more | the same sheet |
 | | How you cracked your hardest case (≥ 150&nbsp;words) | `reflections.md`, section `method` |
 | Distinction | Merit, plus a new clinic case of your own, as a patch | `outputs/new-case.patch` |
 | | What it plants, how to find and fix it (≥ 200&nbsp;words) | `reflections.md`, section `new_case` |
 
-!!! warning "Merit is not measurable yet"
+!!! warning "Merit's bar is provisional"
 
-    "Within 10 points of the clean baseline" needs a policy trained on each case, before and after your fix,
-    deployed the way the case says. The harness that does this is not released yet, and the 10-point bar has
-    not been measured on a trained policy (it is *provisional*). Until it ships, the report card says so and
-    Merit cannot be reached; Pass can. Describe your fixes in the sheet anyway: how many you described is graded
-    now, and only `fixes_restored` waits for the harness.
+    "Within 10 points of the clean baseline" needs a policy trained on each case after your fix, deployed the
+    way the case says with `benchtop clinic deploy` (chapter&nbsp;4), and a clean baseline from your
+    instructor. The 10-point bar has not yet been measured on a policy trained on the clinic's cases, so it is
+    *provisional*: PLAN's value, not a calibrated one.
 
 ## Further reading
 

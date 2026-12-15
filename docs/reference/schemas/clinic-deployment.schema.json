@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://stardustmodulator.github.io/benchtop-lab/reference/schemas/clinic-deployment.schema.json",
+  "$comment": "Generated from benchtop_lab.clinic.models.DeploymentRecord (schema_version 1). Do not edit: run `uv run python -m benchtop_lab.clinic.schema`.",
+  "$defs": {
+    "DeployedPolicy": {
+      "additionalProperties": false,
+      "description": "The policy a deployment ran.",
+      "properties": {
+        "kind": {
+          "description": "`checkpoint` (a LeRobot `pretrained_model` folder) or `expert` (the scripted expert, which only shows that the case's deployment can be solved; the P7 checker never counts it).",
+          "enum": [
+            "checkpoint",
+            "expert"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "ref": {
+          "description": "The checkpoint folder as given, relative to the folder it was deployed from; `expert` for the expert.",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "SHA-256 over what decides the policy's actions (every file of the checkpoint folder), so two records of the same weights can be told apart from two trained policies.",
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "ref",
+        "sha256"
+      ],
+      "title": "DeployedPolicy",
+      "type": "object"
+    },
+    "Deployment": {
+      "additionalProperties": false,
+      "description": "Where and how a policy trained on the case's dataset is run.\n\nWhat a person setting up the deployment would not know (a knocked camera, what a sensor reads) is not\nwritten here: `benchtop_lab.clinic.deploy.conditions` derives it from the case's seed and label.",
+      "properties": {
+        "task": {
+          "description": "The simulated task.",
+          "title": "Task",
+          "type": "string"
+        },
+        "region": {
+          "default": "in_distribution",
+          "description": "Where objects start (`in_distribution`, as in the demonstrations).",
+          "enum": [
+            "in_distribution",
+            "extrapolation"
+          ],
+          "title": "Region",
+          "type": "string"
+        },
+        "fps": {
+          "default": 30,
+          "description": "Control rate, frames a second.",
+          "title": "Fps",
+          "type": "integer"
+        },
+        "cameras": {
+          "default": [],
+          "description": "Cameras the policy sees (none for the state-based cases).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Cameras",
+          "type": "array"
+        },
+        "image_size": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Camera height and width in pixels, or `None` without cameras.",
+          "title": "Image Size"
+        },
+        "environment_state": {
+          "description": "The names of `observation.environment_state` at deployment, in order; the same as in the dataset.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Environment State",
+          "type": "array"
+        }
+      },
+      "required": [
+        "task",
+        "environment_state"
+      ],
+      "title": "Deployment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A policy deployed the way a clinic case says, and how often it succeeded (ADR-071).\n\nThe hidden conditions (`benchtop_lab.clinic.deploy.conditions`) are applied but not written down, so a\nrecord never names a fault.",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version of this document's format.",
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "kind": {
+      "const": "benchtop-clinic-deployment",
+      "default": "benchtop-clinic-deployment",
+      "description": "Always `benchtop-clinic-deployment`.",
+      "title": "Kind",
+      "type": "string"
+    },
+    "label": {
+      "description": "The case's label.",
+      "pattern": "^case-[1-6]$",
+      "title": "Label",
+      "type": "string"
+    },
+    "seed": {
+      "description": "The learner's seed the case was assigned from.",
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    },
+    "vision": {
+      "default": false,
+      "description": "Whether the assignment includes the optional vision case.",
+      "title": "Vision",
+      "type": "boolean"
+    },
+    "variant": {
+      "description": "`case` (the assigned case, or a fixed copy of it) or `clean` (its clean variant, for the baseline).",
+      "enum": [
+        "case",
+        "clean"
+      ],
+      "title": "Variant",
+      "type": "string"
+    },
+    "deployment": {
+      "$ref": "#/$defs/Deployment",
+      "description": "The case's deployment, as it was run."
+    },
+    "policy": {
+      "$ref": "#/$defs/DeployedPolicy",
+      "description": "The policy that was deployed."
+    },
+    "seeds": {
+      "description": "The evaluation seeds, in order (the `val` split's first seeds, the same for every case).",
+      "items": {
+        "type": "integer"
+      },
+      "minItems": 1,
+      "title": "Seeds",
+      "type": "array"
+    },
+    "successes": {
+      "description": "Whether each episode succeeded, one per seed.",
+      "items": {
+        "type": "boolean"
+      },
+      "minItems": 1,
+      "title": "Successes",
+      "type": "array"
+    },
+    "generator": {
+      "description": "The `benchtop-lab` version that ran it.",
+      "title": "Generator",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "label",
+    "seed",
+    "variant",
+    "deployment",
+    "policy",
+    "seeds",
+    "successes",
+    "generator"
+  ],
+  "title": "DeploymentRecord",
+  "type": "object"
+}

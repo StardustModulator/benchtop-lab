@@ -89,10 +89,22 @@ against someone else's answer key.
 
 ### `fixes_restored` shows "none" and Merit is not met
 
-**Cause.** Restored success is measured by the clinic's deployment harness, which is not released yet
-(chapter&nbsp;4).
+**Cause.** No fixed policy has a deployment record yet: `outputs/fixes/case-N/deployment.json` is written
+by `benchtop clinic deploy`, not by training.
 
-**Fix.** Nothing to fix: describe each fix in the sheet's `fix` field; it is graded once the harness ships.
+**Fix.** Train on each fixed copy, then run `uv run benchtop clinic deploy outputs/fixes/case-N --policy
+<its pretrained_model folder>` (chapter&nbsp;4), and put your instructor's clean baselines in
+`outputs/clean/`.
+
+### A case says "not compared"
+
+**Cause.** The grade compares a fixed policy with its clean baseline only when the two records are of the
+same case, deployed the same way on the same 50 or more seeds, by two different trained checkpoints, and when
+the baseline succeeds in more than 10&nbsp;% of its episodes. The line says which condition failed.
+
+**Fix.** Deploy again as the line says: with the default `--episodes 50`, the checkpoint you trained on your
+fixed copy (not `expert`, not the baseline's), in your own seed's case folder. A baseline that rarely succeeds
+is your instructor's to retrain.
 
 ### The report says 5/6 but not which one is wrong
 
