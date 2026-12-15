@@ -333,7 +333,7 @@ def _disturbance(disturbance: npt.ArrayLike) -> npt.NDArray[np.float32]:
 
 
 def _checked(action: npt.ArrayLike) -> npt.NDArray[np.float32]:
-    checked = np.asarray(action, dtype=np.float32)
+    checked = np.array(action, dtype=np.float32)  # A copy: a controller may reuse its buffer each step.
     if checked.shape != (len(JOINT_NAMES),) or not np.all(np.isfinite(checked)):
         raise ValueError(
             f"The controller returned {checked.shape} values (finite: {bool(np.all(np.isfinite(checked)))}); "

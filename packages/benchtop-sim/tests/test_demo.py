@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import itertools
 import json
 from typing import TYPE_CHECKING, Any
 
@@ -231,3 +232,22 @@ def test_summary_success_follows_the_outcome() -> None:
     assert EpisodeSummary(outcome="success", **base).success  # type: ignore[arg-type]
     assert not EpisodeSummary(outcome="failure", **base).success  # type: ignore[arg-type]
     assert not EpisodeSummary(outcome="expert_error", **base).success  # type: ignore[arg-type]
+
+
+class ReusesBuffer(Hold):
+    """Returns the same array every step, nudging its first joint (an ordinary teleop-script pattern)."""
+
+    def act(self, obs: Mapping[str, object], info: Mapping[str, object]) -> np.ndarray[Any, Any]:
+        if not hasattr(self, "buffer"):
+            self.buffer = self.start.copy()
+        self.buffer[0] += 0.1
+        return self.buffer
+
+
+def test_frames_own_their_action_even_when_the_controller_reuses_its_buffer(reach: BenchtopEnv) -> None:
+    # Regression: a float32 action was stored by reference, so every frame held the last step's action.
+    frames: list[dict[str, Any]] = []
+    record_episode(reach, ReusesBuffer(), seed=3, sink=frames.append)
+    pans = [float(frame[ACTION][0]) for frame in frames]
+    assert len(frames) > 2
+    assert all(later > earlier for earlier, later in itertools.pairwise(pans))
