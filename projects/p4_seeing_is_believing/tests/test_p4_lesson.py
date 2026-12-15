@@ -126,3 +126,12 @@ def test_chapter_4_shows_the_notebooks_exact_ablation_commands() -> None:
     shown = _shell_commands((LESSON / "04-train-on-a-gpu.md").read_text(encoding="utf-8"))
     for name, argv in plan.compare_steps:
         assert shlex.split(display_command(argv)) in shown, f"chapter 4's {name} differs from the recipe"
+
+
+def test_chapter_4_unzips_the_checkpoints_relative_to_the_project_folder() -> None:
+    # Every command runs from the project folder (index), so a path that starts with projects/ would unzip
+    # into outputs/projects/... where chapter 6's grade finds nothing (qa-lessons audit).
+    page = (LESSON / "04-train-on-a-gpu.md").read_text(encoding="utf-8")
+    assert "unzip checkpoints.zip -d outputs/" in page
+    assert "-d projects/" not in page
+    assert "variable `ROOT`" not in page  # ROOT is empty unless BENCHTOP_NOTEBOOK_ROOT is set
