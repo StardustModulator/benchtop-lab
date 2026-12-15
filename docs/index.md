@@ -34,13 +34,15 @@ to start.
 
 </div>
 
-!!! info "Status: the simulator and the grader are in; the lessons are under construction"
+!!! info "Status: all nine projects are built; hardening for v1.0 is under way"
 
-    The project is being built in the open, milestone by milestone. Today seven simulated SO-101 tasks run in
-    MuJoCo and under LeRobot's own commands, scripted experts record demonstrations, and `benchtop grade` tests
-    a policy on held-out seeds and writes a report card ([v0.1.0 release notes](project/releases/v0.1.0.md)).
-    The graded projects arrive in later milestones. [Progress](PROGRESS.md) records what is done, and nothing on
-    this site describes a feature as available before it is.
+    The project is being built in the open, milestone by milestone. Seven simulated SO-101 tasks run in MuJoCo
+    and under LeRobot's own commands, `benchtop grade` tests a policy on held-out seeds and writes a report card,
+    and the dataset doctor checks your recordings. Every project has its lesson, rubric, starter code and
+    solution. Bars that need a GPU-trained policy (P4–P6) or a real arm (P8), and P7's restore bar, are marked
+    provisional until measured. [What works today](start/index.md#what-works-today) has the detail,
+    [Progress](PROGRESS.md) records every build session, and nothing on this site describes a feature as
+    available before it is.
 
 ## Why it exists
 
@@ -62,7 +64,7 @@ from 40% to 89%; see [the Wilson score interval](concepts/wilson-interval.md)).
     MuJoCo tasks for the SO-101 with seeded randomisation and held-out exam seeds. Joint names, units and control
     rate match LeRobot's SO-101 follower, so the same code path can drive a real arm.
 
-    Planned for milestones M1 and M2
+    [The seven tasks](reference/tasks/index.md)
 
 -   **A grader**
 
@@ -71,7 +73,7 @@ from 40% to 89%; see [the Wilson score interval](concepts/wilson-interval.md)).
     Runs your policy on held-out scenes and robustness suites, reports success with 95% confidence intervals,
     and writes a report card you can put in a portfolio.
 
-    Planned for milestone M4
+    [Grade a project](guides/grading.md)
 
 -   **A dataset doctor**
 
@@ -80,7 +82,7 @@ from 40% to 89%; see [the Wilson score interval](concepts/wilson-interval.md)).
     Checks a LeRobot dataset for the problems that quietly ruin policies: idle frames, timestamp gaps, mixed
     strategies, thin workspace coverage. Every finding comes with a fix.
 
-    Planned for milestone M5
+    [The checks it runs](reference/dataset-doctor.md)
 
 -   **Nine graded projects**
 
