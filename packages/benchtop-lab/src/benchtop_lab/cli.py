@@ -18,7 +18,9 @@ from benchtop_lab.console import configure_help_output, make_console
 from benchtop_lab.data.commands import data_app
 from benchtop_lab.demo.commands import demo
 from benchtop_lab.envs.commands import envs_app
+from benchtop_lab.errors import unexpected_errors
 from benchtop_lab.grade.commands import grade
+from benchtop_lab.helptext import BenchtopGroup
 from benchtop_lab.real.commands import real_app
 from benchtop_lab.report.commands import report
 from benchtop_lab.teleop.commands import teleop
@@ -28,8 +30,9 @@ __all__ = ["app", "main"]
 app = typer.Typer(
     name="benchtop",
     help="Benchtop Lab: graded, sim-first robot-learning projects for the SO-101 arm.",
+    cls=BenchtopGroup,
     no_args_is_help=True,
-    add_completion=False,
+    add_completion=True,
     pretty_exceptions_show_locals=False,
 )
 
@@ -102,4 +105,5 @@ def doctor(
 def main() -> None:
     """Entry point for the `benchtop` console script and `python -m benchtop_lab`."""
     configure_help_output(os.environ)
-    app(prog_name="benchtop")
+    with unexpected_errors(os.environ):
+        app(prog_name="benchtop")

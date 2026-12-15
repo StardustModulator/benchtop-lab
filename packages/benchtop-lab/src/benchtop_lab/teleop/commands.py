@@ -20,8 +20,10 @@ from typing import TYPE_CHECKING, Annotated, Any
 import typer
 from rich.markup import escape
 
+from benchtop_lab.completion import complete_camera_list, complete_input, complete_region, complete_task
 from benchtop_lab.console import make_console
-from benchtop_lab.demo.commands import MIN_SIDE, _cameras, _fail, _same_command
+from benchtop_lab.demo.commands import MIN_SIDE, _cameras, _same_command
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -33,7 +35,10 @@ __all__ = ["teleop"]
 
 
 def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters)
-    task: Annotated[str, typer.Argument(help="Task name, e.g. reach (see: benchtop envs list).")],
+    task: Annotated[
+        str,
+        typer.Argument(autocompletion=complete_task, help="Task name, e.g. reach (see: benchtop envs list)."),
+    ],
     episodes: Annotated[int, typer.Option(min=1, help="Episodes the dataset should hold.")] = 5,
     out: Annotated[
         Path | None,
@@ -43,7 +48,11 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
         ),
     ] = None,
     cameras: Annotated[
-        str, typer.Option(help="Cameras to record, comma-separated, or 'none' for a state-only dataset.")
+        str,
+        typer.Option(
+            autocompletion=complete_camera_list,
+            help="Cameras to record, comma-separated, or 'none' for a state-only dataset.",
+        ),
     ] = "front,wrist",
     height: Annotated[int, typer.Option(min=MIN_SIDE, max=480, help="Image height, pixels.")] = 128,
     width: Annotated[int, typer.Option(min=MIN_SIDE, max=640, help="Image width, pixels.")] = 128,
@@ -55,7 +64,10 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
         typer.Option(help="Also save episodes that ran out of time or that you ended early (Enter)."),
     ] = False,
     region: Annotated[
-        str, typer.Option(help="Where episodes start: in_distribution or extrapolation.")
+        str,
+        typer.Option(
+            autocompletion=complete_region, help="Where episodes start: in_distribution or extrapolation."
+        ),
     ] = "in_distribution",
     first_seed: Annotated[
         int, typer.Option(min=0, help="First train seed; attempt k uses seed first+k.")
@@ -76,6 +88,7 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
         str,
         typer.Option(
             "--input",
+            autocompletion=complete_input,
             help="auto (keyboard, plus a gamepad if pygame finds one), keyboard or gamepad.",
         ),
     ] = "auto",
@@ -121,14 +134,15 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
     from benchtop_sim.render import RenderingUnavailableError  # noqa: PLC0415
 
     if task not in TASKS:
-        _fail(
+        fail(
             f"Unknown task {task!r}.",
-            cause=f"Available tasks: {', '.join(sorted(TASKS))}.",
+            cause=f"The name is misspelled or not a task in this version. Available tasks: "
+            f"{', '.join(sorted(TASKS))}.",
             fix="benchtop envs list",
             code=2,
         )
     if input_device not in {"auto", "keyboard", "gamepad"}:
-        _fail(
+        fail(
             f"Unknown input {input_device!r}.",
             cause="benchtop teleop reads auto, keyboard or gamepad.",
             fix=f"benchtop teleop {task} --input keyboard   (or auto, or gamepad)",
@@ -173,11 +187,11 @@ def teleop(  # noqa: PLR0917 (Typer passes CLI arguments and options as paramete
     except KeyboardInterrupt:
         from benchtop_lab.demo.commands import _kept_after_interrupt  # noqa: PLC0415
 
-        _fail("Interrupted.", cause=_kept_after_interrupt(root), fix=f"resume with: {again}", code=130)
+        fail("Interrupted.", cause=_kept_after_interrupt(root), fix=f"resume with: {again}", code=130)
     except BenchtopError as error:
-        _fail(error.what, cause=error.cause, fix=error.fix)
+        fail(error.what, cause=error.cause, fix=error.fix)
     except RenderingUnavailableError as error:
-        _fail(
+        fail(
             "Offscreen rendering is not available here, so the cameras cannot be recorded.",
             cause=f"{error} On a machine without a display, MuJoCo needs MUJOCO_GL=egl (or osmesa).",
             fix=f"MUJOCO_GL=egl {again}   (or --cameras none; then: benchtop doctor)",

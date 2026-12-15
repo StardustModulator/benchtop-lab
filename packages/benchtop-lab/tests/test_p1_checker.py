@@ -347,7 +347,7 @@ def test_main_on_a_package_that_does_not_load_empties_checks_json(tmp_path: Path
     assert code == 1
     assert json.loads(out.read_text(encoding="utf-8")) == {}
     assert ("There is no package 'p1'" if broken == "missing" else "SyntaxError") in text
-    assert "Next step:" in text
+    assert "Next:" in text
     if broken == "syntax":  # the rerun command keeps the learner's options
         assert f"--package-dir {folder} --out {out}" in " ".join(text.split())
 

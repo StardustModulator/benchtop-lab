@@ -16,7 +16,7 @@ import typer
 from rich.markup import escape
 
 from benchtop_lab.console import STATUS_GLYPHS, make_console
-from benchtop_lab.grade.commands import fail
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console

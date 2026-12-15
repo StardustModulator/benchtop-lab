@@ -31,6 +31,7 @@ from rich.markup import escape
 
 from benchtop_core.errors import BenchtopError
 from benchtop_lab.console import STATUS_GLYPHS, make_console
+from benchtop_lab.errors import print_error
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -182,13 +183,7 @@ def write_exam(spec: ExamSpec, out: Path) -> str:
 
 def _say_error(error: BenchtopError) -> None:
     """Print a refusal as every Benchtop command does: what happened, the likely cause, the next step."""
-    console = make_console(stderr=True)
-    glyph = STATUS_GLYPHS["error"] if console.encoding.lower().startswith("utf") else "x"
-    console.print(f"[error]{glyph} {escape(error.what)}[/error]", soft_wrap=True)
-    if error.cause:
-        console.print(f"  {escape(error.cause)}", soft_wrap=True)
-    if error.fix:
-        console.print(f"  [muted]Next:[/muted] {escape(error.fix)}", soft_wrap=True)
+    print_error(error.what, cause=error.cause, fix=error.fix)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

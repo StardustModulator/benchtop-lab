@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Annotated, Final
 import typer
 
 from benchtop_lab.console import make_console
-from benchtop_lab.grade.commands import fail
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from benchtop_real.evaluation import RealEvalLog, RobotRecord
@@ -292,13 +292,6 @@ def evaluate(  # noqa: PLR0917  (a command's options)
     The log is saved after every trial: type q to stop, and --resume to continue.
 
     Exit status: 0 when every planned trial is logged, 2 when the run stopped early or could not start.
-
-    Examples:
-        benchtop real eval --task "pick_place: cube into the bin"
-        --policy outputs/train/act/checkpoints/last
-        --calib-check outputs/benchtop/real/calib-check/calib-check.json
-
-        benchtop real eval --resume --checks projects/p8_real_arm/checks.json
     """
     from benchtop_lab.real.commands import prepare_out  # noqa: PLC0415
     from benchtop_lab.real.eval_terminal import TerminalRecorder, print_intro, print_summary  # noqa: PLC0415
@@ -312,6 +305,7 @@ def evaluate(  # noqa: PLR0917  (a command's options)
     except ValueError as error:
         fail(
             f"--video-pattern cannot be used: {error}.",
+            cause="The pattern must name each trial's video with the {index} placeholder.",
             fix="Use {index}, e.g. videos/trial-{index:02d}.mp4",
             code=2,
         )

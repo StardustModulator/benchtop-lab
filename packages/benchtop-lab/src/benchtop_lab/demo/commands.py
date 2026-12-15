@@ -12,12 +12,14 @@ import json
 import shlex
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Annotated, NoReturn, Protocol
+from typing import TYPE_CHECKING, Annotated, Protocol
 
 import typer
 from rich.markup import escape
 
+from benchtop_lab.completion import complete_camera_list, complete_region, complete_task
 from benchtop_lab.console import STATUS_GLYPHS, make_console
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -37,17 +39,6 @@ _HUB_FLAG = "--policy.push_to_hub=false"
 
 def _glyph(console: Console, status: str, fallback: str) -> str:
     return STATUS_GLYPHS[status] if console.encoding.lower().startswith("utf") else fallback
-
-
-def _fail(what: str, *, cause: str = "", fix: str = "", code: int = 1) -> NoReturn:
-    """Print an error (what happened, the likely cause, the next step) to stderr and exit."""
-    console = make_console(stderr=True)
-    console.print(f"[error]{_glyph(console, 'error', 'x')} {escape(what)}[/error]", soft_wrap=True)
-    if cause:
-        console.print(f"  {escape(cause)}", soft_wrap=True)
-    if fix:
-        console.print(f"  [muted]Next:[/muted] {escape(fix)}", soft_wrap=True)
-    raise typer.Exit(code)
 
 
 class RecordedDataset(Protocol):
@@ -96,7 +87,12 @@ def _cameras(value: str) -> tuple[str, ...]:
 
 
 def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters)
-    task: Annotated[str, typer.Argument(help="Task name, e.g. pick_lift (see: benchtop envs list).")],
+    task: Annotated[
+        str,
+        typer.Argument(
+            autocompletion=complete_task, help="Task name, e.g. pick_lift (see: benchtop envs list)."
+        ),
+    ],
     episodes: Annotated[int, typer.Option(min=1, help="Episodes the dataset should hold.")] = 50,
     out: Annotated[
         Path | None,
@@ -106,7 +102,11 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         ),
     ] = None,
     cameras: Annotated[
-        str, typer.Option(help="Cameras to record, comma-separated, or 'none' for a state-only dataset.")
+        str,
+        typer.Option(
+            autocompletion=complete_camera_list,
+            help="Cameras to record, comma-separated, or 'none' for a state-only dataset.",
+        ),
     ] = "front,wrist",
     height: Annotated[int, typer.Option(min=MIN_SIDE, max=480, help="Image height, pixels.")] = 128,
     width: Annotated[int, typer.Option(min=MIN_SIDE, max=640, help="Image width, pixels.")] = 128,
@@ -118,7 +118,10 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
         typer.Option(help="Also save episodes that ran out of time (by default only successes are saved)."),
     ] = False,
     region: Annotated[
-        str, typer.Option(help="Where episodes start: in_distribution or extrapolation.")
+        str,
+        typer.Option(
+            autocompletion=complete_region, help="Where episodes start: in_distribution or extrapolation."
+        ),
     ] = "in_distribution",
     first_seed: Annotated[
         int, typer.Option(min=0, help="First train seed; episode k uses seed first+k.")
@@ -169,9 +172,10 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
     from benchtop_sim.render import RenderingUnavailableError  # noqa: PLC0415
 
     if task not in TASKS:
-        _fail(
+        fail(
             f"Unknown task {task!r}.",
-            cause=f"Available tasks: {', '.join(sorted(TASKS))}.",
+            cause=f"The name is misspelled or not a task in this version. Available tasks: "
+            f"{', '.join(sorted(TASKS))}.",
             fix="benchtop envs list",
             code=2,
         )
@@ -196,16 +200,16 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
     try:
         result = _run(settings, root, console, quiet=json_output)
     except KeyboardInterrupt:
-        _fail(
+        fail(
             "Interrupted.",
             cause=_kept_after_interrupt(root),
             fix=f"resume with: {again}",
             code=130,
         )
     except BenchtopError as error:
-        _fail(error.what, cause=error.cause, fix=error.fix)
+        fail(error.what, cause=error.cause, fix=error.fix)
     except RenderingUnavailableError as error:
-        _fail(
+        fail(
             "Offscreen rendering is not available here, so the cameras cannot be recorded.",
             cause=f"{error} On a machine without a display, MuJoCo needs MUJOCO_GL=egl (or osmesa).",
             fix=f"MUJOCO_GL=egl {again}   (or --cameras none; then: benchtop doctor)",
@@ -215,7 +219,7 @@ def demo(  # noqa: PLR0917 (Typer passes CLI arguments and options as parameters
     else:
         _print_summary(result, settings, console)
     if not result.complete:
-        _fail(
+        fail(
             f"Only {result.saved} of {_count(settings.episodes, 'episode')} were saved after "
             f"{_count(result.tried, 'seed')}.",
             cause="the expert failed on too many seeds of this task and region.",

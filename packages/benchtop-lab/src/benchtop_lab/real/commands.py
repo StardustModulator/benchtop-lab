@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Annotated, Final
 import typer
 
 from benchtop_lab.console import make_console
-from benchtop_lab.grade.commands import fail
+from benchtop_lab.errors import fail
 from benchtop_lab.real.evaluate import evaluate
 from benchtop_lab.real.mat import mat
 
@@ -104,12 +104,6 @@ def calib_check(  # noqa: PLR0917  (a command's options)
     You put both arms in seven reference poses; the check reads them in each and reports the follower's
     reading minus the leader's (the offset). A joint passes while its largest offset stays below the threshold
     (3° by default; P8 asks for under 3° on every joint).
-
-    Examples:
-        benchtop real calib-check --rehearse
-
-        benchtop real calib-check --follower-port /dev/ttyACM0 --follower-id my_follower
-        --leader-port /dev/ttyACM1 --leader-id my_leader
     """
     from benchtop_core.compat import connect_so101  # noqa: PLC0415  (lazy: keeps --help fast)
     from benchtop_core.errors import BenchtopError  # noqa: PLC0415

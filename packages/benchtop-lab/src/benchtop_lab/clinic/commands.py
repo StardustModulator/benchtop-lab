@@ -22,7 +22,7 @@ from rich.table import Table
 from benchtop_lab.clinic.assign import CASES_PER_LEARNER, assign
 from benchtop_lab.clinic.faults import FAULTS
 from benchtop_lab.console import STATUS_GLYPHS, make_console
-from benchtop_lab.grade.commands import fail
+from benchtop_lab.errors import fail
 
 if TYPE_CHECKING:
     from rich.console import Console
@@ -102,7 +102,6 @@ def generate(  # noqa: PLR0917 (Typer passes CLI arguments and options as parame
 
     The same seed always gives the same cases.
     Each folder holds BRIEF.md (start there), case.json and a LeRobot dataset.
-    Example: benchtop clinic generate --seed 7 --out cases
 
     Exit status: 0 when every case was written, 2 otherwise.
     """
@@ -137,7 +136,6 @@ def sheet(
 
     For each case you name the fault (a number or id from `benchtop clinic list`), the evidence that
     pinned it and the fix. `benchtop grade .` marks it.
-    Example: benchtop clinic sheet --seed 7 --out outputs/diagnoses.yaml
 
     Exit status: 0 when written, 2 when the file exists (use --force) or cannot be written.
     """

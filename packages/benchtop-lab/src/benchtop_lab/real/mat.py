@@ -15,8 +15,9 @@ import typer
 from rich.markup import escape
 from rich.table import Table
 
+from benchtop_lab.completion import complete_paper
 from benchtop_lab.console import make_console
-from benchtop_lab.grade.commands import fail
+from benchtop_lab.errors import fail
 from benchtop_real.mat import PAPERS, paper, write_mat
 from benchtop_real.mat.geometry import MAT_ID, RULER_MM
 
@@ -49,6 +50,7 @@ def mat(
         str,
         typer.Option(
             "--paper",
+            autocompletion=complete_paper,
             help=f"Paper to print on: {_PAPER_KEYS}, or all. A3 and tabloid take one sheet; a4 and letter "
             "take two, taped together.",
         ),

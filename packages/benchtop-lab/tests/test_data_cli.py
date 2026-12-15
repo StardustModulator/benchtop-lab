@@ -258,7 +258,7 @@ def test_broken_writes_a_dataset_the_check_finds(tmp_path: Path) -> None:
         (("idle-start",), "No folder to write the dataset to."),
         (("frozen-frames", "--out", "{tmp}/x"), "frozen-frames cannot be written to a dataset folder."),
         (("wrong-fps", "idle-start", "--out", "{tmp}/y"), "These problems cannot be planted together."),
-        (("no-such", "--out", "{tmp}/z"), "No such problem. unknown problem 'no-such'"),
+        (("no-such", "--out", "{tmp}/z"), "No such problem. Cause: unknown problem 'no-such'"),
         (
             ("idle-start", "mixed-strategies", "failed-episodes", "--out", "{tmp}/w", "--episodes", "10"),
             "Use --episodes 20",
