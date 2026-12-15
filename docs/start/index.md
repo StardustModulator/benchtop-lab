@@ -24,29 +24,28 @@ You need Python and basic PyTorch. You do not need a robot, a GPU or earlier rob
 
 ## What works today
 
-The foundations (milestone M0) are done and the simulation core (M1) is being built. This table is the honest
+Milestones M0 to M9 are built; M10 (hardening and the v1.0 release) is in progress. This table is the honest
 state of each piece.
 
-| Piece | State | Arrives in |
+| Piece | State | Arrived in |
 | --- | --- | --- |
-| Repository, packaging, quality gate and continuous integration | Available | M0 |
-| `benchtop` command line (`--version`, `--help`) | Available | M0 |
-| LeRobot compatibility layer | Available | M0 |
-| This documentation site | Available | M0 |
-| `benchtop doctor` (checks your machine) | Available | M0 |
-| SO-101 model and scene builder (MuJoCo) | Available | M1 |
-| Simulated environment and the first task | Planned | M1 |
-| Full task suite | Planned | M2 |
-| Scripted experts, teleoperation, demonstration data | Planned | M3 |
-| Grader and report cards | Planned | M4 |
-| Dataset doctor | Planned | M5 |
-| Projects P0–P8 (lessons, starter code, rubrics) | P0 lesson, quiz and rubric; the rest planned | M7–M9 |
+| `benchtop` command line and `benchtop doctor` (checks your machine) | Available | M0 |
+| SO-101 model, simulated tasks and perturbations (MuJoCo) | Available | M1–M2 |
+| Scripted experts, teleoperation, demonstration datasets | Available | M3 |
+| Grader and report cards (`benchtop grade`) | Available | M4 |
+| Dataset doctor (`benchtop data check`) | Available | M5 |
+| Reference baselines and grade thresholds | Available; the GPU projects' bars are provisional until a GPU reference run | M6 |
+| Projects P0–P7: lessons and rubrics | Available; P4–P6 train on free cloud GPUs, and no GPU reference run is recorded yet | M7–M8 |
+| Projects P0–P7: starter code, solutions, end-to-end grading | P0–P3 complete; the later projects are being finished ([Progress](../PROGRESS.md)) | M7–M8 |
+| P8, the real-arm capstone (optional, needs an SO-101) | Available | M9 |
+| Fresh-machine check, v1.0 release | In progress | M10 |
 
 The [milestone plan](../MILESTONES.md) has the full schedule, and [Progress](../PROGRESS.md) is updated after
 every build session.
 
 ## Your first ten minutes
 
-1. [Install the repository from source](install.md) and run `benchtop --version`.
+1. [Install the repository from source](install.md) and get your first graded result: a report card for the
+   built-in scripted expert, minutes after the downloads finish.
 2. Read the [SO-101 conventions](conventions.md). Every dataset, policy and task on this site uses them.
 3. Skim the [project list](../projects/index.md) to see where the course is heading.
