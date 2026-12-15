@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Fresh-machine run: install as the docs say, time the quickstart, then do P0→P3 end to end (S63, ADR-068).
+"""Fresh-machine run: install as the docs say, time the quickstart, then do P0→P3 end to end (S63, ADR-069).
 
     uv run --no-project --python 3.12 tools/fresh_machine.py --record DIR [--source REPO --workdir DIR]
         [--allow-no-render]
