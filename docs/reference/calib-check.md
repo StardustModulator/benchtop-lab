@@ -139,7 +139,7 @@ limits* points at the arm whose reading is out of range: recalibrate that one.
 
 The check is the *relative* part of the calibration check in the plan: it catches the two arms disagreeing.
 Offsets the two arms share (both a few degrees off in the same way) need an absolute reference; that part
-uses the alignment marks of the printed grid mat and comes with it.
+will use the grid mat's touch points T1 and T2 and is a planned follow-up (ADR-049).
 
 ## Options
 

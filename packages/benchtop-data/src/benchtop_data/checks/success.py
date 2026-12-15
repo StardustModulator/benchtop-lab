@@ -5,8 +5,8 @@
 Imitation learning copies whatever the demonstrations do, failures included. Labels come from two places:
 
 - **Simulation**: the per-frame `next.success` column (`success.feature`), which LeRobot's simulation datasets
-  and Benchtop's recorder fill from the environment's `is_success`. An episode succeeded when it is true on at
-  least one frame.
+  and the debugging clinic's cases fill from the environment's `is_success`. An episode succeeded when it is
+  true on at least one frame.
 - **Real robots**: an annotations file a person writes after recording (`benchtop_data.annotations`). Where
   both exist, the annotations win, and disagreements are reported.
 """

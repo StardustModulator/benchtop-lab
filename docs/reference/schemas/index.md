@@ -7,9 +7,9 @@ description: The rubric.yaml, results.json, doctor report, annotations, calibrat
 
 # File formats
 
-The grader reads one hand-written file, `rubric.yaml`, and writes one machine-written file, `results.json`. Both
-are validated by Pydantic models in `benchtop_grade.models`, and both have a published JSON Schema generated from
-those models, so the schema and the code cannot disagree.
+Benchtop Lab reads and writes nine file formats. The two the grader depends on are the hand-written
+`rubric.yaml` and the machine-written `results.json`. Each format is validated by a Pydantic model and has a
+published JSON Schema generated from that model, so the schema and the code cannot disagree.
 { .lead }
 
 - **`rubric.yaml`**, written by the project author. Schema: [`rubric.schema.json`](rubric.schema.json);
@@ -62,22 +62,30 @@ schema_version: 1
 project: p3_first_policy
 title: "Your first policy"
 task: pick_place
-policies: [act_state, mlp_bc]          # primary policy first
+policies: [mlp, act]
 policy_inputs: [state, environment_state]
 suites:
-  - {id: nominal, episodes: 100}
-  - {id: mass, episodes: 50, perturbation: {family: object_mass, severity: 2}}
-grades:
-  pass:
-    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.60}
-  merit:
-    - {artifact: comparison}
+  - {id: nominal, split: exam, episodes: 100}
+  - {id: practice, split: val, episodes: 30}
 artifacts:
   - id: comparison
     kind: comparison
-    policies: [act_state, mlp_bc]
+    policies: [mlp, act]
     suites: [nominal]
+reflections:
+  - id: exam_comparison
+    prompt: "Compare your two policies on the exam."
+grades:
+  pass:
+    # the better of the two policies' lower bounds must reach 0.30
+    - {suite: nominal, metric: success_lb95, op: ">=", value: 0.30, policies: [mlp, act], aggregate: max}
+  merit:
+    - {artifact: comparison}
+    - {reflection: exam_comparison, min_words: 80}
 ```
+
+A robustness suite adds a perturbation. P1's rubric, for example, grades its expert under heavier objects with
+`{id: mass, split: exam, episodes: 100, perturbation: {family: object_mass, severity: 2}}`.
 
 Success thresholds use `success_lb95`, the lower bound of the 95% Wilson interval, rather than the raw success
 rate, so a lucky small sample cannot pass ([ADR-006](../../DECISIONS.md#adr-006-thresholds-use-the-wilson-95-lower-bound-and-are-calibrated-from-measurements)).
