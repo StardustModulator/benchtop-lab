@@ -673,7 +673,7 @@ Template for each entry (newest first):
   process).
 ### S68 · Security and license audit: reuse lint, dependency license allowlist, gitleaks over history, SBOM — PARTIAL
 - Date (IST): 2026-12-15 11:40–
-- Branch / PR: `session/S68-security-license-audit` → draft PR (speculative: S68 depends on S63–S67, still open)
+- Branch / PR: `session/S68-security-license-audit` → draft PR #80 (speculative: S68 depends on S63–S67, none merged at 2026-12-15 12:10 IST)
 - Done:
   - `tools/license_audit.py` + `tools/license_policy.toml` (`make licenses`): every package in `uv.lock` gets an
     SPDX licence (override with evidence → `License-Expression` → `License` → one classifier) and is checked
@@ -685,6 +685,11 @@ Template for each entry (newest first):
   - Audit found and fixed `setuptools` 81.0.0 (CVE-2026-59890, GHSA-xmj3-9gf7-h52w): lock now 84.2.1.
   - Report: `docs/project/audit.md` (REUSE 1175/1175, gitleaks 1031 commits clean, pip-audit clean, SBOM 183
     components); SECURITY.md, CONTRIBUTING.md and PLAN §11 point at the new check. No new dependencies.
+  - Reviewer pass: resolution no longer falls back past an unrecognised field, copyleft words in any licence
+    field fail (and overrides cannot hide them), the policy names packages exactly (no globs), exceptions match
+    either branch of an OR, the SBOM refuses to build on a failing audit; report and ADR wording corrected.
+  - UI: `docs/project/audit.md` screenshotted at 375/768/1280 px, light and dark (headless Chrome); no automated
+    accessibility check was run because the box has no axe/pa11y tooling (Playwright is not in the dev group).
 - Next: resume S68 once S63–S67 have landed.
 - Blockers: S63–S67 not merged yet (S68 depends on them); D12 for the owner (question in the swarm log).
 - Notes for next session: on resume, rebase onto `main` after S63–S67 land; renumber ADR-071 if taken (grep

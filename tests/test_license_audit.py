@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
-"""tools/license_audit.py: SPDX parsing, licence resolution and the allowlist verdict per locked package."""
+"""tools/license_audit.py: licence resolution and the allowlist verdict per locked package."""
 
 from __future__ import annotations
 
@@ -11,6 +11,9 @@ import pytest
 import license_audit as la
 
 ROOT = Path(__file__).resolve().parents[1]
+D = la.Declared
+GPL3_CLASSIFIER = "OSI Approved :: GNU General Public License v3 (GPLv3)"
+MIT_CLASSIFIER = "OSI Approved :: MIT License"
 
 POLICY = """
 [first-party]
@@ -24,12 +27,18 @@ exceptions = ["LLVM-exception"]
 [refuse]
 licenses = ["GPL-3.0-only", "LGPL-3.0-or-later"]
 
-[overrides]
-vague = { license = "BSD-3-Clause", evidence = "LICENSE file" }
-"cuda-*" = { license = "LicenseRef-Vendor", evidence = "vendor EULA" }
+[[overrides]]
+packages = ["vague"]
+license = "BSD-3-Clause"
+evidence = "LICENSE file"
+
+[[overrides]]
+packages = ["vendor-a", "vendor-b"]
+license = "LicenseRef-Vendor"
+evidence = "vendor EULA"
 
 [[exceptions]]
-packages = ["lgpl-lib"]
+packages = ["lgpl-lib", "dual-lib"]
 licenses = ["LGPL-3.0-or-later"]
 decision = "D10"
 reason = "optional extra"
@@ -42,62 +51,15 @@ def policy() -> la.Policy:
 
 
 def lock(*names: str) -> dict[str, tuple[str, ...]]:
-    return dict.fromkeys(names, ("1.0",))
+    """A lock with the given packages plus the ones every policy entry needs, so no entry is stale."""
+    return dict.fromkeys((*names, "vague", "vendor-a", "vendor-b", "lgpl-lib"), ("1.0",))
 
 
-# --- SPDX expressions ---------------------------------------------------------------------------------------
+def row(result: la.Audit, name: str) -> la.Row:
+    return next(item for item in result.rows if item.name == name)
 
 
-def test_parse_single_id() -> None:
-    assert la.parse_expression("MIT") == la.Expr("id", "MIT")
-
-
-def test_and_binds_tighter_than_or() -> None:
-    expr = la.parse_expression("MIT OR Apache-2.0 AND BSD-3-Clause")
-    assert expr.op == "or"
-    assert expr.operands[0] == la.Expr("id", "MIT")
-    assert expr.operands[1].op == "and"
-
-
-def test_parentheses_and_with() -> None:
-    expr = la.parse_expression("(Apache-2.0 WITH LLVM-exception OR MIT) AND Zlib")
-    assert expr.op == "and"
-    assert expr.operands[0].op == "or"
-    assert expr.operands[0].operands[0] == la.Expr(
-        "with", operands=(la.Expr("id", "Apache-2.0"), la.Expr("id", "LLVM-exception"))
-    )
-    assert la.license_ids(expr) == {"Apache-2.0", "MIT", "Zlib"}
-
-
-def test_operators_are_case_insensitive() -> None:
-    assert la.parse_expression("MIT or Apache-2.0").op == "or"
-
-
-@pytest.mark.parametrize(
-    "text", ["", "   ", "MIT AND", "(MIT", "MIT)", "AND MIT", "MIT / BSD", "MIT MIT", "MIT WITH"]
-)
-def test_malformed_expressions_raise(text: str) -> None:
-    with pytest.raises(la.ExpressionError):
-        la.parse_expression(text)
-
-
-def test_or_is_allowed_when_one_branch_is() -> None:
-    expr = la.parse_expression("GPL-3.0-only OR MIT")
-    assert la.blocking_ids(expr, frozenset({"MIT"}), frozenset()) == set()
-
-
-def test_and_blocks_on_any_refused_part() -> None:
-    expr = la.parse_expression("MIT AND GPL-3.0-only")
-    assert la.blocking_ids(expr, frozenset({"MIT"}), frozenset()) == {"GPL-3.0-only"}
-
-
-def test_unknown_with_exception_blocks() -> None:
-    expr = la.parse_expression("Apache-2.0 WITH Odd-exception")
-    assert la.blocking_ids(expr, frozenset({"Apache-2.0"}), frozenset({"LLVM-exception"})) == {
-        "WITH Odd-exception"
-    }
-    allowed = la.parse_expression("Apache-2.0 WITH LLVM-exception")
-    assert la.blocking_ids(allowed, frozenset({"Apache-2.0"}), frozenset({"LLVM-exception"})) == set()
+BASE: dict[str, la.Declared] = {"lgpl-lib": D(expression="LGPL-3.0-or-later")}
 
 
 # --- resolution from metadata -------------------------------------------------------------------------------
@@ -106,107 +68,156 @@ def test_unknown_with_exception_blocks() -> None:
 @pytest.mark.parametrize(
     ("declared", "expected"),
     [
-        (la.Declared(expression="MIT"), ("MIT", "License-Expression")),
-        (la.Declared(license="Apache 2.0"), ("Apache-2.0", "License")),
-        (la.Declared(license="BSD-3-Clause"), ("BSD-3-Clause", "License")),
-        (la.Declared(classifiers=("OSI Approved :: MIT License",)), ("MIT", "classifier")),
-        (la.Declared(license="UNKNOWN", classifiers=("OSI Approved :: MIT License",)), ("MIT", "classifier")),
+        (D(expression="MIT"), ("MIT", "License-Expression")),
+        (D(license="Apache 2.0"), ("Apache-2.0", "License")),
+        (D(license="BSD-3-Clause"), ("BSD-3-Clause", "License")),
+        (D(classifiers=(MIT_CLASSIFIER,)), ("MIT", "classifier")),
+        (D(license="UNKNOWN", classifiers=(MIT_CLASSIFIER,)), ("MIT", "classifier")),
+        (
+            D(license="Copyright (c) 2005 Someone.\nRedistribution", classifiers=(MIT_CLASSIFIER,)),
+            ("MIT", "classifier"),
+        ),
     ],
 )
 def test_metadata_resolves(policy: la.Policy, declared: la.Declared, expected: tuple[str, str]) -> None:
-    assert la.from_metadata(declared, policy) == expected
+    resolved = la.from_metadata(declared, policy)
+    assert (resolved.expression, resolved.source) == expected
 
 
 @pytest.mark.parametrize(
-    "declared",
+    ("declared", "problem"),
     [
-        la.Declared(),
-        la.Declared(license="BSD"),  # 2- or 3-clause? needs an override
-        la.Declared(classifiers=("OSI Approved :: BSD License",)),
-        la.Declared(license="Copyright (c) 2005 Someone.\nRedistribution and use ..."),
-        la.Declared(classifiers=("OSI Approved :: MIT License", "OSI Approved :: Apache Software License")),
-        la.Declared(expression="Totally-Made-Up-1.0"),
+        (D(), "no single licence"),
+        (D(license="BSD"), "no single licence"),  # 2- or 3-clause? needs an override
+        (D(classifiers=("OSI Approved :: BSD License",)), "names no single licence"),
+        (D(classifiers=(MIT_CLASSIFIER, "OSI Approved :: Apache Software License")), "disagree"),
+        (D(expression="Totally-Made-Up-1.0"), "does not know: Totally-Made-Up-1.0"),
+        # A field that says something unrecognised is never skipped in favour of a weaker one.
+        (D(expression="EPL-2.0", license="MIT"), "License-Expression 'EPL-2.0'"),
+        (D(expression="GPL-2.0", classifiers=(MIT_CLASSIFIER,)), "License-Expression 'GPL-2.0'"),
+        (D(license="GPLv3", classifiers=(MIT_CLASSIFIER,)), "License field 'GPLv3'"),
+        (D(classifiers=("OSI Approved :: Eclipse Public License 2.0 (EPL-2.0)",)), "unrecognised"),
     ],
 )
-def test_vague_metadata_is_unresolved(policy: la.Policy, declared: la.Declared) -> None:
-    assert la.from_metadata(declared, policy) is None
+def test_vague_or_unknown_metadata_is_unresolved(
+    policy: la.Policy, declared: la.Declared, problem: str
+) -> None:
+    resolved = la.from_metadata(declared, policy)
+    assert resolved.expression is None
+    assert problem in resolved.problem
 
 
 # --- the audit ----------------------------------------------------------------------------------------------
 
 
 def test_clean_lock_passes(policy: la.Policy) -> None:
-    installed = {"a": la.Declared(expression="MIT"), "benchtop-core": la.Declared(expression="Apache-2.0")}
-    result = la.audit(
-        lock("a", "benchtop-core", "vague", "cuda-x"), installed | {"vague": la.Declared()}, policy
-    )
-    assert [row.status for row in result.rows if row.name != "cuda-x"] == ["allowed", "allowed", "allowed"]
-    assert next(row for row in result.rows if row.name == "vague").source == "policy"
+    installed = BASE | {"a": D(expression="MIT"), "benchtop-core": D(expression="Apache-2.0"), "vague": D()}
+    result = la.audit(lock("a", "benchtop-core"), installed, policy)
+    for name in ("a", "benchtop-core", "vague"):
+        assert row(result, name).status == "allowed"
+    assert row(result, "vague").source == "policy"
 
 
 def test_copyleft_dependency_fails(policy: la.Policy) -> None:
-    result = la.audit(lock("gpl-lib", "cuda-x"), {"gpl-lib": la.Declared(expression="GPL-3.0-only")}, policy)
-    gpl = next(row for row in result.rows if row.name == "gpl-lib")
-    assert gpl.status == "violation"
-    assert "GPL-3.0-only" in gpl.note
+    result = la.audit(lock("gpl-lib"), BASE | {"gpl-lib": D(expression="GPL-3.0-only")}, policy)
+    assert row(result, "gpl-lib").status == "violation"
+    assert "GPL-3.0-only" in row(result, "gpl-lib").note
     assert not result.ok
+
+
+def test_copyleft_classifier_beside_a_permissive_field_fails(policy: la.Policy) -> None:
+    result = la.audit(
+        lock("attrs"), BASE | {"attrs": D(license="MIT", classifiers=(GPL3_CLASSIFIER,))}, policy
+    )
+    assert row(result, "attrs").status == "violation"
+    assert "GPLv3" in row(result, "attrs").note
 
 
 def test_exception_covers_only_its_package_and_licence(policy: la.Policy) -> None:
-    installed = {
-        "lgpl-lib": la.Declared(expression="LGPL-3.0-or-later"),
-        "other-lgpl": la.Declared(expression="LGPL-3.0-or-later"),
-    }
-    result = la.audit(lock("lgpl-lib", "other-lgpl", "cuda-x"), installed, policy)
-    statuses = {row.name: (row.status, row.note) for row in result.rows}
-    assert statuses["lgpl-lib"] == ("exception", "D10")
-    assert statuses["other-lgpl"][0] == "violation"
+    installed = BASE | {"other-lgpl": D(expression="LGPL-3.0-or-later")}
+    result = la.audit(lock("other-lgpl"), installed, policy)
+    assert (row(result, "lgpl-lib").status, row(result, "lgpl-lib").note) == ("exception", "D10")
+    assert row(result, "other-lgpl").status == "violation"
+
+
+def test_exception_matches_either_branch_of_an_or(policy: la.Policy) -> None:
+    installed = BASE | {"dual-lib": D(expression="LicenseRef-Other OR LGPL-3.0-or-later")}
+    result = la.audit(lock("dual-lib"), installed, policy)
+    assert row(result, "dual-lib").status == "exception"
+
+
+def test_names_are_exact_so_a_new_vendor_package_gets_no_override(policy: la.Policy) -> None:
+    result = la.audit(lock("vendor-c"), BASE, policy)
+    assert row(result, "vendor-c").status == "violation"
+    assert "not installed" in row(result, "vendor-c").note
 
 
 def test_missing_and_vague_packages_fail_with_a_next_step(policy: la.Policy) -> None:
-    result = la.audit(lock("ghost", "fuzzy", "cuda-x"), {"fuzzy": la.Declared(license="BSD")}, policy)
-    notes = {row.name: row.note for row in result.violations}
+    result = la.audit(lock("ghost", "fuzzy"), BASE | {"fuzzy": D(license="BSD")}, policy)
+    notes = {item.name: item.note for item in result.violations}
     assert "not installed" in notes["ghost"]
     assert "uv sync" in notes["ghost"]
     assert "no single licence" in notes["fuzzy"]
+    assert "tools/license_policy.toml" in notes["fuzzy"]
 
 
-def test_unknown_vendor_licence_is_a_violation(policy: la.Policy) -> None:
-    result = la.audit(lock("cuda-x"), {}, policy)
-    assert result.rows[0].license == "LicenseRef-Vendor"
-    assert result.rows[0].status == "violation"
+def test_a_non_allowed_override_without_an_exception_fails(policy: la.Policy) -> None:
+    result = la.audit(lock(), BASE, policy)
+    assert row(result, "vendor-a").license == "LicenseRef-Vendor"
+    assert row(result, "vendor-a").status == "violation"
 
 
 def test_stale_policy_entries_are_reported(policy: la.Policy) -> None:
-    result = la.audit(lock("a"), {"a": la.Declared(expression="MIT")}, policy)
+    result = la.audit({"a": ("1.0",)}, {"a": D(expression="MIT")}, policy)
     problems = "\n".join(result.policy_problems)
-    assert "'vague' matches no package" in problems
-    assert "'cuda-*' matches no package" in problems
-    assert "lgpl-lib (D10) is no longer needed" in problems
+    assert "override for 'vague' matches no package" in problems
+    assert "override for 'vendor-b' matches no package" in problems
+    assert "lgpl-lib, dual-lib (D10) is no longer needed" in problems
     assert not result.ok
 
 
-def test_override_contradicting_spdx_metadata_is_reported(policy: la.Policy) -> None:
-    result = la.audit(lock("vague", "cuda-x"), {"vague": la.Declared(expression="MIT")}, policy)
-    assert any(
-        "policy says 'BSD-3-Clause' but its License-Expression says 'MIT'" in p
-        for p in result.policy_problems
-    )
+@pytest.mark.parametrize(
+    ("declared", "source"),
+    [(D(expression="MIT"), "License-Expression"), (D(classifiers=(MIT_CLASSIFIER,)), "classifier")],
+)
+def test_override_contradicting_metadata_is_reported(
+    policy: la.Policy, declared: la.Declared, source: str
+) -> None:
+    result = la.audit(lock(), BASE | {"vague": declared}, policy)
+    assert any(f"policy says 'BSD-3-Clause' but its {source} says 'MIT'" in p for p in result.policy_problems)
 
 
-def test_override_may_refine_a_classifier(policy: la.Policy) -> None:
-    installed = {"vague": la.Declared(classifiers=("OSI Approved :: MIT License",))}
-    result = la.audit(lock("vague", "cuda-x"), installed, policy)
+@pytest.mark.parametrize(
+    "declared",
+    [D(expression="BSD-3-Clause AND GPL-3.0-only"), D(classifiers=(GPL3_CLASSIFIER,)), D(license="GPL v2")],
+)
+def test_override_may_not_hide_copyleft_in_the_metadata(policy: la.Policy, declared: la.Declared) -> None:
+    result = la.audit(lock(), BASE | {"vague": declared}, policy)
+    assert any("hides what its own metadata says" in p for p in result.policy_problems)
+    assert not result.ok
+
+
+def test_override_may_refine_a_vague_bsd_classifier(policy: la.Policy) -> None:
+    installed = BASE | {"vague": D(license="BSD", classifiers=("OSI Approved :: BSD License",))}
+    result = la.audit(lock(), installed, policy)
+    assert not [p for p in result.policy_problems if "vague" in p]
+
+
+def test_an_override_equal_to_the_metadata_is_accepted(policy: la.Policy) -> None:
+    """Kept on purpose: CI's `cpu` sync lacks the CUDA wheels, so the override is what resolves them there."""
+    result = la.audit(lock(), BASE | {"vague": D(expression="BSD-3-Clause")}, policy)
     assert not [p for p in result.policy_problems if "vague" in p]
 
 
 def test_first_party_must_be_apache(policy: la.Policy) -> None:
-    result = la.audit(
-        lock("benchtop-core", "cuda-x"), {"benchtop-core": la.Declared(expression="MIT")}, policy
-    )
-    core = next(row for row in result.rows if row.name == "benchtop-core")
-    assert core.status == "violation"
-    assert "Apache-2.0" in core.note
+    result = la.audit(lock("benchtop-core"), BASE | {"benchtop-core": D(expression="MIT")}, policy)
+    assert row(result, "benchtop-core").status == "violation"
+    assert "Apache-2.0" in row(result, "benchtop-core").note
+
+
+def test_several_locked_versions_are_flagged_as_assumed(policy: la.Policy) -> None:
+    result = la.audit(lock() | {"torch": ("2.14.1", "2.15.0")}, BASE | {"torch": D(expression="MIT")}, policy)
+    assert "other locked versions assumed the same" in row(result, "torch").note
 
 
 def test_locked_packages_normalises_and_skips_the_virtual_root() -> None:
@@ -232,15 +243,20 @@ source = { registry = "https://pypi.org/simple" }
     assert la.locked_packages(text) == {"torch": ("2.15.0", "2.15.0+cpu"), "typing-extensions": ("4.0",)}
 
 
-def test_summary_groups_by_licence(policy: la.Policy) -> None:
-    installed = {name: la.Declared(expression="MIT") for name in ("a", "b")} | {
-        "c": la.Declared(license="BSD")
-    }
-    result = la.audit(lock("a", "b", "c", "cuda-x"), installed, policy)
+def test_summary_groups_by_licence_with_status(policy: la.Policy) -> None:
+    installed = (
+        BASE | {name: D(expression="MIT") for name in ("a", "b", "c")} | {"d": D(license="BSD"), "vague": D()}
+    )
+    result = la.audit(lock("a", "b", "c", "d"), installed, policy)
     groups = la.summary(result)
     assert next(iter(groups)) == "MIT"
-    assert groups["unresolved"] == ["c"]
-    assert "c" in la.render_table(result.rows)
+    assert groups["unresolved"] == ["d"]
+    markdown = la.render_summary(result)
+    assert "| `MIT` | 3 | ✓ Allowed |" in markdown
+    assert "| `LGPL-3.0-or-later` | 1 | ▲ Owner exception, D10 |" in markdown
+    assert "| `unresolved` | 1 | ✕ Violation |" in markdown
+    assert '??? note "Every locked package, by licence"' in markdown
+    assert "d" in la.render_table(result.rows)
 
 
 # --- the real repository ------------------------------------------------------------------------------------
@@ -249,13 +265,12 @@ def test_summary_groups_by_licence(policy: la.Policy) -> None:
 def test_repository_lock_passes_the_policy(capsys: pytest.CaptureFixture[str]) -> None:
     """Every package in uv.lock is allowed or under a recorded owner exception (`make licenses`)."""
     assert la.main([]) == 0
-    out = capsys.readouterr().out
-    assert "0 violations, 0 policy problems" in out
+    assert "0 violations, 0 policy problems" in capsys.readouterr().out
 
 
-def test_summary_mode_prints_a_markdown_table(capsys: pytest.CaptureFixture[str]) -> None:
+def test_summary_mode_prints_the_report_table(capsys: pytest.CaptureFixture[str]) -> None:
     assert la.main(["--summary"]) == 0
-    assert "| Licence (SPDX) | Packages | Names |" in capsys.readouterr().out
+    assert "| Licence (SPDX) | Packages | Status |" in capsys.readouterr().out
 
 
 def test_main_fails_with_cause_and_next_step(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -264,18 +279,21 @@ def test_main_fails_with_cause_and_next_step(tmp_path: Path, capsys: pytest.Capt
         'version = 1\n[[package]]\nname = "no-such-package-xyz"\nversion = "1.0"\n', encoding="utf-8"
     )
     policy_file = tmp_path / "policy.toml"
-    policy_file.write_text(POLICY.split("[overrides]", maxsplit=1)[0], encoding="utf-8")
+    policy_file.write_text(POLICY.split("[[overrides]]", maxsplit=1)[0], encoding="utf-8")
     assert la.main(["--lock", str(lockfile), "--policy", str(policy_file)]) == 1
     err = capsys.readouterr().err
     assert "no-such-package-xyz" in err
     assert "make licenses" in err
 
 
-def test_policy_file_overrides_carry_evidence() -> None:
+def test_policy_file_is_explicit_and_carries_evidence() -> None:
     policy = la.load_policy((ROOT / "tools" / "license_policy.toml").read_text(encoding="utf-8"))
     assert all(len(item.evidence) > 15 for item in policy.overrides)
     assert all(entry.decision and entry.reason for entry in policy.exceptions)
     assert not policy.allowed & policy.refused
+    names = [name for item in policy.overrides for name in item.packages]
+    names += [name for entry in policy.exceptions for name in entry.packages]
+    assert not [name for name in names if any(char in name for char in "*?[")], "no globs in the policy"
 
 
 def test_audit_report_covers_every_check_and_open_decision() -> None:

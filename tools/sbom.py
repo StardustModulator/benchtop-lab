@@ -5,16 +5,19 @@
 `uv export --format cyclonedx1.5` lists every locked package with its version, purl and hashes but no licence.
 This script adds the licence that `tools/license_audit.py` resolves for each component, names the root
 component `benchtop-lab` at the workspace version, and makes the file reproducible: the serial number is
-derived from the lockfile's SHA-256 and the timestamp is left out, so the same `uv.lock` always gives the same
-bytes.
+derived from the lockfile's SHA-256 and the timestamp is left out, so the same `uv.lock`, uv version and
+synced environment always give the same bytes (uv names itself in `metadata.tools`; licences come from the
+installed metadata and the policy). Each component's licence is the one the audit resolved for its name: where
+a package is locked at several versions (torch per wheel flavour), the installed version's licence stands for
+all of them.
 
 Usage:
     uv run python tools/sbom.py                    # writes dist/sbom.cdx.json
     uv run python tools/sbom.py --out my-sbom.json
 
-The file is a build artefact (ADR-071): CI builds it on every run and the release (S70) attaches it; it is not
-committed, so it can never go stale. Run `uv sync --all-packages --all-groups` first (licences come from the
-installed metadata and the policy's overrides).
+The file is a build artefact (ADR-071): CI checks that it builds on every run and the release (S70) attaches
+it; it is not committed, so it can never go stale. Run `uv sync --all-packages --all-groups` first (licences
+come from the installed metadata and the policy's overrides).
 """
 
 from __future__ import annotations
@@ -132,6 +135,13 @@ def main(argv: list[str] | None = None) -> int:
     result = license_audit.audit(
         license_audit.locked_packages(lock.decode("utf-8")), license_audit.installed_metadata(), policy
     )
+    if not result.ok:
+        print(
+            "sbom: the dependency licence audit fails, so the SBOM would record licences that break the "
+            "policy. Run `make licenses` to see why, fix it, then rerun `make sbom`.",
+            file=sys.stderr,
+        )
+        return 1
     licenses = {row.name: row.license for row in result.rows if row.license is not None}
     try:
         bom = enrich(export_bom(), licenses, hashlib.sha256(lock).hexdigest(), workspace_version())
