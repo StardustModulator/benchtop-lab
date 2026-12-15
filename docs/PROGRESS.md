@@ -417,8 +417,9 @@ Template for each entry (newest first):
     the exit-status table matches the code; paths in next-step commands are shell-quoted; project completion
     no longer lists paths (bash added a space after folders), the shells' own file completion takes over;
     check ids complete case-sensitively (zsh filtered `d` → `D1` away).
-- Tests: default 7145/7145 (7141 in the full gate run, then the 4 tests that still asserted the old exit status 1
-  and the misnamed `benchtop envs expert` were updated and pass), coverage 96.53%; `test_cli_ux.py` 149 tests;
+- Tests: default 7196/7196 on the head rebased onto S50 (`cb1813a`), coverage 96.57%; before the rebase 7145/7145
+  (7141 in the first full gate run, then the 4 tests that still asserted the old exit status 1
+  and the misnamed `benchtop envs expert` were updated and pass); `test_cli_ux.py` 149 tests;
   `ruff`/`mypy`/`lint-imports` clean; `mkdocs build --strict` and `check_site.py` (148 pages) clean. Render and
   slow markers not needed (no sim, rendering, grader or dataset logic changed).
 - Next: S63–S66, S68–S70 as the dependency graph allows (parallel lanes pick their own)
