@@ -467,7 +467,7 @@ Template for each entry (newest first):
   - **Fact sheet** (`docs/launch/fact-sheet.md`) re-checked for the release, with rows for the release and its
     checks; `tests/test_release.py` holds a release version to its notes, navigation entry, Project page, README,
     home page and changelog section, and keeps "not tagged / not on PyPI" in the notes until publication.
-- Tests: __TESTS__
+- Tests: full gate green on the branch (09:28–10:16 IST): ruff, format, mypy (654 files), import-linter 4 kept, pytest 8185 passed, 0 failed (549 deselected), coverage 96.92 %, `mkdocs build --strict` clean. The two release test files have no slow tests.
 - Review: one `reviewer` pass over the diff and the M10 milestone, CHANGES REQUIRED, all fixed:
   (must) the P5 row said "Complete" though P5 is marked done only after S52x (ADR-064 §6), and PROGRESS now says
   so too; (must) `docs/start/install.md` still showed `benchtop 0.1.0.dev0` (now 1.0.0, with a test). Should
