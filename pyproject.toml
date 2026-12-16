@@ -5,7 +5,7 @@
 
 [project]
 name = "benchtop-lab-workspace"
-version = "0.1.0.dev0"
+version = "1.0.0"
 description = "Workspace root for the Benchtop Lab monorepo (not published)."
 requires-python = ">=3.12"
 license = "Apache-2.0"

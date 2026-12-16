@@ -340,7 +340,7 @@ requires-dist = [
 
 [[package]]
 name = "benchtop-lab-workspace"
-version = "0.1.0.dev0"
+version = "1.0.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
