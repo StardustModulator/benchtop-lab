@@ -26,11 +26,11 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "benchtop-core==0.1.0.dev0",
-    "benchtop-sim==0.1.0.dev0",
-    "benchtop-grade==0.1.0.dev0",
-    "benchtop-data==0.1.0.dev0",
-    "benchtop-real==0.1.0.dev0",
+    "benchtop-core==1.0.0",
+    "benchtop-sim==1.0.0",
+    "benchtop-grade==1.0.0",
+    "benchtop-data==1.0.0",
+    "benchtop-real==1.0.0",
     "mujoco>=4.0,<4.1",
     "rich>=13.9",
     "typer>=0.15",

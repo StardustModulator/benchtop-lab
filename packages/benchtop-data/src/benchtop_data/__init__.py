@@ -10,7 +10,7 @@ print(report.score, [f.title for f in report.findings])
 ```
 """
 
-__version__ = "0.1.0.dev0"
+__version__ = "1.0.0"
 
 from collections.abc import Sequence
 from dataclasses import replace

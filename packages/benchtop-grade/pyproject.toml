@@ -26,8 +26,8 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "benchtop-core==0.1.0.dev0",
-    "benchtop-sim==0.1.0.dev0",
+    "benchtop-core==1.0.0",
+    "benchtop-sim==1.0.0",
     # Episode videos render a scene camera directly (`benchtop_grade.video`); same pin as benchtop-sim.
     "mujoco>=4.0,<4.1",
     "numpy>=2.1",
