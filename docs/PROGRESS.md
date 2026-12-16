@@ -9,7 +9,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build complete (all 70 planned sessions; P5 is marked done only after the contingency S52x, ADR-064 §6); v1.0.0 is ready, and its tag, GitHub release, docs deployment and PyPI packages wait on the owner (release checklist, D9, D4) |
 | Current milestone | M8 Projects P5–P7 complete with ADR-recorded exceptions (S57: P7's deployment harness, fix starter and solution, e2e and the M8 review, ADR-071); M10 Hardening and v1.0 complete (S70: v1.0.0 release ready: version 1.0.0 everywhere, changelog, release notes, the owner's release checklist, release checks; S69: launch kit, demo GIFs, report-card screenshots and launch post drafts, never posted, ADR-074; S68: security and licence audit, dependency licence allowlist, gitleaks over history, SBOM, ADR-073; S64: nightly matrix, performance regression thresholds and the LeRobot upstream canary, ADR-072; S63: fresh-machine check on clean Ubuntu and macOS; S67: CLI UX pass, every error with a cause and next step, `--help` examples, shell completion; S65: editorial pass 1 over the P0–P4 lessons); M7 Projects P0–P4 complete (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; P1 complete: S43 lesson, rubric, figures and practice sweep, S44 starter, kinematics checker, solution and recorded Distinction; S45–S46: P2 complete (lesson, rubric, primers and teleop reference; checker, seed-drawn exam dataset, trim starter and solution, e2e Distinction); S47–S48: P3 complete (lesson, best-of-two rubric, figures; scaling script, measured scaling checks, reference run and e2e Distinction); S49–S50: P4 complete (lesson, provisional rubric and two primers; by-hand frame walk starter and solution, worked-example reflections, the notebook trains and bundles the wrist ablation, a grader-verified ablation, e2e at dry-run size with Distinction unverified per D11, ADR-067)); M8 (S51: P5's lesson, rubric, mode-coverage tool and two primers; S52: P5's starter, solution and the notebook that trains and bundles both policies, P5 complete once S52x records the CPU baseline (D11); S53: P6's lesson, rubric with held-out wording suites, per-instruction confusion matrix and two primers; S54: P6's LoRA-by-hand starter and solution, reflections and the notebook's official grade of the hand-in, P6 complete with no SmolVLA graded (ADR-066); S55: the clinic cases; S56: P7's lesson, diagnosis sheet and checker; S57: P7's deployment harness, starter, solution, e2e and the M8 review); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 Hardware path complete (S58–S60: calib-check, real evaluation, grid mat; S61: P8's lesson and rubric; S62: P8's checker, starter, solution, e2e and the M9 review); M0–M5 complete |
-| Next session | None planned: all 70 sessions are done. Contingencies: **resume S52x** (PARTIAL 2026-12-16 on `session/S52x-p5-cpu-baseline`: training is two-thirds done; finish it, grade, record, land; see its log entry) (P5's CPU baseline, required before P5 is marked done, ADR-064 §6) and S50x (P4's, only if it fits the box); a LeRobot compat update when LeRobot's next release lands (S64 canary). Owner actions: approve and tag v1.0.0 ([release checklist](contributing/releasing.md)), D9, D4, D6 |
+| Next session | None planned: all 70 sessions are done. Contingencies: **resume S52x** (PARTIAL 2026-12-16 on `session/S52x-p5-cpu-baseline`: diffusion at 8,000/10,000 steps, ACT at 3,000/5,000; finish training, grade, record, land; see its log entry) (P5's CPU baseline, required before P5 is marked done, ADR-064 §6) and S50x (P4's, only if it fits the box); a LeRobot compat update when LeRobot's next release lands (S64 canary). Owner actions: approve and tag v1.0.0 ([release checklist](contributing/releasing.md)), D9, D4, D6 |
 | Sessions done | 70 / 70 (S01–S70; + 0 contingency used of ~7) |
 | Percent complete | 100% |
 | Estimated sessions remaining | 0 planned (+ S52x, P5's CPU baseline; S50x, P4's, only if it fits the box) |
@@ -438,17 +438,20 @@ Template for each entry (newest first):
 -->
 
 ### S52x · P5's CPU baseline pair (contingency, ADR-064 §6) — PARTIAL
-- Date (IST): 2026-12-16 11:26–15:10 (lane 2; the box was shared with other projects' jobs, CPU pressure
+- Date (IST): 2026-12-16 11:26–15:25 (lane 2; the box was shared with other projects' jobs, CPU pressure
   50–90 %)
 - Branch / PR: `session/S52x-p5-cpu-baseline` (pushed; no PR yet)
 - Done:
   - **Demonstrations** (chapter 5's CPU command, exactly): 200 state-only episodes of `obstacle_place`,
     59,321 frames, routes left 101 / right 99, 204 seeds tried (4 timed out: 30, 53, 144, 167), 141 s.
-  - **Training, two-thirds done.** Diffusion Policy (`down_dims=[128,256,512]`, DDIM, 10 inference steps,
+  - **Training, about two-thirds done.** Diffusion Policy (`down_dims=[128,256,512]`, DDIM, 10 inference steps,
     16.7 M parameters, batch 64, seed 1000, `--steps=10000`) reached its checkpoint **7,000** (loss 0.006 at
     7K); ACT (chunk 50, 40.2 M parameters, batch 32, seed 1000, `--steps=5000`) reached its checkpoint
     **3,000** (loss 0.014 at 3K; it trained on to about 3,450 steps, which were lost when it was stopped). Both
-    ran at once, 2 torch threads each, 12:04–14:52 IST. Step counts were chosen from a measured speed
+    ran at once, 2 torch threads each, 12:04–14:52 IST (segment 1). **Segment 2** (14:53–15:19) proved
+    `resume_train.sh`: diffusion resumed from 7,000 and saved checkpoint **8,000** (loss 0.005); ACT resumed
+    from 3,000 and reached about 3,540, lost again on stopping (its next save is 4,000). Logs:
+    `outputs/s52x/{diffusion,act}-seg{1,2}.log`; record ACT's discarded steps and time honestly in `run.json`. Step counts were chosen from a measured speed
     (chapter 5: measure, then decide): diffusion 2.8 steps/s alone (4 threads) and 1.2 steps/s beside ACT
     (2 threads each); ACT 1.1–1.6 s/step; when the box was loaded both fell to a third of that.
   - Committed: `reference/cpu-baseline/{diffusion-state,act-state}.json` (the policy flags of chapter 5's CPU
@@ -461,17 +464,17 @@ Template for each entry (newest first):
     both 128 px cameras every step even for a state-only policy).
 - Not done (resume here, in order):
   1. Restore the run if `projects/p5_when_averaging_fails/outputs/` is gone: `outputs/s52x/` (scripts,
-     logs) and the last checkpoints are backed up in `/home/box/s52x-backup/` (`train-state/checkpoints/007000`,
+     logs) and the last checkpoints are backed up in `/home/box/s52x-backup/` (`train-state/checkpoints/008000`,
      `train-state-act/checkpoints/003000`; copy each back and point `checkpoints/last` at it). Re-record the
      demos with chapter 5's command if `outputs/data/state` is missing (deterministic, 141 s).
-  2. Resume both trainings: `outputs/s52x/resume_train.sh diffusion > outputs/s52x/diffusion-seg2.log 2>&1`
+  2. Resume both trainings: `outputs/s52x/resume_train.sh diffusion > outputs/s52x/diffusion-seg3.log 2>&1`
      and the same for `act` (setsid nohup, then block in foreground waits: the sandbox only runs during tool
      calls). It passes `--config_path=<out>/checkpoints/last/pretrained_model/train_config.json --resume=true`;
-     the checkpoint's config keeps steps, batch, seed and uploads off. About 3,000 diffusion and 2,000 ACT
-     steps remain: 1–2 h on a quiet box.
+     the checkpoint's config keeps steps, batch, seed and uploads off. About 2,000 diffusion and 2,000 ACT
+     steps remain: 1–2 h on a quiet box (ACT at 1.1–1.7 s/step is the long pole; start it first).
   3. Write `reference/cpu-baseline/run.json` with `outputs/s52x/record.py`, extended to sum the two
-     segments' times (seg1 logs: `outputs/s52x/{diffusion,act}-seg1.log`) and say the run was resumed
-     once; drop the test's skip mark.
+     segments' times (`outputs/s52x/{diffusion,act}-seg*.log`), say how often each run was resumed and
+     which steps were discarded; drop the test's skip mark.
   4. Official grade (both policies, one run, the solution's reflections as `reflections.md` in a submission
      folder, as P3's reference did): `MUJOCO_GL=egl uv run benchtop grade . --policy
      diffusion=outputs/train-state/checkpoints/last/pretrained_model --policy
