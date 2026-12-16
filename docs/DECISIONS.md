@@ -3101,3 +3101,22 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   the `cpu` torch flavour and the `cu` extra become a documented opt-in; that is a packaging change for a later
   session. A vulnerability scan (pip-audit against OSV) is a point-in-time check in the audit report, not a CI
   gate, because new advisories would turn unrelated pull requests red; a scheduled job is a follow-up.
+
+## ADR-074 · Launch GIFs may exceed the 300 KB image rule, within the large-file limit
+- Status: Accepted — 2026-12-15 (S69; per the owner's brief for this session, which set "GIFs < 2 MB each,
+  total < 10 MB" for the launch kit)
+- Context: the ui-excellence skill keeps committed images under 300 KB. That rule was written for screenshots
+  and figures. A launch demo needs motion: PLAN §16 asks for a 30-second demo GIF, and the S69 brief asks for
+  GIFs under 2 MB each. Measured on the build machine with `tools/launch_assets.py` and one cached
+  `pick_place` episode: 10 s of the front camera alone is 320–440 KB at 240 × 320 (10–15 fps, 64–128 colours),
+  and front + wrist side by side is 450–680 KB even scaled to 75%, because the moving wrist camera changes half
+  of every frame. A 30-second tour cannot reach 300 KB without becoming too small to read. The repository's
+  pre-commit hook refuses any file over 1,024 KB.
+- Decision: GIFs in `docs/launch/assets/` may be up to **1 MB** each (under the pre-commit limit and well
+  under the brief's 2 MB), with the whole folder at most **3 MB**. Screenshots there stay under 300 KB. The
+  exception covers that folder only: GIFs on the docs site, in lessons or in reports keep the 300 KB rule.
+  `tools/launch_media.py` enforces the budgets, and `tests/test_launch_assets.py` runs them on every PR.
+- Consequences: each regeneration of both GIFs adds about 1.4 MB to the git history, so regenerate them only
+  when something visible changed (a new robot model, a new task look), not to refresh numbers. The report-card
+  screenshots, which do change with the numbers, are small. `docs/launch/` is excluded from the docs site, so
+  the GIFs never slow down a page.

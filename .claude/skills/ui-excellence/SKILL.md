@@ -211,7 +211,7 @@ When a session builds or changes UI, before finishing:
    under `NO_COLOR` has no ANSI codes.
 4. Check performance: report HTML < 1.5 MB without videos, no layout shift from fonts (size-adjusted fallbacks).
 5. Record screenshots of notable UI in the PR description (never commit large binaries; keep committed images
-   < 300 KB, optimised).
+   < 300 KB, optimised; launch GIFs in `docs/launch/assets/` may reach 1 MB, ADR-074).
 
 ## 7. Review checklist (reviewer agents use this for any UI diff)
 
