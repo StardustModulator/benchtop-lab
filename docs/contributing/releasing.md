@@ -20,9 +20,13 @@ releases. `tools/bump_version.py` keeps all of them in step.
 
 ```bash
 uv run python tools/bump_version.py --check    # verify everything agrees (CI runs this as a test)
-uv run python tools/bump_version.py 0.1.0      # write a new version everywhere
+uv run python tools/bump_version.py 1.1.0.dev0 # write a new version everywhere
 uv lock                                        # refresh the lockfile for the new version
 ```
+
+The script prints the `uv sync … --reinstall-package` command to run next: uv keys an editable install's
+metadata on its `pyproject.toml`, so a package whose file the bump did not touch would otherwise keep
+reporting the old version.
 
 Versions follow [PEP 440](https://peps.python.org/pep-0440/): `0.1.0.dev0` while a release is in development,
 `0.1.0rc1` for a release candidate, `0.1.0` for the release.
@@ -34,7 +38,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 
 ```bash
 uv run git-cliff --output CHANGELOG.md                   # regenerate, newest changes under "Unreleased"
-uv run git-cliff --tag v0.1.0 --output CHANGELOG.md      # preview the changelog as release 0.1.0
+uv run git-cliff --tag v1.0.0 --output CHANGELOG.md      # write the changelog as release 1.0.0
 ```
 
 The changelog is regenerated when a release is prepared, not on every pull request. It is shown on this site
@@ -42,9 +46,40 @@ under [Project → Changelog](../project/changelog.md).
 
 ## Release checklist
 
-1. The owner approves the release, and the approval is recorded in Progress.
-2. `bump_version.py <version>`, then `uv lock`.
-3. `git-cliff --tag v<version> --output CHANGELOG.md`.
-4. Open a pull request with these changes and merge it when CI is green.
-5. The owner creates the tag and the GitHub release. Automated publishing to PyPI is planned for the 1.0
-   milestone.
+The release pull request is prepared by a build session; everything that publishes is done by the owner.
+
+**In the release pull request** (1.0.0: session S70):
+
+1. `bump_version.py <version>`, `uv lock`, and the `uv sync` command it prints.
+2. Release notes in `docs/project/releases/v<version>.md`, linked from the navigation and the Project page.
+3. The pre-release checks, each recorded in the notes:
+
+    ```bash
+    make audit                                                   # REUSE, licences, gitleaks over all refs, SBOM
+    uv export --frozen --all-packages --all-groups --extra cpu --format requirements.txt \
+        --no-emit-workspace -o req.txt && uvx pip-audit==2.10.0 --disable-pip --no-deps -r req.txt
+    uv build --all-packages --out-dir dist && uvx twine check --strict dist/*.whl dist/*.tar.gz
+    uv run python tools/launch_assets.py check                   # launch GIFs and screenshots still current
+    ```
+
+    Repeat the `pip-audit` line without `--extra cpu` for the default flavour.
+4. `git-cliff --tag v<version> --output CHANGELOG.md` as the last commit, so the changelog lists the whole
+   pull request; then merge it when CI is green.
+
+**After the owner approves** (recorded in [Progress](../PROGRESS.md)), on the merged release commit of `main`:
+
+```bash
+git checkout main && git pull --ff-only
+git tag -a v1.0.0 -m "Benchtop Lab 1.0.0" && git push origin v1.0.0
+rm -rf dist && uv build --all-packages --out-dir dist && make sbom
+gh release create v1.0.0 dist/*.whl dist/*.tar.gz dist/sbom.cdx.json --title "Benchtop Lab 1.0.0" \
+    --notes "Release notes: https://github.com/StardustModulator/benchtop-lab/blob/v1.0.0/docs/project/releases/v1.0.0.md"
+```
+
+The SBOM (`dist/sbom.cdx.json`, CycloneDX 1.5) is reproducible from the tagged lockfile, so the attached file
+matches what CI built. Then bump `main` to the next development version (`1.1.0.dev0`) in an ordinary pull
+request.
+
+**Waiting on decisions**: publishing the docs site on GitHub Pages needs decision D9 (the `docs.yml` deploy job
+runs once `PAGES_ENABLED` is set), and PyPI packages need decision D4; a Trusted Publishing workflow will be
+added once D4 is approved, so no token is ever stored in CI.

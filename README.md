@@ -12,15 +12,16 @@ No robot required to start. 100% open source. Nothing is paid, ever.
 [![Docs](https://github.com/StardustModulator/benchtop-lab/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/StardustModulator/benchtop-lab/actions/workflows/docs.yml?query=branch%3Amain)
 [![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
 [![Content: CC BY 4.0](https://img.shields.io/badge/content-CC%20BY%204.0-lightgrey.svg)](LICENSE-CONTENT)
-![Status: under construction](https://img.shields.io/badge/status-under%20construction-orange.svg)
+![Status: 1.0.0 ready](https://img.shields.io/badge/status-1.0.0%20ready-blue.svg)
 
 </div>
 
-> **Status (16 Dec 2026): all nine projects have lessons, rubrics, starter code and solutions; hardening for
-> v1.0 is under way.** The simulator (seven SO-101 tasks with scripted experts and LeRobot EnvHub exports), the
+> **Status (16 Dec 2026): version 1.0.0 is ready; all nine projects have lessons, rubrics, starter code and
+> solutions.** The simulator (seven SO-101 tasks with scripted experts and LeRobot EnvHub exports), the
 > grader (`benchtop grade`, report cards), the dataset doctor and the real-arm tools work from a source install.
 > Bars that need a GPU-trained policy (P4–P6), the P7 restore bar and the real-arm bars (P8) stay provisional
-> until measured. Nothing is released yet (the [v0.1.0 notes](docs/project/releases/v0.1.0.md) are a draft);
+> until measured. The [v1.0.0 release notes](docs/project/releases/v1.0.0.md) say what it contains; it is not tagged
+> or on PyPI until the owner approves;
 > [docs/PROGRESS.md](docs/PROGRESS.md) has what is done and what is next.
 
 ---
