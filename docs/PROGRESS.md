@@ -452,9 +452,8 @@ Template for each entry (newest first):
     when P3's `results.json` changes after the screenshots or the manifest is malformed; Chrome failures
     (hang, no file, cannot start) print a cause and next step.
   - **ADR-074**: launch GIFs may exceed the UI skill's 300 KB image rule, up to 1 MB each (measured: 10 s of
-    the front camera alone is 320–440 KB; the brief allowed 2 MB). The skill's rule now points to it. Written as
-    ADR-072, renumbered ADR-073 on the rebase onto `dc69275` (S64 took ADR-072). S68 (#80) carries a
-    provisional ADR-071 on an old base; it landed as ADR-073, so this one is **ADR-074** (renumbered at landing).
+    the front camera alone is 320–440 KB; the brief allowed 2 MB). The skill's rule now points to it. Renumbered
+    twice on rebases as S64 and S68 landed first; the final number is ADR-074.
   - **Assets** in `docs/launch/assets/` (excluded from the site with the rest of `docs/launch/`, CC BY 4.0 via
     `REUSE.toml`): `demo-pick-place.gif` (front + wrist), `demo-tour.gif` (reach, pick_place, sort, stack,
     ~30 s), `report-card-p3-light.png`, `report-card-p3-dark-mobile.png`, and a README with provenance and licence.
@@ -483,6 +482,11 @@ Template for each entry (newest first):
   lint-imports 4/4, default **8097 passed, 1 failed** (the new quickstart-time test, collected while its
   review fix was being edited; it passes on the final tree), coverage **96.92%**; `mkdocs build --strict`
   clean. After the review fixes: `tests/test_launch_assets.py` 72/72 and `tests/` 1433 passed; ruff clean.
+  **Landing on `17043af` (2026-12-16)**: full gate via `test-runner`: ruff clean, format (955 files), mypy strict
+  (653 files), lint-imports 4/4, default **8172 passed, 0 failed**, coverage **96.92%**, `mkdocs build
+  --strict` clean; `launch_assets.py check` passes. Landing review: APPROVE, no Must fix; its Should fix (D10
+  and D12 are still waiting on the owner, not accepted exceptions) and nits applied; `tests/test_launch_assets.py`
+  72/72 after them.
   Slow and render suites not run: nothing in sim, grader, rendering or reports changed.
 - Review (one `reviewer` pass, all Must fix done): the GPU notebooks are "tested at dry-run size only", never
   "work"; X and Discord give ACT's 26/100 its context (state only, CPU budget, untested undertraining
