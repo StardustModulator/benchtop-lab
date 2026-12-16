@@ -37,7 +37,7 @@ uv run benchtop --version
 The last command prints the installed version:
 
 ```text
-benchtop 0.1.0.dev0
+benchtop 1.0.0
 ```
 
 ??? question "What did `uv sync` just do?"

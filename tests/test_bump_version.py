@@ -172,6 +172,7 @@ def test_main_bumps_and_reports_errors(tmp_path: Path, capsys: pytest.CaptureFix
     # Every package is reinstalled: uv would keep the old metadata of one whose pyproject.toml did not change.
     for package in bump_version.packages(root):
         assert f"--reinstall-package {package.name}" in out
+    assert "--extra cpu" in out
     assert bump_version.main(["0.1.0"], root) == 2
     assert "not newer" in capsys.readouterr().out
 

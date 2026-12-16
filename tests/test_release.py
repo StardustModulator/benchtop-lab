@@ -4,7 +4,8 @@
 
 While `main` carries a development version (`1.1.0.dev0`) these checks have nothing to hold it to; as soon as
 the version is a final or pre-release one, they fail until the release pull request has everything the
-[release checklist](docs/contributing/releasing.md) asks for.
+[release checklist](docs/contributing/releasing.md) asks for. A pre-release (`1.1.0rc1`) counts as a release
+here: it gets its own notes (`v1.1.0rc1.md`) and changelog section.
 """
 
 from __future__ import annotations
@@ -50,6 +51,27 @@ def _newest_changelog_heading(text: str) -> str:
     match = re.search(r"^## (.+)$", text, re.MULTILINE)
     assert match is not None, "CHANGELOG.md has no version section"
     return match.group(1)
+
+
+def _approval_recorded(progress: str, version: Version) -> bool:
+    """The owner's approval, recorded in PROGRESS.md as the release checklist says, on a line of its own."""
+    line = rf"^- Owner approved the v{re.escape(str(version))} release on \S.*$"
+    return re.search(line, progress, re.MULTILINE) is not None
+
+
+def test_approval_needs_the_exact_recorded_line() -> None:
+    version = Version("1.0.0")
+    assert _approval_recorded("x\n- Owner approved the v1.0.0 release on 2027-01-04.\n", version)
+    assert not _approval_recorded("- Owner approved the v1.0.0 release on", version)
+    assert not _approval_recorded("- Owner approved the v1.0.01 release on 2027-01-04.", version)
+    assert not _approval_recorded("Asked: Owner approved the v1.0.0 release on 2027-01-04?", version)
+    assert not _approval_recorded("- Owner approved the v1.1.0 release on 2027-01-04.", version)
+
+
+@release_only
+def test_the_install_page_shows_the_current_version() -> None:
+    install = (ROOT / "docs" / "start" / "install.md").read_text(encoding="utf-8")
+    assert f"benchtop {VERSION}\n" in install, "install.md shows an old `benchtop --version` output"
 
 
 def test_newest_heading_finds_the_first_section() -> None:
@@ -105,6 +127,9 @@ def test_the_notes_do_not_claim_a_publication_that_has_not_happened() -> None:
 
     The notes say "not tagged" and "not on PyPI" until then; the session that records the approval edits them.
     """
+    progress = (ROOT / "docs" / "PROGRESS.md").read_text(encoding="utf-8")
+    if _approval_recorded(progress, VERSION):
+        pytest.skip(f"the owner's approval of v{VERSION} is recorded; the notes may say it is tagged")
     text = NOTES.read_text(encoding="utf-8")
     assert "not tagged" in text
     assert "not on PyPI" in text

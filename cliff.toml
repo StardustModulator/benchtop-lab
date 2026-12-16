@@ -26,7 +26,8 @@ body = """
 
 {% for commit in commits -%}
 - {% if commit.breaking %}**Breaking:** {% endif %}{% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
-{{ commit.message | split(pat="\n") | first | trim | upper_first }}
+{% set subject = commit.message | split(pat="\n") | first | trim -%}
+{% if subject is matching("^(v[0-9]|[A-Za-z0-9-]*_)") %}{{ subject }}{% else %}{{ subject | upper_first }}{% endif %}
 {% endfor -%}
 {% endfor -%}
 """
