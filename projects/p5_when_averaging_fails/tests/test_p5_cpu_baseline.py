@@ -12,17 +12,28 @@ graded `results.json` can be matched to the run that made it.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import re
 import shlex
+import shutil
+import sys
 from pathlib import Path
 from typing import Any, Final
 
 import pytest
 
+from benchtop_grade.documents import load_results, load_rubric
+from benchtop_grade.models.criteria import ReflectionCriterion
+from benchtop_grade.scoring import evaluate_grade
+from benchtop_grade.submission import read_submission
+from benchtop_grade.verify import static_findings
+
 PROJECT: Final = Path(__file__).resolve().parents[1]
 RECORD: Final = PROJECT / "reference" / "cpu-baseline"
 CHAPTER_5: Final = PROJECT / "lesson" / "05-train-both.md"
+RUBRIC: Final = PROJECT / "rubric.yaml"
+SOLUTION: Final = PROJECT / "solution" / "reflections.md"
 POLICIES: Final = ("diffusion", "act")
 SHA256: Final = re.compile(r"[0-9a-f]{64}")
 
@@ -144,3 +155,87 @@ def test_the_demonstrations_are_chapter_5s() -> None:
     command = " ".join(demos["command"].split())
     assert command in " ".join(chapter.replace("\\\n", " ").split())
     assert demos["episodes"] == 200 == sum(demos["routes"].values())
+
+
+def _suite(results: dict[str, Any], policy: str) -> dict[str, Any]:
+    record = next(p for p in results["policies"] if p["id"] == policy)
+    found: dict[str, Any] = next(s for s in record["suites"] if s["suite_id"] == "nominal")
+    return found
+
+
+def test_the_recorded_grade_stands_with_the_current_grader_and_rubric() -> None:
+    """Same rubric file, seeds and task versions; every metric criterion re-evaluates the same."""
+    results = load_results(RECORD / "results.json")
+    assert static_findings(results, load_rubric(RUBRIC), RUBRIC) == []
+    assert results.official
+    assert [policy.id for policy in results.policies] == list(POLICIES)
+    assert all(suite.n == 100 for policy in results.policies for suite in policy.suites)
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_the_graded_checkpoint_is_the_recorded_training_run(policy: str) -> None:
+    graded = next(p for p in load_results(RECORD / "results.json").policies if p.id == policy)
+    record = _run()["policies"][policy]
+    assert graded.checkpoint_sha256 == record["checkpoint_sha256"]
+    output_dir = _flags(shlex.split(record["command"]), "--")["output_dir"]
+    assert graded.ref == f"{output_dir}/checkpoints/last/pretrained_model"
+
+
+def test_the_solution_hand_in_gets_the_recorded_grade(tmp_path: Path) -> None:
+    """The graded run used the solution's reflections; re-scoring them with the recorded results agrees."""
+    shutil.copy(SOLUTION, tmp_path / "reflections.md")
+    rubric = load_rubric(RUBRIC)
+    results = load_results(RECORD / "results.json")
+    submission = read_submission(tmp_path, rubric, read_checks_file=False)
+    grade = evaluate_grade(rubric, results.policies, submission)
+    assert grade.level == results.grade.level
+    assert [c.met for c in grade.criteria] == [c.met for c in results.grade.criteria]
+
+
+def test_without_reflections_no_level_above_the_measured_bars_is_given(tmp_path: Path) -> None:
+    """Adversarial: the reflections criteria are real; an empty hand-in loses every one of them."""
+    rubric = load_rubric(RUBRIC)
+    results = load_results(RECORD / "results.json")
+    submission = read_submission(tmp_path, rubric, read_checks_file=False)
+    grade = evaluate_grade(rubric, results.policies, submission)
+    reflections = [c for c in grade.criteria if isinstance(c.criterion, ReflectionCriterion)]
+    assert len(reflections) == 2
+    assert not any(c.met for c in reflections)
+    assert grade.level in {"fail", "pass"}
+
+
+def test_the_recorded_terminal_output_is_the_recorded_grade() -> None:
+    """`grade.txt` is the output of the command that wrote `results.json`, not an older run."""
+    text = (RECORD / "grade.txt").read_text(encoding="utf-8")
+    results = _json(RECORD / "results.json")
+    for policy in POLICIES:
+        suite = _suite(results, policy)
+        row = rf"^{policy}\s+nominal\s+{suite['successes']}/{suite['n']}\s"
+        assert re.search(row, text, re.MULTILINE), policy
+    assert not re.search(r"[ \t]$", text, re.MULTILINE), "trailing spaces are removed"
+
+
+def test_the_recorded_mode_coverage_is_the_tools_reading_of_the_grade() -> None:
+    spec = importlib.util.spec_from_file_location("p5_mode_coverage_cpu", PROJECT / "mode_coverage.py")
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    report = module.format_report(module.from_results(load_results(RECORD / "results.json")))
+    assert report == (RECORD / "mode-coverage.txt").read_text(encoding="utf-8")
+
+
+def test_the_readme_reports_every_criterion_as_measured() -> None:
+    """README's table lists each criterion of the recorded grade, in order, met or not met as measured."""
+    text = (RECORD / "README.md").read_text(encoding="utf-8")
+    rows = [
+        [cell.strip() for cell in line.strip("|").split("|")]
+        for line in text.splitlines()
+        if re.match(r"^\| (Pass|Merit|Distinction) \|", line)
+    ]
+    criteria = load_results(RECORD / "results.json").grade.criteria
+    assert len(rows) == len(criteria)
+    for row, criterion in zip(rows, criteria, strict=True):
+        assert row[0].lower() == criterion.level
+        assert row[-1] == ("met" if criterion.met else "**not met**")
