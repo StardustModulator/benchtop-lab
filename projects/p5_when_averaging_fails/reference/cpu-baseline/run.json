@@ -1,0 +1,410 @@
+{
+  "schema": "benchtop-p5-cpu-baseline/1",
+  "host": {
+    "cpus": 8,
+    "gpu": null,
+    "os": "Linux",
+    "note": "shared with other jobs (load 50-90 % in segment 1); both trainings ran at the same time, with the torch threads listed per segment, one dataloader worker each"
+  },
+  "versions": {
+    "lerobot": "0.7.0",
+    "torch": "2.15.0",
+    "benchtop-lab": "1.0.0"
+  },
+  "demonstrations": {
+    "command": "uv run benchtop demo obstacle_place --cameras none --episodes 200 --noise 1 --max-attempts 600 --out outputs/data/state --repo-id local/p5_state",
+    "episodes": 200,
+    "frames": 59321,
+    "seeds_tried": 204,
+    "routes": {
+      "left": 101,
+      "right": 99
+    },
+    "seconds": 141
+  },
+  "policies": {
+    "diffusion": {
+      "config": "diffusion-state.json",
+      "command": "uv run lerobot-train --config_path=outputs/cfg/diffusion-state.json --steps=10000 --batch_size=64 --output_dir=outputs/train-state --job_name=p5_diffusion_state --dataset.repo_id=local/p5_state --dataset.root=outputs/data/state --seed=1000 --num_workers=1 --save_freq=1000 --log_freq=250",
+      "resume_command": "uv run lerobot-train --config_path=outputs/train-state/checkpoints/last/pretrained_model/train_config.json --resume=true",
+      "steps": 10000,
+      "batch_size": 64,
+      "seed": 1000,
+      "started": "2026-12-16T12:04:42+05:30",
+      "ended": "2026-12-16T16:19:38+05:30",
+      "train_seconds": 14744,
+      "discarded_steps": 40,
+      "segments": [
+        {
+          "segment": 1,
+          "log": "diffusion-seg1.log",
+          "resumed_from_step": 0,
+          "saved_step": 7000,
+          "last_step_reached": 7016,
+          "discarded_steps": 16,
+          "started": "2026-12-16T12:04:42+05:30",
+          "ended": "2026-12-16T14:51:57+05:30",
+          "seconds": 10035,
+          "torch_threads": 2,
+          "finished": false
+        },
+        {
+          "segment": 2,
+          "log": "diffusion-seg2.log",
+          "resumed_from_step": 7000,
+          "saved_step": 8000,
+          "last_step_reached": 8024,
+          "discarded_steps": 24,
+          "started": "2026-12-16T14:53:01+05:30",
+          "ended": "2026-12-16T15:19:39+05:30",
+          "seconds": 1598,
+          "torch_threads": 2,
+          "finished": false
+        },
+        {
+          "segment": 3,
+          "log": "diffusion-seg3.log",
+          "resumed_from_step": 8000,
+          "saved_step": 10000,
+          "last_step_reached": 10000,
+          "discarded_steps": 0,
+          "started": "2026-12-16T15:27:47+05:30",
+          "ended": "2026-12-16T16:19:38+05:30",
+          "seconds": 3111,
+          "torch_threads": 3,
+          "finished": true
+        }
+      ],
+      "loss": [
+        {
+          "step": 250,
+          "loss": 0.636
+        },
+        {
+          "step": 500,
+          "loss": 0.087
+        },
+        {
+          "step": 750,
+          "loss": 0.044
+        },
+        {
+          "step": 1000,
+          "loss": 0.028
+        },
+        {
+          "step": 1250,
+          "loss": 0.022
+        },
+        {
+          "step": 1500,
+          "loss": 0.019
+        },
+        {
+          "step": 1750,
+          "loss": 0.017
+        },
+        {
+          "step": 2000,
+          "loss": 0.019
+        },
+        {
+          "step": 2250,
+          "loss": 0.014
+        },
+        {
+          "step": 2500,
+          "loss": 0.013
+        },
+        {
+          "step": 2750,
+          "loss": 0.013
+        },
+        {
+          "step": 3000,
+          "loss": 0.012
+        },
+        {
+          "step": 3250,
+          "loss": 0.011
+        },
+        {
+          "step": 3500,
+          "loss": 0.011
+        },
+        {
+          "step": 3750,
+          "loss": 0.01
+        },
+        {
+          "step": 4000,
+          "loss": 0.01
+        },
+        {
+          "step": 4250,
+          "loss": 0.009
+        },
+        {
+          "step": 4500,
+          "loss": 0.009
+        },
+        {
+          "step": 4750,
+          "loss": 0.009
+        },
+        {
+          "step": 5000,
+          "loss": 0.008
+        },
+        {
+          "step": 5250,
+          "loss": 0.008
+        },
+        {
+          "step": 5500,
+          "loss": 0.008
+        },
+        {
+          "step": 5750,
+          "loss": 0.007
+        },
+        {
+          "step": 6000,
+          "loss": 0.007
+        },
+        {
+          "step": 6250,
+          "loss": 0.007
+        },
+        {
+          "step": 6500,
+          "loss": 0.007
+        },
+        {
+          "step": 6750,
+          "loss": 0.007
+        },
+        {
+          "step": 7000,
+          "loss": 0.006
+        },
+        {
+          "step": 7250,
+          "loss": 0.006
+        },
+        {
+          "step": 7500,
+          "loss": 0.006
+        },
+        {
+          "step": 7750,
+          "loss": 0.005
+        },
+        {
+          "step": 8000,
+          "loss": 0.005
+        },
+        {
+          "step": 8250,
+          "loss": 0.005
+        },
+        {
+          "step": 8500,
+          "loss": 0.005
+        },
+        {
+          "step": 8750,
+          "loss": 0.005
+        },
+        {
+          "step": 9000,
+          "loss": 0.005
+        },
+        {
+          "step": 9250,
+          "loss": 0.005
+        },
+        {
+          "step": 9500,
+          "loss": 0.004
+        },
+        {
+          "step": 9750,
+          "loss": 0.004
+        },
+        {
+          "step": 10000,
+          "loss": 0.004
+        }
+      ],
+      "checkpoint_files": {
+        "config.json": "6a03457f3bc8c90698dab93166693529b4d3310a976f6ed0b8fc90a2380e8290",
+        "model.safetensors": "2104a09c1224caa379472d88fb2fa5e0e88b190cb680df55bebd6068fa29976c",
+        "policy_postprocessor.json": "ff4666f11949008cb7722e8969ab913f652e6dccc6c06eab40006a464edd276f",
+        "policy_postprocessor_step_0_unnormalizer_processor.safetensors": "a660b2abbc422b21dd8ab295aeda6508b2699c0e5d9b5f66e81fc08511371acf",
+        "policy_preprocessor.json": "7a8fd13cb7b9f8a940a549b241cc4d704764eee0a824532f5af6ae0b067bf608",
+        "policy_preprocessor_step_3_normalizer_processor.safetensors": "a660b2abbc422b21dd8ab295aeda6508b2699c0e5d9b5f66e81fc08511371acf",
+        "train_config.json": "74ec6d01fdcbda283563a27563c39c5d7874dec4920826ba96166f8df766f757"
+      },
+      "checkpoint_sha256": "bf8bde54baa5de7de423fe59a0a0d680770a1f43798d14c5556a6a45ad2caae7"
+    },
+    "act": {
+      "config": "act-state.json",
+      "command": "uv run lerobot-train --config_path=outputs/cfg/act-state.json --steps=5000 --batch_size=32 --output_dir=outputs/train-state-act --job_name=p5_act_state --dataset.repo_id=local/p5_state --dataset.root=outputs/data/state --seed=1000 --num_workers=1 --save_freq=1000 --log_freq=250",
+      "resume_command": "uv run lerobot-train --config_path=outputs/train-state-act/checkpoints/last/pretrained_model/train_config.json --resume=true",
+      "steps": 5000,
+      "batch_size": 32,
+      "seed": 1000,
+      "started": "2026-12-16T12:04:42+05:30",
+      "ended": "2026-12-16T18:26:15+05:30",
+      "train_seconds": 22335,
+      "discarded_steps": 1521,
+      "segments": [
+        {
+          "segment": 1,
+          "log": "act-seg1.log",
+          "resumed_from_step": 0,
+          "saved_step": 3000,
+          "last_step_reached": 3510,
+          "discarded_steps": 510,
+          "started": "2026-12-16T12:04:42+05:30",
+          "ended": "2026-12-16T14:51:57+05:30",
+          "seconds": 10035,
+          "torch_threads": 2,
+          "finished": false
+        },
+        {
+          "segment": 2,
+          "log": "act-seg2.log",
+          "resumed_from_step": 3000,
+          "saved_step": 3000,
+          "last_step_reached": 3542,
+          "discarded_steps": 542,
+          "started": "2026-12-16T14:53:01+05:30",
+          "ended": "2026-12-16T15:19:39+05:30",
+          "seconds": 1598,
+          "torch_threads": 2,
+          "finished": false
+        },
+        {
+          "segment": 3,
+          "log": "act-seg3.log",
+          "resumed_from_step": 3000,
+          "saved_step": 3000,
+          "last_step_reached": 3469,
+          "discarded_steps": 469,
+          "started": "2026-12-16T15:27:45+05:30",
+          "ended": "2026-12-16T15:59:47+05:30",
+          "seconds": 1922,
+          "torch_threads": 4,
+          "finished": false
+        },
+        {
+          "segment": 4,
+          "log": "act-seg4.log",
+          "resumed_from_step": 3000,
+          "saved_step": 5000,
+          "last_step_reached": 5000,
+          "discarded_steps": 0,
+          "started": "2026-12-16T15:59:55+05:30",
+          "ended": "2026-12-16T18:26:15+05:30",
+          "seconds": 8780,
+          "torch_threads": 2,
+          "finished": true
+        }
+      ],
+      "loss": [
+        {
+          "step": 250,
+          "loss": 5.121
+        },
+        {
+          "step": 500,
+          "loss": 2.111
+        },
+        {
+          "step": 750,
+          "loss": 1.676
+        },
+        {
+          "step": 1000,
+          "loss": 1.374
+        },
+        {
+          "step": 1250,
+          "loss": 1.115
+        },
+        {
+          "step": 1500,
+          "loss": 0.918
+        },
+        {
+          "step": 1750,
+          "loss": 0.757
+        },
+        {
+          "step": 2000,
+          "loss": 0.632
+        },
+        {
+          "step": 2250,
+          "loss": 0.532
+        },
+        {
+          "step": 2500,
+          "loss": 0.459
+        },
+        {
+          "step": 2750,
+          "loss": 0.403
+        },
+        {
+          "step": 3000,
+          "loss": 0.362
+        },
+        {
+          "step": 3250,
+          "loss": 0.331
+        },
+        {
+          "step": 3500,
+          "loss": 0.311
+        },
+        {
+          "step": 3750,
+          "loss": 0.291
+        },
+        {
+          "step": 4000,
+          "loss": 0.276
+        },
+        {
+          "step": 4250,
+          "loss": 0.263
+        },
+        {
+          "step": 4500,
+          "loss": 0.251
+        },
+        {
+          "step": 4750,
+          "loss": 0.242
+        },
+        {
+          "step": 5000,
+          "loss": 0.233
+        }
+      ],
+      "checkpoint_files": {
+        "config.json": "0acf5ed0bc8ea4199f26d7c97d6f10f19090da4a63a0ad6d9e08cf9f1013025e",
+        "model.safetensors": "730a85b9263d0260de824f9208fe01178e728c0812aea9110fae742d76b3582a",
+        "policy_postprocessor.json": "648b415125a183dfd6cbc47c1dc04ab3f2d912654ef22a12ca5e8b93d7d85cdd",
+        "policy_postprocessor_step_0_unnormalizer_processor.safetensors": "a660b2abbc422b21dd8ab295aeda6508b2699c0e5d9b5f66e81fc08511371acf",
+        "policy_preprocessor.json": "c79ab76bd05520fd32bc9a152ff6f67d2eef9085bb20d2430cf0d020633a7b8b",
+        "policy_preprocessor_step_3_normalizer_processor.safetensors": "a660b2abbc422b21dd8ab295aeda6508b2699c0e5d9b5f66e81fc08511371acf",
+        "train_config.json": "72ad6a777a6eb2a00663286e4d67683373bb64c060f04e4268be340c22560870"
+      },
+      "checkpoint_sha256": "f9bdd116c65ac248778b59dbc0337429e88c3913341f572674fc8cfcfc8be52b"
+    }
+  }
+}

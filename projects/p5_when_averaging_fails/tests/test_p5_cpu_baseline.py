@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
+import itertools
 import json
 import re
 import shlex
@@ -37,8 +38,10 @@ SOLUTION: Final = PROJECT / "solution" / "reflections.md"
 POLICIES: Final = ("diffusion", "act")
 SHA256: Final = re.compile(r"[0-9a-f]{64}")
 
-# S52x is PARTIAL until the training run is recorded; the session that records run.json removes this mark.
-pytestmark = pytest.mark.skipif(not (RECORD / "run.json").is_file(), reason="S52x: run.json not recorded yet")
+# S52x recorded the training run first; the grade-record tests wait for `results.json` (see PROGRESS).
+graded = pytest.mark.skipif(
+    not (RECORD / "results.json").is_file(), reason="S52x: the official grade is not recorded yet"
+)
 
 
 def _json(path: Path) -> dict[str, Any]:
@@ -163,6 +166,7 @@ def _suite(results: dict[str, Any], policy: str) -> dict[str, Any]:
     return found
 
 
+@graded
 def test_the_recorded_grade_stands_with_the_current_grader_and_rubric() -> None:
     """Same rubric file, seeds and task versions; every metric criterion re-evaluates the same."""
     results = load_results(RECORD / "results.json")
@@ -172,6 +176,7 @@ def test_the_recorded_grade_stands_with_the_current_grader_and_rubric() -> None:
     assert all(suite.n == 100 for policy in results.policies for suite in policy.suites)
 
 
+@graded
 @pytest.mark.parametrize("policy", POLICIES)
 def test_the_graded_checkpoint_is_the_recorded_training_run(policy: str) -> None:
     graded = next(p for p in load_results(RECORD / "results.json").policies if p.id == policy)
@@ -181,6 +186,7 @@ def test_the_graded_checkpoint_is_the_recorded_training_run(policy: str) -> None
     assert graded.ref == f"{output_dir}/checkpoints/last/pretrained_model"
 
 
+@graded
 def test_the_solution_hand_in_gets_the_recorded_grade(tmp_path: Path) -> None:
     """The graded run used the solution's reflections; re-scoring them with the recorded results agrees."""
     shutil.copy(SOLUTION, tmp_path / "reflections.md")
@@ -192,6 +198,7 @@ def test_the_solution_hand_in_gets_the_recorded_grade(tmp_path: Path) -> None:
     assert [c.met for c in grade.criteria] == [c.met for c in results.grade.criteria]
 
 
+@graded
 def test_without_reflections_no_level_above_the_measured_bars_is_given(tmp_path: Path) -> None:
     """Adversarial: the reflections criteria are real; an empty hand-in loses every one of them."""
     rubric = load_rubric(RUBRIC)
@@ -204,6 +211,7 @@ def test_without_reflections_no_level_above_the_measured_bars_is_given(tmp_path:
     assert grade.level in {"fail", "pass"}
 
 
+@graded
 def test_the_recorded_terminal_output_is_the_recorded_grade() -> None:
     """`grade.txt` is the output of the command that wrote `results.json`, not an older run."""
     text = (RECORD / "grade.txt").read_text(encoding="utf-8")
@@ -215,6 +223,7 @@ def test_the_recorded_terminal_output_is_the_recorded_grade() -> None:
     assert not re.search(r"[ \t]$", text, re.MULTILINE), "trailing spaces are removed"
 
 
+@graded
 def test_the_recorded_mode_coverage_is_the_tools_reading_of_the_grade() -> None:
     spec = importlib.util.spec_from_file_location("p5_mode_coverage_cpu", PROJECT / "mode_coverage.py")
     assert spec is not None
@@ -226,6 +235,7 @@ def test_the_recorded_mode_coverage_is_the_tools_reading_of_the_grade() -> None:
     assert report == (RECORD / "mode-coverage.txt").read_text(encoding="utf-8")
 
 
+@graded
 def test_the_readme_reports_every_criterion_as_measured() -> None:
     """README's table lists each criterion of the recorded grade, in order, met or not met as measured."""
     text = (RECORD / "README.md").read_text(encoding="utf-8")
@@ -239,3 +249,22 @@ def test_the_readme_reports_every_criterion_as_measured() -> None:
     for row, criterion in zip(rows, criteria, strict=True):
         assert row[0].lower() == criterion.level
         assert row[-1] == ("met" if criterion.met else "**not met**")
+
+
+@pytest.mark.parametrize("policy", POLICIES)
+def test_the_segments_chain_from_zero_to_the_last_step(policy: str) -> None:
+    """Each resumed segment starts at the previous one's last save; stopped steps are counted as discarded."""
+    record = _run()["policies"][policy]
+    segments = record["segments"]
+    assert segments[0]["resumed_from_step"] == 0
+    for before, after in itertools.pairwise(segments):
+        assert after["resumed_from_step"] == before["saved_step"]
+        assert not before["finished"]
+    assert segments[-1]["finished"]
+    assert segments[-1]["saved_step"] == record["steps"]
+    for segment in segments:
+        assert segment["discarded_steps"] == segment["last_step_reached"] - segment["saved_step"] >= 0
+        assert segment["seconds"] > 0
+    assert record["train_seconds"] == sum(segment["seconds"] for segment in segments)
+    assert record["discarded_steps"] == sum(segment["discarded_steps"] for segment in segments)
+    assert (record["started"], record["ended"]) == (segments[0]["started"], segments[-1]["ended"])
