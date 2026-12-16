@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 #
-# Dependency licence policy, read by tools/license_audit.py (`make licenses`). ADR-010 and ADR-071.
+# Dependency licence policy, read by tools/license_audit.py (`make licenses`). ADR-010 and ADR-073.
 # Every package in uv.lock must resolve to an SPDX expression that this allowlist accepts, or be covered by an
 # exception that names the owner decision it waits on. Edit with care: a new entry needs evidence (where the
 # licence was read), and an exception needs an owner decision recorded in docs/PROGRESS.md.
@@ -14,7 +14,7 @@ license = "Apache-2.0"
 [allow]
 # CLAUDE.md "Licensing": Apache-2.0, MIT, BSD, ISC, PSF, MPL-2.0 (MPL-2.0 is the one weak copyleft: file-level,
 # satisfied by installing the files unmodified). The other ids are permissive, OSI-approved relatives of that list
-# that locked packages declare (ADR-071): MIT-CMU (Pillow's HPND-style licence), BSL-1.0 and Zlib (C++ code
+# that locked packages declare (ADR-073): MIT-CMU (Pillow's HPND-style licence), BSL-1.0 and Zlib (C++ code
 # inside the torch wheel, part of torch's own expression) and CNRI-Python (regex's Unicode tables).
 licenses = [
     "Apache-2.0",
@@ -224,5 +224,5 @@ packages = [
     "nvidia-nvtx-cu12",
 ]
 licenses = ["LicenseRef-NVIDIA-Proprietary"]
-decision = "D12 (ADR-071)"
+decision = "D12 (ADR-073)"
 reason = "CUDA runtime wheels that PyTorch's own Linux wheels (and the `cu` extra) depend on; installed unmodified from PyPI or the PyTorch index, never vendored, never imported by our code. The `cpu` extra installs none of them."

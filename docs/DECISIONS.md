@@ -3056,7 +3056,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   - The P1 kinematics record compares floats to 1 nm, because FK round-off near 1e-13 mm differs between
     platforms.
   No new dependencies.
-## ADR-071 · Dependency licences are audited from `uv.lock` against a policy file; the SBOM is a build artefact
+## ADR-073 · Dependency licences are audited from `uv.lock` against a policy file; the SBOM is a build artefact
 - Status: Proposed — 2026-12-15 (S68). The tooling and allowlist are in place; the NVIDIA CUDA exception awaits
   the owner as decision D12 (as qpsolvers awaits D10 under ADR-016).
 - Context: PLAN §11 names a `pip-licenses` allowlist check and ADR-010 says every package in `uv.lock` must pass

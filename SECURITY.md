@@ -67,7 +67,7 @@ Out of scope:
 - CI workflows use actions pinned to full commit SHAs and a read-only token by default.
 - Dependencies are locked (`uv.lock`), limited by policy to permissive or weak-copyleft licences (Apache-2.0, MIT,
   BSD, ISC, PSF, MPL-2.0), and updated through reviewed pull requests. CI checks every locked package against
-  that allowlist (`make licenses`, ADR-071) and builds a CycloneDX SBOM (`make sbom`). Two exceptions wait on
+  that allowlist (`make licenses`, ADR-073) and builds a CycloneDX SBOM (`make sbom`). Two exceptions wait on
   the owner: `qpsolvers` (LGPL-3.0, only through the optional `benchtop-sim[mink]` extra; D10, ADR-016) and
   the NVIDIA CUDA runtime wheels that PyTorch's CUDA builds depend on (D12). The latest results are in the
   [security and licence audit](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/project/audit.md).

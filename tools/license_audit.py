@@ -3,7 +3,7 @@
 """Check the licence of every package in `uv.lock` against the allowlist in `tools/license_policy.toml`.
 
 The audit is driven by the lockfile, not by whatever happens to be installed: every locked package must
-resolve to an SPDX licence expression, and that expression must be allowed (ADR-010, ADR-071) or covered by an
+resolve to an SPDX licence expression, and that expression must be allowed (ADR-010, ADR-073) or covered by an
 exception the owner has to decide on. A licence comes from, in order:
 
 1. an entry in the policy's `[overrides]` table (for packages whose metadata is vague, missing, or that are
