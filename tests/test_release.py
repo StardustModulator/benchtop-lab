@@ -108,3 +108,13 @@ def test_the_notes_do_not_claim_a_publication_that_has_not_happened() -> None:
     text = NOTES.read_text(encoding="utf-8")
     assert "not tagged" in text
     assert "not on PyPI" in text
+
+
+def test_the_changelog_leaves_out_build_runner_bookkeeping() -> None:
+    """Runner checkpoints and intern hand-offs are not project changes; their content has its own commits."""
+    cliff = tomllib.loads((ROOT / "cliff.toml").read_text(encoding="utf-8"))
+    parsers = cliff["git"]["commit_parsers"]
+    for prefix in ("^wip", "^intern"):
+        assert {"message": prefix, "skip": True} in parsers
+    groups = re.findall(r"^### (.+)$", (ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), re.MULTILINE)
+    assert not {"wip", "intern"} & set(groups)

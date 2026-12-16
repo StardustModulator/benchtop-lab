@@ -5,7 +5,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 [PEP 440](https://peps.python.org/pep-0440/) and the six packages always share one version.
 
 
-## Unreleased
+## 1.0.0 (2026-12-16)
 
 ### Features
 
@@ -14,6 +14,94 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **sim:** Add scene specs and the MjSpec scene builder
 - **core:** Add LeRobot 0.7 compat layer with contract tests
 - **tools:** Shared-version bump script and built-site privacy and landmark check
+- **sim:** Add BenchtopEnv, the Task contract and per-concern RNG streams
+- **core:** Versioned document base with schema_version migration hooks
+- **grade:** Rubric and results models with cross-reference and consistency checks
+- **grade:** Rubric/results file I/O, example documents and published JSON Schemas
+- **sim:** Reach task, workspace regions, seed splits and motion metrics
+- **sim:** Throughput benchmark against the PLAN 6.6 budget
+- **sim:** Forward and inverse kinematics, mink wrapper and workspace reachability
+- **core:** Add Wilson, Newcombe and episodes-needed statistics with plain-language text
+- **grade:** Recompute results.json interval bounds on load (ADR-017)
+- **sim:** Contact, grasp, placement and stage primitives with constructed-state tests
+- **data:** Doctor framework (registry, scoring, DoctorReport) and checks D1-D5
+- **sim:** EnvHub export and LeRobot contract tests
+- **data:** Doctor checks D6–D9 and D12, annotations file
+- **sim:** Task descriptions, a scripted joint sweep, and spike A (grasp physics GO)
+- **cli:** Benchtop envs list, show, view, export and verify
+- **spikes:** Spike B CPU training budget script and its unit tests
+- **spikes:** Spike B CPU training budget measured (GO with a smaller ACT), ADR-022
+- **docs:** Generated per-task cards for reach, push and pick_lift
+- **sim:** Open-top box object, pick_place and sort tasks, place oracle
+- **sim:** Perturbation ABC and visual families lighting, camera_pose, textures, distractors
+- **docs:** Self-host Instrument Serif, Geist and Geist Mono; retire Inter, Source Serif 4 and JetBrains Mono
+- **docs:** Type-specimen typography and a paper, sand and charcoal palette
+- **data:** Doctor checks D13–D17, frame measurements and batched camera decoding
+- **data:** D17 fingerprints the rest pose and finds one persistent shift; fingerprint schema
+- **sim:** Add stack and obstacle_place tasks, route detection and their oracles
+- **sim:** Physical perturbations object_mass, friction, action_noise, latency
+- **sim:** Perturbation registry, family:severity specs, distance outside a region
+- **sim:** Scripted experts for reach, push and pick_lift
+- **demo:** Record scripted-expert demos as LeRobotDataset v3
+- **sim:** Export every task to EnvHub at once; metrics in every task card
+- **grade:** Run suites with adapters, a spawn pool and resume
+- **sim:** Add pick_place, sort and stack scripted experts
+- **core:** Compat.load_policy loads LeRobot checkpoints with their processors
+- **grade:** LeRobotCheckpointAdapter with rubric policy_inputs checks
+- **grade:** Failure classifier, episode traces and failure/sampled-success video capture
+- **grade:** Criterion evaluation, grading runs and --verify checks
+- **lab:** Benchtop grade command with --verify and --batch
+- **sim:** Obstacle_place expert with a seeded 50/50 route draw
+- **lab:** Benchtop envs expert-report
+- **grade:** Markdown and self-contained HTML report cards
+- **lab:** Benchtop report command; report path after grading; report tests
+- **sim:** Cartesian teleop core: key map, jog IK, controller, gamepad mapping
+- **lab:** Benchtop teleop: keyboard/gamepad Cartesian teleop recording, key scripts, leader-arm commands
+- **data:** D10 strategy consistency and D11 workspace coverage
+- **data:** Broken-dataset generator, LeRobot writer, Markdown report and benchtop data check/broken
+- **baselines:** Reference-dataset builder, cards and manifest
+- **baselines:** Card counts the checks that ran and links its findings' meaning
+- **baselines:** Seven reference datasets checked by the doctor (100, 95, 100, 100, 100, 100, 97)
+- **clinic:** Benchtop clinic generates nine deterministic debugging cases
+- **core:** Benchtop_mlp LeRobot policy plugin and CPU training recipes (S37)
+- **baselines:** Recipes pin torch threads; records keep threads and live log
+- **baselines:** Measured CPU runs of mlp_bc (5.4 min) and act_state (17.4 min), docs page
+- **core:** Read-only SO-101 hardware access in compat (connect_so101, fake bus)
+- **real:** Calibration check procedure, report model, Markdown report and rehearsal
+- **lab:** Benchtop real calib-check (passive, --allow-motion, --rehearse)
+- **real:** Real evaluation log, trial planner, zone heatmap and benchtop real eval
+- **baselines,policies,sim:** S38 calibrate P1-P3 and P7 thresholds (ADR-047, ADR-048)
+- **real:** Printable grid mat generator (SVG/PDF, A3, Tabloid, A4 and Letter tiled) and benchtop real mat
+- **notebooks:** S39 GPU recipes for P4-P6, Kaggle/Colab notebooks with a CPU dry run
+- **baselines:** P4-P6 GPU thresholds as provisional, measurement rubrics and notebook exam step
+- **grade:** Allow checks-only rubrics with no suites for P0 (ADR-052)
+- **p0:** P0 Setup and tour lesson, tour quiz, rubric and concept primers
+- **grade:** Grade checks-only rubrics from the hand-in, with a P0 checker
+- **p0:** Starter and reference solution, real grade run in the lesson, e2e test
+- **p1:** P1 rubric, measured expert evidence and the lesson's runnable programs
+- **p1:** Lesson figures, validation-seed practice sweep, instructor notes and hand-in check
+- **p3:** P3 Your first policy (a): lesson, best-of-two rubric, figures (S47)
+- **p3:** Reference scaling run and Distinction grade; plot labels clear of lines
+- **p2:** P2 Demonstrations that teach (a): lesson, rubric, primers (S45)
+- **clinic:** Diagnosis sheet, benchtop clinic sheet and the P7 checker and rubric
+- **p7:** Probes for the faults the doctor cannot see, and recorded runs on seed 0
+- **grade:** Per-instruction confusion matrix, per-colour grouping and held-out wording suites (S53)
+- **p6:** Rubrics, scripted listeners, lesson, recorded evidence and figure tool (S53)
+- **p1:** S44 P1 starter, kinematics checker, reference solution, e2e (ADR-061)
+- **p2:** S46 P2 checker, seed-drawn exam dataset, trim starter and solution, e2e (ADR-062)
+- **p8:** S61 P8 lesson, checks-only rubric, recorded reference outputs (ADR-063)
+- **p5:** Starter, solution and a notebook that trains and bundles both policies (S52)
+- **p8:** S62 P8 checker, starter and solution, e2e Distinction, M9 review (ADR-065)
+- **p6:** LoRA-by-hand starter and solution, reflections template and model answer (S54)
+- **p6:** Official grade of the notebook's hand-in, offline end-to-end grade (S54)
+- **p6:** Wire sections 10-11 into the notebook build, test them in the network dry run (S54)
+- **p4:** S50 starter, solution, notebook ablation, e2e and M7 review, replayed onto S54 (ADR-067)
+- **cli:** Every error names its cause and next step; help examples; shell completion (S67)
+- **cli:** Project completion also offers files and folders (S67)
+- **ci:** Fresh-machine run on clean Ubuntu and macOS, timed quickstart, P0-P3 end to end (S63)
+- **p7:** S57 deployment harness, fix starter and solution, e2e; M8 review (ADR-071)
+- **ci:** Nightly matrix that can go green, benchmark regression thresholds, LeRobot upstream canary (S64)
+- **tools:** Dependency licence allowlist audit and CycloneDX SBOM (S68)
 
 ### Fixes
 
@@ -27,6 +115,113 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **doctor:** Suggest reinstalling torch instead of an extra that the next uv run undoes; record the review
 - **docs:** REUSE annotations for vendored fonts and hook findings on the S04 checkpoint
 - **docs:** Self-host KaTeX fonts and fix what axe-core and screenshots found
+- **docs:** Address S04 review: contrast on mixed backgrounds, accurate install page, hardening
+- **sim:** Address S06 review of BenchtopEnv
+- **grade:** Address S23 review: ordered stage funnel, located cross-field errors, stricter results
+- **docs:** Make overflowing display maths keyboard-scrollable; split Newcombe formula
+- **core:** Address S24 review: verdict-consistent rounding, machine-readable verdicts
+- **grade:** Address ADR-017 review: explicit 95% level, exact recompute call, corrupted-count test
+- **sim:** Require a pinch for a grasp and measure heights and extents exactly per shape
+- **sim:** Exact cylinder extents, adjustable pinch angle, fingertip grasp helper
+- **sim:** Keep the benchmark table within 80 columns on fast machines
+- **data:** Address S31 review: per-check penalties, D3 text, gripper units, NaN timestamps
+- **data:** Address S31 re-review; docs: record S31 in PROGRESS
+- **sim:** ADR-020 for the EnvHub export after rebasing onto S17's ADR-016; ignore optional extras in the runtime-pin test
+- **sim:** Address S08 review: local-only guide paths, export permissions, safe overwrite and swap
+- **data:** Address S32 review: frozen state, noisy zero delay, encoder flicker
+- **cli:** Address S09 review: malformed manifests, verify hints, markup-safe prose, ASCII output, early option checks
+- **sim:** S11 review: exact card radii, table headers, push region ceiling and floor tests
+- **sim:** S12 review: drops onto supports, settled leaning test, faster sort checks
+- **sim:** S14 review: PLAN camera_pose bands, coarse object patterns, stricter field checks
+- **sim:** Look-alike distractor copies the first movable object (S12 trays are not primitives)
+- **data:** S34 hooks: share the reference film without a second conftest, typing and line length
+- **data:** D16 recommends commands LeRobot 0.7 really runs; tests for stale, malformed and incomplete stats
+- **data:** Wrist cameras in D14 and D15: no frame-to-frame exposure or blur, notes for view-driven findings
+- **data:** D13 judges a pose only when features across the picture agree, and falls back to another reference
+- **data:** D16 does not call statistics stale when data files are missing; Hub recompute is local
+- **data:** D17 tells a slow drift from a recalibration step; seeded null Monte Carlo for ADR-023
+- **data:** S34 review: measure only episodes LeRobot finds in place, commands last, changepoint module
+- **compat:** Camera_frames finds an episode's meta/episodes row by its index, in any row order
+- **data:** S34 cross-review: malformed counts, zero fps in D15, exact D17 null counts, word-start camera names
+- **data:** S34 cross-review: read every listed episode's frames by position, skip D13–D15 when any is unreadable, true log gain
+- **sim:** S13 review: obstacle_place needs a route around the wall, route margin past the ends
+- **sim:** S13 cross-review: a stack sunk into the table is not seated
+- **sim:** S15 review: slow full product, camera/light pose checks, YAML spec hint, pinned calibration
+- **sim:** S15 review: spec hints for malformed family names and negative severities, clip before action noise, grader/sim spec agreement test
+- **sim:** S15 cross-review: region test checks only the objects a workspace places, pin the measured noise ladder
+- **sim:** Build expert joint moves through arm_lerobot
+- **demo:** Crash-safe first checkpoint, never checkpoint an interrupted save, folder lock
+- **demo:** Take the recording lock before reading the log on resume
+- **sim:** M2 review: route margin is the cube's half-diagonal; Sector at ±180°; corrected docs
+- **cli:** S16 review: --overwrite hinted only when it helps; narrow export table; pinned guide values
+- **grade:** S25 review: crash-safe checkpoint repair, TTY-only progress bar, adapter split
+- **grade:** S25 review 2: pool stops promptly, setup errors keep their message, ASCII checkpoints
+- **sim:** Leave an expert unready when reset fails; address S19 review
+- **grade:** Review fixes for the checkpoint adapter
+- **grade:** Review fixes for the taxonomy and episode videos
+- **grade:** Review fixes for batch safety, resume keys and verification
+- **lab,sim:** Address the S20 review of expert-report and the obstacle expert
+- **grade:** Review fixes for report cards
+- **lab:** Teleop view snapshots the saved count; separate leader and teleop defaults and train folders
+- **sim,lab:** Address the S22 review: empty-episode keys, pitch wind-up, edge limits, trigger scale, escape parsing, leader options
+- **data:** S33 review: odd episodes in D10's delete list, duplicate-safe spacing, yaw bands across 180, docs figures
+- **data:** S35 review: verdict on stderr with --json, points figure, broken/ package, typed errors, writer guards
+- **data:** S35 second review: figure background and points axis, writer messages, camera planters module
+- **docs:** Quote the release notes' front matter; test that every page's front matter parses
+- **data:** No D11 area when a task's region does not hold every object's start
+- **baselines:** S36 review: worker errors, plurals, state-only cards, digest boundaries
+- **clinic:** Review: same columns in every case, instructor-only clean variants, vision without poses
+- **baselines:** S37 review: slow tests, honest budget wording, repo-relative paths, compact recipes table
+- **real:** Review: park from the last goal sent, refuse stiff or unfolded followers, recompute reports on load
+- **real:** Re-review: guard hold, keep the first error, refuse unfolded starts before the checklist
+- **real:** Address review: provisional P8 bar, balanced-plan check, refuse rehearsal reports, count video files
+- **real:** Real_complete check, tests for the plan and time validators, pattern length guard
+- **real:** Address review: SVG whitespace, larger print text, ruler clear of the base, PDF nits, tests on every sheet
+- **notebooks:** Address review: no ImageNet download in dry runs, memory measured with the real flags, interrupted steps stop their command, licences, wording
+- **notebooks:** Memory evidence re-measured with each recipe's own flags and image size; guide tables that read at 320 px
+- **baselines:** Address S40 review: adopt checks the recipe and its inputs, resilient exam step, docs
+- **p0:** Address S41 reviews: separate recording paths, rebalanced quiz, stricter checks, guards
+- **grade:** Reflow soft line breaks and mark up code spans in report reflections
+- **grade:** Address S42 review: checker notes in criteria, ignore checks.json with a checker, safer reads
+- **p1:** Narrower FSM table; lesson figures keep a readable width on phones
+- **p5:** Ruff and mypy findings in the P5 lesson code and figure tool
+- **p5:** Reviewer findings: AA line contrast, recorded timing, CPU path labelled, robust mode_coverage
+- **p3:** Scaling script and checker pass the hooks; compare resolved checkpoint refs and weights
+- **p3:** Review fixes: one evidence check for script and checker, chapter 2's recipe required, found grades recorded not re-run
+- **grade:** A practice batch measures no checks; practice runs say why a check has no value
+- **p3:** Checker names a malformed prediction's cause; hand-in JSON reads capped; bools refused
+- **p3:** A reused checkpoint trained another way is refused before its grade
+- **p3:** Predictions drawn as marks only; prediction clear of its measured point
+- **p2:** Cross-review: keep D10's advice line, figure contrast and dash cue, honest read-from column
+- **p7:** Reviewer and curriculum-reviewer findings
+- **p6:** Curriculum review: template in the notebook, hint, re-grade guard, lesson pointers (S54)
+- **p6:** Review: stale-clone order, safe hand-in copy, image-size guard, messages, table width (S54)
+- **p6:** Review: zip the hand-in on Colab, record the official grade, errors inside the try (S54)
+- **cli:** Review: per-shell completion scripts, bad values exit 2, quoted paths, accurate exit-status docs (S67)
+- **grade:** Only rubric reflection ids start an answer in reflections.md
+- **grade:** Failing criterion details never show identical observed and threshold numbers
+- **grade:** A huge integer in checks.json is refused with the usual message, not an OverflowError
+- **grade:** The report's threshold hint skips per-group lower-bound criteria
+- **sim:** Reach samples a one-sided workspace on its own side
+- **sim:** Recorded frames own their action when a controller reuses its buffer
+- **sim:** EnvConfig refuses cameras given as a string with a plain message
+- **data:** D17 compares a reference fingerprint saved under another SO-101 robot_type name
+- **data:** D6 skips an empty episode instead of aborting the diagnosis
+- **data:** D2 shows the true measured rate for timestamps in ms, us or ns
+- **lab:** P0 counts keyboard+gamepad episodes as driven by hand
+- **p6:** Instructions.py coverage counts only training wordings as training instructions
+- **p1:** Failure evidence does not call the gave-up hold state a dropped cube
+- **sim:** Make_task no longer reports a KeyError inside a task constructor as an unknown task
+- Address review of the QA audit fixes
+- **doctor,ci:** Libopengl0 for EGL on minimal Ubuntu, found by the fresh machine; review fixes (S63)
+- **deps:** Lock setuptools 84.2.1 (CVE-2026-59890, GHSA-xmj3-9gf7-h52w)
+- **tools:** Stricter licence resolution, exact-name policy, report corrections (S68 review)
+- **tools:** An override may not replace a licence the metadata names (S68 review)
+- **tools:** Bump_version prints the reinstall that refreshes every package's metadata
+
+### Performance
+
+- **sim:** Cache geom-set resolution per model and grasp-check in one pass over contacts
 
 ### Documentation
 
@@ -40,16 +235,327 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **progress:** S03 test counts after the rebase onto S05
 - **readme:** Status under construction, docs badge and how to preview the site
 - **progress:** Record S04 after rebasing onto S03 and S05
+- **sim:** Document BenchtopEnv and record ADR-011 on env.task naming
+- Record S06 in PROGRESS
+- Post-rebase test counts for S06
+- **reference:** File formats page for rubric.yaml and results.json with their JSON Schemas
+- **adr:** ADR-011 grader data model v1
+- **progress:** Record S23
+- **progress:** S23 test counts after the rebase onto S06
+- ADR-014 reach, regions and seed splits; ADR-015 performance baseline; S07 progress
+- **progress:** S07 test results and PR
+- **sim:** Kinematics API reference, ADR-016 (mink optional, LGPL question D10)
+- **progress:** Record S17
+- **concepts:** Add comparing-policies primer and planning examples; fix literal interval braces
+- Record S24 statistics and ADR-017 (results interval bounds recomputed on load)
+- **sim:** API reference for the success primitives, ADR-018
+- **sim:** ADR-018 pinch grasp, exact extents and region slack; extent API reference
+- Record S10 contact and placement primitives; ADR-018 pinch angles and extents
+- **progress:** Note the benchmark table CI fix in the S10 entry
+- **data:** Dataset doctor reference page, report schema and ADR-018
+- Renumber the doctor ADR to ADR-019 (S10 took ADR-018 on main)
+- **progress:** S31 test counts after rebasing onto S10
+- LeRobot commands guide, ADR-016 EnvHub export, API reference
+- **progress:** S08 session entry (in progress)
+- **progress:** S08 gate results and review summary
+- **data:** D6–D9 and D12 reference sections, annotations format, ADR-021
+- **progress:** S32 session log, status after landing S08 and S32
+- **decisions:** ADR-022 notes the PyAV and OpenH264 video dependency
+- **progress:** S09 session log, M1 complete
+- S11 progress entry, task cards and oracles in the architecture and API reference
+- **progress:** S11 gate results
+- ADR-023 box and sort semantics, task cards and API reference for pick_place and sort
+- **progress:** S12 session entry
+- **progress:** S12 final gate results
+- S14 perturbations in the API reference, architecture, ADR-023 and progress
+- **progress:** S14 review outcome
+- **progress:** S14 gate results
+- **progress:** S14 gate after rebase onto S12
+- ADR-025 records the type-specimen fonts, palette and licence reasoning
+- **data:** D13–D17 sections on the dataset doctor page; weights and thresholds
+- **data:** Reflow the weights sentence on the dataset doctor page
+- Renumber the D13–D17 decision to ADR-024 after S12 took ADR-023
+- S34 decision becomes ADR-026 after S14 and the typography work; progress entry and tables
+- **progress:** S34 gate after recovering the rebased branch in lane 3
+- **progress:** S34 second cross-review fixes and gate
+- **progress:** S34 PARTIAL: cross-review fixes gated, merge waits on the parent's decision
+- ADR-024 stack and route semantics, task cards and API reference for stack and obstacle_place
+- S13 design renumbered ADR-026 after rebase onto S14 and ADR-025
+- S13 design becomes ADR-027 after S34 took ADR-026; progress entry and tables
+- **progress:** S13 gate after rebase onto S34
+- **sim:** API reference, architecture and ADR-028 for physical perturbations; slow oracle calibration test
+- **progress:** S15 session log
+- **progress:** S15 final gate
+- **progress:** S15 rebased onto S34; its decision is ADR-027
+- **progress:** S15 rebased onto S13; its decision is ADR-028
+- **progress:** S15 PARTIAL: done and gated up to the S13 rebase; landing interrupted by the wall-clock cap
+- **progress:** Put the S15 resume note in the S15 entry
+- **progress:** S15 DONE; tables recomputed, S34 landed line
+- **sim:** Record the scripted-expert contract
+- **progress:** Record S18 expert framework as PARTIAL
+- **progress:** Name the S18 land resume after the rebase push
+- **progress:** Record the post-rebase 200-seed expert runs
+- **progress:** Record the green post-rebase gate
+- **progress:** Mark S18 done and count merged S34
+- **progress:** S18 parent is S15 plus the S34 typography follow-up
+- **demo:** Record-demonstrations guide, API sections and ADR-030
+- **progress:** S21 entry, status and milestone tables
+- ADR-029 (M2 review), task pages say regions place what the description names, PROGRESS ideas
+- **guides:** Official-Space differences as a list that reads at 320 px
+- **progress:** S16 entry (gate and review pending), M2 done
+- S16 rebased onto S18: M2 review record is ADR-030
+- S16 rebased onto S21: M2 review record is ADR-031, tables recomputed
+- **progress:** S16 green gate after the S21 rebase
+- **grade:** Record the suite-runner contract as ADR-030
+- **progress:** S25 PARTIAL (landing only): gate green, main CI red
+- **progress:** S25 done; tables recomputed (25/70, M4 3/8)
+- **progress:** S25 PR number
+- **sim:** Record the carrying experts in ADR-030 and ARCHITECTURE; test sort's instruction reading
+- Renumber the carrying-experts ADR to ADR-031 after S21; demo guide lists the new experts
+- Renumber the carrying-experts ADR to ADR-032 after S16; tables recomputed
+- S19 rebased onto S25: carrying-experts ADR is ADR-033, entry and tables recomputed
+- **progress:** S19 PARTIAL: re-gated green after the S25 rebase, landing left for the next run
+- **progress:** S19 done; landing via land-pr.sh
+- ADR-033 LeRobot checkpoint adapter; API reference and ARCHITECTURE compat table
+- S26 rebased onto S19: checkpoint ADR is ADR-034, tables recomputed
+- **progress:** S26 gate green after the rebase; landing via land-pr.sh
+- **progress:** S26 PR #35
+- Failure taxonomy concept page, ADR-033, API reference for trace, taxonomy and video
+- Renumber the failure-taxonomy ADR to ADR-034 after S19; tables recomputed
+- Renumber the failure-taxonomy ADR to ADR-035 after S26; S27 entry and tables recomputed
+- **progress:** S27 done after the S26 rebase; full gate green, landing via land-pr.sh
+- **grade:** Grading and batch-grading guides, grader Dockerfile, ADR-036
+- **progress:** S28 done; full gate green
+- ADR-034, expert-report guide and API pages for the obstacle_place expert
+- S20 rebased onto S27: obstacle expert ADR is ADR-036; PARTIAL entry with the review fixes
+- Renumber the obstacle expert ADR to ADR-037 after S28
+- **progress:** S20 done after the S28 rebase; full gate green, landing via land-pr.sh
+- **grade:** Report-card API reference, ADR-037, guide intro, progress draft
+- **grade:** Read the report card; no-failure taxonomy rows; plainer threshold note
+- **grade:** Batch guide lists the report cards
+- S29 progress entry and ADR-038 after rebasing onto S20
+- **progress:** S29 post-rebase gate results
+- Teleop guide, ADR-038, API pages and the tested leader-arm route
+- **progress:** S22 entry, M3 review and follow-ups
+- **data:** D10 and D11 reference sections, annotations fields, API page and ADR-031
+- **progress:** S33 done after the rebase onto S22 (ADR-040); full gate green, landing via land-pr.sh
+- **progress:** S22 landed in PR #40; gate results
+- **data:** Benchtop data check, CI exit statuses, broken datasets; ADR-041
+- **progress:** S35 done: benchtop data check, broken datasets, M5 complete
+- **progress:** S35 PARTIAL (landing only): PR #42 complete, CI slow job hit its limit; resume with land-pr.sh
+- **progress:** S35 done: CI green on PR #42; landing via land-pr.sh
+- V0.1.0 release notes, lerobot-eval cross-check guide and soft-launch drafts
+- **progress:** S30 entry, status and milestone tables (M4 done), cross-check follow-ups
+- **progress:** S30 gate results
+- **progress:** S30 slow-job shards
+- **progress:** S30 fourth-run gate results
+- **progress:** S30 rebased onto S35; status and milestone tables (M4 and M5 done, 35/70)
+- **progress:** S36 running notes and status; ADR-042 draft
+- **progress:** S36 entry, status and milestone tables after S30 (36/70, M6 1/5)
+- **clinic:** Reference page, case.json schema, API docs and ADR-043
+- **progress:** S55 entry, status and milestone tables (37/70, M8 1/7)
+- S37 ADR-043, training recipes page results, progress entry
+- **progress:** S37 entry, status and milestone tables (38/70, M6 2/5); ADR-044 after rebase onto S55
+- **progress:** S37 re-gate after the rebase onto S55
+- **real:** Calibration check reference page, schema index, API docs, ADR-044 and progress
+- **progress:** S58 entry, status and milestone tables (38/70, M9 1/5)
+- **progress:** S58 after rebase onto S37: ADR-045, 39/70
+- **progress:** S58 post-rebase gate results
+- **progress:** S58 PARTIAL: landing interrupted by the wall-clock cap, resume with land-pr.sh
+- **progress:** S58 DONE: CI green on ef1bc47, landing via land-pr.sh
+- **real:** Real evaluation reference page, ADR-046, schema and API reference
+- **progress:** S59 entry, status and milestone tables (40/70, M9 2/5)
+- **real:** Grid mat, cameras and lighting, and safety guides; mat downloads on the site
+- **real:** ADR-047 grid mat; ARCHITECTURE and reference index
+- **real:** Address review: Ctrl-C drop, max_relative_target, ruler position, A1/A3 boundary, camera config
+- **progress:** S60 entry, status and milestone tables (42/70, M9 3/5); grid mat decision is ADR-049
+- **progress:** S60 re-gate numbers
+- **notebooks:** S39 free cloud GPUs guide, ADR-049, nightly P6 notebook dry run, Diffusion memory evidence
+- **notebooks:** S39 SmolVLA memory evidence, estimates in ADR and guide; decision renumbered ADR-050
+- **progress:** S39 entry, status and milestone tables (43/70, M6 4/5)
+- **progress:** S39 PARTIAL (landing only): review fixed, resume with the gate and land-pr.sh
+- **baselines:** ADR-051, help-wanted drafts, GPU result issue form and the calibration guide section
+- **progress:** S40 entry, status and milestone tables (44/70, M6 5/5), S39 marked landed
+- **p0:** Non-breaking spaces between numbers and units in lesson prose
+- **progress:** S41 entry, status and milestone tables (45/70, M7 1/10)
+- **p0:** Recorded reference outputs tested against the lesson, Distinction re-record path
+- **progress:** S42 entry, status and milestone tables (46/70, M7 2/10)
+- **p1:** Lesson index and chapters 1-4: frames, FK, Jacobians, IK
+- **p1:** Chapters 5-7, common failures, README, two concept primers and site nav
+- **decisions:** ADR-054 P1 rubric, learner contract and recorded lesson evidence
+- **p1:** Chapter 5 rotation target and grasp sensor, TCP axes program, practice rubric
+- **p1:** Chapter 5 state table, chapter 5 failures, recorded practice run, review fixes
+- **progress:** S43 entry, status and milestone tables (47/70, M7 3/10)
+- **progress:** S47 gate after rebase onto S42
+- **progress:** S47 gate after rebase onto S43, ADR-055
+- **p4:** S49 P4 Seeing is believing (a): lesson, rubric, primers
+- **p5:** Lesson chapters 1, 2, 4-6, common failures, primers; fix mode_coverage verdict
+- **p5:** Curriculum review fixes: notebook run folder, CPU path, why diffusion does not average
+- **p5:** Chapter 3 with the recorded practice grade of the stand-ins and mode_coverage.py
+- **progress:** S51 entry, status and milestone tables (draft until the gate)
+- **progress:** S51 gate and review results
+- **progress:** S51 PARTIAL: landing stopped at the cap after the integration shard timed out
+- **progress:** S51 DONE: CI fully green on f435153, landing
+- **p3:** Reference run collapsed in a top-level details block; reference grade re-recorded with the revised solution
+- **progress:** S48 entry, status and milestone tables (50/70, M7 6/10); landing pending
+- **progress:** S48 rebased onto S49, gate green, landing pending
+- **progress:** S48 DONE, landing via land-pr.sh
+- **progress:** S48 cross-review fixes recorded
+- **progress:** S48 gate green after cross-review fixes; landing pending
+- **p3:** S48 rebased onto S51; scaling ADR renumbered to ADR-057
+- **progress:** S48 gate green after the rebase onto S51; landing
+- **progress:** S45 full gate on the rebased head
+- **progress:** S45 rebased onto S48; P2 grading ADR renumbered to ADR-058
+- **progress:** S45 full gate green on the head rebased onto S48
+- **p7:** The debugging clinic lesson, worked example and reference docs
+- **decisions:** ADR-058 P7's diagnosis sheet, checker and rubric
+- **progress:** S56 entry, status and milestone tables (draft until the gate)
+- S56 rebased onto S45; decision renumbered to ADR-059, gate recorded
+- **grade:** P6's decision is ADR-060 after S45 and S56 took ADR-058 and ADR-059
+- P6 primers and navigation, ADR-060 and the S53 progress entry
+- **progress:** S44 replayed onto 963485d, ADR-061, gate green; landing
+- **progress:** S46 replayed onto 14bdd01, ADR-062, gate green; landing
+- **progress:** S61 replayed onto 9b97a12, ADR-063, gate green; landing
+- **progress:** S52 PARTIAL at the cap: replayed onto S46 as ADR-063, landing next
+- **progress:** S52 default suite green on the replay onto S46
+- **progress:** S52 rebased onto S61, ADR-064; landing
+- **progress:** S52 gate green on the head rebased onto S61
+- **progress:** S62 replayed onto 105d8ec, ADR-065, gate green; landing
+- **p6:** ADR for grading the hand-in in the notebook, honest status note (S54)
+- **p6:** S54 resumed: Q1211214742 answer in ADR-066, progress entry and tables
+- **progress:** S54 tests and review
+- **progress:** S54 PARTIAL: landing only, slow packages job hit its CI limit
+- **progress:** S54 local gate results
+- **progress:** S54 DONE, landing resume on unchanged main
+- **cli:** Shell completion, errors and exit status; command-line UX checklist (S67)
+- **decisions:** Blank line before ADR-068 after the rebase (S67)
+- **progress:** S67 gate on the rebased head
+- **real:** Calibration thresholds are strict: an offset must stay below them to pass
+- **real:** Regenerate the calib-check schema for the reworded threshold description
+- **p0:** Record every quoted output, fix the key-script rule and define terms
+- **p1:** Correct the noise-sweep loss breakdown and the compute box
+- **p1:** Say which solver chapter 4's dls row measures
+- **p2:** State the idle rule and the doctor-report artifact as the rubric grades them
+- **p3:** Define policy, episode and frame up front; stop the example predictions hinting
+- **p4:** Fix the unzip path, LeRobot's timing fields and say the bars are untested on a trained pair
+- **p3,p4:** Verification-pass wording fixes; P4 predicts before the official grade
+- **p0,p1,p2:** Verification-pass wording fixes (step time, missed grasp, render estimate)
+- **progress:** S65 DONE, editorial pass 1 over P0–P4
+- S65's ADR is ADR-069 after S67 took 068
+- Real quickstart in the README, refreshed Start here table (S63)
+- **progress:** S63 running notes
+- S63 measured fresh-machine run, progress DONE; driver tests for the review fixes
+- Start here table after S50 (S63)
+- **progress:** S63 PARTIAL, landing only after the merge-lock wait
+- **progress:** S63 rebased onto dd3bd1f, decision renumbered ADR-069 (S67 holds ADR-068)
+- **progress:** S63 rebased onto 9778738, decision renumbered ADR-070 (S65 holds ADR-069)
+- **p0,p1:** Match quoted doctor and grader output and the starter test count to real runs
+- **p4,p5,p6:** Fix the GPU chapters' unzip path, run-folder variable, logging flags and LoRA install
+- **p2,p3:** Quote the report card's real verdict and the CLI's Cause: lines
+- **project:** Record the lessons and notebooks QA audit findings
+- **p6:** Keep chapter 5's eval-flags phrase on one line for its reference test
+- **reference:** Bring the reference index, checker API section and file-format summary up to date
+- **reference:** Match the doctor example to its real output and list every training recipe
+- **readme:** Status line as of 16 Dec (all nine projects built, nothing released)
+- **site:** Replace stale 'planned' status with what works today
+- Add FAQ and troubleshooting guide (S66)
+- **p5,p6:** Editorial pass: Diffusion cost, chunk sizes, fair-comparison lead, plan.root (S66)
+- **concepts,reference:** Editorial pass: P3 rubric example, D9 labels, stale status, back-links (S66)
+- **p8:** Editorial pass: bench figure, zone map, safety-guide consistency, model answer (S66)
+- S66 review fixes: FAQ safety and upload answers, PyTorch extra in fixes, figure contrast
+- **progress:** S66 PARTIAL: editorial pass 2 done except P7, waits on S57
+- **progress:** Drop a wrong S66 follow-up (KaTeX is self-hosted by the privacy plugin)
+- **progress:** S66 local gate results
+- S66 P7 time line, projects banner after M9, doctor GL package list
+- **p7:** S66 editorial pass: tracker fix, Merit hand-in, vision recipe, Merit bar, chapter 4 failures
+- **p6:** Name BENCHTOP_NOTEBOOK_ROOT as chapter 5's run-folder override
+- S66 review fixes for P7 and the projects banner; PROGRESS S66 DONE
+- **progress:** S66 entry after rebasing onto the site audit
+- **project:** S68 security and licence audit report, ADR-071, D12
+- **progress:** S68 PARTIAL, local gate results
+- **project:** S68 audit re-run on main after S63–S67; decision renumbered ADR-073
+- **progress:** S68 DONE after the audit re-run on main
+- **launch:** S69 launch kit: demo GIFs, report-card screenshots, launch post drafts (ADR-074)
+- **launch:** D10 and D12 still wait on the owner; landing gate numbers (S69 review)
+- **release:** V1.0.0 release notes, owner release checklist and refreshed fact sheet
 
 ### Refactoring
 
 - **doctor:** Import MuJoCo in the render probe and split the checks from the probes
+- **sim:** Oracle geometry helpers in an internal module both oracle modules import
+- **grade:** Metric validators move to benchtop_grade._metrics; S25 progress entry
+- **real:** Split the mat canvas drawing out of layout
 
 ### Tests
 
 - **sim:** Check units against the official Space and run docstring examples
 - **doctor:** Cover every check passing and failing, the render protocol and the CLI
 - **docs:** Site config, navigation, privacy, design tokens, CLI hook and changelog
+- **sim:** Cover pixels, workers and cross-process determinism of BenchtopEnv
+- **grade:** Cover every comparator of compare()
+- **sim:** Cover the benchmark's render timing and sweep without OpenGL
+- **sim:** Skip the EnvHub env.py template in the docstring-example sweep
+- Skip the camera-based LeRobot contract tests where no GL context exists (macOS CI)
+- **sim,core:** Sweep, describe and video tests; fix sweep shape check and video temp-file leak
+- **cli:** Benchtop envs tests via Typer's runner; narrow and mid-width layouts for envs show
+- **cli:** Lighter real-render sweep test; docs(progress): S09 status and follow-ups
+- **sim:** Push and pick_lift checks, stages, oracles, determinism and random-policy rates
+- **sim:** Pick_place and sort checks, wrong-cube, two-cubes and held-above-box cases
+- **cli:** Check the long stage chains on a wide console; unwrap the verify message
+- **sim:** Visual perturbations change only what they claim
+- **sim:** Image statistics for visual perturbations (render)
+- **data:** D15 frozen-frame tests: stalls, a half-rate camera, a paused arm, a blind camera
+- **data:** The real video path: LeRobot-encoded films through diagnose(video=True)
+- **sim:** Route classification, stack alignment and obstacle_place checks, oracle sweeps
+- **cli:** Envs list and unknown-task messages name all seven tasks
+- **sim:** Oracle geometry helpers; docs(progress): S13 cross-review fixes and gate
+- **demo:** Episode recording and DatasetRecorder round trip, schema, resume and crash roll back
+- **demo:** Benchtop demo CLI: resume, filtering, interrupts, errors and colour
+- **demo:** Slow acceptance: demo with cameras trains ACT for 10 steps with lerobot-train
+- **sim:** Every task export passes the LeRobot contract; pick_place matches the official Space
+- **sim:** Tolerate cross-platform drift in the action-noise ladder
+- **grade:** Checkpoint adapter, policy-input matching and compat.load_policy
+- **grade:** Run the seed-subset test without cameras so it needs no OpenGL
+- **grade:** A failed report step keeps the saved grade
+- **sim,lab:** Teleop key mapping, jog solver, controller, inputs, recording and leader route
+- **lab:** Teleop loop: ready-state prompts, stick deltas, checkpoints and pacing
+- **data:** Broken fixtures each found by exactly their check; writer, Markdown and data CLI tests
+- **data:** Trim the broken-dataset slow sweeps to fit CI's slow-job limit
+- **grade:** Cross-check benchtop grade against lerobot-eval episode by episode
+- Run LeRobot commands in their own process group with output to files
+- Kill the command's group on any interruption; review nits on run_command
+- **ci:** Fail empty slow shards and check every test file lands in exactly one shard
+- **clinic:** Faults, assignment, on-disk cases, deployment, CLI and doctor contract
+- **real:** Calibration check poses, analysis, report model, schema, Markdown and procedure
+- **real:** Reference paths clear the table in sim; read-only real-device test (hardware marker)
+- **real:** Scripted-input logger, heatmap snapshot, report and report-card contract tests
+- **baselines:** S38 golden metrics with a 5% relative tolerance across CPUs, discrete outcomes exact
+- **notebooks:** S39 recipe, runtime, accelerator and notebook-tool tests; 16 GB fit estimator, ACT measured
+- **grade:** Quiz scoring and the P0 checker, positive and adversarial
+- **p1:** Practice rubric runs only on validation seeds; tidy chapter 5 wrap
+- **p5:** Rubric, lesson, reference and figure tests; ADR-056; paths figure labels
+- **p3:** Scaling record, experiment and checker tests; starter reflections; reference solution
+- **p3:** Starter, reference and end-to-end tests; checker for policy rubrics in the CLI; ADR-056
+- **p3:** Reference grade re-recorded with the current rubric; measured checks kept
+- **p2:** E2e reads only the exam's Next line, not stderr warnings appended after it
+- **p6:** Grade the hand-in end to end on the exam seeds that name every colour (S54)
+- **cli:** Update tests for exit status 2 on bad values and the corrected clinic next step (S67)
+- **p5:** The blend test checks the mix where the two route experts disagree
+- **lessons:** Editorial checks for P0–P4 figures, diagrams and house terms
+- **lessons:** General -ize rule, SVG text check; ADR-068 house spelling and terms
+- **lessons:** Tighten the editorial check after review; P4 warning wording
+- **grade:** Cover episode.py refusals: seeds, config, env build, records, capture abort
+- **grade:** Cover checkpoint refusals, torn-tail repair failures and plan mismatches
+- **grade:** Cover replay recording checks and expert adapter error wrapping
+- **grade:** Cover callable import errors, call conventions, policy specs and checkpoint refusals
+- **grade:** Cover pool worker setup failures, slot cleanup and shutdown errors in process
+- **grade:** Cover the default worker count fallbacks and runner argument refusals
+- **lab:** Cover every outcome of the doctor's render probe with a fake MuJoCo
+- **grade:** Cover policy ref and action validation and batch-grading safety refusals
+- **lab:** Cover scaling evidence path escapes, oversized JSON and each training mismatch
+- **p6:** Guard chapter 5's run-folder name and logging flags; rewrap after review
+- **data,real:** Cover data_stats refusals and pose target formatting
+- **real:** Cover RehearsalOperator forwarding, declined poses and active matching
 
 ### Build and CI
 
@@ -58,6 +564,13 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - Address review of workflows, templates and config tests
 - **lab:** Pin mujoco to the 4.0 series like benchtop-sim
 - **docs:** Strict docs build on every PR, Pages deploy from main, nightly lychee link check
+- **links:** Check links to this repository offline; GitHub answers runners with 503
+- Run the slow suite as three path shards so it fits the 45-minute job limit
+- Give the expert 200-seed sweeps their own slow shard
+- Per-shard slow timeouts (p4 e2e 75 min); notebook dry-run bound 3300 s
+- **lint:** Enable eleven more ruff rule sets and five mypy error codes
+- Run the licence allowlist and build the SBOM in the lint job (S68)
+- Name the policy file instead of an ADR number in the licence step comment
 
 ### Maintenance
 
@@ -67,9 +580,3 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **claude:** Work within the usage budget and plan for nightly builds
 - **claude:** Run every session and subagent on Opus 5.5 at high effort; owner-driven schedule
 - Let reuse and gitleaks scan the vendored SO-101 files
-
-### wip
-
-- **S03:** Runner checkpoint after five_hour usage limit (hooks skipped)
-- **S03:** Runner checkpoint after paused (claude exit 143)
-- **S04:** Runner checkpoint after five_hour usage limit (hooks skipped)
