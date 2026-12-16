@@ -193,8 +193,13 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         except ValueError as error:
             print(f"bump_version: {error}")
             return 2
+        reinstall = " ".join(f"--reinstall-package {package.name}" for package in packages(root))
         print(
-            f"bump_version: wrote {args[0]} to {len(changed)} file(s). Next: `uv lock`, then review the diff."
+            f"bump_version: wrote {args[0]} to {len(changed)} file(s). Next: `uv lock`, then\n"
+            # uv keys an editable install's metadata on its pyproject.toml, which a bump leaves alone for a
+            # package without sibling pins, so a plain sync would keep reporting the old version.
+            f"  uv sync --all-packages --all-groups {reinstall}\n"
+            "and review the diff."
         )
         return 0
     print("usage: python tools/bump_version.py (--check | VERSION)")
