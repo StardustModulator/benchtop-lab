@@ -51,7 +51,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **grade:** Failure classifier, episode traces and failure/sampled-success video capture
 - **grade:** Criterion evaluation, grading runs and --verify checks
 - **lab:** Benchtop grade command with --verify and --batch
-- **sim:** Obstacle_place expert with a seeded 50/50 route draw
+- **sim:** obstacle_place expert with a seeded 50/50 route draw
 - **lab:** Benchtop envs expert-report
 - **grade:** Markdown and self-contained HTML report cards
 - **lab:** Benchtop report command; report path after grading; report tests
@@ -63,7 +63,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **baselines:** Card counts the checks that ran and links its findings' meaning
 - **baselines:** Seven reference datasets checked by the doctor (100, 95, 100, 100, 100, 100, 97)
 - **clinic:** Benchtop clinic generates nine deterministic debugging cases
-- **core:** Benchtop_mlp LeRobot policy plugin and CPU training recipes (S37)
+- **core:** benchtop_mlp LeRobot policy plugin and CPU training recipes (S37)
 - **baselines:** Recipes pin torch threads; records keep threads and live log
 - **baselines:** Measured CPU runs of mlp_bc (5.4 min) and act_state (17.4 min), docs page
 - **core:** Read-only SO-101 hardware access in compat (connect_so101, fake bus)
@@ -141,7 +141,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **data:** D16 does not call statistics stale when data files are missing; Hub recompute is local
 - **data:** D17 tells a slow drift from a recalibration step; seeded null Monte Carlo for ADR-023
 - **data:** S34 review: measure only episodes LeRobot finds in place, commands last, changepoint module
-- **compat:** Camera_frames finds an episode's meta/episodes row by its index, in any row order
+- **compat:** camera_frames finds an episode's meta/episodes row by its index, in any row order
 - **data:** S34 cross-review: malformed counts, zero fps in D15, exact D17 null counts, word-start camera names
 - **data:** S34 cross-review: read every listed episode's frames by position, skip D13–D15 when any is unreadable, true log gain
 - **sim:** S13 review: obstacle_place needs a route around the wall, route margin past the ends
@@ -175,7 +175,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **real:** Review: park from the last goal sent, refuse stiff or unfolded followers, recompute reports on load
 - **real:** Re-review: guard hold, keep the first error, refuse unfolded starts before the checklist
 - **real:** Address review: provisional P8 bar, balanced-plan check, refuse rehearsal reports, count video files
-- **real:** Real_complete check, tests for the plan and time validators, pattern length guard
+- **real:** real_complete check, tests for the plan and time validators, pattern length guard
 - **real:** Address review: SVG whitespace, larger print text, ruler clear of the base, PDF nits, tests on every sheet
 - **notebooks:** Address review: no ImageNet download in dry runs, memory measured with the real flags, interrupted steps stop their command, licences, wording
 - **notebooks:** Memory evidence re-measured with each recipe's own flags and image size; guide tables that read at 320 px
@@ -211,13 +211,14 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **lab:** P0 counts keyboard+gamepad episodes as driven by hand
 - **p6:** Instructions.py coverage counts only training wordings as training instructions
 - **p1:** Failure evidence does not call the gave-up hold state a dropped cube
-- **sim:** Make_task no longer reports a KeyError inside a task constructor as an unknown task
+- **sim:** make_task no longer reports a KeyError inside a task constructor as an unknown task
 - Address review of the QA audit fixes
 - **doctor,ci:** Libopengl0 for EGL on minimal Ubuntu, found by the fresh machine; review fixes (S63)
 - **deps:** Lock setuptools 84.2.1 (CVE-2026-59890, GHSA-xmj3-9gf7-h52w)
 - **tools:** Stricter licence resolution, exact-name policy, report corrections (S68 review)
 - **tools:** An override may not replace a licence the metadata names (S68 review)
-- **tools:** Bump_version prints the reinstall that refreshes every package's metadata
+- **tools:** bump_version prints the reinstall that refreshes every package's metadata
+- **release:** Address the S70 review
 
 ### Performance
 
@@ -344,7 +345,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **progress:** S35 done: benchtop data check, broken datasets, M5 complete
 - **progress:** S35 PARTIAL (landing only): PR #42 complete, CI slow job hit its limit; resume with land-pr.sh
 - **progress:** S35 done: CI green on PR #42; landing via land-pr.sh
-- V0.1.0 release notes, lerobot-eval cross-check guide and soft-launch drafts
+- v0.1.0 release notes, lerobot-eval cross-check guide and soft-launch drafts
 - **progress:** S30 entry, status and milestone tables (M4 done), cross-check follow-ups
 - **progress:** S30 gate results
 - **progress:** S30 slow-job shards
@@ -477,7 +478,10 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **progress:** S68 DONE after the audit re-run on main
 - **launch:** S69 launch kit: demo GIFs, report-card screenshots, launch post drafts (ADR-074)
 - **launch:** D10 and D12 still wait on the owner; landing gate numbers (S69 review)
-- **release:** V1.0.0 release notes, owner release checklist and refreshed fact sheet
+- **release:** v1.0.0 release notes, owner release checklist and refreshed fact sheet
+- **release:** Say TODO markers so the code span does not run into a plural
+- **progress:** S70 gate results
+- **progress:** S70 PR number
 
 ### Refactoring
 
@@ -500,7 +504,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **cli:** Benchtop envs tests via Typer's runner; narrow and mid-width layouts for envs show
 - **cli:** Lighter real-render sweep test; docs(progress): S09 status and follow-ups
 - **sim:** Push and pick_lift checks, stages, oracles, determinism and random-policy rates
-- **sim:** Pick_place and sort checks, wrong-cube, two-cubes and held-above-box cases
+- **sim:** pick_place and sort checks, wrong-cube, two-cubes and held-above-box cases
 - **cli:** Check the long stage chains on a wide console; unwrap the verify message
 - **sim:** Visual perturbations change only what they claim
 - **sim:** Image statistics for visual perturbations (render)
@@ -571,6 +575,7 @@ with [git-cliff](https://git-cliff.org/); do not edit it by hand. Versions follo
 - **lint:** Enable eleven more ruff rule sets and five mypy error codes
 - Run the licence allowlist and build the SBOM in the lint job (S68)
 - Name the policy file instead of an ADR number in the licence step comment
+- **release:** Leave runner checkpoints and intern hand-offs out of the changelog
 
 ### Maintenance
 
