@@ -7,9 +7,9 @@ A draft may only state what is in this table; if you want a new claim, add it he
 `tests/test_launch_assets.py` re-reads the P3 numbers from their `results.json` and checks them against this
 page, so a regenerated reference run cannot leave a stale number in a post.
 
-Written by S69 on 2026-12-15 and refreshed on 2026-12-16 against `main` at `17043af` (S01–S68 landed, including
-the S68 security and licence audit). **Refresh before posting**: check every row against the tagged release, and re-run
-`uv run python tools/launch_assets.py check`.
+Written by S69 on 2026-12-15 and refreshed on 2026-12-16 against `main` at `17043af` (S01–S68 landed,
+including the S68 security and licence audit). **Refresh before posting**: check every row against the tagged
+release, and re-run `uv run python tools/launch_assets.py check`.
 
 ## The project
 
@@ -26,7 +26,7 @@ the S68 security and licence audit). **Refresh before posting**: check every row
 | Quickstart time | Fresh clone to a first graded result (the README's quickstart, grading the scripted expert on P1's practice exam) in **13 s** on Ubuntu 24.04 (Docker, 4 CPUs) and **24 s** on a GitHub macOS arm64 runner (3 CPUs, no offscreen rendering), **downloads excluded**; the time covers `benchtop --version`, `benchtop doctor` and the grade together (the grade alone: 2.9 s and 4.2 s), against a 10-minute budget; a nightly job re-runs it. P0–P3's end-to-end tests also passed on that Ubuntu image (P0 is not proven on macOS: GitHub's macOS runners cannot render). Say "seconds after the install", never "under a minute" without the download caveat | `docs/guides/fresh-machine.md`, ADR-070, `docs/PROGRESS.md` S63 entry (run 49467538239) |
 | P5 | Diffusion Policy against ACT; the solution's Distinction is unverified until a GPU or CPU baseline run (ADR-064) | `docs/PROGRESS.md` M8 row |
 | CI | Every PR runs lint, type checks, import contracts and the default test suite with an 85% coverage floor, plus the `slow` and `render` suites; a nightly matrix (Ubuntu and macOS) and a LeRobot-`main` canary run separately (ADR-072) | `.github/workflows/`, ADR-072 |
-| Licence and secret audit | Every locked dependency's licence is checked against an allowlist in CI (173 packages: 141 allowed, 32 under owner exceptions D10 and D12, 0 violations); every file carries REUSE licence information; no secret in the git history (gitleaks over all 1,251 commits at the audit); a CycloneDX SBOM is built in CI. Say "audited", never "every dependency is permissively licensed" | `docs/project/audit.md`, ADR-073, `docs/PROGRESS.md` S68 entry |
+| Licence and secret audit | Every locked dependency's licence is checked against an allowlist in CI (173 packages: 141 allowed, 32 in the exceptions for D10 and D12, both still waiting on the owner's decision, 0 violations); every file carries REUSE licence information; no secret in the git history (gitleaks over all 1,251 commits at the audit); a CycloneDX SBOM is built in CI. Say "audited", never "every dependency is permissively licensed" | `docs/project/audit.md`, ADR-073, `docs/PROGRESS.md` S68 entry |
 
 ## The simulator (`benchtop-sim`)
 
@@ -83,7 +83,8 @@ All on CPU (8 CPUs, no GPU), `pick_place`, the 100 held-out exam seeds; from
 - Real-robot success rates: no real SO-101 has been evaluated by the build (decision D5).
 - Calibrated P4–P6 thresholds or a graded SmolVLA: both are provisional (D2, D11, ADR-066).
 - That every dependency is permissively licensed: the LGPL `qpsolvers` (optional extra, D10) and the NVIDIA CUDA
-  wheels that PyTorch's Linux wheels pull in (D12) are owner exceptions (ADR-073).
+  wheels that PyTorch's Linux wheels pull in (D12) are exceptions that wait on the owner's decision (ADR-073). If D12 moves the default install to CPU
+  torch, redo the audit row's counts before posting.
 - `pip install benchtop-lab`: not on PyPI until the owner approves D4. Install from source.
 - A public docs site URL: only once decision D9 publishes it.
 - Comparisons with other courses or their prices.

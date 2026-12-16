@@ -9,7 +9,7 @@ emails. Tick items in a copy or in the PR that records the approval.
 ## 1. Before launch day
 
 - [x] S68 (security and licence audit) has landed on `main` after S63–S67 (fresh-machine quickstart, nightly
-      canary, editorial passes, CLI UX): merged at `17043af`, ADR-073.
+      canary, editorial passes, CLI UX): landed on `main` (tip `17043af`), ADR-073.
 - [ ] S70 has prepared v1.0.0 (version, changelog, release notes, `dist/sbom.cdx.json` from `make sbom`) and
       re-run `make audit` and the `pip-audit` commands in `docs/project/audit.md` on the release commit.
 - [ ] Decisions that a public launch depends on, in PROGRESS.md "Blockers and decisions waiting on Shiva":
@@ -17,7 +17,7 @@ emails. Tick items in a copy or in the PR that records the approval.
   - [ ] **D9** publish the docs site (GitHub Pages), so the posts can link to the lessons.
   - [ ] **D8** enable GitHub Discussions, where the posts invite questions and report cards.
   - [ ] **D12** accept the NVIDIA CUDA wheels in `uv.lock`, or move the default install to CPU torch
-        (ADR-073); the audit report says which.
+        (ADR-073); `docs/project/audit.md` explains both options.
   - [ ] **D6** a contact email for conduct and security reports (SECURITY.md, CODE_OF_CONDUCT.md).
   - [ ] Optional: **D4** PyPI (otherwise the posts say "install from source"), **D3** a Hugging Face account
         (needed for the HF blog post and the EnvHub Spaces), **D2** the GPU reference runs.
