@@ -9,7 +9,7 @@ Times are IST (Asia/Kolkata, UTC+5:30).
 | --- | --- |
 | Phase | 3: build complete (all 70 planned sessions; P5 is marked done only after the contingency S52x, ADR-064 §6); v1.0.0 is ready, and its tag, GitHub release, docs deployment and PyPI packages wait on the owner (release checklist, D9, D4) |
 | Current milestone | M8 Projects P5–P7 complete with ADR-recorded exceptions (S57: P7's deployment harness, fix starter and solution, e2e and the M8 review, ADR-071); M10 Hardening and v1.0 complete (S70: v1.0.0 release ready: version 1.0.0 everywhere, changelog, release notes, the owner's release checklist, release checks; S69: launch kit, demo GIFs, report-card screenshots and launch post drafts, never posted, ADR-074; S68: security and licence audit, dependency licence allowlist, gitleaks over history, SBOM, ADR-073; S64: nightly matrix, performance regression thresholds and the LeRobot upstream canary, ADR-072; S63: fresh-machine check on clean Ubuntu and macOS; S67: CLI UX pass, every error with a cause and next step, `--help` examples, shell completion; S65: editorial pass 1 over the P0–P4 lessons); M7 Projects P0–P4 complete (P0 complete: S41 lesson, quiz and rubric; S42 checker, starter, solution and e2e Distinction; P1 complete: S43 lesson, rubric, figures and practice sweep, S44 starter, kinematics checker, solution and recorded Distinction; S45–S46: P2 complete (lesson, rubric, primers and teleop reference; checker, seed-drawn exam dataset, trim starter and solution, e2e Distinction); S47–S48: P3 complete (lesson, best-of-two rubric, figures; scaling script, measured scaling checks, reference run and e2e Distinction); S49–S50: P4 complete (lesson, provisional rubric and two primers; by-hand frame walk starter and solution, worked-example reflections, the notebook trains and bundles the wrist ablation, a grader-verified ablation, e2e at dry-run size with Distinction unverified per D11, ADR-067)); M8 (S51: P5's lesson, rubric, mode-coverage tool and two primers; S52: P5's starter, solution and the notebook that trains and bundles both policies, P5 complete once S52x records the CPU baseline (D11); S53: P6's lesson, rubric with held-out wording suites, per-instruction confusion matrix and two primers; S54: P6's LoRA-by-hand starter and solution, reflections and the notebook's official grade of the hand-in, P6 complete with no SmolVLA graded (ADR-066); S55: the clinic cases; S56: P7's lesson, diagnosis sheet and checker; S57: P7's deployment harness, starter, solution, e2e and the M8 review); M6 Reference baselines complete (P1/P2 calibrated, P3's CPU Pass bar from the exam, P3 ACT-state/P4–P6 bars provisional because D2 is not approved); M9 Hardware path complete (S58–S60: calib-check, real evaluation, grid mat; S61: P8's lesson and rubric; S62: P8's checker, starter, solution, e2e and the M9 review); M0–M5 complete |
-| Next session | None planned: all 70 sessions are done. Contingencies: **resume S52x** (PARTIAL 2026-12-16 on `session/S52x-p5-cpu-baseline`: diffusion at 8,000/10,000 steps, ACT at 3,000/5,000; finish training, grade, record, land; see its log entry) (P5's CPU baseline, required before P5 is marked done, ADR-064 §6) and S50x (P4's, only if it fits the box); a LeRobot compat update when LeRobot's next release lands (S64 canary). Owner actions: approve and tag v1.0.0 ([release checklist](contributing/releasing.md)), D9, D4, D6 |
+| Next session | None planned: all 70 sessions are done. Contingencies: **resume S52x** (PARTIAL 2026-12-16 on `session/S52x-p5-cpu-baseline`: both policies trained and recorded in `run.json`, diffusion graded 36/100 (Pass not met), ACT's exam grade in progress; finish the grade, record it, update the docs, land; see its log entry) (P5's CPU baseline, required before P5 is marked done, ADR-064 §6) and S50x (P4's, only if it fits the box); a LeRobot compat update when LeRobot's next release lands (S64 canary). Owner actions: approve and tag v1.0.0 ([release checklist](contributing/releasing.md)), D9, D4, D6 |
 | Sessions done | 70 / 70 (S01–S70; + 0 contingency used of ~7) |
 | Percent complete | 100% |
 | Estimated sessions remaining | 0 planned (+ S52x, P5's CPU baseline; S50x, P4's, only if it fits the box) |
@@ -438,67 +438,67 @@ Template for each entry (newest first):
 -->
 
 ### S52x · P5's CPU baseline pair (contingency, ADR-064 §6) — PARTIAL
-- Date (IST): 2026-12-16 11:26–15:25 (lane 2; the box was shared with other projects' jobs, CPU pressure
-  50–90 %)
+- Date (IST): 2026-12-16 11:26–15:25 (run 1, lane 2) and 15:27–19:4x (run 2, lane 1). The box was shared with
+  other projects' jobs throughout (load 10–33 on 8 cores).
 - Branch / PR: `session/S52x-p5-cpu-baseline` (pushed; no PR yet)
 - Done:
   - **Demonstrations** (chapter 5's CPU command, exactly): 200 state-only episodes of `obstacle_place`,
     59,321 frames, routes left 101 / right 99, 204 seeds tried (4 timed out: 30, 53, 144, 167), 141 s.
-  - **Training, about two-thirds done.** Diffusion Policy (`down_dims=[128,256,512]`, DDIM, 10 inference steps,
-    16.7 M parameters, batch 64, seed 1000, `--steps=10000`) reached its checkpoint **7,000** (loss 0.006 at
-    7K); ACT (chunk 50, 40.2 M parameters, batch 32, seed 1000, `--steps=5000`) reached its checkpoint
-    **3,000** (loss 0.014 at 3K; it trained on to about 3,450 steps, which were lost when it was stopped). Both
-    ran at once, 2 torch threads each, 12:04–14:52 IST (segment 1). **Segment 2** (14:53–15:19) proved
-    `resume_train.sh`: diffusion resumed from 7,000 and saved checkpoint **8,000** (loss 0.005); ACT resumed
-    from 3,000 and reached about 3,540, lost again on stopping (its next save is 4,000). Logs:
-    `outputs/s52x/{diffusion,act}-seg{1,2}.log`; record ACT's discarded steps and time honestly in `run.json`. Step counts were chosen from a measured speed
-    (chapter 5: measure, then decide): diffusion 2.8 steps/s alone (4 threads) and 1.2 steps/s beside ACT
-    (2 threads each); ACT 1.1–1.6 s/step; when the box was loaded both fell to a third of that.
-  - Committed: `reference/cpu-baseline/{diffusion-state,act-state}.json` (the policy flags of chapter 5's CPU
-    commands as LeRobot config files) and `tests/test_p5_cpu_baseline.py` (configs = chapter 5's flags; the
-    record's commands keep chapter 5's data, seed, batch and folders; the checkpoint hash is the grader's
-    `policy_spec._tree_sha256` over the listed files; losses fell; demos are chapter 5's). The module is
-    skipped until `run.json` exists; **remove the `pytestmark` skip when it lands**.
-  - A smoke grade of the 1,000-step diffusion checkpoint (2 episodes, unofficial) ran end to end: 0/2,
-    both episodes hit the 450-step limit, about 0.37 s per step with training competing (the grader renders
-    both 128 px cameras every step even for a state-only policy).
+  - **Training, finished and recorded** in `reference/cpu-baseline/run.json` (written by
+    `outputs/s52x/record.py` from the segment logs): Diffusion Policy (`down_dims=[128,256,512]`, DDIM, 10
+    inference steps, 16.7 M parameters, batch 64, seed 1000) **10,000 steps**, 14,744 s in 3 segments, 40
+    steps discarded, loss 0.636 → 0.004, `checkpoint_sha256` `bf8bde54…`; ACT (chunk 50, 40.2 M parameters,
+    batch 32, seed 1000) **5,000 steps**, 22,335 s in 4 segments, 1,521 steps discarded (three stops before
+    a save), loss 5.121 → 0.233, `f9bdd116…`. Steps were chosen from the measured speed (chapter 5: measure,
+    then decide). Run 2's ACT segment 3 (4 threads) collapsed to 47–62 s/step when the box's load reached
+    33 and was restarted with 2 threads (segment 4); `run.json` lists every segment's threads and times.
+  - **Diffusion Policy's official exam grade** (100 exam seeds, `--no-videos --device cpu`): **36/100**,
+    rate 0.36, 95 % Wilson interval [0.27, 0.46]; routes of the successes left 0.58 / right 0.42. Pass
+    (`success_lb95 ≥ 0.60`) **not met** (0.27); Merit's two route-share bars met; the solution's reflections
+    meet both word counts. Its 100 episodes are in the run folder's resume file, so the two-policy grade
+    below reused them instead of re-running them.
+  - Chapter 5's "has not been run" warning now quotes the recorded steps and hours (tested against
+    `run.json`). `test_p5_cpu_baseline.py`: 15 tests pass on `run.json`; 8 grade-record tests (results,
+    `grade.txt`, `mode-coverage.txt`, the cpu-baseline README's criteria table, the solution's re-scored
+    grade and an adversarial empty hand-in) are skipped until `reference/cpu-baseline/results.json` exists.
 - Not done (resume here, in order):
-  1. Restore the run if `projects/p5_when_averaging_fails/outputs/` is gone: `outputs/s52x/` (scripts,
-     logs) and the last checkpoints are backed up in `/home/box/s52x-backup/` (`train-state/checkpoints/008000`,
-     `train-state-act/checkpoints/003000`; copy each back and point `checkpoints/last` at it). Re-record the
-     demos with chapter 5's command if `outputs/data/state` is missing (deterministic, 141 s).
-  2. Resume both trainings: `outputs/s52x/resume_train.sh diffusion > outputs/s52x/diffusion-seg3.log 2>&1`
-     and the same for `act` (setsid nohup, then block in foreground waits: the sandbox only runs during tool
-     calls). It passes `--config_path=<out>/checkpoints/last/pretrained_model/train_config.json --resume=true`;
-     the checkpoint's config keeps steps, batch, seed and uploads off. About 2,000 diffusion and 2,000 ACT
-     steps remain: 1–2 h on a quiet box (ACT at 1.1–1.7 s/step is the long pole; start it first).
-  3. Write `reference/cpu-baseline/run.json` with `outputs/s52x/record.py`, extended to sum the two
-     segments' times (`outputs/s52x/{diffusion,act}-seg*.log`), say how often each run was resumed and
-     which steps were discarded; drop the test's skip mark.
-  4. Official grade (both policies, one run, the solution's reflections as `reflections.md` in a submission
-     folder, as P3's reference did): `MUJOCO_GL=egl uv run benchtop grade . --policy
+  1. Restore the run folder if `projects/p5_when_averaging_fails/outputs/` is missing in your clone:
+     `/home/box/s52x-backup/` holds `s52x/` (scripts, logs, `record.py`), `train-state/checkpoints/010000`,
+     `train-state-act/checkpoints/005000` and `reference-grade/` (the grade's run folder with its resume
+     files). Copy them into `outputs/` and point each `checkpoints/last` at the copied step. The scripts' `cd`
+     line names lane 1's clone; edit it for yours. Check the restored checkpoints against `run.json`'s
+     `checkpoint_files` hashes before grading.
+  2. Finish the official two-policy grade (resumes; diffusion's 100 and ACT's done episodes are kept), from
+     the project folder with the solution's reflections copied to `reflections.md` (gitignored):
+     `MUJOCO_GL=egl NO_COLOR=1 COLUMNS=120 uv run benchtop grade . --policy
      diffusion=outputs/train-state/checkpoints/last/pretrained_model --policy
-     act=outputs/train-state-act/checkpoints/last/pretrained_model --no-videos --device cpu --workers 6`.
-     Expect 1.5–2 h; an interrupted grade resumes with the same command. Then `mode_coverage.py` on its
-     `results.json`.
-  5. Record `grade.txt`, `results.json`, `mode-coverage.txt` and a README (each bar met or not met, as
-     measured) in `reference/cpu-baseline/`; tests tying them to `run.json`'s hashes and the rubric's
-     sha256; update chapter 5's "has not been run" warning, the README's "What has been run, honestly",
-     D11's row and ADR-064's consequences note (no new ADR needed unless the design changes); mark P5 done.
+     act=outputs/train-state-act/checkpoints/last/pretrained_model --no-videos --device cpu --workers 6 --out
+     outputs/reference-grade > outputs/s52x/grade-both.log`. ACT grades at about 16 episodes per 10 minutes on
+     a loaded box.
+  3. Copy `results.json` to `reference/cpu-baseline/`, save the command's output as `grade.txt` (progress
+     lines and trailing spaces removed, as P3's reference), and `uv run python mode_coverage.py
+     reference/cpu-baseline/results.json > reference/cpu-baseline/mode-coverage.txt`.
+  4. Write `reference/cpu-baseline/README.md`: the commands, what each file is, and a criteria table with
+     rows `| Pass | … | met |` / `| … | **not met** |` in the grade's order (the README test parses it).
+     Then the 8 skipped tests run.
+  5. Update the project README's "What has been run, honestly" and bars paragraph, chapter 6 if it quotes
+     the reference, `docs/launch/fact-sheet.md` P5 row, `docs/project/releases/v1.0.0.md` P5 row, D11's
+     row in PROGRESS and the M8 row; ADR-064 is accepted, so record the outcome in a new short ADR or in
+     PROGRESS only (no design change so far). Mark P5 done: its bars are reported as measured (Pass not met).
+  6. Gate (P5 tests, the default suite, `-m slow` for P5's e2e, `mkdocs build --strict`), reviewer,
+     curriculum-reviewer (lesson change), PR, `land-pr.sh`.
 - **Hub-upload flag.** `.claude/settings.json` denies any Bash command containing `push_to_hub` (to stop Hub
   uploads), which also matches chapter 5's `--policy.push_to_hub=false`; LeRobot defaults that field to
   true. The run therefore keeps the flag (false, uploads off) in the config files above and passes
   `--config_path`; this is how earlier sessions' "the build machine refuses `lerobot-train`" arose.
-- Tests: `test_p5_cpu_baseline.py` 12 skipped (no `run.json` yet); its chapter-5 parsing, config equality and
-  tree-hash checks verified by hand against the files. ruff, format, mypy, contracts, reuse, gitleaks
-  pre-commit clean. The full gate was not run (nothing graded or documented yet).
+- Tests: `test_p5_cpu_baseline.py` 15 passed, 8 skipped; pre-commit (ruff, format, mypy, contracts, reuse,
+  gitleaks) clean. The full gate was not run (the grade is not recorded yet).
 - Next: resume S52x at step 1 above.
-- Blockers: none (the shared box's CPU is the limit; run when other projects are quiet).
-- Notes for next session: block in foreground waits (`until ...; do sleep 10; done`, timeout 600000) while
-  training or grading; check processes by their arguments (`ps -u box -o pid,args | grep lerobot-train`),
-  never `pgrep -a python` (the process name is `lerobot-train`), and kill only those PIDs. The first probe,
-  with LeRobot's default 4 dataloader workers on a loaded box, ran about ten times slower; keep
-  `--num_workers=1` and 2 threads per run (4 threads each stalled under contention).
+- Blockers: none (the shared box's CPU is the limit).
+- Notes for next session: block in foreground waits (`until ...; do sleep 20; done` with a deadline under
+  540 s so the call returns before the 600 s tool timeout); check processes by their arguments
+  (`ps -u box -o pid,args | grep lerobot-train`); kill only those PIDs. Keep 2 torch threads per run on a
+  loaded box: 4 threads collapsed under contention.
 - Usage: stopped early due to usage limit? no (wall-clock cap)
 
 ### S70 · v1.0.0: version bump, changelog, release notes; tag and publishing after owner approval — DONE
