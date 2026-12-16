@@ -1,0 +1,10 @@
+{
+  "policy": {
+    "type": "diffusion",
+    "down_dims": [128, 256, 512],
+    "noise_scheduler_type": "DDIM",
+    "num_inference_steps": 10,
+    "device": "cpu",
+    "push_to_hub": false
+  }
+}

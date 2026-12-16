@@ -1,0 +1,9 @@
+{
+  "policy": {
+    "type": "act",
+    "chunk_size": 50,
+    "n_action_steps": 50,
+    "device": "cpu",
+    "push_to_hub": false
+  }
+}
