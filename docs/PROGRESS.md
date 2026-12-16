@@ -439,7 +439,7 @@ Template for each entry (newest first):
 
 ### S70 · v1.0.0: version bump, changelog, release notes; tag and publishing after owner approval — DONE
 - Date (IST): 2026-12-16 09:00– (lane 1)
-- Branch / PR: `session/S70-v1-release` → PR __PR__, merged by `land-pr.sh` once CI is green.
+- Branch / PR: `session/S70-v1-release` → PR #90, merged by `land-pr.sh` once CI is green.
 - Done:
   - **Version 1.0.0** in all seven places (`tools/bump_version.py 1.0.0`; `uv.lock` changes one line and
     `uv lock --check` passes). 0.1.0 was never tagged, so 1.0.0 is the first tagged release. `bump_version.py` now
