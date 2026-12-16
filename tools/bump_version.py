@@ -199,6 +199,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
             # uv keys an editable install's metadata on its pyproject.toml, which a bump leaves alone for a
             # package without sibling pins, so a plain sync would keep reporting the old version.
             f"  uv sync --all-packages --all-groups {reinstall}\n"
+            "(add the --extra you installed with, e.g. --extra cpu, or it swaps in the default torch)\n"
             "and review the diff."
         )
         return 0
