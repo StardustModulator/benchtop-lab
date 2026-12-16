@@ -52,6 +52,11 @@ commit_parsers = [
     { message = "^test", group = "<!-- 5 -->Tests" },
     { message = "^(build|ci)", group = "<!-- 6 -->Build and CI" },
     { message = "^chore\\(release\\)", skip = true },
+    # Build-runner bookkeeping, not changes to the project: emergency checkpoints of an interrupted session
+    # (`wip(S48): runner checkpoint ...`) and intern hand-offs (`intern(S34): ...`), whose content lands through
+    # the session's own Conventional Commits.
+    { message = "^wip", skip = true },
+    { message = "^intern", skip = true },
     { message = "^(chore|style)", group = "<!-- 7 -->Maintenance" },
     { message = "^revert", group = "<!-- 8 -->Reverts" },
 ]
