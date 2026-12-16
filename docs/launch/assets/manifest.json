@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "assets": {
+    "demo-pick-place.gif": {
+      "bytes": 675354,
+      "sha256": "2d1d548af5e7703fa122d7d1b78b2f28d7d3c3975c6ea8d5dd7f05563dc04003",
+      "kind": "gif",
+      "alt": "The simulated SO-101 arm picks up a cube and places it in a box, seen from the front camera (left) and the wrist camera (right): one scripted-expert episode of pick_place.",
+      "source": {
+        "episodes": [
+          {
+            "task": "pick_place",
+            "seed": 7,
+            "split": "train",
+            "steps": 260,
+            "success": true,
+            "instruction": "Move the red cube into the box."
+          }
+        ],
+        "cameras": [
+          "front",
+          "wrist"
+        ],
+        "image_size": [
+          240,
+          320
+        ],
+        "frames": 146,
+        "frame_ms": 70,
+        "duration_s": 10.2,
+        "stride": 2,
+        "colors": 96
+      },
+      "command": "tools/launch_assets.py gifs"
+    },
+    "demo-tour.gif": {
+      "bytes": 747532,
+      "sha256": "26e3b423de13f35b174b760a2b0b0dc99ffa243f89341671ea0a762fb34a0ecf",
+      "kind": "gif",
+      "alt": "Four Benchtop Lab tasks in turn, seen from the front camera: reach, pick_place, sort (put the named cube of four in the box) and stack, each solved by its scripted expert.",
+      "source": {
+        "episodes": [
+          {
+            "task": "reach",
+            "seed": 7,
+            "split": "train",
+            "steps": 47,
+            "success": true,
+            "instruction": "Reach the red target and hold."
+          },
+          {
+            "task": "pick_place",
+            "seed": 7,
+            "split": "train",
+            "steps": 260,
+            "success": true,
+            "instruction": "Move the red cube into the box."
+          },
+          {
+            "task": "sort",
+            "seed": 7,
+            "split": "train",
+            "steps": 259,
+            "success": true,
+            "instruction": "Move the green cube into the box."
+          },
+          {
+            "task": "stack",
+            "seed": 7,
+            "split": "train",
+            "steps": 277,
+            "success": true,
+            "instruction": "Place the red cube on the blue cube."
+          }
+        ],
+        "cameras": [
+          "front"
+        ],
+        "image_size": [
+          216,
+          288
+        ],
+        "frames": 327,
+        "frame_ms": 100,
+        "duration_s": 32.7,
+        "stride": 3,
+        "colors": 64
+      },
+      "command": "tools/launch_assets.py gifs"
+    },
+    "report-card-p3-dark-mobile.png": {
+      "bytes": 38516,
+      "sha256": "7c99103f9a36ab483a0e9ae5631fac2b0e86b26335cb11c57687f8392f9d6407",
+      "kind": "png",
+      "alt": "The same P3 report card on a phone in the dark theme: grade Distinction, success 0.54 with its 95% interval and the lower bound 0.44 that thresholds are checked against.",
+      "source": {
+        "results": "projects/p3_first_policy/reference/results.json",
+        "results_sha256": "37466fa09ce7e1b8b8857342ecb701537cce005b1c7f8a99389c4d0ce44a1a20",
+        "rubric": "p3_first_policy",
+        "viewport": [
+          390,
+          1500
+        ],
+        "theme": "dark",
+        "browser": "Google Chrome 157.0.8103.78"
+      },
+      "command": "tools/launch_assets.py cards"
+    },
+    "report-card-p3-light.png": {
+      "bytes": 72661,
+      "sha256": "e855a9de4d97f0877aa9b02abf08da4f6ca24b493beb3db4a8e663433a4c6b41",
+      "kind": "png",
+      "alt": "A Benchtop Lab report card, light theme: P3 Your first policy, grade Distinction; the MLP succeeded on 54 of 100 graded episodes, 95% interval [0.44, 0.63]; all nine criteria met.",
+      "source": {
+        "results": "projects/p3_first_policy/reference/results.json",
+        "results_sha256": "37466fa09ce7e1b8b8857342ecb701537cce005b1c7f8a99389c4d0ce44a1a20",
+        "rubric": "p3_first_policy",
+        "viewport": [
+          1280,
+          1400
+        ],
+        "theme": "light",
+        "browser": "Google Chrome 157.0.8103.78"
+      },
+      "command": "tools/launch_assets.py cards"
+    }
+  }
+}
