@@ -167,7 +167,11 @@ def test_main_check_passes_and_fails_with_a_next_step(
 def test_main_bumps_and_reports_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     root = make_workspace(tmp_path)
     assert bump_version.main(["0.1.0"], root) == 0
-    assert "uv lock" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "uv lock" in out
+    # Every package is reinstalled: uv would keep the old metadata of one whose pyproject.toml did not change.
+    for package in bump_version.packages(root):
+        assert f"--reinstall-package {package.name}" in out
     assert bump_version.main(["0.1.0"], root) == 2
     assert "not newer" in capsys.readouterr().out
 
