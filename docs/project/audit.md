@@ -18,10 +18,10 @@ nothing in them is vendored, imported or redistributed by Benchtop Lab.
 { .lead }
 
 <dl class="spec">
-<dt>Audited</dt><dd>15 Dec 2026, <code>main</code> at <code>cb1813a</code> plus this session's <code>setuptools</code> fix (provisional: re-run once S63–S67 land)</dd>
-<dt>Files</dt><dd>1,175 files checked by REUSE</dd>
+<dt>Audited</dt><dd>16 Dec 2026, <code>main</code> at <code>dc69275</code> (S63–S67 merged) plus this session's <code>setuptools</code> fix</dd>
+<dt>Files</dt><dd>1,241 files checked by REUSE</dd>
 <dt>Dependencies</dt><dd>173 packages in <code>uv.lock</code> (183 entries; torch and friends appear once per wheel flavour)</dd>
-<dt>History</dt><dd>1,031 commits on every ref, about 26&nbsp;MB of patches</dd>
+<dt>History</dt><dd>1,251 commits on every ref, about 30&nbsp;MB of patches</dd>
 <dt>Tools</dt><dd>reuse 6.3.0 · gitleaks 8.30.1 · uv 0.13.8 · pip-audit 2.10.0</dd>
 <dt>Re-run</dt><dd><code>make audit</code> (and <code>uvx pip-audit</code> as below)</dd>
 </dl>
@@ -32,9 +32,9 @@ Each section below gives the command that produced its result; `make audit` runs
 
 | Check | Result |
 | --- | --- |
-| File licensing (REUSE 3.3) | ✓ Compliant: 1,175 / 1,175 files with copyright and licence; 3 licences used (Apache-2.0, CC-BY-4.0, OFL-1.1), none missing or unused |
+| File licensing (REUSE 3.3) | ✓ Compliant: 1,241 / 1,241 files with copyright and licence; 3 licences used (Apache-2.0, CC-BY-4.0, OFL-1.1), none missing or unused |
 | Dependency licences | ✓ 141 allowed, 32 under an owner exception (D10, D12), 0 violations, 0 policy problems |
-| Secrets in history | ✓ No leaks in 1,031 commits; no allowlist or baseline is used |
+| Secrets in history | ✓ No leaks in 1,251 commits; no allowlist or baseline is used |
 | Known vulnerabilities | ✓ None after this session's fix (was: `setuptools` 81.0.0, two advisories) |
 | SBOM | ✓ CycloneDX 1.5, 183 components, every one with a licence; byte-for-byte reproducible from the same lock and environment |
 | Vendored files | ✓ 23 SO-101 model files match `SHA256SUMS`; no compiled binaries tracked |
@@ -53,15 +53,15 @@ no compiled binaries (`.so`, `.dll`, `.dylib`, `.exe`, `.whl`, `.jar`).
 
 ```text
 $ make reuse
-* Files with copyright information: 1175 / 1175
-* Files with license information: 1175 / 1175
+* Files with copyright information: 1241 / 1241
+* Files with license information: 1241 / 1241
 Congratulations! Your project is compliant with version 3.3 of the REUSE Specification :-)
 ```
 
 ## Dependency licences
 
 `tools/license_audit.py` gives every package in `uv.lock` an SPDX licence expression and checks it against the
-allowlist in `tools/license_policy.toml` (ADR-071). It walks the lockfile, not the installed packages, so no
+allowlist in `tools/license_policy.toml` (ADR-073). It walks the lockfile, not the installed packages, so no
 locked package can be missed. A licence comes from the first of these that applies:
 
 1. an override in the policy, for exact package names, with the evidence it was read from (19 overrides, one
@@ -89,7 +89,7 @@ the fold-out under it lists every name.
 | --- | ---: | --- |
 | `MIT` | 58 | ✓ Allowed |
 | `Apache-2.0` | 34 | ✓ Allowed |
-| `LicenseRef-NVIDIA-Proprietary` | 31 | ▲ Owner exception, D12 (ADR-071) |
+| `LicenseRef-NVIDIA-Proprietary` | 31 | ▲ Owner exception, D12 (ADR-073) |
 | `BSD-3-Clause` | 28 | ✓ Allowed |
 | `BSD-2-Clause` | 5 | ✓ Allowed |
 | `ISC` | 5 | ✓ Allowed |
@@ -146,7 +146,7 @@ exception is removed and the check fails until the packages are gone.
 | Packages | Licence | Why they are in the lock | Decision |
 | --- | --- | --- | --- |
 | `qpsolvers` | LGPL-3.0-or-later | Needed by mink, the comparison IK solver of P1, through the optional extra `benchtop-sim[mink]` and the dev group. The default install has no LGPL code. | D10 (ADR-016) |
-| `cuda-toolkit` and 30 `nvidia-*` wheels | NVIDIA proprietary (`LicenseRef-NVIDIA-Proprietary`) | PyTorch's own Linux wheels on PyPI depend on the CUDA 13 set, and the `cu` extra's cu126 index on the CUDA 12 set. Installed unmodified, never vendored or imported by us; the `cpu` extra installs none of them. | D12 (ADR-071), new |
+| `cuda-toolkit` and 30 `nvidia-*` wheels | NVIDIA proprietary (`LicenseRef-NVIDIA-Proprietary`) | PyTorch's own Linux wheels on PyPI depend on the CUDA 13 set, and the `cu` extra's cu126 index on the CUDA 12 set. Installed unmodified, never vendored or imported by us; the `cpu` extra installs none of them. | D12 (ADR-073), new |
 
 ### Bundled native code
 
@@ -158,7 +158,7 @@ already notes. None of these is copied into this repository.
 
 ## Secrets
 
-gitleaks 8.30.1 scanned the patches of all 1,031 commits on every branch and tag the clone could see, with its
+gitleaks 8.30.1 scanned the patches of all 1,251 commits on every branch and tag the clone could see, with its
 default rules, and found nothing. The repository has no gitleaks allowlist or baseline file, so nothing was waved
 through. The same scan runs in CI on every pull request (full history), and a pre-commit hook scans staged
 changes. Tokens are read only from the environment, and `.gitignore` excludes `.env*`, `*.pem`, `*.key`,
@@ -166,15 +166,15 @@ changes. Tokens are read only from the environment, and `.gitignore` excludes `.
 
 ```text
 $ make secrets GITLEAKS=~/.cache/pre-commit/<repo>/golangenv-system/bin/gitleaks
-INF 1031 commits scanned.
-INF scanned ~26006530 bytes (26.01 MB) in 4.27s
+INF 1251 commits scanned.
+INF scanned ~30438329 bytes (30.44 MB) in 2.66s
 INF no leaks found
 ```
 
 ## Known vulnerabilities
 
 pip-audit 2.10.0 checked the pinned versions from `uv export` against the PyPA advisory database, once for CI's
-`cpu` flavour (133 packages) and once for the default flavour with PyPI's torch (152 packages); the `cu` extra's
+`cpu` flavour (135 packages) and once for the default flavour with PyPI's torch (152 packages); the `cu` extra's
 torch 2.14.1 was checked on its own. The first run found two advisories in `setuptools` 81.0.0 (pip-audit
 printed three lines: PYSEC-2026-3447 came from two feeds), which LeRobot and torch pull in: PYSEC-2026-3447, alias CVE-2026-59890 (`MANIFEST.in` excludes could be bypassed with Unicode file names when
 building an sdist) and GHSA-xmj3-9gf7-h52w (a Windows-only path escape when installing a legacy wheel). Neither
