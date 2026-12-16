@@ -20,7 +20,8 @@ same files the build sessions read and update.
 | [Progress](../PROGRESS.md) | What is done, what is next, and what is blocked |
 | [Security and licence audit](audit.md) | Whether every file, dependency and commit is clean to ship |
 | [Changelog](changelog.md) | Changes grouped by release |
-| [Release notes: v0.1.0](releases/v0.1.0.md) | What the first release contains, and what it does not |
+| [Release notes: v1.0.0](releases/v1.0.0.md) | What version 1.0 contains, what was checked for it, and what it does not include |
+| [Release notes: v0.1.0](releases/v0.1.0.md) | The simulator and grader in depth (prepared, never tagged) |
 
 The repository is at
 [github.com/StardustModulator/benchtop-lab](https://github.com/StardustModulator/benchtop-lab).

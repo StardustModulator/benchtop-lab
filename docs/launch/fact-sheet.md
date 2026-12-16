@@ -8,7 +8,8 @@ A draft may only state what is in this table; if you want a new claim, add it he
 page, so a regenerated reference run cannot leave a stale number in a post.
 
 Written by S69 on 2026-12-15 and refreshed on 2026-12-16 against `main` at `17043af` (S01–S68 landed,
-including the S68 security and licence audit). **Refresh before posting**: check every row against the tagged
+including the S68 security and licence audit). S70 re-checked it for the 1.0.0 release on 2026-12-16: every
+row still holds, the release rows below were added, and `launch_assets.py check` passes. **Refresh before posting**: check every row against the tagged
 release, and re-run `uv run python tools/launch_assets.py check`.
 
 ## The project
@@ -16,6 +17,8 @@ release, and re-run `uv run python tools/launch_assets.py check`.
 | Claim | Value | Source |
 | --- | --- | --- |
 | What it is | Free, open-source, graded, simulation-first robot-learning projects for the SO-101 arm, on LeRobot 0.7 and MuJoCo | `README.md`, `docs/PLAN.md` §1 |
+| Release | Version 1.0.0, the first tagged release (0.1.0 was prepared, never tagged); install from source. Say "1.0" only once the owner has created the `v1.0.0` tag | `docs/project/releases/v1.0.0.md`, `pyproject.toml` |
+| Release checks | The six packages' wheels and sdists build and pass `twine check --strict`; the wheels install into an empty Python 3.12 environment and run; pip-audit found no known vulnerability (CPU and default flavours) on 2026-12-16 | v1.0.0 release notes, "Checked for this release" |
 | Licences | Code Apache-2.0, content CC BY 4.0 | `LICENSE`, `LICENSE-CONTENT`, ADR-003 |
 | Cost | No paid tier, licence key, telemetry, tracking or sign-up | ADR-001, `CLAUDE.md` hard rules |
 | Projects | Nine: P0 Setup and tour, P1 Kinematics and a scripted expert, P2 Demonstrations that teach, P3 Your first policy, P4 Seeing is believing, P5 When averaging fails, P6 Language in the loop, P7 Debugging clinic, P8 Real arm capstone (optional, hardware) | `projects/`, `README.md` |

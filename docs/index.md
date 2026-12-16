@@ -34,9 +34,10 @@ to start.
 
 </div>
 
-!!! info "Status: all nine projects are built; hardening for v1.0 is under way"
+!!! info "Status: version 1.0.0 is ready; all nine projects are built"
 
-    The project is being built in the open, milestone by milestone. Seven simulated SO-101 tasks run in MuJoCo
+    The project was built in the open, milestone by milestone, and [version 1.0.0](project/releases/v1.0.0.md)
+    is ready to tag (installed from source until packages are published). Seven simulated SO-101 tasks run in MuJoCo
     and under LeRobot's own commands, `benchtop grade` tests a policy on held-out seeds and writes a report card,
     and the dataset doctor checks your recordings. Every project has its lesson, rubric, starter code and
     solution. Bars that need a GPU-trained policy (P4–P6) or a real arm (P8), and P7's restore bar, are marked

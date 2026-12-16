@@ -353,4 +353,5 @@ nav:
       - Changelog: project/changelog.md
       - QA audit of the lessons: project/qa-lessons-findings.md
       - Release notes:
+          - v1.0.0: project/releases/v1.0.0.md
           - v0.1.0: project/releases/v0.1.0.md
