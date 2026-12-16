@@ -182,14 +182,15 @@ Copy the two `pretrained_model/` folders to `outputs/diffusion/` and `outputs/ac
 your reflections that you took the CPU path. Both policies must take the same path: a Diffusion Policy from
 the poses against an ACT from the cameras would compare inputs, not policies.
 
-!!! warning "The CPU path has not been run on the reference machine"
+!!! warning "Measure first: the reference pair trained for 10,000 and 5,000 steps"
 
-    These two training commands have not been run for this lesson: the build machine does not run
-    `lerobot-train`, so neither is timed or graded yet, and 50,000 steps may take a day or more on a laptop.
-    The parameter counts above come from building the policy, not from training it. P3
-    measured a state-only ACT on the 8-core build machine; a Diffusion Policy's U-Net is a different
-    network, so do not carry P3's time over. Run a short training first (`--steps=2000`) to measure your
-    machine's speed, then decide how many steps you can afford, and say in your reflections how many you
-    trained.
+    The project's CPU reference pair was trained with these commands, with fewer steps: Diffusion Policy
+    for 10,000 steps and ACT for 5,000, on the 8-core build machine with no GPU, shared with other jobs.
+    Training both side by side took 4.1 hours of wall-clock time for Diffusion Policy and 6.2 hours for ACT,
+    each stopped and resumed from its last saved checkpoint (`--resume=true`) along the way; at those rates
+    the full 50,000 and 40,000 steps would have taken about a day and two days. The record of the run is
+    `reference/cpu-baseline/run.json`. Your machine will differ, so run a short training first
+    (`--steps=2000`) to measure its speed, then decide how many steps you can afford, and say in your
+    reflections how many you trained.
 
 **You keep:** `outputs/diffusion/` and `outputs/act/`, and your written predictions.

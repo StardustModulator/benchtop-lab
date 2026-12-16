@@ -268,3 +268,13 @@ def test_the_segments_chain_from_zero_to_the_last_step(policy: str) -> None:
     assert record["train_seconds"] == sum(segment["seconds"] for segment in segments)
     assert record["discarded_steps"] == sum(segment["discarded_steps"] for segment in segments)
     assert (record["started"], record["ended"]) == (segments[0]["started"], segments[-1]["ended"])
+
+
+def test_chapter_5_quotes_the_recorded_steps_and_hours() -> None:
+    chapter = " ".join(CHAPTER_5.read_text(encoding="utf-8").split())
+    policies = _run()["policies"]
+    diffusion, act = policies["diffusion"], policies["act"]
+    assert f"Diffusion Policy for {diffusion['steps']:,} steps and ACT for {act['steps']:,}," in chapter
+    assert f"trained for {diffusion['steps']:,} and {act['steps']:,} steps" in chapter
+    hours = [f"{record['train_seconds'] / 3600:.1f} hours" for record in (diffusion, act)]
+    assert f"{hours[0]} of wall-clock time for Diffusion Policy and {hours[1]} for ACT" in chapter
