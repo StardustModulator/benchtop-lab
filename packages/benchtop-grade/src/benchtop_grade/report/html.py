@@ -2,8 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Render a report card as one self-contained HTML file (PLAN §7.3, ui-excellence skill §4).
 
-The page is generated from a Jinja2 template with autoescaping on. Its style sheet, the Latin subsets of
-the report fonts (as `data:` URIs) and its charts (inline SVG) are embedded, and gallery stills are
+The page is generated from a Jinja2 template with autoescaping on. Its style sheet, the report font (as a
+`data:` URI), the OpenUI renderer of the "Next experiment" section (built by `tools/report-ui`, with its
+licence notices) and its charts (inline SVG) are embedded, and gallery stills are
 embedded as small JPEGs up to a byte budget, so the file opens offline and fetches nothing. Longer media
 (the GIF thumbnails and MP4s) are linked by relative path and load only when the reader asks for them.
 """
@@ -22,6 +23,7 @@ from markupsafe import Markup, escape
 from PIL import Image, UnidentifiedImageError
 
 from benchtop_grade.report import _format as fmt
+from benchtop_grade.report._retry import retry_program
 from benchtop_grade.report.charts import Bar, BarGroup, Datum, Legend, bar_chart, interval_chart
 from benchtop_grade.report.content import CHECKS_ONLY_NOTE, target_text
 
@@ -35,44 +37,14 @@ __all__ = ["POSTER_BUDGET", "render_html"]
 POSTER_BUDGET: Final = 600_000
 """Bytes of embedded gallery stills (before base64); stills past it are shown as a note instead."""
 _POSTER_WIDTH: Final = 240
-_FONTS: Final = (
-    ("Instrument Serif", "normal", "400", "instrument-serif-latin-normal.woff2"),
-    ("Instrument Serif", "italic", "400", "instrument-serif-latin-italic.woff2"),
-    ("Geist", "normal", "100 900", "geist-latin-wght-normal.woff2"),
-    ("Geist Mono", "normal", "100 900", "geist-mono-latin-wght-normal.woff2"),
-)
-_LATIN: Final = (
-    "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, "
-    "U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+221E, U+2248, U+2260, U+2264-2265, "
-    "U+FEFF, U+FFFD"
-)
-_FALLBACKS: Final = "\n".join(
-    f'@font-face {{ font-family: "{family} Fallback"; src: {sources}; size-adjust: {size}; '
-    f"ascent-override: {ascent}; descent-override: {descent}; line-gap-override: 0%; }}"
-    for family, sources, size, ascent, descent in (
-        (
-            "Instrument Serif",
-            'local("Times New Roman"), local("Liberation Serif"), local("Tinos")',
-            "84.32%",
-            "117.42%",
-            "36.77%",
-        ),
-        ("Geist", 'local("Arial"), local("Liberation Sans"), local("Arimo")', "105.49%", "95.27%", "27.97%"),
-        (
-            "Geist Mono",
-            'local("Courier New"), local("Liberation Mono"), local("Cousine")',
-            "99.98%",
-            "100.52%",
-            "29.50%",
-        ),
-    )
-)
-"""Metric-matched local fallbacks (as in docs/assets/stylesheets/fonts.css), so text does not jump."""
+_FONT: Final = "Dune_Rise.woff2"
+"""The report's one typeface, the unmodified upstream file (ADR-075)."""
 _SPAN: Final = re.compile(r"`([^`]+)`")
 _LIST_ITEM: Final = re.compile(r"(?:[-*+]|\d+[.)])\s")
 _LEVEL_MARK: Final = {"pass": "P", "merit": "M", "distinction": "D"}
 _SECTIONS: Final = (
     ("criteria", "Grade and criteria"),
+    ("retry", "Next experiment"),
     ("success", "Success by suite"),
     ("comparisons", "Comparisons"),
     ("robustness", "Robustness"),
@@ -96,15 +68,17 @@ def _assets() -> resources.abc.Traversable:
 
 @cache
 def _font_css() -> str:
-    faces = []
-    for family, style, weight, name in _FONTS:
-        data = base64.b64encode((_assets() / "fonts" / name).read_bytes()).decode("ascii")
-        faces.append(
-            f'@font-face {{ font-family: "{family}"; font-style: {style}; font-weight: {weight}; '
-            f'font-display: swap; src: url("data:font/woff2;base64,{data}") format("woff2"); '
-            f"unicode-range: {_LATIN}; }}"
-        )
-    return "\n".join([*faces, _FALLBACKS])
+    data = base64.b64encode((_assets() / "fonts" / _FONT).read_bytes()).decode("ascii")
+    return (
+        '@font-face { font-family: "Dune Rise"; font-style: normal; font-weight: 400; font-display: swap; '
+        f'src: url("data:font/woff2;base64,{data}") format("woff2"); }}'
+    )
+
+
+@cache
+def _asset(name: str) -> str:
+    """A text asset written by `npm run build` in `tools/report-ui`: the OpenUI renderer or its notices."""
+    return (_assets() / name).read_text(encoding="utf-8")
 
 
 @cache
@@ -328,7 +302,7 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
 
     Args:
         view: The report's content (`benchtop_grade.report.view.build_view`).
-        embed_fonts: Embed the report fonts (about 140 kB); without them the metric-matched fallbacks apply.
+        embed_fonts: Embed the report font; without it the system fonts of the style sheet apply.
         poster_budget: Bytes of gallery stills to embed.
 
     Returns:
@@ -338,6 +312,7 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
         (key, title)
         for key, title in _SECTIONS
         if (key not in _POLICY_SECTIONS or not view.checks_only)
+        and (key != "retry" or view.retry)
         and (key != "comparisons" or view.comparisons)
         and (key != "robustness" or view.robustness)
         and (key != "confusion" or view.confusion)
@@ -355,8 +330,13 @@ def render_html(view: ReportView, *, embed_fonts: bool = True, poster_budget: in
     return template.render(
         v=view,
         fmt=fmt,
-        fonts=Markup(_font_css() if embed_fonts else _FALLBACKS),  # noqa: S704 (our own asset)
-        css=Markup((_assets() / "report.css").read_text(encoding="utf-8")),  # noqa: S704 (our own asset)
+        fonts=Markup(_font_css() if embed_fonts else ""),  # noqa: S704 (our own asset)
+        css=Markup(_asset("report.css")),  # noqa: S704 (our own asset)
+        # The renderer only ever reads the program below; without it (or without JavaScript) the same plan
+        # is already on the page as plain HTML.
+        retry_program=retry_program(view.retry) if view.retry else "",
+        renderer=Markup(_asset("report-ui.js") if view.retry else ""),  # noqa: S704 (our own build)
+        notices=_asset("report-ui-notices.txt"),
         charts={} if view.checks_only else _charts(view),
         checks_only_note=CHECKS_ONLY_NOTE,
         sections=sections,

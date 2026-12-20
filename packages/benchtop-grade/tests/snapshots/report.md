@@ -18,6 +18,25 @@
 | Distinction | Success lower bound on `nominal` ≥ 0.80 | ✕ Not met | lower bound 0.70 < 0.80 |
 | Distinction | Reflection `scaling_explanation`, at least 150 words | ✓ Met | 212 words (at least 150) |
 
+## Next experiment: towards Distinction
+
+| Still needed | Measured | To close the gap |
+| --- | --- | --- |
+| Success lower bound on `nominal` ≥ 0.80 | lower bound 0.70 < 0.80 | Needs 20 of 20 successes on `nominal`; `act_state` had 18, so 2 more. |
+
+- **Missed grasp** (1 of 2). 1 of 2 failed episodes of `act_state` on `nominal`. The gripper reached the object but never held it. Furthest stage, most often: `grasp`. If all 1 had succeeded, the run would have had 19 of 20: a lower bound of 0.76, still short of 0.80.
+  Change to test: Add demonstrations of the final approach, slowed down near the object. Compare with: 1 of 20 episodes ended this way and 18 of 20 succeeded. Keep the change only if the first number falls and the second rises. Watch first: nominal 1018.
+- **Dropped in transport** (1 of 2). 1 of 2 failed episodes of `act_state` on `nominal`. The object was grasped, then fell in the air. Furthest stage, most often: `transport`. If all 1 had succeeded, the run would have had 19 of 20: a lower bound of 0.76, still short of 0.80.
+  Change to test: Add demonstrations that grip firmly and carry slowly. Compare with: 1 of 20 episodes ended this way and 18 of 20 succeeded. Keep the change only if the first number falls and the second rises. Watch first: nominal 1019.
+
+Change one thing, and try it on practice (validation) seeds first. Repeating the exam until it passes tunes the policy to the exam, and the grade stops meaning anything.
+
+Grade the next attempt:
+
+```bash
+benchtop grade p3_first_policy --policy act_state=outputs/train/act_state/checkpoints/last/pretrained_model --policy mlp_bc=outputs/train/mlp_bc/checkpoints/last/pretrained_model
+```
+
 ## Success by suite
 
 Rates with 95% Wilson intervals. Thresholds apply to the interval's lower bound. For example, on `nominal`'s 20 episodes a lower bound of at least 0.60 needs 17 or more successes; this run had 18.

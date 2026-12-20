@@ -179,15 +179,17 @@ def test_text_inside_callouts_reaches_aa(theme: str, status: str, token: str) ->
     assert ratio >= 4.5, f"{theme}: {token} in a {status} callout is {ratio:.2f}:1"
 
 
-RAMP_ROW = re.compile(r"^\| (paper|sand|charcoal|blue|coral|sage) ((?:\| `#[0-9A-F]{6}` )+)\|$", re.MULTILINE)
-STEPS = (50, 100, 200, 300, 400, 500, 600, 700, 800, 900)
+RAMP_ROW = re.compile(r"^\| (glacier|graphite) ((?:\| `#[0-9A-F]{6}` )+)\|$", re.MULTILINE)
+STEPS = (100, 200, 300, 400, 500, 600, 700, 800, 900)
 
 
 def test_tonal_ramps_match_the_skill() -> None:
     rows = RAMP_ROW.findall(SKILL.read_text(encoding="utf-8"))
-    assert len(rows) == 6, "the skill's ramp table moved; update the parser"
+    assert [hue for hue, _ in rows] == ["glacier", "graphite"], "the skill's ramp table moved"
     root = block(TOKENS.read_text(encoding="utf-8"), ":root")
     declared = dict(re.findall(r"--([a-z]+-\d+):\s*(#[0-9A-F]{6});", root))
+    ramps = {name for name in declared if not name.startswith("series-")}
+    assert ramps == {f"{hue}-{step}" for hue, _ in rows for step in STEPS}, "a ramp the skill does not list"
     for hue, cells in rows:
         values = re.findall(r"#[0-9A-F]{6}", cells)
         assert len(values) == len(STEPS), hue

@@ -28,6 +28,9 @@ __all__ = [
     "PolicyView",
     "ReflectionView",
     "ReportView",
+    "RetryBlocker",
+    "RetryExperiment",
+    "RetryView",
     "RobustnessRow",
     "Stat",
     "SuiteRow",
@@ -261,6 +264,63 @@ class ReflectionView:
 
 
 @dataclass(frozen=True)
+class RetryBlocker:
+    """An unmet criterion of the next grade level: what it asks, what was measured and what closes the gap."""
+
+    requirement: str
+    measured: str
+    step: str
+
+
+@dataclass(frozen=True)
+class RetryExperiment:
+    """One change to test next, chosen from a measured failure category.
+
+    Attributes:
+        key: The failure category, or `unclassified`.
+        title: Its name in the report.
+        count: Failed episodes in it, on the suites the blocking criterion reads.
+        failures: All failed episodes there.
+        evidence: What was measured, in one or two sentences.
+        payoff: The most this change alone could do for the bar, or `""` when that cannot be computed.
+        change: The one thing to change.
+        baseline: The numbers to compare the next run with.
+        seeds: A few episodes to watch first, e.g. `nominal 1018`.
+        docs_path: The category's explanation on the docs site, or `""`.
+    """
+
+    key: str
+    title: str
+    count: int
+    failures: int
+    evidence: str
+    payoff: str
+    change: str
+    baseline: str
+    seeds: str
+    docs_path: str
+
+
+@dataclass(frozen=True)
+class RetryView:
+    """From the grade to the next attempt (`benchtop_grade.report._retry`); it never changes the grade.
+
+    Attributes:
+        level_word: The next grade level, e.g. `Merit`.
+        blockers: Its unmet criteria.
+        experiments: Changes to test, most frequent failure first; empty when no policy metric blocks.
+        command: The command that grades the next attempt.
+        note: How to test a change without tuning on the exam, or `""`.
+    """
+
+    level_word: str
+    blockers: tuple[RetryBlocker, ...]
+    experiments: tuple[RetryExperiment, ...]
+    command: str
+    note: str
+
+
+@dataclass(frozen=True)
 class ReportView:
     """Everything a report card shows, rendered by `report.markdown` and `report.html`.
 
@@ -271,6 +331,7 @@ class ReportView:
             reproduction only, without the success, failure and gallery sections.
         confusion: Per-instruction confusion matrices of the `sort` suites (ADR-060), one per policy and
             suite.
+        retry: What blocks the next grade level and what to test next; `None` when every criterion is met.
     """
 
     title: str
@@ -301,6 +362,7 @@ class ReportView:
     generator: str
     checks_only: bool = False
     confusion: tuple[ConfusionView, ...] = ()
+    retry: RetryView | None = None
 
     @property
     def robustness_change(self) -> tuple[str, str]:

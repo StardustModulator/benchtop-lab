@@ -7,9 +7,9 @@ reads the optional extras a report can show (the rubric the run was graded again
 matches, and the learner's `reflections.md`), builds one
 [ReportView][benchtop_grade.report.view.ReportView] and renders it twice:
 
-- `report.html`: headline grade, summary numbers, criteria, success with interval bars, comparisons,
-  robustness, stage funnels, failure taxonomy, failure gallery, reflections and the reproduction commands,
-  with inline SVG charts and embedded fonts; it fetches nothing from the network.
+- `report.html`: headline grade, summary numbers, criteria, the next experiment, success with interval bars,
+  comparisons, robustness, stage funnels, failure taxonomy, failure gallery, reflections and the reproduction
+  commands, with inline SVG charts and an embedded font; it fetches nothing from the network.
 - `report.md`: the same content as Markdown tables, for GitHub and pull requests.
 
 Both are written next to `results.json` by default, so the gallery's links to
@@ -124,7 +124,7 @@ def write_reports(
         rubric_path: The rubric file, to show its title and reflection prompts when it is unchanged.
         submission: The folder with the learner's `reflections.md`, whose answers the report quotes.
         reflections: The answers themselves, when already read (they take precedence over `submission`).
-        embed_fonts: Embed the report fonts in the HTML (about 140 kB).
+        embed_fonts: Embed the report font in the HTML.
 
     Returns:
         The paths written and the caveats shown.

@@ -116,8 +116,8 @@ html {
  * 3. Page chrome: header, tabs, sidebars, search, footer. Borders before shadows.
  * ------------------------------------------------------------------------------------------------------- */
 body {
-  /* Instrument Serif and Geist ship real italics; never let the browser slant Geist Mono or fake one (skill §1). */
-  font-synthesis-style: none;
+  /* Dune Rise has one weight and no italic; never let the browser fake either (skill §1). */
+  font-synthesis: none;
   font-feature-settings: "kern", "calt";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -310,7 +310,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 /* ---------------------------------------------------------------------------------------------------------
- * 4. Prose: Geist body at 17 px, Instrument Serif h1/h2, 68ch measure; tables, code and figures run wider.
+ * 4. Prose: Dune Rise at 16 px with open leading, 68ch measure; tables, code and figures run wider.
  * ------------------------------------------------------------------------------------------------------- */
 .md-typeset {
   color: var(--color-text);
@@ -339,12 +339,26 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   color: var(--color-text);
   font-family: var(--font-sans);
   hyphens: manual;
+  overflow-wrap: break-word;
   text-wrap: balance;
+}
+
+/* Emphasis without a bold or italic cut: a quiet underlay for strong, the accent colour for em. */
+.md-typeset strong {
+  background-image: linear-gradient(
+    transparent 62%,
+    color-mix(in srgb, var(--color-accent) 22%, transparent) 62%
+  );
+}
+
+.md-typeset em {
+  color: var(--color-accent);
+  font-style: normal;
 }
 
 .md-typeset h1 {
   font-family: var(--font-display);
-  font-size: clamp(calc(var(--fs-h2) * var(--rem)), 1.1rem + 3vw, calc(var(--fs-h1) * var(--rem)));
+  font-size: clamp(calc(var(--fs-h3) * var(--rem)), 0.7rem + 2.2vw, calc(var(--fs-h1) * var(--rem)));
   font-weight: 400;
   letter-spacing: var(--tracking-display);
   line-height: var(--lh-h1);
@@ -353,7 +367,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 
 .md-typeset h2 {
   font-family: var(--font-display);
-  font-size: clamp(calc(var(--fs-h3) * var(--rem)), 1rem + 2vw, calc(var(--fs-h2) * var(--rem)));
+  font-size: clamp(calc(var(--fs-h4) * var(--rem)), 0.65rem + 1.6vw, calc(var(--fs-h2) * var(--rem)));
   font-weight: 400;
   letter-spacing: var(--tracking-display);
   line-height: var(--lh-h2);
@@ -361,7 +375,7 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 }
 
 .md-typeset h3 {
-  font-size: clamp(calc(var(--fs-h4) * var(--rem)), 0.9rem + 1vw, calc(var(--fs-h3) * var(--rem)));
+  font-size: clamp(calc(var(--fs-body) * var(--rem)), 0.65rem + 1vw, calc(var(--fs-h3) * var(--rem)));
   font-weight: 600;
   letter-spacing: var(--tracking-heading);
   line-height: var(--lh-h3);
@@ -811,8 +825,8 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
 
 .md-typeset figure svg.chart {
   border-radius: 0;
-  max-width: 760px;
-  min-width: 640px;
+  max-width: 1000px;
+  min-width: 1000px; /* the chart's own size: its labels stay 14 px and the container scrolls */
   overflow: visible;
   width: 100%;
 }
@@ -1046,15 +1060,18 @@ html .md-footer-meta.md-typeset a:is(:hover, :focus-visible) {
   padding-block: calc(var(--space-1) * var(--rem));
 }
 
-/* Home page hero. */
+/* Home page hero: the one place on the site that carries the accent gradient. */
 .md-typeset .hero {
+  background-image: var(--gradient-accent);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
   margin-bottom: calc(var(--space-7) * var(--rem));
   max-width: 46rem;
-  padding-top: calc(var(--space-5) * var(--rem));
+  padding: calc(var(--space-5) * var(--rem));
 }
 
 .md-typeset .hero h1 {
-  font-size: clamp(calc(2.25rem * var(--rem)), 1rem + 5.5vw, calc(var(--fs-display) * var(--rem)));
+  font-size: clamp(calc(var(--fs-h2) * var(--rem)), 0.7rem + 3vw, calc(var(--fs-display) * var(--rem)));
   letter-spacing: var(--tracking-display);
   line-height: var(--lh-display);
   margin-bottom: calc(var(--space-4) * var(--rem));

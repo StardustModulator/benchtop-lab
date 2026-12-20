@@ -88,6 +88,41 @@ precedence = "override"
 SPDX-FileCopyrightText = "2026 The Geist Project Authors (https://github.com/vercel/geist-font)"
 SPDX-License-Identifier = "OFL-1.1"
 
+# Dune Rise, the unmodified upstream WOFF2 (ADR-075): the docs site's copy and the one the report cards embed.
+[[annotations]]
+path = [
+  "docs/assets/fonts/dune-rise/Dune_Rise.woff2",
+  "docs/assets/fonts/dune-rise/License.txt",
+  "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/Dune_Rise.woff2",
+  "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/License-Dune-Rise.txt",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2021 Fontswan (https://fontswan.com), with Reserved Font Name Dune Rise"
+SPDX-License-Identifier = "OFL-1.1"
+
+# The report card's renderer, built by tools/report-ui from our components and MIT packages (named in NOTICE).
+[[annotations]]
+path = "packages/benchtop-grade/src/benchtop_grade/report/assets/report-ui.js"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2026 Benchtop Lab contributors",
+  "2011-2024 Thesys Inc.",
+  "Meta Platforms, Inc. and affiliates",
+  "2025 Colin McDonnell",
+]
+SPDX-License-Identifier = "Apache-2.0 AND MIT"
+
+[[annotations]]
+path = "packages/benchtop-grade/src/benchtop_grade/report/assets/report-ui-notices.txt"
+precedence = "override"
+SPDX-FileCopyrightText = [
+  "2011-2024 Thesys Inc.",
+  "Meta Platforms, Inc. and affiliates",
+  "2025 Colin McDonnell",
+  "2021 Fontswan (https://fontswan.com), with Reserved Font Name Dune Rise",
+]
+SPDX-License-Identifier = "MIT AND OFL-1.1"
+
 # Vendored, unmodified: MuJoCo Menagerie's SO-101 model (see UPSTREAM.md next to it, and NOTICE). Listed last so
 # it wins over the Markdown rule above for upstream's README and CHANGELOG; our UPSTREAM.md carries its own header.
 [[annotations]]

@@ -33,6 +33,9 @@ if TYPE_CHECKING:
 
 SNAPSHOTS = Path(__file__).parent / "snapshots"
 DATA_URI = re.compile(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+")
+BUNDLE = re.compile(
+    r'(<script id="retry-renderer">).*?(</script>)|(<details class="notices">.*?<pre[^>]*>).*?(</pre>)', re.S
+)
 ANSWER = "More demos covered more object positions.\n\nThe heavy cube still slipped."
 
 
@@ -54,13 +57,29 @@ def check_snapshot(name: str, text: str) -> None:
     assert text == path.read_text(encoding="utf-8"), f"{name} changed; review and regenerate the snapshot"
 
 
+def without_bundle(html: str) -> str:
+    """The page with the built renderer and the licence texts elided; `npm run check` compares those files."""
+    return BUNDLE.sub(r"\1\3…\2\4", html)
+
+
+def test_without_bundle_elides_only_the_built_assets() -> None:
+    page = (
+        '<p>before</p><details class="notices"><summary>Notices</summary><pre tabindex="0">MIT\ntext</pre>'
+        '</details><script>theme()</script><script id="retry-renderer">one()\ntwo()</script><p>after</p>'
+    )
+    assert without_bundle(page) == (
+        '<p>before</p><details class="notices"><summary>Notices</summary><pre tabindex="0">…</pre>'
+        '</details><script>theme()</script><script id="retry-renderer">…</script><p>after</p>'
+    )
+
+
 def test_markdown_snapshot() -> None:
     check_snapshot("report.md", render_markdown(snapshot_view()))  # type: ignore[arg-type]
 
 
 def test_html_snapshot() -> None:
     html = render_html(snapshot_view(), embed_fonts=False)  # type: ignore[arg-type]
-    check_snapshot("report.html", DATA_URI.sub("data:…", html))
+    check_snapshot("report.html", without_bundle(DATA_URI.sub("data:…", html)))
 
 
 # Charts ---------------------------------------------------------------------------------------------------
@@ -213,8 +232,10 @@ def test_html_is_self_contained(tmp_path: Path) -> None:
     run = media_run(tmp_path)
     files = write_reports(example_results(), run / "results.json", rubric_path=None)
     html = files.html.read_text(encoding="utf-8")
-    assert "http:" not in html
-    assert "https:" not in html
+    # Bundled licences and library error strings contain URLs, not requests.
+    markup = BUNDLE.sub("", html)
+    assert "http:" not in markup
+    assert "https:" not in markup
     page = outline(html)
     for url in page.urls:
         assert not url.startswith(("//", "http", "ftp")), url
@@ -259,7 +280,8 @@ def test_html_structure_and_landmarks() -> None:
     assert '<th scope="row">' in html
     for word in ("✓ Met", "✕ Not met", "Merit"):  # status as glyph and word, never colour alone
         assert word in html
-    assert html.count('font-family: "Geist"') == 1  # the embedded face
+    assert 'font-family: "Dune Rise"' in html
+    assert "data:font/woff2;base64," in html
     assert "More demos covered more object positions." in html
 
 

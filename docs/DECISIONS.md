@@ -3120,3 +3120,36 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   when something visible changed (a new robot model, a new task look), not to refresh numbers. The report-card
   screenshots, which do change with the numbers, are small. `docs/launch/` is excluded from the docs site, so
   the GIFs never slow down a page.
+
+## ADR-075 · Glacier look with one self-hosted font, and an OpenUI "Next experiment" on the report card
+- Status: Accepted — 2026-12-20 (owner's design direction). Supersedes the fonts, type scale and colours of
+  ADR-025; its spec rows, eyebrow labels, Okabe–Ito data series and ANSI colours in the CLI stay.
+- Context: The owner asked for a distinct identity per product, with Dune Rise as the signature face, Glacier
+  as Benchtop Lab's colour family, and real OpenUI components (<https://github.com/thesysdev/openui>) where
+  they help the reader. A report card also stopped at the grade: a learner who missed Distinction had to work
+  out from several sections what was missing and what to try. ADR-001 (no trackers, nothing fetched) and the
+  1.5 MB limit on a report still apply.
+- Decision:
+  1. **One web font, Dune Rise** (Fontswan, SIL OFL-1.1). It has a Reserved Font Name, so the upstream WOFF2 is
+     used unmodified, never subset or converted, with its `License.txt` beside each copy. The site preloads
+     it and the report embeds it. Its one weight is never faked (`font-synthesis: none`). System fonts follow it
+     in every stack, so a character it lacks is still drawn.
+  2. **Glacier and Graphite.** Two ramps (`--glacier-*`, `--graphite-*`, 100–900) replace the six of ADR-025.
+     Components use the `--color-*` roles only. The OKLCH stops are used where supported, over hex fallbacks.
+     The one gradient sits behind the home page hero and the grade card. Accent and Merit are glacier,
+     Distinction is the deepest glacier (light) or a pale one (dark); success is green, warning ochre and
+     danger raspberry, always with a glyph and a word.
+  3. **"Next experiment"** (`benchtop_grade.report._retry`) lists the unmet criteria of the next level and offers
+     the most frequent failure categories as single changes to test. It reads the validated results and never
+     scores. The suggestions are reviewed text; no language model is involved.
+  4. **OpenUI renders it, plain HTML backs it.** `tools/report-ui` bundles the renderer with our components into
+     `report-ui.js`, which the report inlines. The build removes the telemetry module and fails on network code,
+     a licence outside its allowlist or a script over 512 KiB. The same plan is in the page as static HTML, so
+     it can be read without JavaScript and in print.
+- Consequences: `tests/test_docs_site.py` and `tests/test_docs_design_tokens.py` hold the site to one local font
+  file, its licence and checksum, the ramps and WCAG AA in both themes. ADR-025's metric-matched fallback faces
+  are gone, so text can shift when the font arrives on a slow first visit; the preload shortens that window. The
+  Instrument Serif and Geist files stay in the repository, unused by the site and the reports, with their
+  licences and checksums. Dune Rise is a wide display face: setting dense prose, tables and code in a text face
+  (the owner's later guidance names Roboto) is a follow-up that needs its own font files, licence entry and
+  rendered review. Rebuilding the renderer needs Node; using the grader does not.
