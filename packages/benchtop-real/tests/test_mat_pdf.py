@@ -91,7 +91,7 @@ def _one(*items: Item) -> bytes:
 def test_primitives_convert_to_points_with_y_up() -> None:
     content = _one(Line(0, 0, 25.4, 0, width=0.254, dash=(2.54,)))
     assert b"0 283.465 m 72 283.465 l S" in content
-    assert b"0.122 0.122 0.122 RG 0.72 w [7.2] 0 d" in content
+    assert b"0.047 0.133 0.176 RG 0.72 w [7.2] 0 d" in content  # the ink token #0C222D
     content = _one(Rect(Box(0, 0, 25.4, 25.4), fill="marker"))
     assert b"0 211.465 72 72 re\n0 0 0 rg\nf" in content
     content = _one(Rect(Box(0, 0, 10, 10), fill="paper", stroke="ink"))
@@ -151,11 +151,12 @@ def test_groups_and_views_are_drawn_and_an_empty_document_is_refused() -> None:
 
 
 def test_mat_colours_are_the_docs_light_tokens() -> None:
-    """The printed ink is the site's light theme (ADR-025): a change to the tokens must reach the mat."""
+    """The printed ink is the site's light theme (ADR-075): a change to the tokens must reach the mat."""
     tokens = (
         Path(__file__).resolve().parents[3] / "docs" / "assets" / "stylesheets" / "tokens.css"
     ).read_text(encoding="utf-8")
-    light = tokens[: tokens.index("--color-text: #F2F1EC")]  # the light block comes first
+    # The light block comes first; cut at the dark theme's selector, not at a colour a new palette changes.
+    light = tokens[: tokens.index('[data-md-color-scheme="slate"] {')]
     for role, token in (
         ("ink", "--color-text"),
         ("muted", "--color-text-muted"),

@@ -30,11 +30,11 @@ __all__ = [
 ]
 
 COLOURS: Final[dict[str, str]] = {
-    "ink": "#1F1F1F",  # --color-text (light)
-    "muted": "#4F4E4A",  # --color-text-muted (light)
-    "subtle": "#67645F",  # --color-text-subtle (light)
-    "rule": "#7E7B74",  # --color-border-strong (light)
-    "accent": "#3B4FD4",  # --color-accent (light)
+    "ink": "#0C222D",  # --color-text (light)
+    "muted": "#3F464E",  # --color-text-muted (light)
+    "subtle": "#575E68",  # --color-text-subtle (light)
+    "rule": "#4B839B",  # --color-border-strong (light)
+    "accent": "#31657B",  # --color-accent (light)
     "paper": "#FFFFFF",  # the sheet itself: printers lay no ink on white
     "marker": "#000000",  # fiducials are read by cameras: full black for the sharpest edge
 }
