@@ -35,7 +35,7 @@ const result = await build({
   platform: "browser",
   target: ["es2022"],
 });
-const banner = "/* SPDX-License-Identifier: Apache-2.0 AND MIT. Built by tools/report-ui; licences: report-ui-notices.txt */\n";
+const banner = "/* Built by tools/report-ui under Apache-2.0 and MIT. See report-ui-notices.txt */\n";
 // The script is inlined in HTML, where these two sequences would change how the page is parsed.
 const script = banner + result.outputFiles[0].text.replaceAll("<!--", "\\x3C!--").trimEnd() + "\n";
 if (/<\/script/i.test(script)) fail("the bundle contains </script>, which would end the inline script early");
