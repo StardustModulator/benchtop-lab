@@ -27,4 +27,4 @@ uv run python tools/reference_datasets.py verify   # do your datasets hold the s
 <!-- reference-datasets:end -->
 
 The full guide, with what is in each dataset, how long a build takes and how to use one, is the
-[Reference datasets](https://stardustmodulator.github.io/benchtop-lab/reference/reference-datasets/) page.
+[Reference datasets](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/reference-datasets.md) page.

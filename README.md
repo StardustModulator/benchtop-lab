@@ -12,17 +12,14 @@ No robot required to start. 100% open source. Nothing is paid, ever.
 [![Docs](https://github.com/StardustModulator/benchtop-lab/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/StardustModulator/benchtop-lab/actions/workflows/docs.yml?query=branch%3Amain)
 [![License: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-blue.svg)](LICENSE)
 [![Content: CC BY 4.0](https://img.shields.io/badge/content-CC%20BY%204.0-lightgrey.svg)](LICENSE-CONTENT)
-![Status: 1.0.0 ready](https://img.shields.io/badge/status-1.0.0%20ready-blue.svg)
+![Status: v0.9-rc (beta)](https://img.shields.io/badge/Status-v0.9--rc%20%28beta%29-blue.svg)
 
 </div>
 
-> **Status (16 Dec 2026): version 1.0.0 is ready; all nine projects have lessons, rubrics, starter code and
-> solutions.** The simulator (seven SO-101 tasks with scripted experts and LeRobot EnvHub exports), the
-> grader (`benchtop grade`, report cards), the dataset doctor and the real-arm tools work from a source install.
-> Bars that need a GPU-trained policy (P4–P6), the P7 restore bar and the real-arm bars (P8) stay provisional
-> until measured. The [v1.0.0 release notes](docs/project/releases/v1.0.0.md) say what it contains; it is not tagged
-> or on PyPI until the owner approves;
-> [docs/PROGRESS.md](docs/PROGRESS.md) has what is done and what is next.
+> **Status (16 Dec 2026) · v0.9-rc (beta) pre-release**
+> P0–P3 have been verified on CPU in the simulator. The P4–P6 thresholds that need GPU-trained policies,
+> P7's restore threshold and P8's real-arm thresholds remain provisional.
+> See the [documentation](docs/index.md) and [planned v1.0.0 release notes](docs/project/releases/v1.0.0.md).
 
 ---
 
@@ -63,7 +60,7 @@ You need Python and basic PyTorch. You do not need a robot, a GPU, or any prior 
 | **`benchtop-grade`** | The grader. Runs your policy on held-out seeds and robustness suites, reports success with 95% Wilson intervals, per-stage breakdowns (reach, grasp, transport, place), failure taxonomy and a failure-video gallery, then writes a reproducible `results.json` and a portfolio-ready report card. |
 | **`benchtop-data`** | The dataset doctor. Checks a LeRobotDataset for the problems that silently ruin policies: idle frames, timestamp gaps, gripper chatter, mixed strategies, poor workspace coverage, camera drift, calibration offsets. Every finding comes with a fix. |
 | **`benchtop` CLI** | One command line for everything: `benchtop doctor`, `benchtop envs`, `benchtop demo`, `benchtop teleop`, `benchtop grade`, `benchtop report`, `benchtop data check`, `benchtop clinic`, `benchtop real`. |
-| **The projects** | Nine graded projects (P0 to P8) with written lessons, starter code, exercises and rubrics, published as a free docs site. |
+| **The projects** | Nine graded projects (P0 to P8) with written lessons, starter code, exercises and rubrics in the [project guide](docs/projects/index.md). |
 | **The hardware path** | For SO-101 owners: a calibration checker, sim-twin teleoperation with your real leader arm, and a standard real-robot evaluation protocol with a printable grid mat. |
 
 ## The projects
@@ -86,7 +83,7 @@ and a short write-up template. That is the artifact you show people.
 ## Quickstart
 
 From a fresh clone to a graded result with a report card, on a laptop with no GPU (Linux or macOS; Windows
-through WSL2). Until packages are published (decision D4), install from source with
+through WSL2). Install from source with
 [uv](https://docs.astral.sh/uv/). On Linux, first install the offscreen OpenGL libraries
 (`sudo apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri libopengl0 libosmesa6`) and, on a machine without
 a display, `export MUJOCO_GL=egl`.
@@ -127,7 +124,7 @@ after the downloads ([fresh-machine check](docs/guides/fresh-machine.md)). Then 
 | M7 | Projects P0 to P4 (lessons, starters, rubrics) |
 | M8 | Projects P5 to P7 |
 | M9 | Hardware path and P8 |
-| M10 | Hardening, fresh-machine tests, v1.0.0 release |
+| M10 | Hardening, fresh-machine tests, v1.0.0 release preparation |
 
 Full detail: [docs/PLAN.md](docs/PLAN.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/MILESTONES.md](docs/MILESTONES.md).
 

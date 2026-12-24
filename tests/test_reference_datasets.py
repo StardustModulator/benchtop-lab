@@ -19,7 +19,7 @@ from benchtop_data.broken import broken_dataset
 from benchtop_data.models import DoctorReport
 from benchtop_data.synthetic import synthetic_dataset
 from benchtop_sim import TASKS as SIM_TASKS
-from reference_card import MIN_SCORE, ReferenceManifest, docs_table
+from reference_card import MIN_SCORE, ReferenceManifest, docs_table, render_reference_report
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = ROOT / "baselines/datasets"
@@ -62,7 +62,11 @@ def test_reports_and_cards_agree_with_the_manifest() -> None:
         assert statuses["D9"] == "passed", entry.task
         assert all(status != "skipped" for status in statuses.values()), entry.task
         markdown = (ROOT / entry.report).with_suffix(".md")
-        assert f"Score {entry.score}/100" in markdown.read_text(encoding="utf-8")
+        text = markdown.read_text(encoding="utf-8")
+        assert f"Score {entry.score}/100" in text
+        assert text == render_reference_report(report)
+        for finding in report.findings:
+            assert f"dataset-doctor.md#{finding.check_id.lower()}--" in text
         card = (ROOT / entry.card).read_text(encoding="utf-8")
         assert card.startswith("---\nlicense: cc-by-4.0\n")
         assert f"| Doctor score | {entry.score}/100 |" in card

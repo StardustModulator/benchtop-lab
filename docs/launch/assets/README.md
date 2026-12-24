@@ -2,8 +2,7 @@
 
 # Launch assets
 
-Images for the launch drafts in [`../drafts/`](../drafts/README.md). Like the drafts, they are not on the docs
-site (`exclude_docs: /launch/` in `mkdocs.yml`) and nothing here is posted anywhere without the owner's approval.
+MkDocs excludes all launch material, including these images, from the docs site (`/launch/` in `mkdocs.yml`).
 
 | File | What it shows | Use |
 | --- | --- | --- |

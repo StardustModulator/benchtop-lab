@@ -137,7 +137,7 @@ the fold-out under it lists every name.
 
 173 locked packages: 141 allowed, 32 under an owner exception, 0 violations, 0 policy problems.
 
-### Waiting on the owner
+### Licence exceptions
 
 These are the only packages outside the allowlist. They are recorded as exceptions in the policy file, each
 naming its open decision, so they pass the check without being hidden; if either decision is "no", the

@@ -45,4 +45,4 @@ Only 1 episode of 30 share enough background features with episode 0 to measure 
 
 **Fix.** if the camera rides on the arm, add a word of its name to DoctorConfig.camera.arm_mounted; otherwise check that the scene has some texture.
 
-[About D13](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d13)
+[About D13](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d13--camera-stability--d13-)

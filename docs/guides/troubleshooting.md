@@ -63,6 +63,10 @@ the fix, then run `uv run benchtop doctor` again until it says *Ready*.
     installs the default PyTorch, which on Linux is the multi-gigabyte CUDA build. See
     [The wrong PyTorch build](#the-wrong-pytorch-build).
 
+Use the locked LeRobot 0.7.0 even if the doctor accepts another 0.7.x version. LeRobot 0.7.1 changes the
+EnvHub interface. If `make_env` rejects `trust_remote_code`, run `uv sync` with your usual options to
+restore the locked version.
+
 !!! tip "Asking for help"
 
     `uv run benchtop doctor --json` prints the full report, including an environment fingerprint: the

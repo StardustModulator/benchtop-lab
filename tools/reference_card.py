@@ -30,6 +30,7 @@ __all__ = [
     "docs_table",
     "manifest_entry",
     "render_card",
+    "render_reference_report",
     "size_category",
 ]
 
@@ -40,10 +41,8 @@ NBSP: Final = "\N{NO-BREAK SPACE}"
 """Non-breaking space, between a number and its unit."""
 
 REPOSITORY: Final = "https://github.com/StardustModulator/benchtop-lab"
-DOCTOR_PAGE: Final = "https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/"
-FOUND_PAGE: Final = (
-    "https://stardustmodulator.github.io/benchtop-lab/reference/reference-datasets/#what-the-doctor-found"
-)
+DOCTOR_PAGE: Final = f"{REPOSITORY}/blob/main/docs/reference/dataset-doctor.md"
+FOUND_PAGE: Final = f"{REPOSITORY}/blob/main/docs/reference/reference-datasets.md#what-the-doctor-found"
 
 _TAGS: Final = ("LeRobot", "so101", "so_follower", "benchtop-lab", "simulation", "mujoco", "scripted-expert")
 
@@ -329,6 +328,21 @@ def _doctor(facts: DatasetFacts, report: DoctorReport, check: str) -> str:
         f"evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained]({DOCTOR_PAGE})).\n\n"
         f"{findings}{skips}{meaning}\n\nCheck it yourself:\n\n```bash\n{check}\n```"
     )
+
+
+def render_reference_report(report: DoctorReport) -> str:
+    """Link the published Markdown to GitHub sections, preserving the original doctor JSON."""
+    from benchtop_data.markdown import render_markdown  # noqa: PLC0415
+
+    text = render_markdown(report)
+    titles = {check.check_id: check.title for check in report.checks}
+    for finding in report.findings:
+        # GitHub includes MkDocs' { #d6 } suffix in the heading slug and drops punctuation.
+        key = finding.check_id.lower()
+        heading = f"{key} · {titles[finding.check_id]} {{ #{key} }}".lower()
+        anchor = "".join(c for c in heading if c.isalnum() or c in " -").replace(" ", "-")
+        text = text.replace(f"({finding.docs_url})", f"({DOCTOR_PAGE}#{anchor})")
+    return text
 
 
 def _use(facts: DatasetFacts) -> str:

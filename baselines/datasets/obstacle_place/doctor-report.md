@@ -45,7 +45,7 @@ Compared by dynamic time warping, the shapes of the arm paths (action) of all 30
 
 **Fix.** watch the typical episodes (13 and 29). If only one strategy is intended, re-record or delete the others; to keep only the largest group: lerobot-edit-dataset --repo_id local/obstacle_place --root outputs/benchtop/reference/obstacle_place --operation.type delete_episodes --operation.episode_indices "[1, 3, 5, 7, 8, 11, 12, 15, 16, 18, 20, 22, 25, 27, 29]". If several are intended (going round an obstacle either way, say), keep them, record enough of each, and train a policy that can represent several modes, such as Diffusion Policy or ACT with its variational encoder. Groups can also come from objects placed in a few separate spots (see D11).
 
-[About D10](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d10)
+[About D10](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d10--strategy-consistency--d10-)
 
 ### D11 Â· Where the cube starts
 
@@ -55,7 +55,7 @@ The cube's 30 start positions (from observation.environment_state) span x 0.136â
 
 **Fix.** give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
 
-[About D11](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11)
+[About D11](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d11--workspace-coverage--d11-)
 
 ### D11 Â· Where the wall starts
 
@@ -65,7 +65,7 @@ The wall's 30 start positions (from observation.environment_state) span x 0.192â
 
 **Fix.** give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
 
-[About D11](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11)
+[About D11](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d11--workspace-coverage--d11-)
 
 ### D11 Â· Where the goal starts
 
@@ -75,7 +75,7 @@ The goal's 30 start positions (from observation.environment_state) span x 0.251â
 
 **Fix.** give the intended area to check for gaps: DoctorConfig.coverage.area (a Rectangle, or a Sector like the simulated tasks' workspaces), or the workspace field of the annotations file.
 
-[About D11](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d11)
+[About D11](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d11--workspace-coverage--d11-)
 
 ### D13 Â· Could not measure where the front camera points
 
@@ -85,4 +85,4 @@ Only 1 episode of 30 share enough background features with episode 0 to measure 
 
 **Fix.** if the camera rides on the arm, add a word of its name to DoctorConfig.camera.arm_mounted; otherwise check that the scene has some texture.
 
-[About D13](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d13)
+[About D13](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d13--camera-stability--d13-)

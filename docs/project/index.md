@@ -17,10 +17,10 @@ same files the build sessions read and update.
 | [Architecture](../ARCHITECTURE.md) | How the packages fit together and what the interfaces are |
 | [Milestones](../MILESTONES.md) | The 70 build sessions, in order, with acceptance criteria |
 | [Decisions](../DECISIONS.md) | Architecture decision records: what was decided and why |
-| [Progress](../PROGRESS.md) | What is done, what is next, and what is blocked |
+| [Progress](../PROGRESS.md) | Build status, follow-ups and session history |
 | [Security and licence audit](audit.md) | Whether every file, dependency and commit is clean to ship |
 | [Changelog](changelog.md) | Changes grouped by release |
-| [Release notes: v1.0.0](releases/v1.0.0.md) | What version 1.0 contains, what was checked for it, and what it does not include |
+| [Planned v1.0.0 release](releases/v1.0.0.md) | What version 1.0 contains, what was checked for it, and what it does not include |
 | [Release notes: v0.1.0](releases/v0.1.0.md) | The simulator and grader in depth (prepared, never tagged) |
 
 The repository is at

@@ -63,11 +63,11 @@ uv run python tools/reference_datasets.py build pick_lift
 
 ## Dataset doctor
 
-**Score 100/100**, 0 errors, 0 warnings, 1 info (benchtop-data 0.1.0.dev0; 17 of 17 checks ran). Every reference dataset must score at least 95. The full report, with each check's evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/)).
+**Score 100/100**, 0 errors, 0 warnings, 1 info (benchtop-data 0.1.0.dev0; 17 of 17 checks ran). Every reference dataset must score at least 95. The full report, with each check's evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md)).
 
 - **info** · D13 · Could not measure where the front camera points
 
-[What these findings mean](https://stardustmodulator.github.io/benchtop-lab/reference/reference-datasets/#what-the-doctor-found) for a reference dataset.
+[What these findings mean](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/reference-datasets.md#what-the-doctor-found) for a reference dataset.
 
 Check it yourself:
 

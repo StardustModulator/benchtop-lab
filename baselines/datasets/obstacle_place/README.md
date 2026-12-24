@@ -63,7 +63,7 @@ uv run python tools/reference_datasets.py build obstacle_place
 
 ## Dataset doctor
 
-**Score 97/100**, 0 errors, 1 warning, 4 info (benchtop-data 0.1.0.dev0; 17 of 17 checks ran). Every reference dataset must score at least 95. The full report, with each check's evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/)).
+**Score 97/100**, 0 errors, 1 warning, 4 info (benchtop-data 0.1.0.dev0; 17 of 17 checks ran). Every reference dataset must score at least 95. The full report, with each check's evidence, is [`doctor-report.md`](doctor-report.md) ([checks explained](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md)).
 
 - **warning** · D10 · Episodes follow 2 different strategies
 - **info** · D11 · Where the cube starts
@@ -71,7 +71,7 @@ uv run python tools/reference_datasets.py build obstacle_place
 - **info** · D11 · Where the goal starts
 - **info** · D13 · Could not measure where the front camera points
 
-[What these findings mean](https://stardustmodulator.github.io/benchtop-lab/reference/reference-datasets/#what-the-doctor-found) for a reference dataset.
+[What these findings mean](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/reference-datasets.md#what-the-doctor-found) for a reference dataset.
 
 Check it yourself:
 

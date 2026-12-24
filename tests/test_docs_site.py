@@ -149,7 +149,7 @@ def test_every_nav_entry_exists_and_every_page_is_in_the_nav(config: dict[str, A
     lessons = {uri for uri in docs_hooks.lesson_files() if uri.endswith(".md")}
     for name in listed:
         assert (DOCS / name).is_file() or name in lessons, f"nav entry {name} has no file"
-    # `exclude_docs` keeps assets/ and the launch drafts out of the site, so they are not nav pages either.
+    # `exclude_docs` keeps assets/ and launch/ out of the site, so they are not nav pages either.
     pages = {
         p.relative_to(DOCS).as_posix()
         for p in DOCS.rglob("*.md")
@@ -159,8 +159,8 @@ def test_every_nav_entry_exists_and_every_page_is_in_the_nav(config: dict[str, A
     assert pages == set(listed), f"pages missing from the nav: {sorted(pages - set(listed))}"
 
 
-def test_launch_drafts_are_never_built_into_the_site(config: dict[str, Any]) -> None:
-    """Drafts in docs/launch/ wait for the owner's approval; publishing the site must not publish them."""
+def test_launch_material_is_excluded_from_the_site_and_navigation(config: dict[str, Any]) -> None:
+    """Exclude the entire launch directory, including images and any future posts."""
     excluded = [line.strip() for line in str(config["exclude_docs"]).splitlines()]
     assert "/launch/" in excluded
     assert not any(name.startswith("launch/") for name in nav_files(config["nav"]))
@@ -628,6 +628,7 @@ MARKDOWN_SOURCES = sorted(
         *ROOT.glob("*.md"),
         *DOCS.rglob("*.md"),
         *ROOT.glob("packages/*/README.md"),
+        *ROOT.glob("baselines/datasets/**/*.md"),
         *ROOT.glob(".github/**/*.md"),
     ]
 )

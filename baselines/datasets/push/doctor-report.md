@@ -45,7 +45,7 @@ In episodes 3 and 26 the measured joints follow the commands 6.2 frames (206 ms
 
 **Fix.** if a conversion or merge shifted the action column, realign it with the state; if the arm really is this slow, check the follower's connection and its position gain before recording more.
 
-[About D6](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d6)
+[About D6](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d6--actionstate-lag--d6-)
 
 ### D10 · Episodes follow 3 different strategies
 
@@ -55,7 +55,7 @@ Compared by dynamic time warping, the shapes of the arm paths (action) of all 30
 
 **Fix.** watch the typical episodes (12, 7 and 2). If only one strategy is intended, re-record or delete the others; to keep only the largest group: lerobot-edit-dataset --repo_id local/push --root outputs/benchtop/reference/push --operation.type delete_episodes --operation.episode_indices "[1, 2, 3, 4, 6, 7, 16, 17, 19, 20, 21, 22, 24, 26]". If several are intended (going round an obstacle either way, say), keep them, record enough of each, and train a policy that can represent several modes, such as Diffusion Policy or ACT with its variational encoder. Groups can also come from objects placed in a few separate spots (see D11).
 
-[About D10](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d10)
+[About D10](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d10--strategy-consistency--d10-)
 
 ### D13 · Could not measure where the front camera points
 
@@ -65,4 +65,4 @@ Only 1 episode of 30 share enough background features with episode 0 to measure 
 
 **Fix.** if the camera rides on the arm, add a word of its name to DoctorConfig.camera.arm_mounted; otherwise check that the scene has some texture.
 
-[About D13](https://stardustmodulator.github.io/benchtop-lab/reference/dataset-doctor/#d13)
+[About D13](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/reference/dataset-doctor.md#d13--camera-stability--d13-)

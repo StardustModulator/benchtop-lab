@@ -67,7 +67,7 @@ The release pull request is prepared by a build session; everything that publish
 4. `git-cliff --tag v<version> --output CHANGELOG.md` as the last commit, so the changelog lists the whole
    pull request; then merge it when CI is green.
 
-**After the owner approves**, record it in [Progress](../PROGRESS.md) as a line of its own,
+Record explicit release approval in [Progress](../PROGRESS.md) on a separate line,
 `- Owner approved the v1.0.0 release on <date>.` (the release tests then stop requiring the notes to say "not
 tagged"), and tag the merged release commit itself, not whatever `main` has moved on to since:
 
@@ -81,15 +81,13 @@ gh release create v1.0.0 --verify-tag dist/*.whl dist/*.tar.gz dist/sbom.cdx.jso
     --notes "Release notes: https://github.com/StardustModulator/benchtop-lab/blob/v1.0.0/docs/project/releases/v1.0.0.md"
 ```
 
-The changelog's heading carries the date it was generated; if the tag comes later, that date stays (the
-release was ready then).
+The changelog heading keeps its generation date even if the tag comes later.
 
 The SBOM (`dist/sbom.cdx.json`, CycloneDX 1.5) is reproducible from the tagged lockfile, so the attached file
 matches what CI built. Then bump `main` to the next development version (`1.1.0.dev0`) in an ordinary pull
 request.
 
-**Decisions before publishing.** A tag and a GitHub release are publishing, so the owner settles first the
-decisions [Progress](../PROGRESS.md) lists as needed before it: D1 (the name), D10 (the optional LGPL
-`qpsolvers`) and D12 (the NVIDIA CUDA wheels). Publishing the docs site on GitHub Pages needs D9 (the `docs.yml`
-deploy job runs once `PAGES_ENABLED` is set), and PyPI packages need D4; a Trusted Publishing workflow will be
-added once D4 is approved, so no token is ever stored in CI.
+**Before publishing**, confirm the project name and review the
+[licence exceptions](../project/audit.md#licence-exceptions) for the optional LGPL `qpsolvers` package and
+the NVIDIA CUDA wheels. The GitHub Pages deploy job in `docs.yml` runs once `PAGES_ENABLED` is set.
+For PyPI, use Trusted Publishing so no token is ever stored in CI.

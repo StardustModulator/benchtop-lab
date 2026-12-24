@@ -256,7 +256,7 @@ cu = [
 [package.metadata]
 requires-dist = [
     { name = "av", specifier = ">=15" },
-    { name = "lerobot", extras = ["dataset"], specifier = "==0.7.*" },
+    { name = "lerobot", extras = ["dataset"], specifier = "==0.7.0" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "packaging", specifier = ">=24.2" },
     { name = "psutil", specifier = ">=6.0" },

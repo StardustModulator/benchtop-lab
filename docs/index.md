@@ -34,16 +34,12 @@ to start.
 
 </div>
 
-!!! info "Status: version 1.0.0 is ready; all nine projects are built"
+!!! info "Status: v0.9-rc (beta) pre-release"
 
-    The project was built in the open, milestone by milestone, and [version 1.0.0](project/releases/v1.0.0.md)
-    is ready to tag (installed from source until packages are published). Seven simulated SO-101 tasks run in MuJoCo
-    and under LeRobot's own commands, `benchtop grade` tests a policy on held-out seeds and writes a report card,
-    and the dataset doctor checks your recordings. Every project has its lesson, rubric, starter code and
-    solution. Bars that need a GPU-trained policy (P4–P6) or a real arm (P8), and P7's restore bar, are marked
-    provisional until measured. [What works today](start/index.md#what-works-today) has the detail,
-    [Progress](PROGRESS.md) records every build session, and nothing on this site describes a feature as
-    available before it is.
+    P0–P3 have been verified on CPU in the simulator. The P4–P6 thresholds that need GPU-trained policies,
+    P7's restore threshold and P8's real-arm thresholds remain provisional.
+    See [what works today](start/index.md#what-works-today) and the
+    [planned v1.0.0 release notes](project/releases/v1.0.0.md).
 
 ## Why it exists
 
