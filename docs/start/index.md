@@ -24,8 +24,7 @@ You need Python and basic PyTorch. You do not need a robot, a GPU or earlier rob
 
 ## What works today
 
-Milestones M0–M9 are done and M10 (hardening and the v1.0 release) is in progress. This table is the honest
-state of each piece on 16 December 2026.
+Benchtop Lab is a v0.9-rc (beta) pre-release. [Install from source](install.md) to try it.
 
 | Piece | State | Arrived in |
 | --- | --- | --- |
@@ -39,7 +38,7 @@ state of each piece on 16 December 2026.
 | Projects P0–P7: lessons, rubrics, starter code, solutions and end-to-end grading | Available; P4–P6 train on free cloud GPUs and their bars are provisional until a GPU reference run; P7's restore bar is not yet measured | M7–M8 |
 | P8, the real-arm capstone (optional, needs an SO-101) | Available; its bars are provisional until a real-arm reference run | M9 |
 | [Fresh-machine check](../guides/fresh-machine.md) on clean Ubuntu and macOS | Available | M10 |
-| `pip install` from PyPI and a v1.0 release | Planned, if the owner approves publishing | M10 |
+| `pip install` from PyPI and a v1.0 release | Planned | M10 |
 
 The [milestone plan](../MILESTONES.md) has the full schedule, and [Progress](../PROGRESS.md) is updated after
 every build session.

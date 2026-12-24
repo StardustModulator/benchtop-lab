@@ -22,8 +22,6 @@ exclude = [
   '^file://.*/docs/projects/p[0-9]+_[a-z0-9_]+/',
   # Local servers in examples (mkdocs serve).
   '^https?://(127\.0\.0\.1|localhost)([:/]|$)',
-  # The docs site goes live once GitHub Pages is enabled (PROGRESS.md, D9); remove this line then.
-  '^https://stardustmodulator\.github\.io/benchtop-lab',
   # Seeed's blog answers automated clients with 403 Forbidden, so no link checker can verify it.
   '^https://www\.seeedstudio\.com/blog/',
 ]

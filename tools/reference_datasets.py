@@ -43,6 +43,7 @@ from reference_card import (
     docs_table,
     manifest_entry,
     render_card,
+    render_reference_report,
 )
 
 if TYPE_CHECKING:
@@ -281,6 +282,7 @@ def _finish(task: str, layout: Layout, recipe: Recipe) -> ManifestEntry:
     for old in (cards / "README.md", root / "README.md"):  # a failed check must not leave the old card
         old.unlink(missing_ok=True)
     report, check = _doctor(task, root, cards, layout, recipe)
+    (cards / "doctor-report.md").write_text(render_reference_report(report), encoding="utf-8")
     facts = dataset_facts(task, root, layout)
     build_command = f"{COMMAND} {task}"
     card = render_card(facts, report, build=build_command, check=check)

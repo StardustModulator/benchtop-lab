@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Benchtop Lab contributors
 # SPDX-License-Identifier: Apache-2.0
 """tools/launch_media.py, tools/launch_assets.py and the launch kit (S69): frame sampling, GIF encoding,
-budgets, the Chrome command and its failures, the manifest check, and the committed assets and drafts."""
+budgets, the Chrome command and its failures, the manifest check, and the committed assets and fact sheet."""
 
 from __future__ import annotations
 
@@ -36,10 +36,6 @@ if TYPE_CHECKING:
     import numpy.typing as npt
 
 ROOT = Path(__file__).resolve().parents[1]
-DRAFTS = ROOT / "docs" / "launch" / "drafts"
-# REUSE-IgnoreStart (the drafts' header, not this module's licence)
-CONTENT_HEADER = "<!-- SPDX-License-Identifier: CC-BY-4.0 -->"
-# REUSE-IgnoreEnd
 
 
 def _frames(n: int, h: int = 4, w: int = 6) -> list[npt.NDArray[np.uint8]]:
@@ -337,20 +333,6 @@ def test_main_check_fails_on_a_broken_folder(tmp_path: Path, capsys: pytest.Capt
     assert "✕" in capsys.readouterr().err
 
 
-POSTS = (
-    "v1.0-show-hn.md",
-    "v1.0-reddit.md",
-    "v1.0-x-thread.md",
-    "v1.0-lerobot-discord.md",
-    "v1.0-hf-blog.md",
-)
-
-
-def _without_comments(markdown: str) -> str:
-    """The text a reader would paste: Markdown without its HTML comments."""
-    return re.sub(r"<!--.*?-->", "", markdown, flags=re.DOTALL).strip()
-
-
 # the committed launch kit -----------------------------------------------------------------------------------
 
 
@@ -373,45 +355,13 @@ def test_the_gifs_show_solved_episodes_on_training_seeds() -> None:
         assert all(e["success"] and e["split"] == "train" for e in episodes)
 
 
-def test_every_draft_is_marked_not_posted_and_licensed() -> None:
-    for draft in sorted(DRAFTS.glob("*.md")):
-        if draft.name == "README.md":
-            continue
-        head = draft.read_text(encoding="utf-8")[:600]
-        assert head.startswith(CONTENT_HEADER), draft.name
-        assert "DRAFT, NOT POSTED" in head or "DRAFT, NOT OPENED" in head, draft.name
-
-
-def test_every_draft_is_listed_in_the_drafts_readme() -> None:
-    readme = (DRAFTS / "README.md").read_text(encoding="utf-8")
-    for draft in sorted(DRAFTS.glob("*.md")):
-        if draft.name != "README.md":
-            assert f"`{draft.name}`" in readme, draft.name
-
-
-def test_assets_the_drafts_name_exist() -> None:
-    names = {path.name for path in DEFAULT_OUT.iterdir()}
-    for draft in sorted(DRAFTS.glob("*.md")):
-        for name in re.findall(r"assets/([\w.-]+\.(?:gif|png))", draft.read_text(encoding="utf-8")):
-            assert name in names, f"{draft.name} names {name}"
-
-
-def _post_length(text: str) -> int:
-    """Characters X counts: every link is 23 (t.co)."""
-    return len(re.sub(r"https?://\S+", "x" * 23, text.strip()))
-
-
-def test_every_x_post_fits_in_280_characters() -> None:
-    thread = (DRAFTS / "v1.0-x-thread.md").read_text(encoding="utf-8")
-    posts = re.split(r"^\*\*\d+/\d+\*\*.*$", thread, flags=re.MULTILINE)[1:]
-    assert len(posts) == 6
-    for number, post in enumerate(posts, 1):
-        assert _post_length(post) <= 280, f"post {number}: {_post_length(post)} characters"
-
-
-def test_the_discord_draft_fits_in_a_message() -> None:
-    body = _without_comments((DRAFTS / "v1.0-lerobot-discord.md").read_text(encoding="utf-8"))
-    assert len(body) < 2000
+def test_launch_material_contains_no_unpublished_posts() -> None:
+    launch = ROOT / "docs" / "launch"
+    assert {p.relative_to(launch).as_posix() for p in launch.rglob("*.md")} == {
+        "assets/README.md",
+        "checklist.md",
+        "fact-sheet.md",
+    }
 
 
 @dataclass(frozen=True)
@@ -471,55 +421,7 @@ def test_the_fact_sheet_quotes_p3_from_its_results() -> None:
     assert p3.act_jitter == 0
 
 
-def _numbers(text: str) -> str:
-    """`54 of 100`, `54 / 100` and `54/100` all read as `54/100`."""
-    return re.sub(r"(\d+) ?(?:/|of) ?(\d+)", r"\1/\2", text)
-
-
-@pytest.mark.parametrize("name", POSTS)
-def test_every_post_quotes_the_p3_numbers_from_its_results(name: str) -> None:
-    p3 = _p3()
-    text = _numbers((DRAFTS / name).read_text(encoding="utf-8"))
-    for expected in (p3.mlp, p3.act, p3.mlp_interval, p3.act_interval):
-        assert expected in text, f"{name}: {expected}"
-    grasped = re.findall(r"\b(72|31)\b", text)
-    assert {str(p3.grasped[0]), str(p3.grasped[1])} <= set(grasped), name
-
-
-@pytest.mark.parametrize("name", ["v1.0-show-hn.md", "v1.0-reddit.md", "v1.0-hf-blog.md"])
-def test_the_long_posts_quote_the_difference(name: str) -> None:
-    p3 = _p3()
-    text = (DRAFTS / name).read_text(encoding="utf-8")
-    low, high = p3.difference.split("[", 1)[1].rstrip("]").split(", ")
-    assert f"[{low}, {high}]" in text, name
-
-
-@pytest.mark.parametrize("name", POSTS)
-def test_no_post_makes_a_claim_the_fact_sheet_forbids(name: str) -> None:
-    text = (DRAFTS / name).read_text(encoding="utf-8").lower()
-    for forbidden in ("pip install benchtop", "stars", "testimonial", "used by", "notebooks work"):
-        assert forbidden not in text, f"{name}: {forbidden}"
-    assert "on deterministic policies" not in text, f"{name}: generalises the lerobot-eval check"
-
-
-def _readme_quickstart() -> list[str]:
-    """The commands in the README's quickstart block, without their trailing comments."""
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    section = readme.split("## Quickstart", 1)[1]
-    block = section.split("```bash\n", 1)[1].split("```", 1)[0]
-    return [line.split("  #", 1)[0].strip() for line in block.splitlines() if line.strip()]
-
-
-@pytest.mark.parametrize("name", ["v1.0-show-hn.md", "v1.0-hf-blog.md"])
-def test_the_install_commands_in_a_post_are_the_readmes_quickstart(name: str) -> None:
-    commands = _readme_quickstart()
-    assert len(commands) >= 4, "the README's quickstart block moved; update this test"
-    text = (DRAFTS / name).read_text(encoding="utf-8")
-    for command in commands:
-        assert command in text, f"{name} lost or changed the README's `{command}`"
-
-
-def test_the_quickstart_times_in_the_posts_are_the_recorded_ones() -> None:
+def test_the_quickstart_times_in_the_fact_sheet_are_the_recorded_ones() -> None:
     guide = (ROOT / "docs" / "guides" / "fresh-machine.md").read_text(encoding="utf-8")
     ubuntu = re.search(r"^\| Ubuntu 24\.04, Docker, 4 CPUs \| [\d.]+ \| (\d+) \|", guide, re.MULTILINE)
     macos = re.search(r"^\| macOS arm64, 3 CPUs \| [\d.]+ \| (\d+) \|", guide, re.MULTILINE)
@@ -528,27 +430,3 @@ def test_the_quickstart_times_in_the_posts_are_the_recorded_ones() -> None:
     sheet = (ROOT / "docs" / "launch" / "fact-sheet.md").read_text(encoding="utf-8")
     assert f"**{ubuntu[1]} s** on Ubuntu 24.04" in sheet
     assert f"**{macos[1]} s** on a GitHub macOS arm64 runner" in sheet
-    expected = {"v1.0-show-hn.md", "v1.0-reddit.md", "v1.0-hf-blog.md"}
-    for name in POSTS:
-        text = " ".join(_without_comments((DRAFTS / name).read_text(encoding="utf-8")).split())
-        matches = list(_TIMED.finditer(text))
-        times = {m[1] for m in matches}
-        if name in expected:
-            assert times == {ubuntu[1], macos[1]}, f"{name}: quickstart times {sorted(times)}"
-        else:
-            assert not times, f"{name} quotes a time {sorted(times)}; add it to the fact sheet and this test"
-        for match in matches:
-            before = text[max(0, match.start() - 250) : match.start()].lower()
-            assert "downloads" in before, f"{name}: `{match[0]}` without the download caveat just before it"
-
-
-_TIMED = re.compile(r"\b(\d+)(?: s\b| seconds\b| on a GitHub macOS)")
-_RESTORE_UNMEASURED = re.compile(
-    r"restor[^.]{0,120}(?:unmeasured|not measured)|(?:unmeasured|not measured)[^.]{0,120}restor"
-)
-
-
-@pytest.mark.parametrize("name", POSTS)
-def test_every_post_says_p7s_restore_bar_is_unmeasured(name: str) -> None:
-    text = " ".join(_without_comments((DRAFTS / name).read_text(encoding="utf-8")).split()).lower()
-    assert _RESTORE_UNMEASURED.search(text), f"{name}: one sentence must say the restore bar is unmeasured"

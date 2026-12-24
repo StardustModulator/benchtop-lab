@@ -158,7 +158,7 @@ will use the grid mat's touch points T1 and T2 and is a planned follow-up (ADR-0
 Reading a real arm needs LeRobot's motor driver, which Benchtop Lab does not install by default:
 
 ```bash
-uv pip install "lerobot[feetech]>=0.7,<0.8"
+uv pip install "lerobot[feetech]==0.7.0"
 ```
 
 For the Python side, see [`benchtop_real`](api/benchtop_real.md) and `connect_so101` in

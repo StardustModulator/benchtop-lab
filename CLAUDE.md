@@ -4,7 +4,7 @@ You are building **Benchtop Lab**: a free, open-source monorepo of graded, sim-f
 SO-101 arm, built on LeRobot 0.7 and MuJoCo. Quality over speed. Never rush; never cut corners to "finish" a session.
 
 Read these before doing anything (only the parts you need; see "Working efficiently"):
-1. `docs/PROGRESS.md`: the status table, blockers and the latest session-log entry with its notes for next session.
+1. `docs/PROGRESS.md`: the status table and the latest session-log entry with its notes for next session.
 2. `docs/MILESTONES.md`: your session's section only (goal, tasks, acceptance, tests).
 3. `docs/PLAN.md` and `docs/ARCHITECTURE.md`: the sections your session cites or touches. Follow the spec. If the
    spec is wrong, record an ADR in `docs/DECISIONS.md` and explain the change; do not silently diverge.
@@ -104,7 +104,7 @@ Until S01 creates these tools, the gate is "the repository is consistent and doc
   from the environment. gitleaks runs in pre-commit and CI; if it flags something, remove it, do not allowlist it.
 - **Never publish or post**: no PyPI uploads, no Hugging Face pushes, no git tags or GitHub releases, no
   Discord/X/Reddit/HN posts, no emails, no issues or PRs on other repositories (upstream fixes are drafted as patches
-  for the owner). Launch material is written as drafts in `docs/launch/drafts/` only. Publishing happens
+  for the owner). Keep unpublished posts out of the repository. Publishing happens
   only after the owner explicitly approves it, recorded in PROGRESS.md.
 - **Never spend money** or sign up for services.
 - **Never add a paid tier**, license key, telemetry or tracking. This project is free forever (ADR-001).

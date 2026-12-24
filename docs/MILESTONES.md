@@ -49,7 +49,7 @@ non-stop running. Gates are unchanged.
 
 **Duration.** 68 sessions left after S02, plus ~7 contingency: about **14 five-hour windows** (range 11–20). Running
 non-stop from the owner's go on 29 Nov 2026, v1.0.0 is expected around **3 Dec 2026** (range 2–6 Dec); the owner's own
-Claude use or the weekly cap would push it later. Release tags still wait for the owner's approval.
+Claude use or the weekly cap would push it later.
 
 **Projected milestone dates** (expected case, non-stop from 29 Nov):
 
@@ -67,9 +67,8 @@ Claude use or the weekly cap would push it later. Release tags still wait for th
 | M9 Hardware path | S62 | 3 Dec |
 | M10 v1.0.0 | S70 | 3 Dec (2–6 Dec) |
 
-**Schedule.** Builds run when the owner says go: the runner keeps up to 3 lanes filled, starts no new session when
-the 5-hour window is ≥ 85% used, and resumes after the reset. "Pause" stops every lane immediately and checkpoints
-work in progress; nothing restarts until the owner says go again. A daily update goes to the owner at 21:00 IST.
+**Schedule.** The build runner supported up to three parallel sessions. It stopped starting new sessions at
+85% of the five-hour usage window and checkpointed work in progress on pause.
 
 **Runner rules** (implemented on the build machine, outside this repo):
 - One session per lane at a time: `claude -p "/session SNN" --model <per-session model> --permission-mode
@@ -127,7 +126,7 @@ whole milestone diff, and fixes for anything it rates "must fix".
 
 ### S03 · Compat layer v0 and `benchtop doctor`
 - **Goal**: the LeRobot boundary exists and learners can check their machine.
-- **Tasks**: add `lerobot==0.7.*` to `benchtop-core`; re-verify every LeRobot fact in the `lerobot-compat` skill and
+- **Tasks**: add `lerobot==0.7.0` to `benchtop-core`; re-verify every LeRobot fact in the `lerobot-compat` skill and
   PLAN §2 against the installed package and write one contract test per fact (module paths, env contract, EnvHub
   loader flags, `PolicyOutput`, dataset v3 writer, Wilson helper); `benchtop_core.compat` with `lerobot_version()`,
   `open_dataset()` (read-only view: info, episodes, features, frames), stubs for `load_policy()`; environment
@@ -328,9 +327,7 @@ whole milestone diff, and fixes for anything it rates "must fix".
 
 ### S30 · Cross-check and v0.1.0
 - **Tasks**: test that `benchtop grade` and `lerobot-eval` agree on success counts for the same checkpoint and seeds;
-  milestone review; prepare `v0.1.0` release notes in `docs/project/releases/v0.1.0.md` (the tag and GitHub
-  release are created by the owner or after the owner approves; no PyPI unless D4 approved); soft-launch drafts saved
-  to `docs/launch/drafts/` (never posted).
+  milestone review; prepare `v0.1.0` release notes in `docs/project/releases/v0.1.0.md`.
 - **Acceptance**: cross-check passes; release notes accurate.
 
 ## M5 Dataset doctor
@@ -451,8 +448,8 @@ Distinction in `benchtop grade`; `mkdocs build --strict` passes; the `curriculum
 | S66 | Editorial pass 2: P5–P8, concepts, reference, FAQ, troubleshooting | same |
 | S67 | CLI UX pass: every error has cause + next step; `--help` examples; shell completion | UX checklist passes |
 | S68 | Security and license audit: `reuse lint`, dependency license allowlist, gitleaks over history, SBOM | Clean audit report in `docs/project/audit.md` |
-| S69 | Launch kit: demo GIFs, report-card screenshots, launch post drafts (HN, Reddit, X, Discord, HF blog) in `docs/launch/drafts/` | Drafts ready for Shiva's review; nothing posted |
-| S70 | v1.0.0: version bump, changelog, release notes, docs deployed; tag/GitHub release after owner approval; PyPI only if D4 approved | Release ready; PROGRESS.md marked complete |
+| S69 | Launch kit with demo GIFs, report-card screenshots, fact sheet and checklist | Assets match the manifest and size limits |
+| S70 | v1.0.0 preparation with version bump, changelog, release notes and packaging checks | Release checks documented |
 
 ## Contingency
 

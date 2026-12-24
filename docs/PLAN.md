@@ -2,13 +2,13 @@
 
 | | |
 | --- | --- |
-| Status | Planning (Phase 2). No product code yet. |
+| Status | Original plan (Phase 2). See [Progress](PROGRESS.md) for the current pre-release status. |
 | Owner | @StardustModulator |
 | Last updated | 23 Nov 2026 |
 | Companion docs | [ARCHITECTURE.md](ARCHITECTURE.md), [MILESTONES.md](MILESTONES.md), [PROGRESS.md](PROGRESS.md), [DECISIONS.md](DECISIONS.md) |
 
-Every number in this document marked *provisional* is calibrated in milestone M6 from measured reference baselines,
-and the change is recorded in [DECISIONS.md](DECISIONS.md). We do not ship thresholds we have not measured.
+The plan called for calibrating provisional thresholds in milestone M6. The
+[decision log](DECISIONS.md) records which thresholds still need GPU or real-arm measurements.
 
 ---
 
@@ -46,7 +46,7 @@ training, sim-robot and EnvHub interfaces, and add the three things learners lac
 | Fact | Evidence | Design consequence |
 | --- | --- | --- |
 | LeRobot has 29,042 GitHub stars and 6,120 forks. | [GitHub API](https://api.github.com/repos/huggingface/lerobot), 23 Nov 2026 | Large audience; LeRobot conventions are the ones to teach. |
-| LeRobot 0.7.0 is current (5 Nov 2026), Python ≥ 3.12, Apache-2.0. | [PyPI](https://pypi.org/project/lerobot/), [release notes](https://github.com/huggingface/lerobot/releases/tag/v0.7.0) | Pin `lerobot==0.7.*`, Python 3.12. Isolate LeRobot calls in one compat module; LeRobot ships breaking changes every minor release. |
+| LeRobot 0.7.0 (5 Nov 2026), Python ≥ 3.12, Apache-2.0. | [PyPI](https://pypi.org/project/lerobot/), [release notes](https://github.com/huggingface/lerobot/releases/tag/v0.7.0) | Pin `lerobot==0.7.0`, Python 3.12. Isolate LeRobot calls in one compat module; LeRobot ships breaking changes every minor release. |
 | LeRobot 0.7 runs any simulator as a batched env (`lerobot-eval`) or as a **sim robot** (`--robot.type=sim`) usable with `lerobot-record`, `-teleoperate`, `-rollout`, `-replay`. | [Simulation docs](https://huggingface.co/docs/lerobot/simulation) | Our tasks implement the LeRobot env contract so every LeRobot command works on them. |
 | EnvHub: any Hugging Face Space with an `env.py` exposing `make_env` is a LeRobot environment. | [EnvHub docs](https://huggingface.co/docs/lerobot/envhub) | Each Benchtop task is exported as an EnvHub-compatible folder (local path works without publishing). |
 | `lerobot-eval` now reports success with a 95% Wilson interval. | v0.7.0 release blog | Our statistics agree with LeRobot's; we add held-out splits, perturbation suites and per-stage breakdowns. |
@@ -99,8 +99,8 @@ Prerequisites we assume: Python, NumPy, basic PyTorch training loops. We teach e
 - `benchtop` CLI: `doctor`, `envs`, `demo`, `teleop`, `grade`, `report`, `data check`, `clinic`, `real` (hardware).
 - Projects P0 to P8 with lessons, starters, exercises, rubrics, solutions, and notebooks for GPU projects.
 - Docs site (MkDocs Material, GitHub Pages) with the lessons, CLI reference, API reference and FAQ.
-- Reference baselines: scripted-expert datasets and measured reference results for every project (CPU ones
-  measured on our build box; GPU ones measured on a free Kaggle T4 if Shiva approves an account, see §18).
+- Reference baselines include scripted-expert datasets and CPU results. GPU-dependent thresholds remain
+  provisional until measured (§18).
 - Hardware path: calibration checker, real evaluation protocol, printable grid mat (SVG/PDF), P8 lesson.
 
 ### 4.2 Out of scope for v1 (candidates for v1.x / v2)
@@ -491,7 +491,7 @@ Only `benchtop_core.compat` imports `lerobot`.
 | Packaging | **uv** workspace, hatchling backend, `uv.lock` committed | Fast, reproducible, multi-package |
 | Simulation | MuJoCo 4.0.x, Menagerie SO-101 | Laptop CPU, Apache-2.0, matches official Space |
 | IK | mink 1.4.x | Maintained, Apache-2.0, MuJoCo-native |
-| Robot learning | LeRobot 0.7.x (`lerobot[training]` extras as needed) | The ecosystem standard |
+| Robot learning | LeRobot 0.7.0 (`lerobot[training]` extras as needed) | The ecosystem standard |
 | CLI | Typer + Rich | Discoverable, typed |
 | Config | Pydantic v2 models + YAML (rubrics, suites) | Validation and JSON Schema export |
 | Plots | matplotlib | Pure-pip, CPU |
@@ -504,7 +504,7 @@ Only `benchtop_core.compat` imports `lerobot`.
 | Docs | MkDocs Material 9.x (feature-frozen since Nov 2025, fixes until May 2027) or its successor Zensical; decided by ADR in S04. mkdocstrings for API docs; `mike` if versioned docs are needed | Free, searchable, GitHub Pages |
 | Licenses | `reuse` lint with `REUSE.toml` + `LICENSES/` for files that cannot carry headers; a lockfile licence allowlist check (`tools/license_audit.py`, ADR-073, in place of `pip-licenses`) and a CycloneDX SBOM | Keep the project clean |
 | Video | PyAV (BSD-3; its wheels bundle LGPL FFmpeg, which we do not vendor) and opencv-python-headless (Apache-2.0) for doctor vision checks | Pure-pip, CPU |
-| Releases | One shared version in the root, `tools/bump_version.py`, CHANGELOG generated with git-cliff from Conventional Commits; tags and GitHub releases created only with the owner's approval; PyPI Trusted Publishing later (needs D4) | No tokens in CI |
+| Releases | Shared version managed by `tools/bump_version.py`, changelog generated with git-cliff from Conventional Commits, and [release checklist](contributing/releasing.md) | No tokens in CI |
 | PyTorch wheels | uv extras `cpu` and `cu` declared as conflicting, each mapped to its PyTorch index via `[tool.uv.sources]`; CI uses `cpu` | Small installs on laptops and CI, CUDA where wanted |
 
 Torch on CI: CPU wheels via the `cpu` extra to keep runners light; GPU paths are exercised in notebooks only.
@@ -573,7 +573,7 @@ only to non-code content. SPDX headers on every source file; `reuse lint` in CI.
 
 ---
 
-## 16. Launch plan (open-source launch; all posts are drafts for Shiva's approval)
+## 16. Launch plan
 
 | When | Action |
 | --- | --- |
@@ -583,8 +583,8 @@ only to non-code content. SPDX headers on every source file; `reuse lint` in CI.
 | Week +2 | Instructor outreach: robotics clubs and electives (India and US), offering the free 6-week module. |
 | Ongoing | Answer LeRobot issues and forum threads where the doctor or clinic genuinely helps; no link spam. |
 
-Assets prepared before launch: 30-second demo GIF, report-card screenshot, one-command quickstart verified on a fresh
-machine, FAQ, and launch post drafts in `docs/launch/drafts/` (drafts only; nothing is posted without Shiva's approval).
+Launch materials include a demo GIF, report-card screenshots, a quickstart verified on a fresh machine,
+an FAQ and a fact sheet.
 
 ---
 
@@ -611,7 +611,7 @@ LeKiwi, more VLA projects, translations.
 
 | Risk | Likelihood | Impact | Mitigation |
 | --- | --- | --- | --- |
-| LeRobot breaking changes (every minor release) | High | High | Pin `0.7.*`; one compat module; contract tests; a scheduled "upstream canary" CI job against LeRobot `main` |
+| LeRobot breaking changes, including patch releases | High | High | Pin `0.7.0`; one compat module; contract tests; a scheduled "upstream canary" CI job against LeRobot `main` |
 | Official SO-101 Space or HF course grows to cover the same ground | Medium | Medium | Stay complementary (grading, diagnostics, progression); cross-evaluate on the official env; contribute upstream |
 | Sim physics of grasping is unrealistic | Medium | Medium | Use Menagerie's tuned collision params; contact-gated checks; document the sim-to-real gap honestly in P8 |
 | CPU training too slow for P3 | Medium | High | State-based policies by design; measure in M6; shrink task or model if needed |
@@ -619,16 +619,13 @@ LeKiwi, more VLA projects, translations.
 | Claude usage limits slow the build | High | Medium | Sessions sized for ~60% of a 5-hour window, weekly cap guard, resumable progress log |
 | Learner installs fail on diverse machines | Medium | High | `benchtop doctor`, nightly macOS/Linux matrix, Docker image, Colab fallback |
 
-### 18.2 Open decisions for Shiva
+### 18.2 Project decisions and dependencies
 
 - **D1. Name.** "Benchtop Lab" (repo `benchtop-lab`, PyPI `benchtop-lab` and CLI `benchtop`, all free on 23 Nov 2026).
   Note: an unrelated PyPI package named `benchtop` exists, so the import names are `benchtop_*`, not `benchtop`.
-- **D2. Free GPU account for reference runs.** P4 to P6 reference results need a GPU. Option: Shiva creates a free
-  Kaggle account (phone-verified) and lets the build use its 30 h/week; otherwise GPU thresholds stay provisional.
+- **D2. GPU reference runs.** P4–P6 need GPU-trained policies to calibrate their thresholds.
 - **D3. Hugging Face account/org** to publish EnvHub Spaces, reference datasets and checkpoints (free).
 - **D4. PyPI publishing** via Trusted Publishing (free account needed for `benchtop-lab`).
-- **D5. Real hardware.** Does Shiva have (or plan to get) an SO-101? P8 can ship with a protocol validated by the
-  community, but a maintainer-run real result would make it far stronger.
+- **D5. Real hardware.** P8 needs measurements on a real SO-101 to calibrate its thresholds.
 - **D6. Conduct/security contact** email for CODE_OF_CONDUCT and SECURITY (GitHub private reporting is used meanwhile).
-- **D7. Build-machine guardrails.** Allow branch protection on `main` (CI required, no force-push) and drop the
-  `delete_repo` scope that was added to the build machine's GitHub login for the earlier test-repo cleanup.
+- **D7. Repository safeguards.** Proposed branch protection for `main` requires CI and disables force pushes.

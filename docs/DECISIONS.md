@@ -1960,7 +1960,7 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
   Apache-2.0, and `num2words`, LGPL-2.1) into the notebook's own environment only, like D10's question for
   the lock.
 
-## ADR-051 · GPU thresholds without a GPU: provisional bars, measurement rubrics, an opt-in exam step and help-wanted drafts
+## ADR-051 · GPU thresholds without a GPU: provisional bars, measurement rubrics, an opt-in exam step and volunteer results
 - Status: Accepted — 2026-12-05 (S40)
 - Context: MILESTONES S40 says: if D2 (a free Kaggle account for the build) is approved, run the reference
   trainings and record results; otherwise mark the thresholds provisional and open "help wanted: verify on
@@ -2003,19 +2003,16 @@ Format: `ADR-NNN · Title` — Status (Proposed | Accepted | Superseded by ADR-M
     clears it with the recorded margin (0.10 of lower bound for the Pass and robustness bars, as P3's;
     0.05 for shares and rates); if it misses, the bar is re-set from the measurement in a reviewed change with
     its own ADR (ADR-022's fallback, as ADR-048 did for P3), never by the run itself.
-  - **Help wanted, drafted, not posted.** Four issue drafts in `docs/launch/drafts/` (P4, P5, P6 runs and a GPU
-    recipe for P3's ACT-state), each with the `gh issue create` command the owner can run after approving, and
-    a *GPU reference result* issue form (`.github/ISSUE_TEMPLATE/gpu-result.yml`, label `help wanted`) for
-    volunteers to submit `notebook-run.json`. The guide's "Help calibrate the GPU thresholds" explains the steps.
+  - **Volunteer results.** The *GPU reference result* issue form (`.github/ISSUE_TEMPLATE/gpu-result.yml`,
+    label `help wanted`) lets volunteers submit `notebook-run.json`. The guide's "Help calibrate the GPU
+    thresholds" explains the steps.
 - Supersedes: the expectation in ADR-047, ADR-048 and ADR-050 (and P7's blocker in `thresholds.json`) that
   S39/S40 would measure a policy on a GPU; that measurement now happens whenever D2 is approved or a
   volunteer's run is adopted.
 - Consequences: M7/M8's P4–P6 rubrics copy these values and must say they are provisional until a run is
   adopted. **Known risk for S50, S52 and S54**: MILESTONES' "the solution earns Distinction in `benchtop
-  grade`" needs a GPU-trained P4–P6 policy, which cannot exist without D2 or an adopted volunteer run. Before
-  S50 the owner chooses: approve D2, wait for a volunteer, or accept an ADR that, for GPU projects only,
-  replaces that acceptance item with "the solution earns Distinction on the CPU dry-run scale or is
-  verified on a GPU later" (recorded in PROGRESS as a decision waiting on the owner). M6 closes with P1, P2 and P3's CPU bar calibrated and the GPU bars provisional with a defined path to
+  grade`" needs a GPU-trained P4–P6 policy, which cannot exist without D2 or an adopted volunteer run. M6 closes with
+  P1, P2 and P3's CPU bar calibrated and the GPU bars provisional with a defined path to
   calibration; D2 or a volunteer's run (any session) can calibrate them without a code change. P3's ACT-state
   bars still need a GPU recipe (`p3_act_state`), left as a follow-up. No new dependencies.
 

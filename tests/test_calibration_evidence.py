@@ -486,24 +486,8 @@ def test_the_dataset_calibration_refuses_a_folder_without_a_recording_log(tmp_pa
         cd.coverage(tmp_path)
 
 
-@pytest.mark.parametrize(
-    ("draft", "rubric"),
-    [
-        ("help-wanted-gpu-p3-act-state.md", "p3-exam100.yaml"),
-        ("help-wanted-gpu-p4.md", "p4-exam100.yaml"),
-        ("help-wanted-gpu-p5.md", "p5-exam100.yaml"),
-        ("help-wanted-gpu-p6.md", "p6-exam100.yaml"),
-    ],
-)
-def test_each_gpu_bar_has_a_help_wanted_draft_that_is_not_posted(draft: str, rubric: str) -> None:
-    """ADR-051: the help-wanted issues are drafts the owner opens; agents never post (CLAUDE.md)."""
-    text = (ROOT / "docs" / "launch" / "drafts" / draft).read_text(encoding="utf-8")
-    assert "DRAFT, NOT POSTED" in text
-    title = text.split("\n# ", 1)[1].split("\n", 1)[0]
-    assert (
-        f'gh issue create --title "{title}" --label "help wanted" --body-file docs/launch/drafts/{draft}'
-        in text
-    )
-    assert f"baselines/calibration/rubrics/{rubric}" in text
-    assert (CALIBRATION / "rubrics" / rubric).is_file()
-    assert draft in (ROOT / "docs" / "launch" / "drafts" / "README.md").read_text(encoding="utf-8")
+@pytest.mark.parametrize("project", ["p3", "p4", "p5", "p6"])
+def test_each_gpu_bar_has_a_measurement_rubric(project: str) -> None:
+    rubric = load_rubric(CALIBRATION / "rubrics" / f"{project}-exam100.yaml")
+    assert rubric.suites
+    assert all(suite.split == "exam" and suite.episodes == 100 for suite in rubric.suites)

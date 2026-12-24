@@ -143,11 +143,9 @@ scores it out of the remaining checks; the two scores are still comparable check
 
 ## Why they are not on the Hugging Face Hub
 
-Publishing datasets needs a Hugging Face organisation for Benchtop Lab, which is the project owner's
-decision (D3 in the [progress log](https://github.com/StardustModulator/benchtop-lab/blob/main/docs/PROGRESS.md)).
-Until then nothing is uploaded: the cards already carry the Hub's front matter (licence, task category,
-tags, data files), so publishing later is an upload, not a rewrite. Their LeRobot `repo_id` is
-`local/<task>-reference`.
+The reference datasets are built locally with the LeRobot `repo_id` `local/<task>-reference`.
+They have not been uploaded to the Hub. Their cards already include the licence, task category, tags
+and data files.
 
 ## Licence
 
