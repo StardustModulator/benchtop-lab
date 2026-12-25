@@ -20,6 +20,7 @@ from benchtop_core.stats import newcombe_interval, wilson_interval
 from benchtop_grade.confusion import confusion_matrix
 from benchtop_grade.models import ArtifactCriterion, CheckCriterion, MetricCriterion, ReflectionCriterion
 from benchtop_grade.report._format import criterion_text, episodes_for_half_width, interval, number
+from benchtop_grade.report._retry import build_retry
 from benchtop_grade.report._sections import (
     UNCLASSIFIED,
     category_info,
@@ -421,6 +422,7 @@ def build_view(
         comparisons=_comparisons(results),
         robustness=_robustness(results),
         confusion=_confusion(results),
+        retry=build_retry(results),
         funnels=_funnels(results),
         taxonomy=_taxonomy(results),
         gallery=gallery,

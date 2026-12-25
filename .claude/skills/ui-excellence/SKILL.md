@@ -93,37 +93,32 @@ page, paper ink. One accent, royal blue; sage carries success/Pass and coral car
 Tonal ramps (`--<hue>-50` … `--<hue>-900` in `tokens.css`), sampled with PIL as band medians from the post's
 images. They are primitives: components use the `--color-*` roles below, never a ramp step directly.
 
-| Ramp | 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| paper | `#F2F1EC` | `#DCDBD7` | `#C5C4C0` | `#AFAEAA` | `#989793` | `#82817D` | `#6B6A68` | `#545452` | `#3E3D3B` | `#272725` |
-| sand | `#FCFCFA` | `#D9D2C8` | `#C1BBB2` | `#ABA79E` | `#948F89` | `#7E7B74` | `#67645F` | `#4F4E4A` | `#393834` | `#232220` |
-| charcoal | `#EFEFEF` | `#D5D5D5` | `#BCBCBC` | `#A1A1A1` | `#878787` | `#6D6D6D` | `#535353` | `#393939` | `#1F1F1F` | `#050505` |
-| blue | `#F0F2FC` | `#CDD2F4` | `#A9B2E9` | `#8291E2` | `#5F70DC` | `#3B4FD4` | `#2E40A6` | `#222D7C` | `#161E4D` | `#080D21` |
-| coral | `#FDF4F1` | `#F9D8D2` | `#EEBAB1` | `#EC9F8C` | `#E8826C` | `#E0664C` | `#B4513A` | `#833B2B` | `#55271C` | `#24110D` |
-| sage | `#F5F7F4` | `#DAE1D9` | `#BFCABE` | `#A4B5A2` | `#89A086` | `#6F8A6B` | `#576E54` | `#3F503F` | `#293328` | `#111610` |
+ADR-075 supersedes the earlier type and colour examples. Use locally bundled Dune Rise for display.
+Distinction: `#173444` light / `#BBD6DF` dark. Verify contrast with `tests/test_docs_design_tokens.py`.
 
-Roles. Every text pairing below was measured (WCAG contrast ratio against `bg`, `surface` and `surface-raised`,
-plus highlighted code lines, `==marks==` and callout tints, all in `tests/test_docs_design_tokens.py`); where a
-sampled step missed 4.5:1 it was darkened (light) or lightened (dark) just enough, as the last column says.
-Keep it that way when adding tokens.
+| Ramp | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| glacier | `#DFEEF4` | `#BBD6DF` | `#99BECE` | `#70A0B6` | `#4B839B` | `#31657B` | `#214A5E` | `#173444` | `#0C222D` |
+| graphite | `#E9EBEE` | `#CDD0D7` | `#B1B8C0` | `#919AA3` | `#737B86` | `#575E68` | `#3F464E` | `#2C3137` | `#1C1F24` |
 
-| Token | Light | Dark | Contrast (light / dark, vs bg; min over bg/surface/raised) | Derived from (light / dark) |
-| --- | --- | --- | --- | --- |
-| `--color-bg` | `#F2F1EC` | `#1F1F1F` | – | paper-50 / charcoal-800 |
-| `--color-surface` | `#E6E2DA` | `#272725` | – | sand-100 50 % over paper-50 / paper-900 |
-| `--color-surface-raised` | `#FCFCFA` | `#2E2D2B` | – | sand-50 / between paper-900 and charcoal-700 |
-| `--color-text` | `#1F1F1F` | `#F2F1EC` | 14.6 / 14.6 (≥ 12.2 on every surface) | charcoal-800 / paper-50 |
-| `--color-text-muted` | `#4F4E4A` | `#C5C4C0` | 7.4 / 9.4 (≥ 6.4) | sand-700 / paper-200 |
-| `--color-text-subtle` | `#67645F` | `#AFAEAA` | 5.2 / 7.4 (≥ 4.6 on surface) | sand-600 / paper-300 |
-| `--color-border` | `#C5C4C0` | `#393939` | decorative only | paper-200 / charcoal-700 |
-| `--color-border-strong` | `#7E7B74` | `#82817D` | 3.7 / 4.2 (inputs, focus-adjacent UI) | sand-500 / paper-500 |
-| `--color-accent` | `#3B4FD4` | `#909CE6` | 5.7 / 6.3 (≥ 5.0) | blue-500 / blue-300 lightened |
-| `--color-on-accent` | `#FFFFFF` | `#1F1F1F` | 6.5 / 6.3 on accent | white / charcoal-800 |
-| `--color-link` | `#3346C4` | `#A9B2E9` | 6.6 / 8.0 (≥ 5.8) | blue-500 darkened / blue-200 |
-| `--color-success` | `#4B6148` | `#A4B5A2` | 6.0 / 7.6 (≥ 5.2) | sage-600 darkened / sage-300 |
-| `--color-warning` | `#8A5200` | `#E8A93B` | 5.6 / 8.0 (≥ 4.9) | ochre (not in the post) |
-| `--color-danger` | `#B3245A` | `#FF8FB3` | 5.6 / 7.7 (≥ 4.9) | raspberry (not in the post) |
-| `--color-focus` | `#3B4FD4` | `#909CE6` | 2 px outline + 2 px offset; ≥ 5.0 on every surface | = accent |
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--color-bg` | `#F5F9FB` | `#0C222D` |
+| `--color-surface` | `#E7F1F5` | `#123040` |
+| `--color-surface-raised` | `#FFFFFF` | `#173444` |
+| `--color-text` | `#0C222D` | `#DFEEF4` |
+| `--color-text-muted` | `#3F464E` | `#CDD0D7` |
+| `--color-text-subtle` | `#575E68` | `#B1B8C0` |
+| `--color-border` | `#BBD6DF` | `#214A5E` |
+| `--color-border-strong` | `#4B839B` | `#70A0B6` |
+| `--color-accent` | `#31657B` | `#99BECE` |
+| `--color-on-accent` | `#FFFFFF` | `#0C222D` |
+| `--color-link` | `#214A5E` | `#BBD6DF` |
+| `--color-success` | `#2F6B4F` | `#8CC7A9` |
+| `--color-warning` | `#8A5200` | `#E8A93B` |
+| `--color-danger` | `#B3245A` | `#FF8FB3` |
+| `--color-distinction` | `#173444` | `#BBD6DF` |
+| `--color-focus` | `#31657B` | `#99BECE` |
 
 - Status is **never** conveyed by colour alone: pair with an icon/glyph and a word (`✓ Pass`, `▲ Merit`, `✕ Fail`).
 - Grades: Fail = danger (raspberry), Pass = success (sage), Merit = accent (royal blue), Distinction = coral,

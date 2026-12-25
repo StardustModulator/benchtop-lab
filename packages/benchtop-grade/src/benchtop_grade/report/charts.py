@@ -24,15 +24,17 @@ if TYPE_CHECKING:
 
 __all__ = ["Bar", "BarGroup", "Datum", "Legend", "bar_chart", "interval_chart"]
 
-WIDTH: Final = 760
+WIDTH: Final = 1000
 ROW: Final = 26
 HEADER: Final = 22
 """Height of a group's own label line when the group has several rows."""
 GROUP_GAP: Final = 12
 TOP: Final = 30
 AXIS_SPACE: Final = 34
-CHAR: Final = 8.4
-"""Approximate advance of one character at the chart font size, for laying out label columns."""
+CHAR: Final = 12.0
+"""Approximate advance of one character at the chart font size (Dune Rise is wide), for label columns."""
+MAX_LABEL: Final = 340.0
+"""Widest label column; a longer label is cut with an ellipsis."""
 MARKERS: Final = ("circle", "square", "diamond", "triangle")
 _EPSILON: Final = 1e-9
 
@@ -149,7 +151,7 @@ def _legend(legend: Legend, x: float, y: float) -> list[str]:
 def _label_width(single: Sequence[str], nested: Sequence[str]) -> float:
     """Width of the label column: single-row groups are labelled in it, nested rows indented by 12."""
     widths = [CHAR * len(label) for label in single] + [CHAR * len(name) + 12 for name in nested] + [48.0]
-    return min(260.0, max(widths) + 24)
+    return min(MAX_LABEL, max(widths) + 24)
 
 
 def _group_label(rows: list[str], label: str, members: int, y: float, width: float = WIDTH) -> float:

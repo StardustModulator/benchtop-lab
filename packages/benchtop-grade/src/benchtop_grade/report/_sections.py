@@ -29,6 +29,7 @@ __all__ = [
     "UNCLASSIFIED_SUMMARY",
     "category_info",
     "gallery_items",
+    "grade_command",
     "reflection_views",
     "reproduction_commands",
     "threshold_note",
@@ -135,6 +136,14 @@ def reflection_views(
     return tuple(views), note
 
 
+def grade_command(results: Results) -> list[str]:
+    """The arguments that grade every policy of `results` on the whole rubric."""
+    grade = ["benchtop", "grade", results.project]
+    for policy in results.policies:
+        grade += ["--policy", policy.ref if policy.id == "policy" else f"{policy.id}={policy.ref}"]
+    return grade
+
+
 def reproduction_commands(
     results: Results, rubric: Rubric | None, results_path: str
 ) -> tuple[tuple[str, str], ...]:
@@ -151,9 +160,7 @@ def reproduction_commands(
     Returns:
         (label, shell command) pairs.
     """
-    grade = ["benchtop", "grade", results.project]
-    for policy in results.policies:
-        grade += ["--policy", policy.ref if policy.id == "policy" else f"{policy.id}={policy.ref}"]
+    grade = grade_command(results)
     if not results.official:
         suites = [suite.suite_id for suite in results.policies[0].suites]
         if rubric is None or len(suites) < len(rubric.suites):

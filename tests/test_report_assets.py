@@ -75,6 +75,7 @@ def test_report_rules_use_tokens_not_colours() -> None:
         ("instrument-serif-latin-italic.woff2", "instrument-serif"),
         ("geist-latin-wght-normal.woff2", "geist"),
         ("geist-mono-latin-wght-normal.woff2", "geist-mono"),
+        ("Dune_Rise.woff2", "dune-rise"),
     ],
 )
 def test_embedded_fonts_are_the_docs_subsets(name: str, family: str) -> None:
@@ -82,6 +83,9 @@ def test_embedded_fonts_are_the_docs_subsets(name: str, family: str) -> None:
 
 
 def test_font_licences_travel_with_the_fonts() -> None:
+    assert (REPORT / "fonts/License-Dune-Rise.txt").read_bytes() == (
+        ROOT / "docs/assets/fonts/dune-rise/License.txt"
+    ).read_bytes()
     assert (REPORT / "fonts/OFL-instrument-serif.txt").read_bytes() == (
         ROOT / "docs/assets/fonts/instrument-serif/OFL.txt"
     ).read_bytes()
@@ -90,9 +94,11 @@ def test_font_licences_travel_with_the_fonts() -> None:
     ).read_bytes()
 
 
-def test_fallback_metrics_match_the_docs() -> None:
-    from benchtop_grade.report.html import _FALLBACKS
+def test_report_embeds_the_same_display_face_as_the_docs() -> None:
+    from benchtop_grade.report.html import _font_css
 
     docs = FONTS_CSS.read_text(encoding="utf-8")
-    for metric in re.findall(r"(?:size-adjust|ascent-override|descent-override): [\d.]+%", docs):
-        assert metric in _FALLBACKS, metric
+    css = _font_css()
+    assert 'font-family: "Dune Rise"' in docs
+    assert 'font-family: "Dune Rise"' in css
+    assert "data:font/woff2;base64," in css

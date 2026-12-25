@@ -58,6 +58,24 @@ def _criteria(view: ReportView) -> list[str]:
     return _table(["Level", "Criterion", "Result", "Detail"], rows, set())
 
 
+def _retry(view: ReportView) -> list[str]:
+    retry = view.retry
+    if retry is None:
+        return []
+    lines = [f"## Next experiment: towards {retry.level_word}", ""]
+    rows = [[b.requirement, b.measured, b.step] for b in retry.blockers]
+    lines += _table(["Still needed", "Measured", "To close the gap"], rows, set())
+    for e in retry.experiments:
+        payoff = f" {e.payoff}" if e.payoff else ""
+        lines += [
+            f"- **{e.title}** ({e.count} of {e.failures}). {e.evidence}{payoff}",
+            f"  Change to test: {e.change} Compare with: {e.baseline} Watch first: {e.seeds}.",
+        ]
+    if retry.experiments:
+        lines += ["", retry.note, ""]
+    return [*lines, "Grade the next attempt:", "", "```bash", retry.command, "```", ""]
+
+
 def _suites(view: ReportView) -> list[str]:
     many = len(view.policies) > 1
     head = [
@@ -268,7 +286,7 @@ def render_markdown(view: ReportView) -> str:
     lines += _table([stat.label for stat in view.stats], [[stat.value for stat in view.stats]], set())
     if view.checks_only:
         lines += [CHECKS_ONLY_NOTE, ""]
-    lines += ["## Grade and criteria", "", *_criteria(view)]
+    lines += ["## Grade and criteria", "", *_criteria(view), *_retry(view)]
     if not view.checks_only:
         lines += _policy_sections(view)
     if view.reflections or view.reflections_note:

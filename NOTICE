@@ -17,16 +17,31 @@ Third-party components vendored in this repository (each keeps its own LICENSE f
   Derived from TheRobotStudio/SO-ARM100 (https://github.com/TheRobotStudio/SO-ARM100),
   Licensed under the Apache License, Version 2.0.
 
-Fonts vendored for the documentation site (docs/assets/fonts/; WOFF2 subsets made with
-fontTools by tools/subset-fonts.sh, otherwise unmodified; each directory keeps its upstream
-OFL.txt and an UPSTREAM.md record):
+Font of the documentation site and the HTML report cards, unmodified:
+
+- Dune Rise, Copyright (c) 2021, Fontswan (https://fontswan.com), with Reserved Font Name Dune Rise.
+  SIL Open Font License, Version 1.1. Locations: docs/assets/fonts/dune-rise/ and
+  packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/ (the licence is beside each copy).
+
+Software bundled into packages/benchtop-grade/src/benchtop_grade/report/assets/report-ui.js, the
+report card's offline renderer built by tools/report-ui (full texts in report-ui-notices.txt beside it),
+all under the MIT License:
+
+- OpenUI (@openuidev/react-lang, lang-core and observability), Copyright (c) 2011-2024 Thesys Inc.,
+  https://github.com/thesysdev/openui (changed: the telemetry module is removed)
+- React, React DOM and Scheduler, Copyright (c) Meta Platforms, Inc. and affiliates, https://react.dev
+- Zod, Copyright (c) 2025 Colin McDonnell, https://zod.dev (changed: error translations left out)
+
+Earlier fonts, kept in the repository but no longer used by the site or the reports (docs/assets/fonts/;
+WOFF2 subsets made with fontTools by tools/subset-fonts.sh, otherwise unmodified; each directory keeps its
+upstream OFL.txt and an UPSTREAM.md record):
 
 - Instrument Serif, Copyright 2022 The Instrument Serif Project Authors,
   https://github.com/Instrument/instrument-serif
 - Geist and Geist Mono, Copyright 2026 The Geist Project Authors,
   https://github.com/vercel/geist-font
   All licensed under the SIL Open Font License, Version 1.1 (LICENSES/OFL-1.1.txt).
-  The HTML report cards embed copies of the Latin subsets
+  Copies of the Latin subsets are also kept in the grader package
   (packages/benchtop-grade/src/benchtop_grade/report/assets/fonts/, with the OFL texts).
 
 Runtime dependencies (not vendored), all Apache-2.0 unless noted:

@@ -260,43 +260,60 @@ def test_external_assets_are_downloaded_at_build_time_and_served_locally(config:
 
 def test_vendored_fonts_exist_and_keep_their_licence() -> None:
     css = (DOCS / "assets/stylesheets/fonts.css").read_text(encoding="utf-8")
-    urls = re.findall(r'url\("([^"]+\.woff2)"\)', css)
-    assert len(urls) >= 7
-    for url in urls:
-        font = (DOCS / "assets/stylesheets" / url).resolve()
-        assert font.is_file(), f"{url} missing"
-        assert (font.parent / "OFL.txt").is_file(), f"{font.parent.name} has no OFL.txt"
+    assert re.findall(r"url\(([^)]+)\)", css) == [f'"../fonts/{WEB_FONT}"'], "one local file, nothing remote"
+    fonts = sorted((DOCS / "assets/fonts").glob("*/*.woff2"))
+    assert DOCS / "assets/fonts" / WEB_FONT in fonts
+    # The unused faces kept from ADR-025 too: every redistributed copy needs its licence beside it.
+    for font in fonts:
+        licences = [font.parent / name for name in ("OFL.txt", "License.txt")]
+        texts = [path.read_text(encoding="utf-8") for path in licences if path.is_file()]
+        assert any("SIL OPEN FONT LICENSE Version 1.1" in text for text in texts), f"{font} has no licence"
     notice = (ROOT / "NOTICE").read_text(encoding="utf-8")
+    assert "with Reserved Font Name Dune Rise" in notice
     assert all(name in notice for name in ("Instrument Serif", "Geist and Geist Mono"))
 
 
-FAMILIES = {"Instrument Serif": "--font-display", "Geist": "--font-sans", "Geist Mono": "--font-mono"}
+WEB_FONT = "dune-rise/Dune_Rise.woff2"
+# Token -> the generic family that ends its stack, so a character Dune Rise lacks is still drawn.
+FONT_TOKENS = {"--font-display": "sans-serif", "--font-sans": "sans-serif", "--font-mono": "monospace"}
 
 
-def test_the_three_families_of_adr_025_are_the_only_web_fonts() -> None:
+def test_the_one_family_of_adr_075_is_the_only_web_font() -> None:
     css = (DOCS / "assets/stylesheets/fonts.css").read_text(encoding="utf-8")
-    faces = set(re.findall(r'font-family:\s*"([^"]+)"', css))
-    assert faces == set(FAMILIES) | {f"{family} Fallback" for family in FAMILIES}
-    # Instrument Serif has one weight; never let a rule ask the browser to embolden it.
-    assert re.search(r'"Instrument Serif";\s*font-style: normal;\s*font-weight: 400;', css)
+    assert re.findall(r'font-family:\s*"([^"]+)"', css) == ["Dune Rise"]
+    # Dune Rise has one weight and no italic; never let the browser fake either.
+    assert re.search(r'"Dune Rise";\s*font-style: normal;\s*font-weight: 400;\s*font-display: swap;', css)
+    theme = (DOCS / "assets/stylesheets/theme.css").read_text(encoding="utf-8")
+    assert re.search(r"^body \{[^}]*font-synthesis: none;", theme, re.MULTILINE)
 
 
-def test_each_font_token_starts_with_its_family_then_its_metric_matched_fallback() -> None:
+def test_each_font_token_starts_with_dune_rise_and_ends_with_a_system_fallback() -> None:
     tokens = (DOCS / "assets/stylesheets/tokens.css").read_text(encoding="utf-8")
-    for family, token in FAMILIES.items():
+    for token, generic in FONT_TOKENS.items():
         match = re.search(rf"{token}:\s*([^;]+);", tokens)
         assert match, f"{token} missing from tokens.css"
-        assert match[1].startswith(f'"{family}", "{family} Fallback", '), match[1]
-    retired = ("Inter", "Source Serif", "JetBrains Mono", "Satoshi", "General Sans")
+        stack = [family.strip() for family in match[1].split(",")]
+        assert stack[0] == '"Dune Rise"', match[1]
+        assert stack[-1] == generic, match[1]
+        assert len(stack) > 2, f"{token} names no system font before {generic}"
+    retired = (
+        "Inter",
+        "Source Serif",
+        "JetBrains Mono",
+        "Satoshi",
+        "General Sans",
+        "Instrument Serif",
+        "Geist",
+    )
     for path in (DOCS / "assets/stylesheets").glob("*.css"):
         text = path.read_text(encoding="utf-8")
         assert not any(f'"{name}' in text for name in retired), f"{path.name} still names a retired font"
 
 
-def test_the_preloaded_fonts_exist() -> None:
+def test_the_preloaded_font_is_the_one_the_style_sheet_loads() -> None:
     template = (ROOT / "overrides/main.html").read_text(encoding="utf-8")
     preloads = re.findall(r"'(assets/fonts/[^']+\.woff2)'", template)
-    assert len(preloads) == 2
+    assert preloads == [f"assets/fonts/{WEB_FONT}"]
     assert all((DOCS / url).is_file() for url in preloads)
 
 
@@ -592,7 +609,7 @@ def test_download_writes_a_real_font(tmp_path: Path, monkeypatch: pytest.MonkeyP
 
 def test_vendored_fonts_match_their_recorded_checksums() -> None:
     records = sorted((DOCS / "assets/fonts").glob("*/UPSTREAM.md"))
-    assert len(records) == 3
+    assert {r.parent.name for r in records} == {"dune-rise", "geist", "geist-mono", "instrument-serif"}
     for record in records:
         table = dict(
             re.findall(r"^\| `([^`]+\.woff2)` \| `([0-9a-f]{64})` \|$", record.read_text("utf-8"), re.M)
@@ -602,6 +619,13 @@ def test_vendored_fonts_match_their_recorded_checksums() -> None:
         for name, digest in table.items():
             actual = hashlib.sha256((record.parent / name).read_bytes()).hexdigest()
             assert actual == digest, f"{record.parent.name}/{name} differs from its UPSTREAM.md record"
+
+
+def test_the_report_cards_embed_the_same_font_and_licence_as_the_site() -> None:
+    site = DOCS / "assets/fonts/dune-rise"
+    report = ROOT / "packages/benchtop-grade/src/benchtop_grade/report/assets/fonts"
+    assert (report / "Dune_Rise.woff2").read_bytes() == (site / "Dune_Rise.woff2").read_bytes()
+    assert (report / "License-Dune-Rise.txt").read_bytes() == (site / "License.txt").read_bytes()
 
 
 def test_print_uses_the_light_palette_whatever_the_screen_theme() -> None:

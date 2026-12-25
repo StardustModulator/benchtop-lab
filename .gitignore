@@ -38,6 +38,9 @@ wandb/
 *.pt
 *.pth
 
+# Node (tools/report-ui)
+node_modules/
+
 # Docs
 site/
 
